@@ -11,8 +11,8 @@
 /* You can add global styles to this file, and also import other style files */
 
 @font-face {
-    font-family: 'pixel-font'; /* You can name it anything you like */
-    src: url('assets/fonts/pixel-font.ttf') format('truetype');
+    font-family: 'pixel';
+    src: url('assets/fonts/pixel.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
@@ -23,5 +23,5 @@ body {
 }
 body {
     margin: 0;
-    font-family: 'pixel-font', sans-serif;
+    font-family: 'Times New Roman[6]', serif;
 }
