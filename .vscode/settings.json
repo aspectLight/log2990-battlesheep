@@ -10,5 +10,23 @@
     "eslint.workingDirectories": ["./client", "./server"],
     "eslint.probe": ["javascript", "typescript", "html", "vue", "markdown"],
     "eslint.validate": ["javascript", "typescript", "html", "vue", "markdown"],
-    "cSpell.words": ["Administrer", "Créer", "mainpage", "partie", "Rejoindre"]
+    "cSpell.words": [
+        "Administrer",
+        "Benabbou",
+        "Créer",
+        "Dernière",
+        "Équipe",
+        "Hadi",
+        "Ilyes",
+        "Jamoussi",
+        "Laalaj",
+        "mainpage",
+        "Moulot",
+        "partie",
+        "prévisualisation",
+        "Rejoindre",
+        "Sami",
+        "Supprimer",
+        "Younes"
+    ]
 }

@@ -1,0 +1,9 @@
+@if (isAdmin) { @for (game of games$ | async; track game.gameMetadata.id) {
+<div class="game-card game-card--admin">
+    <app-game-card-admin [gameBlueprint]="game" (markGameAsDeleted)="onMarkGameAsDeleted($event)"> </app-game-card-admin>
+</div>
+} } @else { @for (game of games$ | async; track game.gameMetadata.id) {
+<div class="game-card game-card--user">
+    <app-game-card-user [gameBlueprint]="game"></app-game-card-user>
+</div>
+} }

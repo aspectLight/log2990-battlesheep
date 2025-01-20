@@ -1,0 +1,11 @@
+<div class="game-card game-card--admin">
+    <app-game-card [gameBlueprint]="gameBlueprint"></app-game-card>
+
+    <div class="game-card__actions game-card__actions--admin">
+        <button (click)="onMarkGameAsDeleted()" class="game-card__button game-card__button--delete">Supprimer</button>
+        <button (click)="onNavigateToEditPage()" class="game-card__button game-card__button--edit">Modifier</button>
+        <button (click)="onToggleVisibility()" class="game-card__button game-card__button--toggle-visibility">
+            <mat-icon>{{ gameBlueprint.gameConfiguration.visibility ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+    </div>
+</div>
