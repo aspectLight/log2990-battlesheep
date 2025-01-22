@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
+import { Items } from '@app/interfaces/items';
 
 @Component({
   selector: 'app-edition-page',
@@ -9,5 +10,41 @@ import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
   styleUrl: './edition-page.component.scss'
 })
 export class EditionPageComponent {
+  isTool1Active: boolean = false;
+  isTool2Active: boolean = false;
+  isTool3Active: boolean = false;
+  isTool4Active: boolean = false;
 
+  objects: Items = {
+    "item1": 4,
+    "item2": 4,
+    "item3": 4,
+    "item4": 4,
+    "item5": 4,
+    "randomn item": 1,
+    "starting point": 4
+  }
+
+  toggleTool(toolNumber: string): void {
+    switch (toolNumber) {
+      case '1':
+        this.isTool1Active = !this.isTool1Active;
+        this.isTool2Active = this.isTool3Active = this.isTool4Active = false;
+        break;
+      case '2':
+        this.isTool2Active = !this.isTool2Active;
+        this.isTool1Active = this.isTool3Active = this.isTool4Active = false;
+        break;
+      case '3':
+        this.isTool3Active = !this.isTool3Active;
+        this.isTool1Active = this.isTool2Active = this.isTool4Active = false;
+        break;
+      case '4':
+        this.isTool3Active = !this.isTool3Active;
+        this.isTool1Active = this.isTool2Active = this.isTool3Active = false;
+        break;
+    }
+  }
+
+  sendMapToServer(): void{}
 }

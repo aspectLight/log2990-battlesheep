@@ -17,8 +17,8 @@ const routes: Routes = [
     { path: '', redirectTo: '/home', pathMatch: 'full' },
     { path: 'home', component: MainPageComponent },
     { path: 'game', component: GamePageComponent },
-    { path: '**', redirectTo: '/home' },
     {path: 'edition', component: EditionPageComponent},
+    { path: '**', redirectTo: '/home' },
 ];
 
 bootstrapApplication(AppComponent, {
