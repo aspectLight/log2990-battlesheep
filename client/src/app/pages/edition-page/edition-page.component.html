@@ -1,18 +1,18 @@
-<div class="container">
-    <app-sidebar id="objects-sidebar"></app-sidebar> <!--sidebar sur la droite qui contient objets à placer sur la map-->
+<div class="main-container">
     <section class="map-container">
-        <!--load map choisie/ de base depuis le serveur-->
-        <div>
-            <input id="Name-of-new-map" type="text" placeholder="Enter the name of the map"> 
-        </div>
+        <!-- load map choisie/ de base depuis le serveur -->
     </section>
+    <app-sidebar id="objects-sidebar"></app-sidebar> <!-- sidebar sur la droite qui contient objets à placer sur la map -->
+</div>
+<div class="bottom-container">
     <div class="edit-tools-container">
-        <div>
-            <button id="Tool1" (click)="toggleTool('1')">Mur</button>
-            <button id="Tool2" (click)="toggleTool('2')">Porte</button>
-            <button id="Tool3" (click)="toggleTool('3')">Eau</button>
-            <button id="Tool4" (click)="toggleTool('4')">Glace</button>
-        </div>
+        <button id="Tool1" (click)="toggleTool('1')">Mur</button>
+        <button id="Tool2" (click)="toggleTool('2')">Porte</button>
+        <button id="Tool3" (click)="toggleTool('3')">Eau</button>
+        <button id="Tool4" (click)="toggleTool('4')">Glace</button>
+    </div>
+    <div class="input-container">
+        <input type="text" placeholder="Enter the name of the map">
         <div>
             <button (click)="sendMapToServer()">Save</button>
         </div>
