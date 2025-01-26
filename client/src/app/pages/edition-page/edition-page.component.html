@@ -1,6 +1,20 @@
 <div class="main-container">
     <section class="map-container">
         <!-- load map choisie/ de base depuis le serveur -->
+        @for (tile of map; track $index) {
+            @if(tile.type == "grass"){
+                <div class="tile">
+                    <img id="{{tile.position.x}}-{{tile.position.y}}" 
+                    src="https://preview.redd.it/ellpegql8ch21.png?auto=webp&s=0a2d085dfeb2747a207719385efd3f8cb28f3fe0" 
+                    alt="grass tile">
+                </div>
+            }
+            @else if(tile.type == "water"){
+                <div class="tile">
+                    <img id="{{tile.position.x}}-{{tile.position.y}}" src="" alt="water tile">
+                </div>
+            }
+        }
     </section>
     <app-sidebar id="objects-sidebar"></app-sidebar> <!-- sidebar sur la droite qui contient objets à placer sur la map -->
 </div>
@@ -12,7 +26,8 @@
         <button id="Tool4" (click)="toggleTool('4')">Glace</button>
     </div>
     <div class="input-container">
-        <input type="text" placeholder="Enter the name of the map">
+        <input type="text" id="name-of-map" placeholder="Enter the name of the map">
+        <input type="text" id="description-of-map" placeholder="Enter description of the map">
         <div>
             <button (click)="sendMapToServer()">Save</button>
         </div>

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
 import { Items } from '@app/interfaces/items';
+import { Tile } from '@app/interfaces/tile';
 
 @Component({
   selector: 'app-edition-page',
@@ -23,6 +24,21 @@ export class EditionPageComponent {
     "item5": 4,
     "randomn item": 1,
     "starting point": 4
+  }
+
+  sizeOfMap: number[] = [20,20];
+  map: Tile[] = [];
+
+  ngOnInit() {
+    for(let i = 0; i < this.sizeOfMap[0]; i++){
+      for(let j = 0; j < this.sizeOfMap[1]; j++){
+        const tile: Tile = {
+          position: { x: i, y: j },
+          type: "grass",
+        };
+        this.map[j] = tile;
+      }
+    }
   }
 
   toggleTool(toolNumber: string): void {
