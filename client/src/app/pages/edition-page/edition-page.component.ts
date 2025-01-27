@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
 import { Items } from '@app/interfaces/items';
 import { Tile } from '@app/interfaces/tile';
+import { Vec2 } from '@app/interfaces/vec2';
 
 @Component({
   selector: 'app-edition-page',
@@ -36,7 +37,7 @@ export class EditionPageComponent {
           position: { x: i, y: j },
           type: "grass",
         };
-        this.map[j] = tile;
+        this.map.push(tile);
       }
     }
   }
@@ -56,9 +57,31 @@ export class EditionPageComponent {
         this.isTool1Active = this.isTool2Active = this.isTool4Active = false;
         break;
       case '4':
-        this.isTool3Active = !this.isTool3Active;
+        this.isTool4Active = !this.isTool4Active;
         this.isTool1Active = this.isTool2Active = this.isTool3Active = false;
         break;
+    }
+  }
+
+  replaceTile(position: Vec2): void{
+    const tile: Tile = {
+      position: { x: position.x, y: position.y },
+      type: "water",
+    };
+    if(this.isTool3Active){
+      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
+    }
+    else if(this.isTool1Active){
+      tile.type = "wall";
+      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
+    }
+    else if(this.isTool2Active){
+      tile.type = "door";
+      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
+    }
+    else if(this.isTool4Active){
+      tile.type = "ice";
+      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
     }
   }
 
