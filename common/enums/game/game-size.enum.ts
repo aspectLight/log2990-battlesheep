@@ -3,5 +3,4 @@ export enum GameSize {
     '15x15' = '15x15',
     '20x20' = '20x20',
     NOT_ASSIGNED = 'not_assigned',
-    Small = 'Small',
 }

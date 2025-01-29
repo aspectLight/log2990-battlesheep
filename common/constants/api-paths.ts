@@ -1,4 +1,6 @@
 export const API_PATHS = {
     games: '/games',
-    gameBlueprints: '/blueprints',
+    accessCode: '/generate-access-code',
+    avatars: '/avatars',
+    sessions: '/sessions',
 };

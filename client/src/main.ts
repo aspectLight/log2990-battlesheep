@@ -4,9 +4,8 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
-import { AdminPageComponent } from '@app/pages/admin-page/admin-page.component';
 import { AppComponent } from '@app/pages/app/app.component';
-import { MainPageComponent } from '@app/pages/main-page/main-page.component';
+import { WaitingRoomPageComponent } from '@app/pages/waiting-room-page/waiting-room-page.component';
 import { environment } from './environments/environment';
 
 if (environment.production) {
@@ -15,8 +14,7 @@ if (environment.production) {
 
 const routes: Routes = [
     { path: '', redirectTo: ROUTES.home, pathMatch: 'full' },
-    { path: ROUTES.home, component: MainPageComponent },
-    { path: ROUTES.admin.games, component: AdminPageComponent },
+    { path: ROUTES.waitingRoom, component: WaitingRoomPageComponent },
     { path: '**', redirectTo: ROUTES.home },
 ];
 

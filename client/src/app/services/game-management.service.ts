@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { Game } from '@app/interfaces/game';
 import { API_PATHS } from '@common/constants/api-paths';
-import { GameBlueprintDTO } from '@common/dtos/game/game-blueprint.dto';
+import { AccessRole } from '@common/enums/access-role.enum';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
@@ -9,19 +10,17 @@ import { environment } from 'src/environments/environment';
     providedIn: 'root',
 })
 export class GameManagementService {
-    private baseUrl = `${environment.serverUrl}${API_PATHS.gameBlueprints}`;
+    private baseUrl = `${environment.serverUrl}${API_PATHS.games}`;
 
     constructor(private http: HttpClient) {}
 
-    getAllGamesBlueprints(): Observable<GameBlueprintDTO[]> {
-        return this.http.get<GameBlueprintDTO[]>(`${this.baseUrl}`);
+    getAllGamesBlueprints(isAdmin: boolean): Observable<Game[]> {
+        const role = isAdmin ? AccessRole.ADMIN : AccessRole.USER;
+        const headers = new HttpHeaders().set('role', role);
+        return this.http.get<Game[]>(this.baseUrl, { headers });
     }
 
-    softDeleteGameBlueprint(gameId: string): Observable<void> {
-        return this.http.patch<void>(`${this.baseUrl}/${gameId}`, { isDeleted: true });
-    }
-
-    toggleVisibility(gameId: string): Observable<void> {
-        return this.http.patch<void>(`${this.baseUrl}/${gameId}`, {});
+    checkGameAttribute<T extends keyof Game>(gameId: string, attribute: T): Observable<Game[T]> {
+        return this.http.get<Game[T]>(`${this.baseUrl}/${gameId}/attribute/${attribute}`);
     }
 }

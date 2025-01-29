@@ -1,7 +1,16 @@
-<div class="game-card game-card--user">
-    <app-game-card [gameBlueprint]="gameBlueprint"></app-game-card>
+<div class="game-card">
+    <div class="game-card__container game-card__container--user">
+        <app-game-card [isAdmin]="isAdmin" [gameBlueprint]="gameBlueprint" class="game-card__game-card"></app-game-card>
 
-    <div class="game-card__actions game-card__actions--user">
-        <button (click)="onRedirectToCreateGamePage()" class="game-card__button game-card__button--create">Créer</button>
+        <div class="game-card__actions game-card__actions--user">
+            <button (click)="onCreateSession()" class="game-card__button game-card__button--create" [disabled]="isGameDeleted || isGameInvisible">
+                Créer
+            </button>
+        </div>
     </div>
+
+    @if(isGameDeleted){
+    <app-error-message [message]="'This game has been deleted and is no longer available.'"></app-error-message>
+    } @if(isGameInvisible){
+    <app-error-message [message]="'This game is currently under maintenance and cannot be accessed.'"></app-error-message> }
 </div>

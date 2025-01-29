@@ -1,0 +1,9 @@
+button.selected {
+    background-color: #08bbf1;
+    color: white;
+}
+
+button[disabled] {
+    background-color: #ccc;
+    color: #666;
+}
