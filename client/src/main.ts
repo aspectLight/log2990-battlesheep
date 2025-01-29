@@ -3,9 +3,8 @@ import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
+import { ROUTES } from '@app/constants/routes.constants';
 import { AppComponent } from '@app/pages/app/app.component';
-import { GamePageComponent } from '@app/pages/game-page/game-page.component';
-import { MainPageComponent } from '@app/pages/main-page/main-page.component';
 import { environment } from './environments/environment';
 
 if (environment.production) {
@@ -13,10 +12,9 @@ if (environment.production) {
 }
 
 const routes: Routes = [
-    { path: '', redirectTo: '/home', pathMatch: 'full' },
-    { path: 'home', component: MainPageComponent },
-    { path: 'game', component: GamePageComponent },
-    { path: '**', redirectTo: '/home' },
+    { path: '', redirectTo: ROUTES.admin.games, pathMatch: 'full' },
+    // { path: ROUTES.admin.games, component: AdminGamesPageComponent },
+    { path: '**', redirectTo: ROUTES.admin.games },
 ];
 
 bootstrapApplication(AppComponent, {

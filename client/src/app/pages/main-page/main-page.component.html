@@ -1,18 +1,27 @@
-<div class="mainpage">
-    <h1 class="mainpage__title">{{ title }}</h1>
-    <img class="mainpage__logo" src="assets/image.png" [alt]="'Logo of ' + title" />
-    <section class="mainpage__actions">
-        <div class="mainpage__buttons">
-            <button class="mainpage__button">Rejoindre une partie</button>
-            <button class="mainpage__button">Créer une partie</button>
-            <button class="mainpage__button" routerLink="/admin-games">Administrer les jeux</button>
+<div class="main-page">
+    <h1 class="main-page__title">{{ title }}</h1>
+    <img class="main-page__logo" [src]="logoPath" [alt]="'Logo of ' + title" />
+    <section class="main-page__actions">
+        <div class="main-page__button-group">
+            <button class="main-page__button main-page__button--join" (click)="onJoinGame()" disabled>
+                <span class="main-page__button-text">Rejoindre une partie</span>
+                <img class="main-page__button-icon" />
+            </button>
+            <button class="main-page__button main-page__button--create-session" (click)="onCreateSession()">
+                <span class="main-page__button-text">Créer une partie</span>
+                <img class="main-page__button-icon" />
+            </button>
+            <button class="main-page__button main-page__button--create-game" (click)="onCreateGame()">
+                <span class="main-page__button-text">Administrer les jeux</span>
+                <img class="main-page__button-icon" />
+            </button>
         </div>
     </section>
-    <footer class="mainpage__footer">
-        <h4 class="mainpage__team-name">{{ teamName }}</h4>
-        <p class="mainpage__team-members">
+    <footer class="main-page__footer">
+        <h4 class="main-page__team-name">{{ teamName }}</h4>
+        <p class="main-page__team-members">
             @for (member of teamMembers; track $index) {
-            <span class="mainpage__team-member">{{ member.name }}@if (!$last) {, } </span>
+            <span class="main-page__team-member">{{ member.name }}@if (!$last) {, } </span>
             }
         </p>
     </footer>

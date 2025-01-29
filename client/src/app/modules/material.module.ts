@@ -19,10 +19,6 @@ const modules = [
     MatTooltipModule,
 ];
 
-/**
- * Material module
- * IMPORTANT : Retirer les modules non utilisés et ajouter seulement ceux vraiment utilisés
- */
 @NgModule({
     imports: [...modules],
     exports: [...modules],

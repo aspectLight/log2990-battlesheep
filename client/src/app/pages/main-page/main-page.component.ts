@@ -1,21 +1,34 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { TeamMember } from '@app/interfaces/team-member.interface';
+import { Router } from '@angular/router';
+import { PROJECT_METADATA } from '@app/constants/project-metadata.constants';
+import { ROUTES } from '@app/constants/routes.constants';
+import { addLeadingSlash } from '@app/util/route.util';
+
 @Component({
     selector: 'app-main-page',
     templateUrl: './main-page.component.html',
     styleUrls: ['./main-page.component.scss'],
-    imports: [RouterLink, CommonModule],
+    imports: [CommonModule],
 })
 export class MainPageComponent {
-    readonly title: string = 'Titre du jeux';
-    readonly teamName: string = 'Équipe 111';
-    readonly teamMembers: TeamMember[] = [
-        { name: 'Jamoussi Ilyes' },
-        { name: 'Luc Moulot' },
-        { name: 'Hadi Younes' },
-        { name: 'Rime Laalaj' },
-        { name: 'Ahmed Sami Benabbou' },
-    ];
+    readonly title: string = PROJECT_METADATA.title;
+    readonly teamName: string = PROJECT_METADATA.teamName;
+    readonly teamMembers = PROJECT_METADATA.teamMembers;
+
+    readonly logoPath = '';
+
+    constructor(private router: Router) {}
+
+    onJoinGame(): void {
+        this.router.navigate([addLeadingSlash(ROUTES.joinGame)]);
+    }
+
+    onCreateSession(): void {
+        this.router.navigate([addLeadingSlash(ROUTES.createGame)]);
+    }
+
+    onCreateGame(): void {
+        this.router.navigate([addLeadingSlash(ROUTES.admin.games)]);
+    }
 }
