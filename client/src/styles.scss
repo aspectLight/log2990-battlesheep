@@ -10,11 +10,54 @@
 
 /* You can add global styles to this file, and also import other style files */
 
+@font-face {
+    font-family: 'pixel';
+    src: url('/assets/fonts/pixel.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    image-rendering: pixelated;
+}
+
+body,
+html {
+    height: 100%;
+    overflow: hidden; /* Prevent scrolling */
+    user-select: none; /* Disable text selection */
+}
+
+.grid-item {
+    overflow: hidden;
+    text-overflow: ellipsis; /* Prevent text from overflowing */
+    white-space: nowrap; /* Prevent text from breaking into new lines */
+}
+
+header {
+    touch-action: none; //disable zoom
+}
 html,
 body {
     height: 100%;
 }
 body {
     margin: 0;
-    font-family: Roboto, 'Helvetica Neue', sans-serif;
+    font-family: 'pixel', sans-serif;
 }
+
+* {
+    user-select: none;
+}
+
+// html,
+// body {
+//     height: 100%;
+//     margin: 0;
+//     background-image: url('assets/shared/background/background.png');
+//     background-size: cover; /* Ensures the image covers the entire viewport */
+//     background-position: center; /* Center the image */
+//     background-repeat: no-repeat; /* Prevent the image from repeating */
+// }
