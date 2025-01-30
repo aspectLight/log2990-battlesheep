@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
+import { EditionTool } from '@app/interfaces/edition-tool';
 import { Items } from '@app/interfaces/items';
 import { Tile } from '@app/interfaces/tile';
 import { Vec2 } from '@app/interfaces/vec2';
@@ -12,10 +13,8 @@ import { Vec2 } from '@app/interfaces/vec2';
   styleUrl: './edition-page.component.scss'
 })
 export class EditionPageComponent {
-  isTool1Active: boolean = false;
-  isTool2Active: boolean = false;
-  isTool3Active: boolean = false;
-  isTool4Active: boolean = false;
+  
+  selectedTool: EditionTool = {'type': 'none'};
 
   objects: Items = {
     "item1": 4,
@@ -35,55 +34,54 @@ export class EditionPageComponent {
       for(let j = 0; j < this.sizeOfMap[1]; j++){
         const tile: Tile = {
           position: { x: i, y: j },
-          type: "grass",
+          type: 'grass',
         };
         this.map.push(tile);
       }
     }
   }
 
-  toggleTool(toolNumber: string): void {
-    switch (toolNumber) {
-      case '1':
-        this.isTool1Active = !this.isTool1Active;
-        this.isTool2Active = this.isTool3Active = this.isTool4Active = false;
+  toggleTool(tool: string): void {
+    switch (tool) {
+      case 'wall':
+        this.selectedTool.type = 'wall';
         break;
-      case '2':
-        this.isTool2Active = !this.isTool2Active;
-        this.isTool1Active = this.isTool3Active = this.isTool4Active = false;
+      case 'door':
+        this.selectedTool.type = 'door';
         break;
-      case '3':
-        this.isTool3Active = !this.isTool3Active;
-        this.isTool1Active = this.isTool2Active = this.isTool4Active = false;
+      case 'water':
+        this.selectedTool.type = 'water';
         break;
-      case '4':
-        this.isTool4Active = !this.isTool4Active;
-        this.isTool1Active = this.isTool2Active = this.isTool3Active = false;
+      case 'ice':
+        this.selectedTool.type = 'ice';
         break;
     }
   }
 
-  replaceTile(position: Vec2): void{
+  replaceTile(position: Vec2): void {
     const tile: Tile = {
       position: { x: position.x, y: position.y },
-      type: "water",
+      type: 'water',
     };
-    if(this.isTool3Active){
-      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
+
+    switch(this.selectedTool.type){
+      case 'wall':
+        tile.type = 'wall';
+        break;
+      case 'door':
+        if(this.map[position.x * this.sizeOfMap[1] + position.y].type == 'door'){
+          tile.type = 'door-opened';
+        }
+        else {
+          tile.type = 'door';
+        }
+        break;
+      case 'ice':
+        tile.type = 'ice';
+        break;
     }
-    else if(this.isTool1Active){
-      tile.type = "wall";
-      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
-    }
-    else if(this.isTool2Active){
-      tile.type = "door";
-      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
-    }
-    else if(this.isTool4Active){
-      tile.type = "ice";
-      this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
-    }
-  }
+    this.map[position.x * this.sizeOfMap[1] + position.y] =  tile;
+  } 
 
   sendMapToServer(): void{}
 }

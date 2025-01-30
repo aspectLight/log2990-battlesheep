@@ -2,38 +2,46 @@
     <section class="map-container">
         <!-- load map choisie/ de base depuis le serveur -->
         @for (tile of map; track $index) {
-            @if(tile.type == "grass"){
+            @if(tile.type == 'grass'){
                 <div class="tile-container">
                     <img class="tile" id="{{tile.position.x}}-{{tile.position.y}}" 
                     src="https://preview.redd.it/ellpegql8ch21.png?auto=webp&s=0a2d085dfeb2747a207719385efd3f8cb28f3fe0" 
                     alt="grass tile" (click)="replaceTile(tile.position)">
                 </div>
             }
-            @else if(tile.type == "water"){
+            @else if(tile.type == 'water'){
                 <div class="tile-container">
                     <img class="tile" id="{{tile.position.x}}-{{tile.position.y}}" 
                     src="https://art.pixilart.com/31754481ee42c8b.png" alt="water tile"
                     (click)="replaceTile(tile.position)">
                 </div>
             }
-            @else if(tile.type == "ice"){
+            @else if(tile.type == 'ice'){
                 <div class="tile-container">
                     <img class="tile" id="{{tile.position.x}}-{{tile.position.y}}" 
                     src="https://png.pngtree.com/background/20220726/original/pngtree-cubic-pixel-game-snow-ice-picture-image_1824038.jpg" 
                     alt="ice tile" (click)="replaceTile(tile.position)">
                 </div>
             }
-            @else if(tile.type == "wall"){
+            @else if(tile.type == 'wall'){
                 <div class="tile-container">
                     <img class="tile" id="{{tile.position.x}}-{{tile.position.y}}" 
                     src="https://i.pinimg.com/originals/1b/f3/30/1bf330db2bf253168c8981e1d035f24a.jpg"
                     alt="wall tile" (click)="replaceTile(tile.position)">
                 </div>
             }
-            @else if(tile.type == "door"){
+            @else if(tile.type == 'door'){
                 <div class="tile-container">
                     <img class="tile" id="{{tile.position.x}}-{{tile.position.y}}" 
                     src="https://img.itch.zone/aW1nLzEzNDQ4ODA0LnBuZw==/original/9mJdY2.png"
+                    alt="door tile" (click)="replaceTile(tile.position)">
+                </div>
+            }
+
+            @else if(tile.type == 'door-opened'){
+                <div class="tile-container">
+                    <img class="tile" id="{{tile.position.x}}-{{tile.position.y}}" 
+                    src="https://thumbs.dreamstime.com/z/pixel-art-ghost-hand-open-door-229753190.jpg"
                     alt="door tile" (click)="replaceTile(tile.position)">
                 </div>
             }
@@ -43,10 +51,10 @@
 </div>
 <div class="bottom-container">
     <div class="edit-tools-container">
-        <button id="Tool1" (click)="toggleTool('1')">Mur</button>
-        <button id="Tool2" (click)="toggleTool('2')">Porte</button>
-        <button id="Tool3" (click)="toggleTool('3')">Eau</button>
-        <button id="Tool4" (click)="toggleTool('4')">Glace</button>
+        <button title="Appliquer tuiles de mur" id="wall-tool" (click)="toggleTool('wall')">Mur</button>
+        <button title="Appliquer tuiles de porte" id="door-tool" (click)="toggleTool('door')">Porte</button>
+        <button title="Appliquer tuiles d'eau" id="water-tool" (click)="toggleTool('water')">Eau</button>
+        <button title="Appliquer tuiles de glace" id="ice-tool" (click)="toggleTool('ice')">Glace</button>
     </div>
     <div class="input-container">
         <input type="text" id="name-of-map" placeholder="Enter the name of the map">
