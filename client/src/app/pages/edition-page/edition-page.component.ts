@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
 import { EditionTool } from '@app/interfaces/edition-tool';
-import { Items } from '@app/interfaces/items';
 import { Tile } from '@app/interfaces/tile';
 import { Vec2 } from '@app/interfaces/vec2';
 
@@ -15,16 +14,6 @@ import { Vec2 } from '@app/interfaces/vec2';
 export class EditionPageComponent {
   
   selectedTool: EditionTool = {'type': 'none'};
-
-  objects: Items = {
-    "item1": 4,
-    "item2": 4,
-    "item3": 4,
-    "item4": 4,
-    "item5": 4,
-    "randomn item": 1,
-    "starting point": 4
-  }
 
   sizeOfMap: number[] = [20,20];
   map: Tile[] = [];
