@@ -1,0 +1,12 @@
+.game-card {
+    position: relative;
+}
+
+.game-card__description {
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out 1s;
+}
+
+.game-card:hover .game-card__description {
+    opacity: 1;
+}
