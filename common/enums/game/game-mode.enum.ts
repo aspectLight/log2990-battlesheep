@@ -1,5 +1,5 @@
 export enum GameMode {
+    NONE = 'none',
     CLASSIC = 'classic',
-    CTF = 'CTF',
-    NOT_ASSIGNED = 'not_assigned',
+    CAPTURE_THE_FLAG = 'capture_the_flag',
 }
