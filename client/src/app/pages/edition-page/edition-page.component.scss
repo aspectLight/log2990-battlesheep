@@ -1,77 +1,67 @@
-.main-container {
+.game-editor-container {
+    display: grid;
+    height: 100vh; 
+    grid-template-columns: 200px 1fr 300px; 
+    grid-template-rows: 90px 1fr; 
+    grid-template-areas:
+      "upper-bar upper-bar upper-bar"
+      "buttons-bar map sidebar";
+    gap: 10px; 
+    padding: 10px; 
+  }
+  
+  .upper-bar {
+    grid-area: upper-bar; 
+    background-color: #f0f0f0;
     display: flex;
-    max-height: 80%;
-}
-
-.map-container {
-    flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    margin: 5px;
-    border: 1px solid black; 
-    max-height: 80%;
-    flex-direction: row;
-    justify-content: center;
-}
-
-#objects-sidebar {
-    width: 200px;
-    display: flex;
-    padding: 10px;
-    max-height: 80%;
-}
-
-.bottom-container {
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    padding: 10px;
-}
-
-.edit-tools-container {
-    margin-bottom: 10px;
-    display: flex;
     justify-content: center;
-}
-
-.input-container {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    flex-direction: column;
-}
-
-#name-of-map {
-    width: 80%;
+    border-bottom: 1px solid #ccc;
+  }
+  
+  .buttons-bar {
+    grid-area: buttons-bar; 
+    background-color: #e0e0e0;
     padding: 10px;
-    font-size: 16px;
-    border: 1px solid black;
+    display: flex;
     flex-direction: column;
-}
-
-#description-of-map {
-    margin-bottom: 10px; 
+    gap: 10px; 
+  }
+  
+  .map {
+    grid-area: map; 
+    background-color: #ffffff;
+    border: 1px solid #ccc;
+  }
+  
+  .sidebar {
+    grid-area: sidebar; 
+    background-color: #f0f0f0;
     padding: 10px;
-    width: 80%; 
-    font-size: 16px;
-    border: 1px solid;
-    margin: 10px 0;
+    overflow-y: auto; 
+  }
+
+
+//objet a deplacer 
+
+.draggable-object {
+    cursor: grab;
 }
 
-.input-container > div {
-    margin: 0 520px;
-}
+.color-square {
+    width: 20px; 
+    height: 20px; 
+    background-color: #00ff44; 
+    border: 2px solid #000; 
+    user-select: none;
+  }
 
-button:focus {
-   background-color:darkgray;  
-}
-
-.tile {
-    display: flex;
-    width: 47px;
-    height: 25px;
-}
-
-.tile-container {
-    display: flex;
-}
+  .sidebar .draggable-object img {
+    max-width: 50px;  
+    max-height: 50px;  
+    width: auto;        
+    height: auto;       
+    display: block;    
+    margin: 0 auto;   
+    padding: 10px;
+  }
