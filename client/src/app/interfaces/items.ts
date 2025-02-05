@@ -1,3 +1,7 @@
+
 export interface Items {
-    [key: string]: number;
+    name: string;
+    grayscaleImage: string;
+    moved?: boolean;
+    templateId?: number;
 }
