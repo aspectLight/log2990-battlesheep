@@ -1,58 +1,57 @@
-<app-avatar-selection (avatarSelected)="onAvatarSelected($event)" [isAvatarDisabled]="confirmed" class="avatar-selection"></app-avatar-selection>
+<div class="character-creation-page">
+    <div class="character-creation">
+        <app-avatar-selection
+            (avatarSelected)="onAvatarSelected($event)"
+            [isAvatarDisabled]="confirmed"
+            class="avatar-selection"
+        ></app-avatar-selection>
 
-<form [formGroup]="characterForm" class="character-creation-form">
-    <input type="text" formControlName="name" placeholder="Enter character name" class="character-creation-form__input" />
-    <div class="character-creation-form__error-container">
-        @if(name && name.errors){ @if(name.invalid && name.touched){ @if(name.errors['required']){
-        <app-error-message [message]="errorMessages.name.required" class="error-message"></app-error-message>
-        } @if(name.errors['minlength']){
-        <app-error-message [message]="errorMessages.name.minlength" class="error-message"></app-error-message>
-        } @if(name.errors['maxlength']){
-        <app-error-message [message]="errorMessages.name.maxlength" class="error-message"></app-error-message>
-        } @if(name.errors['pattern']){
-        <app-error-message [message]="errorMessages.name.pattern" class="error-message"></app-error-message>
-        } } }
+        <form [formGroup]="characterForm" class="character-creation__form">
+            <app-name-input [characterForm]="characterForm" [errorMessages]="errorMessages" [confirmed]="confirmed"></app-name-input>
+        </form>
+
+        <div class="character-creation-attributes-layout">
+            @for(attribute of getObjectKeys(character().attributes); track $index) {
+            <app-character-attribute
+                [attributeDetails]="attributeDetails[attribute]"
+                [value]="character().attributes[attribute]"
+                [isSelected]="onChoiceSelection(attribute)"
+            ></app-character-attribute>
+            }
+        </div>
+
+        <div class="character-creation__bonus-selection">
+            <app-two-option-selection
+                [option1]="'health'"
+                [option2]="'speed'"
+                [selectedOption]="selectedBonus"
+                [isDisabled]="confirmed"
+                (activeOption)="handleSelection($event)"
+            ></app-two-option-selection>
+        </div>
+
+        <div class="character-creation__choice-selection">
+            <app-two-option-selection
+                [option1]="'attack'"
+                [option2]="'defense'"
+                [selectedOption]="selectedChoice"
+                [isDisabled]="confirmed"
+                (activeOption)="handleSelection($event)"
+            ></app-two-option-selection>
+        </div>
+
+        <button
+            [disabled]="confirmed || !selectedBonus || !selectedChoice || characterForm.invalid"
+            (click)="onConfirmCharacter()"
+            class="character-creation__confirm--button"
+        >
+            <span>Confirmer</span>
+        </button>
+
+        <button [disabled]="!confirmed" (click)="onStartSession()" class="character-creation__start_session--button">
+            <span>Commencer l'aventure</span>
+        </button>
+
+        <button (click)="onReturn()" class="character-creation__return--button"><span>Retourner</span></button>
     </div>
-</form>
-
-<div class="character-creation-attributes">
-    @for(attribute of getObjectKeys(character().attributes); track $index) {
-    <h3 class="character-creation-attributes__title">{{ attribute | titlecase }}</h3>
-    <p class="character-creation-attributes__description">{{ attributeDescriptions[attribute] }}</p>
-    <p class="character-creation-attributes__value">Valeur : {{ character().attributes[attribute] }}</p>
-    }
 </div>
-
-<div class="character-creation-bonus-selection">
-    <button [disabled]="confirmed" [class.selected]="selectedBonus === 'health'" (click)="assignBonus('health')" class="bonus-selection__button">
-        Ajouter +2 à Vie
-    </button>
-    <button [disabled]="confirmed" [class.selected]="selectedBonus === 'speed'" (click)="assignBonus('speed')" class="bonus-selection__button">
-        Ajouter +2 à Rapidité
-    </button>
-</div>
-
-<div class="character-creation-choice-selection">
-    <button
-        [disabled]="confirmed"
-        [class.selected]="selectedChoice === 'attack'"
-        (click)="assignChoice('attack')"
-        [attr.title]="buttonTitles.attack"
-        class="choice-selection__button"
-    >
-        Attack
-    </button>
-    <button
-        [disabled]="confirmed"
-        [class.selected]="selectedChoice === 'defense'"
-        (click)="assignChoice('defense')"
-        [attr.title]="buttonTitles.defense"
-        class="choice-selection__button"
-    >
-        Defense
-    </button>
-</div>
-
-<button [disabled]="confirmed || !selectedBonus || !selectedChoice" (click)="onConfirmCharacter()" class="confirm-button">Confirmer l'avatar</button>
-<button [disabled]="!confirmed" (click)="onStartSession()">Démarrer la session</button>
-<button (click)="onReturn()">Retourner</button>

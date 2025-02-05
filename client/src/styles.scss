@@ -1,63 +1,35 @@
 // Custom Theming for Angular Material
 // For more information: https://material.angular.io/guide/theming
-@use '@angular/material' as mat;
-// Plus imports for other components in your app.
 
-// Include the common styles for Angular Material. We include this here so that you only
-// have to load a single css file for Angular Material in your app.
-// Be sure that you only ever include this mixin once!
+@use '@angular/material' as mat;
+
 @include mat.core();
 
-/* You can add global styles to this file, and also import other style files */
-
 @font-face {
-    font-family: 'pixel';
-    src: url('/assets/fonts/pixel.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
+    font-family: lato;
+    src: url(assets/shared/font/monogram.ttf) format('opentype');
 }
 
 * {
-    box-sizing: border-box;
-    margin: 0;
     image-rendering: pixelated;
+    transform-style: preserve-3d;
+    font-family: 'lato', 'arial', sans-serif;
 }
 
-body,
-html {
-    height: 100%;
-    overflow: hidden; /* Prevent scrolling */
-    user-select: none; /* Disable text selection */
-}
-
-.grid-item {
-    overflow: hidden;
-    text-overflow: ellipsis; /* Prevent text from overflowing */
-    white-space: nowrap; /* Prevent text from breaking into new lines */
-}
-
-header {
-    touch-action: none; //disable zoom
-}
 html,
 body {
     height: 100%;
+    margin: 0;
+    // cursor: url('assets/01.png'), auto;
 }
+
 body {
     margin: 0;
-    font-family: 'pixel', sans-serif;
+    font-family: 'Times New Roman', serif;
+    background-image: url('assets/shared/background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    overflow: hidden;
 }
-
-* {
-    user-select: none;
-}
-
-// html,
-// body {
-//     height: 100%;
-//     margin: 0;
-//     background-image: url('assets/shared/background/background.png');
-//     background-size: cover; /* Ensures the image covers the entire viewport */
-//     background-position: center; /* Center the image */
-//     background-repeat: no-repeat; /* Prevent the image from repeating */
-// }

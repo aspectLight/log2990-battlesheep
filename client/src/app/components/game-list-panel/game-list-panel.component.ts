@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { GameCardUserComponent } from '@app/components/game-card-user/game-card-user.component';
 import { Game } from '@app/interfaces/game';
 import { GameManagementService } from '@app/services/game-management.service';
 import { Observable } from 'rxjs';
-import { GameCardUserComponent } from '../game-card-user/game-card-user.component';
 
 @Component({
     selector: 'app-game-list-panel',

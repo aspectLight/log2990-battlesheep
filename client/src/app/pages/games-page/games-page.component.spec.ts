@@ -33,7 +33,7 @@ describe('GamesPageComponent', () => {
     });
 
     it('should navigate to create character page when onCreateSession is called', () => {
-        let id = '124';
+        const id = '124';
         component.onCreateSession(id);
         expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.createCharacter)]);
     });

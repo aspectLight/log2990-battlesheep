@@ -8,34 +8,32 @@ import { nanoid } from 'nanoid';
 })
 export class CharacterCreationHelper {
     initCharacter(): Character {
-        return { ...INIT_CHARACTER, id: nanoid() };
+        return { ...INIT_CHARACTER, id: this.generateCharacterId() };
+    }
+
+    updateCharacter(character: Character, updates: Partial<Character>): Character {
+        return { ...character, ...updates };
     }
 
     setCharacterName(character: Character, name: string): Character {
-        return { ...character, name };
+        return this.updateCharacter(character, { name });
     }
 
     setAttribute(character: Character, attribute: keyof Character['attributes'], value: number): Character {
-        return {
-            ...character,
-            attributes: {
-                ...character.attributes,
-                [attribute]: value,
-            },
-        };
+        return this.updateCharacter(character, {
+            attributes: { ...character.attributes, [attribute]: value },
+        });
     }
 
     setChoice(character: Character, chosenAttribute: 'attack' | 'defense'): Character {
-        return {
-            ...character,
-            choice: chosenAttribute,
-        };
+        return this.updateCharacter(character, { choice: chosenAttribute });
     }
 
     setCharacterImage(character: Character, imageId: string): Character {
-        return {
-            ...character,
-            imageId,
-        };
+        return this.updateCharacter(character, { imageId });
+    }
+
+    private generateCharacterId(): string {
+        return nanoid();
     }
 }

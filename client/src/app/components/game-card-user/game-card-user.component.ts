@@ -1,8 +1,8 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
+import { GameCardComponent } from '@app/components/game-card/game-card.component';
 import { Game } from '@app/interfaces/game';
 import { GameManagementService } from '@app/services/game-management.service';
-import { ErrorMessageComponent } from '../error-message/error-message.component';
-import { GameCardComponent } from '../game-card/game-card.component';
 
 @Component({
     selector: 'app-game-card-user',
@@ -47,7 +47,6 @@ export class GameCardUserComponent {
     }
 
     private setGameInvisible(): void {
-        console.log('setGameInvisible');
         this.isGameInvisible = true;
     }
 
