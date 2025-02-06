@@ -13,11 +13,11 @@ export class CommunicationService {
 
     constructor(private readonly http: HttpClient) {}
 
-    basicGet(): Observable<Message> {
+    basicGet(): Observable<Message> { //just get not basicget
         return this.http.get<Message>(`${this.baseUrl}/example`).pipe(catchError(this.handleError<Message>('basicGet')));
     }
 
-    basicPost(message: Message): Observable<HttpResponse<string>> {
+    basicPost(message: Message): Observable<HttpResponse<string>> { //same here
         return this.http.post(`${this.baseUrl}/example/send`, message, { observe: 'response', responseType: 'text' });
     }
 
