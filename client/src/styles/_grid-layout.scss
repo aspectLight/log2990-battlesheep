@@ -1,0 +1,18 @@
+@mixin grid-layout($columns, $rows, $background-image-path) {
+    display: grid;
+    grid-template-columns: repeat(#{$columns}, 64px);
+    grid-template-rows: repeat(#{$rows}, 64px);
+    background-image: url(#{$background-image-path});
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    aspect-ratio: #{$columns} / #{$rows};
+}
+
+@mixin grid-layout-no-image($columns, $rows) {
+    display: grid;
+    grid-template-columns: repeat(#{$columns}, 64px);
+    grid-template-rows: repeat(#{$rows}, 64px);
+    aspect-ratio: #{$columns} / #{$rows};
+    background-color: transparent;
+}

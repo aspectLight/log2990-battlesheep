@@ -3,7 +3,6 @@ import { SessionStateService } from '@app/services/session-state.service';
 
 @Component({
     selector: 'app-access-code-display',
-    imports: [],
     templateUrl: './access-code-display.component.html',
     styleUrl: './access-code-display.component.scss',
 })
@@ -19,5 +18,11 @@ export class AccessCodeDisplayComponent implements OnInit {
                 this.sessionStateService.submitSessionCreationRequest();
             },
         });
+    }
+
+    copyToClipboard(): void {
+        if (this.accessCode) {
+            navigator.clipboard.writeText(this.accessCode);
+        }
     }
 }

@@ -12,11 +12,15 @@ export class AvatarSelectionComponent implements OnInit {
     @Output() avatarSelected = new EventEmitter<string>();
     @Input() isAvatarDisabled: boolean = false;
 
-    avatars: CharacterAvatar[] = [];
     currentIndex: number = 0;
+    avatars: CharacterAvatar[] = [];
     selectedAvatarId: string | null = null;
 
     constructor(private avatarService: AvatarSelectionService) {}
+
+    get currentAvatar(): CharacterAvatar | null {
+        return this.avatars[this.currentIndex] || null;
+    }
 
     ngOnInit(): void {
         this.fetchAvatars();
@@ -56,9 +60,5 @@ export class AvatarSelectionComponent implements OnInit {
 
     private getPreviousIndex(currentIndex: number): number {
         return (currentIndex - 1 + this.avatars.length) % this.avatars.length;
-    }
-
-    get currentAvatar(): CharacterAvatar | null {
-        return this.avatars[this.currentIndex] || null;
     }
 }

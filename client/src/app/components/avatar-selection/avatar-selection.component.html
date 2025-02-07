@@ -1,7 +1,7 @@
-<div class="avatar-selection">
-    <div class="avatar-selection__navigation">
+<div class="avatar-selection-container">
+    <div class="avatar-selection">
         <button class="avatar-selection__button avatar-selection__button--back" (click)="moveBackward()" [disabled]="isAvatarDisabled">
-            Précédent
+            <span>Revenir</span>
         </button>
 
         @if(currentAvatar) {
@@ -10,6 +10,10 @@
         </div>
         }
 
-        <button class="avatar-selection__button avatar-selection__button--next" (click)="moveForward()" [disabled]="isAvatarDisabled">Suivant</button>
+        <div class="avatar-selection__image"></div>
+
+        <button class="avatar-selection__button avatar-selection__button--next" (click)="moveForward()" [disabled]="isAvatarDisabled">
+            <span>Suivant</span>
+        </button>
     </div>
 </div>

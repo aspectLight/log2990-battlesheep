@@ -29,9 +29,12 @@ describe('CharacterCreationHelper', () => {
     });
 
     it('should set an attribute on the character', () => {
+        const HEALTH_VALUE = 4;
+
         const character: Character = service.initCharacter();
-        const updatedCharacter = service.setAttribute(character, 'health', 4);
-        expect(updatedCharacter.attributes.health).toBe(4);
+        const updatedCharacter = service.setAttribute(character, 'health', HEALTH_VALUE);
+
+        expect(updatedCharacter.attributes.health).toBe(HEALTH_VALUE);
         expect(updatedCharacter.id).toBe(character.id);
     });
 
