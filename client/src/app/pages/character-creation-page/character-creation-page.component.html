@@ -1,0 +1,57 @@
+<div class="character-creation-page">
+    <div class="character-creation">
+        <app-avatar-selection
+            (avatarSelected)="onAvatarSelected($event)"
+            [isAvatarDisabled]="confirmed"
+            class="avatar-selection"
+        ></app-avatar-selection>
+
+        <form [formGroup]="characterForm" class="character-creation__form">
+            <app-name-input [characterForm]="characterForm" [errorMessages]="errorMessages" [confirmed]="confirmed"></app-name-input>
+        </form>
+
+        <div class="character-creation-attributes-layout">
+            @for(attribute of getObjectKeys(character().attributes); track $index) {
+            <app-character-attribute
+                [attributeDetails]="attributeDetails[attribute]"
+                [value]="character().attributes[attribute]"
+                [isSelected]="onChoiceSelection(attribute)"
+            ></app-character-attribute>
+            }
+        </div>
+
+        <div class="character-creation__bonus-selection">
+            <app-two-option-selection
+                [option1]="'health'"
+                [option2]="'speed'"
+                [selectedOption]="selectedBonus"
+                [isDisabled]="confirmed"
+                (activeOption)="handleSelection($event)"
+            ></app-two-option-selection>
+        </div>
+
+        <div class="character-creation__choice-selection">
+            <app-two-option-selection
+                [option1]="'attack'"
+                [option2]="'defense'"
+                [selectedOption]="selectedChoice"
+                [isDisabled]="confirmed"
+                (activeOption)="handleSelection($event)"
+            ></app-two-option-selection>
+        </div>
+
+        <button
+            [disabled]="confirmed || !selectedBonus || !selectedChoice || characterForm.invalid"
+            (click)="onConfirmCharacter()"
+            class="character-creation__confirm--button"
+        >
+            <span>Confirmer</span>
+        </button>
+
+        <button [disabled]="!confirmed" (click)="onStartSession()" class="character-creation__start_session--button">
+            <span>Commencer l'aventure</span>
+        </button>
+
+        <button (click)="onReturn()" class="character-creation__return--button"><span>Retourner</span></button>
+    </div>
+</div>
