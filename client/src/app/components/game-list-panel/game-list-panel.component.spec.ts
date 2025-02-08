@@ -75,6 +75,29 @@ describe('GameListPanelComponent', () => {
         expect(component.createSession.emit).toHaveBeenCalledWith(gameId);
     });
 
+    it('should emit editGame event when onEditGame is called', () => {
+        spyOn(component.editGame, 'emit');
+        const gameId = '1';
+        component.onEditGame(gameId);
+
+        expect(component.editGame.emit).toHaveBeenCalledWith(gameId);
+    });
+
+    it('should call deleteGameBlueprint and update games$ when onDeleteGame is called', () => {
+        const updatedGames: Game[] = [mockGames[1]];
+
+        gameManagementService.deleteGameBlueprint.and.returnValue(of(updatedGames));
+
+        component.onDeleteGame(mockGames[0].id);
+
+        fixture.detectChanges();
+
+        component.games$.subscribe((games) => {
+            expect(games.length).toBe(1);
+            expect(games).toEqual(updatedGames);
+        });
+    });
+
     it('should call getAllGamesBlueprints when loadGames is triggered', () => {
         component.ngOnInit();
         expect(gameManagementService.getAllGamesBlueprints).toHaveBeenCalledWith(component.isAdmin);

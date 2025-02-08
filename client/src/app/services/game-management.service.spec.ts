@@ -88,18 +88,46 @@ describe('GameManagementService', () => {
         req.flush(mockGames);
     });
 
-    it('should fetch a specific game attribute', () => {
+    it('should delete a game blueprint', () => {
         const gameId = '1';
-        const attribute: keyof Game = 'name';
-        const mockValue = 'Game 1';
+        const mockResponse: Game[] = [];
 
-        service.checkGameAttribute(gameId, attribute).subscribe((value) => {
-            expect(value).toEqual(mockValue);
+        service.deleteGameBlueprint(gameId).subscribe((games) => {
+            expect(games).toEqual(mockResponse);
         });
 
-        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}/attribute/${attribute}`);
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
+        expect(req.request.method).toEqual('DELETE');
+
+        req.flush(mockResponse);
+    });
+
+    it('should toggle game visibility', () => {
+        const gameId = '1';
+        const visibility = true;
+        const mockResponse = true;
+
+        service.toggleVisibility(gameId, visibility).subscribe((result) => {
+            expect(result).toEqual(mockResponse);
+        });
+
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}?visibility=${visibility}`);
+        expect(req.request.method).toEqual('PUT');
+
+        req.flush(mockResponse);
+    });
+
+    it('should check if a game exists', () => {
+        const gameId = '1';
+        const mockResponse = true;
+
+        service.checkIfGameExists(gameId).subscribe((exists) => {
+            expect(exists).toEqual(mockResponse);
+        });
+
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}/exists`);
         expect(req.request.method).toEqual('GET');
 
-        req.flush(mockValue);
+        req.flush(mockResponse);
     });
 });
