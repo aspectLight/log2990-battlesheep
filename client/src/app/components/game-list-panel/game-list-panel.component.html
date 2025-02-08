@@ -1,3 +1,16 @@
+@if (isAdmin) {
+<button class="app-game-list-panel__reload-button" (click)="onReload()">Reload</button>
+} @for (game of games$ | async; track game.id) {
+<div class="app-game-list-panel__game-card">
+    <app-game-card-admin
+        class="app-game-list-panel__game-card-admin"
+        [gameBlueprint]="game"
+        (deleteGame)="onDeleteGame($event)"
+        (editGame)="onEditGame($event)"
+    >
+    </app-game-card-admin>
+</div>
+}
 <div class="app-game-list-panel">
     @if (isAdmin) {
     <button class="app-game-list-panel__reload-button" (click)="onReload()">Reload</button>

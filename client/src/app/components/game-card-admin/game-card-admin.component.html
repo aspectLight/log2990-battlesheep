@@ -1,0 +1,23 @@
+<div class="game-card game-card--admin">
+    <app-game-card [isAdmin]="isAdmin" [gameBlueprint]="gameBlueprint"></app-game-card>
+
+    <div class="game-card__actions game-card__actions--admin">
+        <button (click)="onDeleteGame()" class="game-card__button game-card__button--delete" [disabled]="isGameDeleted">Supprimer</button>
+
+        <button (click)="onEditGame()" class="game-card__button game-card__button--edit" [disabled]="isGameDeleted">Modifier</button>
+
+        <button
+            (click)="onToggleGameVisibility()"
+            class="game-card__button game-card__button--toggle-visibility"
+            [disabled]="isGameDeleted || isVisibilityConflict"
+        >
+            <mat-icon>{{ gameBlueprint.visibility ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+    </div>
+
+    @if(isGameDeleted){
+    <app-error-message [message]="'This game was deleted by another user.'"> </app-error-message>
+    } @if(isVisibilityConflict){
+    <app-error-message [message]="'Another user toggled the visibility of this game.'"> </app-error-message>
+    }
+</div>
