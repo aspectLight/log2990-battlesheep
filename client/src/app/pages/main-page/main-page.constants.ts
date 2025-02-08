@@ -1,6 +1,6 @@
 export const PROJECT_METADATA = {
-    title: 'BattleForge',
-    teamName: 'Équipe 111',
+    title: 'BattleSheep',
+    teamName: 'Equipe 111',
     teamMembers: [
         { name: 'Jamoussi Ilyes' },
         { name: 'Luc Moulot' },
