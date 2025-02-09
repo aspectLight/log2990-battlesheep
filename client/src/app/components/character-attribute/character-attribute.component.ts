@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
-import { AttributeDetails } from '@app/interfaces/character';
+import { AttributeDetails } from '@common/interfaces/character';
 
 @Component({
     selector: 'app-character-attribute',

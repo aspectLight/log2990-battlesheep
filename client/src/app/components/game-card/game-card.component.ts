@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
-import { Game } from '@app/interfaces/game';
+import { GameDisplayDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-game-card',
@@ -9,6 +9,6 @@ import { Game } from '@app/interfaces/game';
     imports: [CommonModule],
 })
 export class GameCardComponent {
-    @Input() gameBlueprint: Game;
+    @Input() gameBlueprint: GameDisplayDto;
     @Input() isAdmin: boolean = false;
 }

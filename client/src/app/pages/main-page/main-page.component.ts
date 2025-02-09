@@ -21,7 +21,7 @@ export class MainPageComponent {
     }
 
     onCreateSession(): void {
-        this.navigation.navigateTo(ROUTES.createGame);
+        this.navigation.navigateTo(ROUTES.games);
     }
 
     onCreateGame(): void {

@@ -4,8 +4,8 @@
         <div class="access-code-display__code">
             @for(digit of accessCode.split(''); track $index){ <span>{{ digit }}</span> }
         </div>
-        <button class="access-code-display__button" (click)="copyToClipboard()">
-            <span>Copier</span>
+        <button appButtonClickSound class="access-code-display__button" (click)="copyToClipboard()">
+            <div class="icon" title="Copier"></div>
         </button>
     </div>
 </div>

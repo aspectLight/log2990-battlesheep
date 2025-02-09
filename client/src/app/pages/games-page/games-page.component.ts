@@ -1,9 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationHelper } from '@app/classes/navigation-helper';
 import { GameListPanelComponent } from '@app/components/game-list-panel/game-list-panel.component';
 import { ROUTES } from '@app/constants/routes.constants';
 import { SessionStateService } from '@app/services/session-state.service';
-import { addLeadingSlash } from '@app/util/route.util';
 
 @Component({
     selector: 'app-games-page',
@@ -16,7 +15,7 @@ export class GamesPageComponent implements OnInit, OnDestroy {
     sessionGameId: string = '';
 
     constructor(
-        private router: Router,
+        private navigation: NavigationHelper,
         private sessionStateService: SessionStateService,
     ) {}
 
@@ -26,11 +25,11 @@ export class GamesPageComponent implements OnInit, OnDestroy {
 
     onCreateSession(gameId: string): void {
         this.sessionGameId = gameId;
-        this.router.navigate([addLeadingSlash(ROUTES.createCharacter)]);
+        this.navigation.navigateTo(ROUTES.createCharacter);
     }
 
     onReturn(): void {
-        this.router.navigate([addLeadingSlash(ROUTES.home)]);
+        this.navigation.navigateTo(ROUTES.home);
     }
 
     ngOnDestroy(): void {

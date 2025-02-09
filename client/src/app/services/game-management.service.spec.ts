@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Game } from '@app/interfaces/game';
+import { GameDisplayDto } from '@common/dto/game.dto';
 
 import { GameManagementService } from '@app/services/game-management.service';
 import { AccessRole } from '@common/enums/access-role.enum';
@@ -29,7 +29,7 @@ describe('GameManagementService', () => {
     });
 
     it('should fetch all game blueprints with admin role', () => {
-        const mockGames: Game[] = [
+        const mockGames: GameDisplayDto[] = [
             {
                 id: '1',
                 name: 'Game 1',
@@ -64,7 +64,7 @@ describe('GameManagementService', () => {
     });
 
     it('should fetch all game blueprints with user role', () => {
-        const mockGames: Game[] = [
+        const mockGames: GameDisplayDto[] = [
             {
                 id: '1',
                 name: 'Game 1',
@@ -90,7 +90,7 @@ describe('GameManagementService', () => {
 
     it('should delete a game blueprint', () => {
         const gameId = '1';
-        const mockResponse: Game[] = [];
+        const mockResponse: GameDisplayDto[] = [];
 
         service.deleteGameBlueprint(gameId).subscribe((games) => {
             expect(games).toEqual(mockResponse);
@@ -117,17 +117,41 @@ describe('GameManagementService', () => {
         req.flush(mockResponse);
     });
 
-    it('should check if a game exists', () => {
+    it('should check if a game exists (game does not exist)', () => {
         const gameId = '1';
-        const mockResponse = true;
 
         service.checkIfGameExists(gameId).subscribe((exists) => {
-            expect(exists).toEqual(mockResponse);
+            expect(exists).toBeFalse();
         });
 
-        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}/exists`);
-        expect(req.request.method).toEqual('GET');
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
+        expect(req.request.method).toEqual('HEAD');
+        req.flush(null, { status: 404, statusText: 'Not Found' });
+    });
 
+    it('should check if a game exists (game exists)', () => {
+        const gameId = '1';
+
+        service.checkIfGameExists(gameId).subscribe((exists) => {
+            expect(exists).toBeTrue();
+        });
+
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
+        expect(req.request.method).toEqual('HEAD');
+        req.flush(null, { status: 200, statusText: 'OK' });
+    });
+
+    it('should fetch a game attribute', () => {
+        const gameId = '1';
+        const attribute = 'name';
+        const mockResponse = 'Game 1';
+
+        service.checkGameAttribute(gameId, attribute).subscribe((attributeValue) => {
+            expect(attributeValue).toEqual(mockResponse);
+        });
+
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}/attribute/${attribute}`);
+        expect(req.request.method).toEqual('GET');
         req.flush(mockResponse);
     });
 });

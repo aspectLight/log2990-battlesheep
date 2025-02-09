@@ -1,6 +1,6 @@
 export const SOUND_DEFAULTS = {
-    buttonClickUrl: 'assets/menu/button--click.wav',
-    disabledButtonClickUrl: 'assets/menu/button--disabled.wav',
+    buttonClickUrl: 'assets/shared/sounds/ui/button--click.wav',
+    disabledButtonClickUrl: 'assets/shared/sounds/ui/button--disabled.wav',
     volume: 0.5,
-    backgroundMusicUrl: 'assets/menu/main-dream--music.ogg',
+    backgroundMusicUrl: 'assets/shared/sounds/ui/main-dream--music.ogg',
 };

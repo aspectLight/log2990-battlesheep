@@ -1,29 +1,32 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { NavigationHelper } from '@app/classes/navigation-helper';
 import { GameListPanelComponent } from '@app/components/game-list-panel/game-list-panel.component';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameManagementService } from '@app/services/game-management.service';
-import { addLeadingSlash } from '@app/util/route.util';
+import { SessionStateService } from '@app/services/session-state.service';
 import { GamesPageComponent } from './games-page.component';
 
 describe('GamesPageComponent', () => {
     let component: GamesPageComponent;
     let fixture: ComponentFixture<GamesPageComponent>;
-    let router: Router;
+    let navigationSpy: jasmine.SpyObj<NavigationHelper>;
 
     beforeEach(async () => {
+        navigationSpy = jasmine.createSpyObj('NavigationHelper', ['navigateTo']);
+
         await TestBed.configureTestingModule({
-            imports: [GamesPageComponent],
-
-            providers: [provideHttpClient(), provideHttpClientTesting(), GameManagementService],
+            imports: [GameListPanelComponent, GamesPageComponent],
+            providers: [
+                GameManagementService,
+                SessionStateService,
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                { provide: NavigationHelper, useValue: navigationSpy },
+            ],
         }).compileComponents();
-
-        router = TestBed.inject(Router);
-        spyOn(router, 'navigate');
     });
 
     beforeEach(() => {
@@ -35,15 +38,18 @@ describe('GamesPageComponent', () => {
     it('should navigate to create character page when onCreateSession is called', () => {
         const id = '124';
         component.onCreateSession(id);
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.createCharacter)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.createCharacter);
     });
 
     it('should navigate to the home page when onReturn is called', () => {
         component.onReturn();
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.home)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.home);
     });
 
     it('should pass isAdmin to the GameListPanelComponent', () => {
+        component.isAdmin = true;
+        fixture.detectChanges();
+
         const gameListPanel = fixture.debugElement.query(By.directive(GameListPanelComponent)).componentInstance as GameListPanelComponent;
         expect(gameListPanel.isAdmin).toBe(component.isAdmin);
     });

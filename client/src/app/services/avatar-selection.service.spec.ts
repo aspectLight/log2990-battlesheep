@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { CharacterAvatar } from '@app/interfaces/character-avatar';
+import { CharacterAvatarDto } from '@common/dto/character-avatar.dto';
 import { AvatarSelectionService } from './avatar-selection.service';
 
 describe('AvatarSelectionService', () => {
@@ -26,7 +26,7 @@ describe('AvatarSelectionService', () => {
     });
 
     it('should fetch available avatars', () => {
-        const mockAvatars: CharacterAvatar[] = [
+        const mockAvatars: CharacterAvatarDto[] = [
             { id: '1', name: 'Avatar1', imageUrl: 'url1' },
             { id: '2', name: 'Avatar2', imageUrl: 'url2' },
         ];

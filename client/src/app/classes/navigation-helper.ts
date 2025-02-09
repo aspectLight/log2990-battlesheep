@@ -7,8 +7,9 @@ import { Router } from '@angular/router';
 export class NavigationHelper {
     router = inject(Router);
 
-    navigateTo(route: string): void {
-        this.router.navigate([this.addLeadingSlash(route)]);
+    navigateTo(route: string, id?: string): void {
+        const url = id ? `${this.addLeadingSlash(route)}?id=${id}` : this.addLeadingSlash(route);
+        this.router.navigate([url]);
     }
 
     private addLeadingSlash(path: string): string {

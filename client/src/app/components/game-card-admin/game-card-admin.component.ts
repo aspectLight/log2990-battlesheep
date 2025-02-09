@@ -3,23 +3,27 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
-import { Game } from '@app/interfaces/game';
+import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/error-messages.constant';
+import { ButtonClickSoundDirective } from '@app/directives/button-click-sound.directive';
 import { GameManagementService } from '@app/services/game-management.service';
+import { GameDisplayDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-game-card-admin',
-    imports: [GameCardComponent, MatIconModule, ErrorMessageComponent],
+    imports: [GameCardComponent, MatIconModule, ErrorMessageComponent, ButtonClickSoundDirective],
     templateUrl: './game-card-admin.component.html',
     styleUrl: './game-card-admin.component.scss',
 })
 export class GameCardAdminComponent {
-    @Input() gameBlueprint: Game;
+    @Input() gameBlueprint: GameDisplayDto;
     @Output() deleteGame = new EventEmitter<string>();
     @Output() editGame = new EventEmitter<string>();
 
     isAdmin: boolean = true;
     isGameDeleted: boolean = false;
     isVisibilityConflict: boolean = false;
+
+    errorMessages = GAME_CARD_ERROR_MESSAGES.admin;
 
     constructor(private gameManagementService: GameManagementService) {}
 
@@ -39,7 +43,7 @@ export class GameCardAdminComponent {
     }
 
     onEditGame(): void {
-        this.checkIfGameExists();
+        this.verifyGameExistence();
     }
 
     private updateVisibility(): void {
@@ -55,10 +59,9 @@ export class GameCardAdminComponent {
         }
     }
 
-    private checkIfGameExists(): void {
+    private verifyGameExistence(): void {
         this.gameManagementService.checkIfGameExists(this.gameBlueprint.id).subscribe({
             next: (exists) => this.handleGameExistence(exists),
-            error: () => this.markGameAsDeleted(),
         });
     }
 

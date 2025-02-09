@@ -1,8 +1,9 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
-import { Game } from '@app/interfaces/game';
+import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/error-messages.constant';
 import { GameManagementService } from '@app/services/game-management.service';
+import { GameDisplayDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-game-card-user',
@@ -11,11 +12,13 @@ import { GameManagementService } from '@app/services/game-management.service';
     styleUrl: './game-card-user.component.scss',
 })
 export class GameCardUserComponent {
-    @Input() gameBlueprint: Game;
+    @Input() gameBlueprint: GameDisplayDto;
     @Output() createSession = new EventEmitter<string>();
     isAdmin: boolean = false;
     isGameDeleted: boolean = false;
     isGameInvisible: boolean = false;
+
+    errorMessages = GAME_CARD_ERROR_MESSAGES.user;
 
     constructor(private gameManagementService: GameManagementService) {}
 

@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PreventZoomDirective } from './prevent-zoom.directive';
 
 @Component({
-    template: `<div appPreventZoom [appPreventZoom]="isActive"></div>`,
+    template: '<div appPreventZoom [appPreventZoom]="isActive"></div>',
     standalone: false,
 })
 class TestComponent {

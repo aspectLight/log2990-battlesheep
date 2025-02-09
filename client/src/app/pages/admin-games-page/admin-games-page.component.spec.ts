@@ -3,27 +3,29 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { NavigationHelper } from '@app/classes/navigation-helper';
 import { GameListPanelComponent } from '@app/components/game-list-panel/game-list-panel.component';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameManagementService } from '@app/services/game-management.service';
-import { addLeadingSlash } from '@app/util/route.util';
 import { AdminGamesPageComponent } from './admin-games-page.component';
 
 describe('AdminGamesPageComponent', () => {
     let component: AdminGamesPageComponent;
     let fixture: ComponentFixture<AdminGamesPageComponent>;
-    let router: Router;
+    let navigationSpy: jasmine.SpyObj<NavigationHelper>;
 
     beforeEach(async () => {
+        navigationSpy = jasmine.createSpyObj('NavigationHelper', ['navigateTo']);
+
         await TestBed.configureTestingModule({
-            imports: [AdminGamesPageComponent],
-
-            providers: [provideHttpClient(), provideHttpClientTesting(), GameManagementService],
+            imports: [GameListPanelComponent, AdminGamesPageComponent],
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                GameManagementService,
+                { provide: NavigationHelper, useValue: navigationSpy },
+            ],
         }).compileComponents();
-
-        router = TestBed.inject(Router);
-        spyOn(router, 'navigate');
     });
 
     beforeEach(() => {
@@ -38,18 +40,18 @@ describe('AdminGamesPageComponent', () => {
 
     it('should navigate to create game page when onCreateGame is called', () => {
         component.onCreateGame();
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.admin.createGame)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.admin.createGame);
     });
 
     it('should navigate to edit game page when onEditGame is called', () => {
         const gameId = '123';
         component.onEditGame(gameId);
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.admin.editGame), gameId]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.admin.editGame, gameId);
     });
 
     it('should navigate to the home page when onReturn is called', () => {
         component.onReturn();
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.home)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.home);
     });
 
     it('should pass isAdmin to the GameListPanelComponent', () => {

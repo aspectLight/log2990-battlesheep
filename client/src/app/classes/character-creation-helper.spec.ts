@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { INIT_CHARACTER } from '@app/constants/init-character.const';
-import { Character } from '@app/interfaces/character';
+import { Character } from '@common/interfaces/character';
 import { CharacterCreationHelper } from './character-creation-helper';
 
 describe('CharacterCreationHelper', () => {

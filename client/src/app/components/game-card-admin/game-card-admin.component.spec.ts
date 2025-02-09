@@ -5,8 +5,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { MatIconModule } from '@angular/material/icon';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
-import { Game } from '@app/interfaces/game';
 import { GameManagementService } from '@app/services/game-management.service';
+import { GameDisplayDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game/game-mode.enum';
 import { GameSize } from '@common/enums/game/game-size.enum';
 import { of, throwError } from 'rxjs';
@@ -18,7 +18,7 @@ describe('GameCardAdminComponent', () => {
     let gameManagementService: jasmine.SpyObj<GameManagementService>;
     let httpTestingController: HttpTestingController;
 
-    const mockGame: Game = {
+    const mockGame: GameDisplayDto = {
         id: '1',
         name: 'Test Game',
         previewImageUrl: 'https://example.com/image.png',
@@ -71,12 +71,13 @@ describe('GameCardAdminComponent', () => {
 
     it('should set isGameDeleted to true when the game does not exist on edit', () => {
         gameManagementService.checkIfGameExists.and.returnValue(of(false));
+
         component.onEditGame();
         expect(component.isGameDeleted).toBeTrue();
     });
 
-    it('should mark game as deleted when checkIfGameExists throws an error', () => {
-        gameManagementService.checkIfGameExists.and.returnValue(throwError(() => new Error('Game not found')));
+    it('should mark game as deleted when checkIfGameExists returns false', () => {
+        gameManagementService.checkIfGameExists.and.returnValue(of(false));
         component.onEditGame();
         expect(component.isGameDeleted).toBeTrue();
     });

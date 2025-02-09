@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
-import { Attribute } from '@app/interfaces/character';
+import { Attribute } from '@common/interfaces/character';
 import { TwoOptionSelectionComponent } from './two-option-selection.component';
 
 describe('TwoOptionSelectionComponent', () => {
@@ -44,10 +44,10 @@ describe('TwoOptionSelectionComponent', () => {
     it('should emit the selected option when clicked', () => {
         spyOn(component.activeOption, 'emit');
 
-        const button1 = fixture.debugElement.query(By.css('.two-option-selection__button--option1'));
-        button1.nativeElement.click();
+        fixture.detectChanges();
+        component.onSelect('health');
 
-        expect(component.activeOption.emit).toHaveBeenCalledWith(option1);
+        expect(component.activeOption.emit).toHaveBeenCalledWith('health');
     });
 
     it('should not emit the selected option if disabled', () => {

@@ -1,7 +1,7 @@
-import { GameMode } from '@common/enums/game/game-mode.enum';
-import { GameSize } from '@common/enums/game/game-size.enum';
+import { GameMode } from '../enums/game/game-mode.enum';
+import { GameSize } from '../enums/game/game-size.enum';
 
-export interface Game {
+export interface GameDisplayDto {
     size: GameSize;
     visibility: boolean;
     gameMode: GameMode;

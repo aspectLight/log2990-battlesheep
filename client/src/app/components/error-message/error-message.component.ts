@@ -10,7 +10,6 @@ import { Component, Input } from '@angular/core';
             }
         </div>
     `,
-    styleUrls: ['./error-message.component.scss'],
 })
 export class ErrorMessageComponent {
     @Input() message: string | null = null;

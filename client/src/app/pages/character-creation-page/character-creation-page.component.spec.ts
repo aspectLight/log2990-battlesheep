@@ -3,21 +3,22 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
+import { NavigationHelper } from '@app/classes/navigation-helper';
 import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { ROUTES } from '@app/constants/routes.constants';
-import { Character } from '@app/interfaces/character';
-import { addLeadingSlash } from '@app/util/route.util';
+import { Character } from '@common/interfaces/character';
 import { CharacterCreationPageComponent } from './character-creation-page.component';
 
 describe('CharacterCreationPageComponent', () => {
     let component: CharacterCreationPageComponent;
     let fixture: ComponentFixture<CharacterCreationPageComponent>;
-    let router: Router;
+    let navigationSpy: jasmine.SpyObj<NavigationHelper>;
 
     beforeEach(async () => {
+        navigationSpy = jasmine.createSpyObj('NavigationHelper', ['navigateTo']);
+
         await TestBed.configureTestingModule({
             imports: [CharacterCreationPageComponent, ReactiveFormsModule, AvatarSelectionComponent, ErrorMessageComponent],
             providers: [
@@ -25,7 +26,7 @@ describe('CharacterCreationPageComponent', () => {
                 provideHttpClientTesting(),
                 FormBuilder,
                 CharacterCreationHelper,
-                { provide: Router, useValue: { navigate: jasmine.createSpy() } },
+                { provide: NavigationHelper, useValue: navigationSpy },
             ],
         }).compileComponents();
     });
@@ -33,7 +34,6 @@ describe('CharacterCreationPageComponent', () => {
     beforeEach(() => {
         fixture = TestBed.createComponent(CharacterCreationPageComponent);
         component = fixture.componentInstance;
-        router = TestBed.inject(Router);
         fixture.detectChanges();
     });
 
@@ -88,15 +88,15 @@ describe('CharacterCreationPageComponent', () => {
 
     it('should call onStartSession and navigate to the waiting room', () => {
         component.onStartSession();
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.waitingRoom)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.waitingRoom);
     });
 
-    // it('should disable the confirm button if the form is invalid', () => {
-    //     component.characterForm.get('name')?.setValue('');
-    //     fixture.detectChanges();
-    //     const confirmButton = fixture.nativeElement.querySelector('.character-creation__confirm--button');
-    //     expect(confirmButton.disabled).toBeFalse();
-    // });
+    it('should disable the confirm button if the form is invalid', () => {
+        component.characterForm.get('name')?.setValue('');
+        fixture.detectChanges();
+        const confirmButton = fixture.nativeElement.querySelector('.character-creation__confirm--button');
+        expect(confirmButton.disabled).toBeTrue();
+    });
 
     it('should enable the confirm button if form is valid and bonus is selected', () => {
         component.characterForm.get('name')?.setValue('ValidName');
@@ -124,12 +124,12 @@ describe('CharacterCreationPageComponent', () => {
 
     it('should start the session and navigate to the waiting room', () => {
         component.onStartSession();
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.waitingRoom)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.waitingRoom);
     });
 
     it('should navigate to the home page', () => {
         component.onReturn();
-        expect(router.navigate).toHaveBeenCalledWith([addLeadingSlash(ROUTES.home)]);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.home);
     });
 
     it('should initialize the form with a valid name control', () => {

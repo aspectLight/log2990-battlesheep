@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
-import { Attribute } from '@app/interfaces/character';
+import { Attribute } from '@common/interfaces/character';
 
 @Component({
     selector: 'app-two-option-selection',
@@ -12,7 +12,7 @@ export class TwoOptionSelectionComponent {
     @Input() option1: Attribute;
     @Input() option2: Attribute;
     @Input() selectedOption: Attribute | null = null;
-    @Input() isDisabled = false;
+    @Input() isDisabled = true;
 
     @Output() activeOption = new EventEmitter<Attribute>();
 

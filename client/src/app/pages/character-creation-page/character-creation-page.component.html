@@ -7,7 +7,7 @@
         ></app-avatar-selection>
 
         <form [formGroup]="characterForm" class="character-creation__form">
-            <app-name-input [characterForm]="characterForm" [errorMessages]="errorMessages" [confirmed]="confirmed"></app-name-input>
+            <app-name-input [characterForm]="characterForm" [confirmed]="confirmed"></app-name-input>
         </form>
 
         <div class="character-creation-attributes-layout">
@@ -27,6 +27,7 @@
                 [selectedOption]="selectedBonus"
                 [isDisabled]="confirmed"
                 (activeOption)="handleSelection($event)"
+                appButtonClickSound
             ></app-two-option-selection>
         </div>
 
@@ -37,6 +38,7 @@
                 [selectedOption]="selectedChoice"
                 [isDisabled]="confirmed"
                 (activeOption)="handleSelection($event)"
+                appButtonClickSound
             ></app-two-option-selection>
         </div>
 

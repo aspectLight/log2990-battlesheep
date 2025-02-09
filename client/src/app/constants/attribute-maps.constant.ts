@@ -1,4 +1,4 @@
-import { Attribute, AttributeDetails } from '@app/interfaces/character';
+import { Attribute, AttributeDetails } from '@common/interfaces/character';
 
 export const tooltipMap: { [key in Attribute]: string } = {
     health: '+2 Santé',
@@ -10,7 +10,7 @@ export const tooltipMap: { [key in Attribute]: string } = {
 export const ATTRIBUTE_DETAILS: Record<Attribute, AttributeDetails> = {
     health: {
         attribute: 'health',
-        description: 'La quantite de points de vie du personnage',
+        description: 'La quantite de points de vie du personal',
         iconUrl: 'assets/shared/images/icons/health--icon.png',
     },
     speed: {

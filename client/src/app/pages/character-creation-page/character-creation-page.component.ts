@@ -1,22 +1,22 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
+import { NavigationHelper } from '@app/classes/navigation-helper';
 import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
 import { CharacterAttributeComponent } from '@app/components/character-attribute/character-attribute.component';
 import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TwoOptionSelectionComponent } from '@app/components/two-option-selection/two-option-selection.component';
 import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { ERROR_MESSAGES } from '@app/constants/error-messages.constant';
 import { ROUTES } from '@app/constants/routes.constants';
-import { Attribute, Character } from '@app/interfaces/character';
+import { ButtonClickSoundDirective } from '@app/directives/button-click-sound.directive';
 import { SessionStateService } from '@app/services/session-state.service';
-import { addLeadingSlash } from '@app/util/route.util';
+import { Attribute, Character } from '@common/interfaces/character';
 @Component({
     selector: 'app-character-creation-page',
     imports: [
+        ButtonClickSoundDirective,
         AvatarSelectionComponent,
         ReactiveFormsModule,
         CommonModule,
@@ -33,7 +33,6 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     characterForm: FormGroup;
 
     attributeDetails = ATTRIBUTE_DETAILS;
-    errorMessages = ERROR_MESSAGES;
 
     selectedBonus: 'health' | 'speed' | null = null;
     selectedChoice: 'defense' | 'attack' | null = null;
@@ -43,8 +42,8 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     constructor(
         private characterCreation: CharacterCreationHelper,
         private fb: FormBuilder,
-        private router: Router,
         private sessionStateService: SessionStateService,
+        private navigation: NavigationHelper,
     ) {
         this.initializeForm();
         this.setupNameValueChanges();
@@ -83,11 +82,11 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     }
 
     onStartSession(): void {
-        this.router.navigate([addLeadingSlash(ROUTES.waitingRoom)]);
+        this.navigation.navigateTo(ROUTES.waitingRoom);
     }
 
     onReturn(): void {
-        this.router.navigate([addLeadingSlash(ROUTES.home)]);
+        this.navigation.navigateTo(ROUTES.home);
     }
 
     onChoiceSelection(attribute: Attribute): boolean | null {

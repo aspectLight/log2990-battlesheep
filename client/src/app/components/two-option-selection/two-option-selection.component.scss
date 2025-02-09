@@ -1,6 +1,9 @@
 @use 'src/styles/_buttons.scss' as *;
 @use 'src/styles/_grid-layout.scss' as *;
 
+$button-image-size: 32px;
+$button-image-margin: 9px;
+
 .two-option-selection {
     @include grid-layout-no-image(2, 1);
 
@@ -10,11 +13,11 @@
 
         img {
             display: inline-block;
-            width: 32px;
-            height: 32px;
+            width: $button-image-size;
+            height: $button-image-size;
             background-size: contain;
             background-repeat: no-repeat;
-            margin-bottom: 9px;
+            margin-bottom: $button-image-margin;
         }
     }
 }

@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CommonModule } from '@angular/common';
-import { Game } from '@app/interfaces/game';
 import { GameManagementService } from '@app/services/game-management.service';
+import { GameDisplayDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game/game-mode.enum';
 import { GameSize } from '@common/enums/game/game-size.enum';
 import { of } from 'rxjs';
@@ -13,7 +13,7 @@ describe('GameListPanelComponent', () => {
     let fixture: ComponentFixture<GameListPanelComponent>;
     let gameManagementService: jasmine.SpyObj<GameManagementService>;
 
-    const mockGames: Game[] = [
+    const mockGames: GameDisplayDto[] = [
         {
             id: '1',
             name: 'Game 1',
@@ -84,7 +84,7 @@ describe('GameListPanelComponent', () => {
     });
 
     it('should call deleteGameBlueprint and update games$ when onDeleteGame is called', () => {
-        const updatedGames: Game[] = [mockGames[1]];
+        const updatedGames: GameDisplayDto[] = [mockGames[1]];
 
         gameManagementService.deleteGameBlueprint.and.returnValue(of(updatedGames));
 

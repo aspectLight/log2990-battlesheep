@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { GameCardUserComponent } from '@app/components/game-card-user/game-card-user.component';
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
-import { Game } from '@app/interfaces/game';
 import { GameManagementService } from '@app/services/game-management.service';
+import { GameDisplayDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game/game-mode.enum';
 import { GameSize } from '@common/enums/game/game-size.enum';
 import { of, throwError } from 'rxjs';
@@ -16,7 +16,7 @@ describe('GameCardUserComponent', () => {
     let gameManagementService: jasmine.SpyObj<GameManagementService>;
     let httpTestingController: HttpTestingController;
 
-    const mockGame: Game = {
+    const mockGame: GameDisplayDto = {
         id: '1',
         name: 'Test Game',
         previewImageUrl: 'https://example.com/image.png',

@@ -47,7 +47,7 @@ describe('MainPageComponent', () => {
 
     it('should navigate to the create session route when onCreateSession is called', () => {
         component.onCreateSession();
-        expect(navigateToSpy).toHaveBeenCalledWith(ROUTES.createGame);
+        expect(navigateToSpy).toHaveBeenCalledWith(ROUTES.games);
     });
 
     it('should navigate to the admin games route when onCreateGame is called', () => {

@@ -12,7 +12,6 @@ $background-image-path: '/assets/images/avatar-selection/avatar-selection__backg
     }
 
     &__image {
-        //@include grid-layout(3, 3, $avatar-image-path);
         grid-column: 5 / 8;
         grid-row: 2 / 5;
     }

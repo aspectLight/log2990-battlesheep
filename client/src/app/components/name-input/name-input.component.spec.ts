@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
-import { ERROR_MESSAGES } from '@app/constants/error-messages.constant';
+import { INPUT_ERROR_MESSAGES } from '@app/constants/error-messages.constant';
 import { NameInputComponent } from './name-input.component';
 
 describe('NameInputComponent', () => {
@@ -39,7 +39,7 @@ describe('NameInputComponent', () => {
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
         const errorMessage = errorContainer.query(By.css('app-error-message'));
         expect(errorMessage).toBeTruthy();
-        expect(errorMessage.nativeElement.textContent).toContain(ERROR_MESSAGES.name.required);
+        expect(errorMessage.nativeElement.textContent).toContain(INPUT_ERROR_MESSAGES.name.required);
     });
 
     it('should display an error message when the name is too short', () => {
@@ -50,7 +50,7 @@ describe('NameInputComponent', () => {
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
         const errorMessage = errorContainer.query(By.css('app-error-message'));
         expect(errorMessage).toBeTruthy();
-        expect(errorMessage.nativeElement.textContent).toContain(ERROR_MESSAGES.name.minlength);
+        expect(errorMessage.nativeElement.textContent).toContain(INPUT_ERROR_MESSAGES.name.minlength);
     });
 
     it('should display an error message when the name is too long', () => {
@@ -61,7 +61,7 @@ describe('NameInputComponent', () => {
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
         const errorMessage = errorContainer.query(By.css('app-error-message'));
         expect(errorMessage).toBeTruthy();
-        expect(errorMessage.nativeElement.textContent).toContain(ERROR_MESSAGES.name.maxlength);
+        expect(errorMessage.nativeElement.textContent).toContain(INPUT_ERROR_MESSAGES.name.maxlength);
     });
 
     it('should display an error message when the name contains invalid characters', () => {
@@ -72,7 +72,7 @@ describe('NameInputComponent', () => {
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
         const errorMessage = errorContainer.query(By.css('app-error-message'));
         expect(errorMessage).toBeTruthy();
-        expect(errorMessage.nativeElement.textContent).toContain(ERROR_MESSAGES.name.pattern);
+        expect(errorMessage.nativeElement.textContent).toContain(INPUT_ERROR_MESSAGES.name.pattern);
     });
 
     it('should not display any error message if the name is valid', () => {

@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { CharacterAvatar } from '@app/interfaces/character-avatar';
 import { AvatarSelectionService } from '@app/services/avatar-selection.service';
+import { CharacterAvatarDto } from '@common/dto/character-avatar.dto';
 
 @Component({
     selector: 'app-avatar-selection',
@@ -13,12 +13,12 @@ export class AvatarSelectionComponent implements OnInit {
     @Input() isAvatarDisabled: boolean = false;
 
     currentIndex: number = 0;
-    avatars: CharacterAvatar[] = [];
+    avatars: CharacterAvatarDto[] = [];
     selectedAvatarId: string | null = null;
 
     constructor(private avatarService: AvatarSelectionService) {}
 
-    get currentAvatar(): CharacterAvatar | null {
+    get currentAvatar(): CharacterAvatarDto | null {
         return this.avatars[this.currentIndex] || null;
     }
 
@@ -40,7 +40,7 @@ export class AvatarSelectionComponent implements OnInit {
 
     private fetchAvatars(): void {
         this.avatarService.getAvailableAvatars().subscribe({
-            next: (avatars: CharacterAvatar[]) => {
+            next: (avatars: CharacterAvatarDto[]) => {
                 this.avatars = avatars;
                 if (avatars.length > 0) {
                     this.selectAvatar(avatars[0].id);

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { CharacterAvatar } from '@app/interfaces/character-avatar';
 import { AvatarSelectionService } from '@app/services/avatar-selection.service';
+import { CharacterAvatarDto } from '@common/dto/character-avatar.dto';
 import { of } from 'rxjs';
 import { AvatarSelectionComponent } from './avatar-selection.component';
 
@@ -10,7 +10,7 @@ describe('AvatarSelectionComponent', () => {
     let fixture: ComponentFixture<AvatarSelectionComponent>;
     let avatarServiceMock: jasmine.SpyObj<AvatarSelectionService>;
 
-    const mockAvatars: CharacterAvatar[] = [
+    const mockAvatars: CharacterAvatarDto[] = [
         { id: '1', name: 'Avatar 1', imageUrl: 'url1' },
         { id: '2', name: 'Avatar 2', imageUrl: 'url2' },
         { id: '3', name: 'Avatar 3', imageUrl: 'url3' },
