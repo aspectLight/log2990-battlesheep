@@ -4,6 +4,8 @@ import { TileSelection } from '@app/classes/tile-selection';
 import { BoardGrid, DragState, CanvasItem, Position, DefaultTileType, TileType } from '@app/constants/edition-view.constant';
 import { Board } from '@app/classes/board';
 import { CanvasRenderer } from '@app/classes/canvas-renderer';
+import { convertGameSizeToNumber } from '@app/util/game-size.util';
+import { GameSize } from '@common/enums/game/game-size.enum';
 
 describe('CanvasControllerService', () => {
   let service: CanvasControllerService;
@@ -33,7 +35,8 @@ describe('CanvasControllerService', () => {
       findItemAtPosition: jasmine.createSpy('findItemAtPosition').and.returnValue(undefined),
       getTileAt: jasmine.createSpy('getTileAt'),
       moveItem: jasmine.createSpy('moveItem'),
-      getBoardSize: () => '10x10' // For example, "10x10" so that convertGameSizeToNumber returns 10.
+      getBoardSize: () => GameSize['10x10']
+
     };
 
     (service as any).board = boardStub;
@@ -48,7 +51,7 @@ describe('CanvasControllerService', () => {
     spyOn(service as any, 'findAdjacentEmptyCell').and.returnValue(null);
 
     boardGrid = {
-      gridSize: '10x10',
+      gridSize: GameSize['10x10'],
       tiles: Array.from({ length: 10 }, (_, row) =>
         Array.from({ length: 10 }, (_, col) => ({
           type: 'grass',
@@ -62,6 +65,20 @@ describe('CanvasControllerService', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });  
+
+  it('should return null if no adjacent position is found', () => {
+    const startPos: Position = { row: 3, col: 3 };
+
+    // Spy on findAdjacentPosition to always return null.
+    const spyAdjacent = spyOn(service as any, 'findAdjacentPosition').and.returnValue(null);
+
+    // Determine the maximum distance based on board size.
+    const maxDistance = convertGameSizeToNumber(boardStub.getBoardSize());
+    const result = (service as any).findAdjacentEmptyCell(startPos);
+    expect(result).toBeNull();
+    // We expect findAdjacentPosition to be called once for each distance up to maxDistance.
+    expect(spyAdjacent.calls.count()).toEqual(maxDistance);
+  });
 
   it('should call deleteTile with the new position when right-deleting is active and right button is pressed', () => {
     spyOn(service as any, 'getGridPosition').and.returnValue({ row: 7, col: 7 });

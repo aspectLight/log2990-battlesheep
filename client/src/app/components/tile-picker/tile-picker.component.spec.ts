@@ -31,7 +31,6 @@ describe('TilePickerComponent', () => {
   });
 
   it('should call tileSelection.setSelectedTile when selectTile is called', () => {
-    // Use one of the valid TileType values, for example 'grass'.
     const tile: TileType = 'grass';
     component.selectTile(tile);
     expect(tileSelectionSpy.setSelectedTile).toHaveBeenCalledWith(tile);
