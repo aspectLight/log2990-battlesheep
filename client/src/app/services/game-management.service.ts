@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { API_PATHS } from '@common/constants/api-paths';
-import { GameDisplayDto } from '@common/dto/game.dto';
+import { GameDisplayDto, GameDto } from '@common/dto/game.dto';
 import { AccessRole } from '@common/enums/access-role.enum';
 import { catchError, map, Observable, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -18,6 +18,10 @@ export class GameManagementService {
         const role = isAdmin ? AccessRole.ADMIN : AccessRole.USER;
         const headers = new HttpHeaders().set('role', role);
         return this.http.get<GameDisplayDto[]>(this.baseUrl, { headers });
+    }
+
+    getGame(gameId: string): Observable<GameDto> {
+        return this.http.get<GameDto>(`${this.baseUrl}/${gameId}`);
     }
 
     deleteGameBlueprint(gameId: string): Observable<GameDisplayDto[]> {

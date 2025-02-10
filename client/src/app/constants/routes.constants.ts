@@ -2,7 +2,7 @@ export const ROUTES = {
     home: 'home',
     admin: {
         games: 'admin/games',
-        editGame: 'admin/edit-game',
+        editGame: 'admin/edit-game/:id',
         createGame: 'admin/create-game',
     },
     joinGame: 'join-game',

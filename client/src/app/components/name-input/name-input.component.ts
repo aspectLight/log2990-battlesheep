@@ -10,12 +10,13 @@ import { INPUT_ERROR_MESSAGES } from '@app/constants/error-messages.constant';
     styleUrl: './name-input.component.scss',
 })
 export class NameInputComponent {
-    @Input() characterForm: FormGroup;
+    @Input() form: FormGroup;
     @Input() confirmed: boolean;
+    @Input() isDescription: boolean = false;
 
     errorMessages = INPUT_ERROR_MESSAGES;
 
     get name() {
-        return this.characterForm.get('name');
+        return this.form.get('name');
     }
 }

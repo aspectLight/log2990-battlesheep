@@ -1,0 +1,7 @@
+<canvas #canvasRef></canvas>
+
+@if(hoveredItem){
+<div class="tooltip" [ngStyle]="{ top: tooltipPosition.y + 'px', left: tooltipPosition.x + 'px' }">
+    {{ getTooltipText() }}
+</div>
+}

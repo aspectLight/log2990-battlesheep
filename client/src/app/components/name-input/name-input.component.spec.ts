@@ -21,7 +21,7 @@ describe('NameInputComponent', () => {
     beforeEach(() => {
         const nameMinLength = 3;
         const nameMaxLength = 15;
-        component.characterForm = new FormBuilder().group({
+        component.form = new FormBuilder().group({
             name: [
                 '',
                 [Validators.required, Validators.minLength(nameMinLength), Validators.maxLength(nameMaxLength), Validators.pattern(/^[a-zA-Z0-9]+$/)],
@@ -32,7 +32,7 @@ describe('NameInputComponent', () => {
     });
 
     it('should display an error message when the name is required and not filled', () => {
-        const nameControl = component.characterForm.get('name');
+        const nameControl = component.form.get('name');
         nameControl?.markAsTouched();
         fixture.detectChanges();
 
@@ -43,8 +43,8 @@ describe('NameInputComponent', () => {
     });
 
     it('should display an error message when the name is too short', () => {
-        component.characterForm.get('name')?.setValue('Jo');
-        component.characterForm.get('name')?.markAsTouched();
+        component.form.get('name')?.setValue('Jo');
+        component.form.get('name')?.markAsTouched();
         fixture.detectChanges();
 
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
@@ -54,8 +54,8 @@ describe('NameInputComponent', () => {
     });
 
     it('should display an error message when the name is too long', () => {
-        component.characterForm.get('name')?.setValue('ThisNameIsWayTooLong');
-        component.characterForm.get('name')?.markAsTouched();
+        component.form.get('name')?.setValue('ThisNameIsWayTooLong');
+        component.form.get('name')?.markAsTouched();
         fixture.detectChanges();
 
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
@@ -65,8 +65,8 @@ describe('NameInputComponent', () => {
     });
 
     it('should display an error message when the name contains invalid characters', () => {
-        component.characterForm.get('name')?.setValue('Invalid!Name');
-        component.characterForm.get('name')?.markAsTouched();
+        component.form.get('name')?.setValue('Invalid!Name');
+        component.form.get('name')?.markAsTouched();
         fixture.detectChanges();
 
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
@@ -76,8 +76,8 @@ describe('NameInputComponent', () => {
     });
 
     it('should not display any error message if the name is valid', () => {
-        component.characterForm.get('name')?.setValue('ValidName123');
-        component.characterForm.get('name')?.markAsTouched();
+        component.form.get('name')?.setValue('ValidName123');
+        component.form.get('name')?.markAsTouched();
         fixture.detectChanges();
 
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));
@@ -95,8 +95,8 @@ describe('NameInputComponent', () => {
             },
         };
 
-        component.characterForm.get('name')?.setValue('');
-        component.characterForm.get('name')?.markAsTouched();
+        component.form.get('name')?.setValue('');
+        component.form.get('name')?.markAsTouched();
         fixture.detectChanges();
 
         const errorContainer = fixture.debugElement.query(By.css('.character-creation-form__error-container'));

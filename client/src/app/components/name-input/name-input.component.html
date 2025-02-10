@@ -1,5 +1,9 @@
-<form [formGroup]="characterForm" class="character-creation-form">
+<form [formGroup]="form" class="character-creation-form">
+    @if(isDescription){
+    <textarea formControlName="controlName" placeholder="Votre description" class="character-creation-form__textarea"></textarea>
+    } @else{
     <input type="text" formControlName="name" placeholder="Votre pseudo" class="character-creation-form__input" />
+    }
     <div class="character-creation-form__error-container">
         @if(name && name.errors){ @if(name.invalid && name.touched){ @if(name.errors['required']){
         <app-error-message [message]="errorMessages.name.required" class="error-message"></app-error-message>

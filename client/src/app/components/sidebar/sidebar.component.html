@@ -2,9 +2,9 @@
     <div *ngFor="let object of objects">
         <div *ngFor="let key of getKey(object)">
             <div class="item-container">
-                <img class="item" [src]="object.grayscaleImage" alt="{{ object.name }}">
+                <img class="item" [src]="object.grayscaleImage" alt="{{ object.name }}" />
                 <p class="item-name">{{ object.name }}</p>
-                <p class="item-count">{{ object.attributes[key] }}</p> 
+                <p class="item-count">{{ object.attributes[key] }}</p>
             </div>
         </div>
     </div>
