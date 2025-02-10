@@ -3,7 +3,23 @@
     <app-name-input [form]="form" [confirmed]="isConfirmed" [isDescription]="true"></app-name-input>
 </form> -->
 
-<app-canvas [board]="board" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
+<!-- <app-canvas [board]="board" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
 
 <app-draggable-items-list [itemDragEvent]="itemDragEvent" [itemDeletionEvent]="itemDeletionEvent"> </app-draggable-items-list>
 <app-tile-picker></app-tile-picker>
+ -->
+
+<div *ngIf="board">
+    <app-canvas [board]="board" 
+                (dragCompleted)="onDragCompletion($event)" 
+                (itemDeleted)="onDeletion($event)">
+    </app-canvas>
+    
+    <app-draggable-items-list 
+        [itemDragEvent]="itemDragEvent" 
+        [itemDeletionEvent]="itemDeletionEvent">
+    </app-draggable-items-list>
+    
+    <app-tile-picker></app-tile-picker>
+  </div>
+  

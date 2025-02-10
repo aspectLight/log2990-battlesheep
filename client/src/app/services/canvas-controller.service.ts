@@ -33,6 +33,9 @@ export class CanvasControllerService {
         isRightDeleting: false,
     };
 
+
+
+
     constructor(private tileSelection: TileSelection) {}
 
     load(canvasElement: HTMLCanvasElement, board: BoardGrid): void {
@@ -95,6 +98,9 @@ export class CanvasControllerService {
         return null;
     }
 
+    
+
+    
     onMouseUp(event: MouseEvent): void {
         if (event.button === 2) {
             this.interactionState.isRightDeleting = false;
