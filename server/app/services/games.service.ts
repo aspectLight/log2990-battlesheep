@@ -1,4 +1,4 @@
-import { Game, GameDocument } from '@app/model/database/game';
+import { Game, GameDocument } from '@app/model/database/game.schema';
 import { CreateGameDto } from '@app/model/dto/game/create-game.dto';
 import { DisplayGameDto } from '@app/model/dto/game/display-game.dto';
 import { BaseUpdateGameDto } from '@app/model/dto/game/update/base-update-game.dto';
@@ -10,7 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 @Injectable()
-export class GameService {
+export class GamesService {
     constructor(@InjectModel(Game.name) private gameModel: Model<GameDocument>) {}
 
     async getGames(visibility: GameVisibility): Promise<DisplayGameDto[]> {

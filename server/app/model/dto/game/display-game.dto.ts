@@ -1,4 +1,4 @@
-import { Game } from '@app/model/database/game';
+import { Game } from '@app/model/database/game.schema';
 import { GameMode } from '@common/enums/game/game-mode.enum';
 import { GameSize } from '@common/enums/game/game-size.enum';
 import { ApiProperty } from '@nestjs/swagger';
