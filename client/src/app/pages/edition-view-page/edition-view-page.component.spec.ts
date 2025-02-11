@@ -1,17 +1,16 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { ChangeDetectorRef, Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { of, Subject } from 'rxjs';
 
-import { EditionViewPageComponent } from './edition-view-page.component';
+import { EventEmitter } from '@angular/core';
 import { CanvasComponent } from '@app/components/canvas/canvas.component';
-import { mockBoard, BoardGrid, DraggableItem, BoardErrorsList } from '@app/constants/edition-view.constant';
+import { BoardErrorsList, BoardGrid, DraggableItem, mockBoard } from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
-import { EventEmitter } from '@angular/core';
-// import { ItemDragEvent } from '@app/constants/edition-view.constant';
+import { EditionViewPageComponent } from './edition-view-page.component';
 
 export interface ItemDragEvent {
     x: number;
