@@ -1,10 +1,9 @@
 import { GameDocument } from '@app/model/database/game.schema';
-import { CreateGameDto } from '@app/model/dto/game/create-game.dto';
-import { DisplayGameDto } from '@app/model/dto/game/display-game.dto';
-import { UpdateGameVisibilityDto } from '@app/model/dto/game/update/update-game-visibility.dto';
 import { ValidateIdFormatPipe } from '@app/pipes/validate-id-format.pipe';
 import { GamesService } from '@app/services/games.service';
-import { GameVisibility } from '@common/enums/game/game-visibility.enum';
+import { CreateGameDto } from '@common/dto/game/create-game.dto';
+import { DisplayGameDto } from '@common/dto/game/display-game.dto';
+import { UpdateGameVisibilityDto } from '@common/dto/game/update/update-game-visibility.dto';
 import { Body, Controller, Delete, Get, Headers, Param, Patch, Post } from '@nestjs/common';
 import { ApiHeader } from '@nestjs/swagger';
 
@@ -12,13 +11,13 @@ import { ApiHeader } from '@nestjs/swagger';
 export class GamesController {
     constructor(private readonly gamesService: GamesService) {}
     // READ
-    @Get()
+    @Get('display')
     @ApiHeader({
         name: 'visibility',
-        description: 'Filter games by visibility (admin/user)',
+        description: 'Filter games by { visibility: "admin" or "user" }',
         required: false,
     })
-    async getGames(@Headers('visibility') visibility: GameVisibility = GameVisibility.USER): Promise<DisplayGameDto[]> {
+    async getGames(@Headers('visibility') visibility: string): Promise<DisplayGameDto[]> {
         return this.gamesService.getGames(visibility);
     }
 

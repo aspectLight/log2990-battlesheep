@@ -1,8 +1,8 @@
 import { Game, GameDocument } from '@app/model/database/game.schema';
-import { CreateGameDto } from '@app/model/dto/game/create-game.dto';
-import { DisplayGameDto } from '@app/model/dto/game/display-game.dto';
-import { BaseUpdateGameDto } from '@app/model/dto/game/update/base-update-game.dto';
-import { UpdateGameVisibilityDto } from '@app/model/dto/game/update/update-game-visibility.dto';
+import { CreateGameDto } from '@common/dto/game/create-game.dto';
+import { DisplayGameDto } from '@common/dto/game/display-game.dto';
+import { BaseUpdateGameDto } from '@common/dto/game/update/base-update-game.dto';
+import { UpdateGameVisibilityDto } from '@common/dto/game/update/update-game-visibility.dto';
 import { DatabaseError } from '@common/enums/database/database-error.enum';
 import { GameVisibility } from '@common/enums/game/game-visibility.enum';
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
@@ -13,11 +13,28 @@ import { Model } from 'mongoose';
 export class GamesService {
     constructor(@InjectModel(Game.name) private gameModel: Model<GameDocument>) {}
 
-    async getGames(visibility: GameVisibility): Promise<DisplayGameDto[]> {
+    async getGames(visibility: string): Promise<DisplayGameDto[]> {
+        if (visibility !== GameVisibility.ADMIN && visibility !== GameVisibility.USER) {
+            throw new BadRequestException('Invalid visibility header.');
+        }
+
         try {
             const filter = visibility === GameVisibility.USER ? { visibility: GameVisibility.USER } : {};
-            const games = await this.gameModel.find(filter).lean().exec();
-            return games.map((game) => new DisplayGameDto(game));
+
+            const projection = {
+                _id: 1,
+                name: 1,
+                mode: 1,
+                mapSize: 1,
+                description: 1,
+                lastModified: 1,
+                mapImageUrl: 1,
+                visibility: 1,
+            };
+
+            const games = await this.gameModel.find(filter, projection).lean().exec();
+
+            return games.map(({ _id, ...game }) => ({ id: _id.toString(), ...game }));
         } catch (error) {
             throw new InternalServerErrorException('Error retrieving games.');
         }

@@ -9,8 +9,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
-import { AssetsController } from './controllers/assets.controller';
-import { AssetsService } from './services/assets.service';
 
 @Module({
     imports: [
@@ -31,7 +29,7 @@ import { AssetsService } from './services/assets.service';
             serveRoot: process.env.ASSETS_ROUTE,
         }),
     ],
-    controllers: [GamesController, SessionController, AssetsController],
-    providers: [GamesService, SessionService, AssetsService, Logger],
+    controllers: [GamesController, SessionController],
+    providers: [GamesService, SessionService, Logger],
 })
 export class AppModule {}

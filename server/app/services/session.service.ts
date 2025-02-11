@@ -1,7 +1,7 @@
 import { AccessCode, AccessCodeDocument } from '@app/model/database/access-code.schema';
-import { AccessCodeDto } from '@app/model/dto/session/access-code.dto';
 import { ACCESS_CODE_CONFIG } from '@common/constants/access-code-config';
 import { TIME_CONFIG } from '@common/constants/time-config';
+import { AccessCodeDto } from '@common/dto/session/access-code.dto';
 import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
@@ -31,11 +31,15 @@ export class SessionService implements OnModuleInit {
     }
 
     async getAccessCode(): Promise<AccessCodeDto> {
-        const accessCode: AccessCodeDto | null = await this.accessCodeModel
-            .findOneAndUpdate({ isUsed: false }, { isUsed: true, usedAt: new Date() }, { new: true, projection: { code: 1, _id: 0 } })
-            .lean();
+        const accessCodes = await this.accessCodeModel.aggregate([{ $match: { isUsed: false } }, { $sample: { size: 1 } }]).exec();
 
-        if (!accessCode) throw new NotFoundException('No available access codes');
+        if (!accessCodes.length) throw new NotFoundException('No available access-codes');
+
+        const selectedCode = accessCodes[0].code;
+
+        const accessCode: AccessCodeDto = await this.accessCodeModel
+            .findOneAndUpdate({ code: selectedCode }, { isUsed: true, usedAt: new Date() }, { new: true, projection: { code: 1, _id: 0 } })
+            .lean();
 
         return accessCode;
     }
