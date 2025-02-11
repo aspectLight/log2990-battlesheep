@@ -1,11 +1,10 @@
-import { TestBed } from '@angular/core/testing';
-
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
-import { Character } from '@client/src/app/interfaces/character.interface';
+import { Character } from '@app/interfaces/character.interface';
+import { CreateSessionDto } from '@app/interfaces/create-session.interface';
 import { API_PATHS } from '@common/constants/api-paths';
-import { CreateSessionDto } from '@common/dto/session.dto';
 import { SessionStateService } from './session-state.service';
 
 describe('SessionStateService', () => {
@@ -96,7 +95,7 @@ describe('SessionStateService', () => {
 
         const req = httpMock.expectOne(`${service['baseUrl']}${API_PATHS.accessCode}`);
         expect(req.request.method).toBe('GET');
-        req.flush({ token: mockToken });
+        req.flush({ code: mockToken });
     });
 
     it('should submit session creation request', () => {

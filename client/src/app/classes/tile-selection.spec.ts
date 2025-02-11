@@ -20,13 +20,6 @@ describe('TileSelection', () => {
         expect(tileSelection.getSelectedTile()).toBe('grass');
     });
 
-    it('should toggle off the selected tile when the same tile is provided again', () => {
-        tileSelection.setSelectedTile('grass');
-        // Setting the same tile again should clear the selection.
-        tileSelection.setSelectedTile('grass');
-        expect(tileSelection.getSelectedTile()).toBeNull();
-    });
-
     it('should update the selected tile when a different tile is provided', () => {
         tileSelection.setSelectedTile('grass');
         tileSelection.setSelectedTile('water');

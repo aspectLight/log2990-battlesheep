@@ -9,7 +9,6 @@ describe('TilePickerComponent', () => {
     let tileSelectionSpy: jasmine.SpyObj<TileSelection>;
 
     beforeEach(async () => {
-        // Create a spy object for TileSelection with the method setSelectedTile.
         const spy = jasmine.createSpyObj('TileSelection', ['setSelectedTile']);
 
         await TestBed.configureTestingModule({
@@ -19,7 +18,6 @@ describe('TilePickerComponent', () => {
 
         fixture = TestBed.createComponent(TilePickerComponent);
         component = fixture.componentInstance;
-        // Retrieve the spy from the dependency injector.
         tileSelectionSpy = TestBed.inject(TileSelection) as jasmine.SpyObj<TileSelection>;
         fixture.detectChanges();
     });

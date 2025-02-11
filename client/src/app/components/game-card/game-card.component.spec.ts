@@ -1,21 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GameDisplayDto } from '@common/dto/game.dto';
-import { GameMode } from '@common/enums/game/game-mode.enum';
-import { GameSize } from '@common/enums/game/game-size.enum';
+import { DisplayGameDto } from '@common/dto/game.dto';
+import { GameMode, GameSize } from '@common/enums/game';
 import { GameCardComponent } from './game-card.component';
 
 describe('GameCardComponent', () => {
     let component: GameCardComponent;
     let fixture: ComponentFixture<GameCardComponent>;
 
-    const mockGame: GameDisplayDto = {
+    const mockGame: DisplayGameDto = {
         id: '1',
         name: 'Test Game',
-        previewImageUrl: 'https://example.com/image.png',
-        size: GameSize['10x10'],
-        gameMode: GameMode.CLASSIC,
-        lastModified: '2023-10-01T12:00:00',
+        mapImageUrl: 'https://example.com/image.png',
+        mapSize: GameSize.SMALL_10x10,
+        mode: GameMode.CLASSIC,
+        lastModified: new Date('2023-10-01T12:00:00'),
         description: 'This is a test game.',
         visibility: true,
     };
@@ -45,15 +44,15 @@ describe('GameCardComponent', () => {
 
     it('should display the game preview image', () => {
         const gameImageElement = fixture.nativeElement.querySelector('.game-card__image');
-        expect(gameImageElement.src).toBe(mockGame.previewImageUrl);
+        expect(gameImageElement.src).toBe(mockGame.mapImageUrl);
     });
 
     it('should display the game size and mode', () => {
         const gameSizeElement = fixture.nativeElement.querySelector('.game-card__size');
         const gameModeElement = fixture.nativeElement.querySelector('.game-card__mode');
 
-        expect(gameSizeElement.textContent).toContain(`Taille: ${mockGame.size}`);
-        expect(gameModeElement.textContent).toContain(`Mode: ${mockGame.gameMode}`);
+        expect(gameSizeElement.textContent).toContain(`Taille: ${mockGame.mapSize}`);
+        expect(gameModeElement.textContent).toContain(`Mode: ${mockGame.mode}`);
     });
 
     it('should not display the last modified date when isAdmin is false', () => {
@@ -72,7 +71,7 @@ describe('GameCardComponent', () => {
 
     it('should display the correct game size from the GameSize enum', () => {
         const gameSizeElement = fixture.nativeElement.querySelector('.game-card__size');
-        expect(gameSizeElement.textContent).toContain(`Taille: ${GameSize['10x10']}`);
+        expect(gameSizeElement.textContent).toContain(`Taille: ${GameSize.SMALL_10x10}`);
     });
 
     it('should display the correct game mode from the GameMode enum', () => {

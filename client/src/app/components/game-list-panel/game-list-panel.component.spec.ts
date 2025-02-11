@@ -2,9 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CommonModule } from '@angular/common';
 import { GameManagementService } from '@app/services/game-management.service';
-import { GameDisplayDto } from '@common/dto/game.dto';
-import { GameMode } from '@common/enums/game/game-mode.enum';
-import { GameSize } from '@common/enums/game/game-size.enum';
+import { DisplayGameDto } from '@common/dto/game.dto';
+import { GameMode, GameSize } from '@common/enums/game';
 import { of } from 'rxjs';
 import { GameListPanelComponent } from './game-list-panel.component';
 
@@ -13,24 +12,24 @@ describe('GameListPanelComponent', () => {
     let fixture: ComponentFixture<GameListPanelComponent>;
     let gameManagementService: jasmine.SpyObj<GameManagementService>;
 
-    const mockGames: GameDisplayDto[] = [
+    const mockGames: DisplayGameDto[] = [
         {
             id: '1',
             name: 'Game 1',
-            size: GameSize['10x10'],
-            gameMode: GameMode.CLASSIC,
-            previewImageUrl: 'url1',
-            lastModified: '2025-01-27',
+            mapSize: GameSize.SMALL_10x10,
+            mode: GameMode.CLASSIC,
+            mapImageUrl: 'url1',
+            lastModified: new Date('2025-01-27'),
             description: 'Description 1',
             visibility: true,
         },
         {
             id: '2',
             name: 'Game 2',
-            size: GameSize['15x15'],
-            gameMode: GameMode.CTF,
-            previewImageUrl: 'url2',
-            lastModified: '2025-01-26',
+            mapSize: GameSize.MEDIUM_15x15,
+            mode: GameMode.CAPTURE_THE_FLAG,
+            mapImageUrl: 'url2',
+            lastModified: new Date('2025-01-26'),
             description: 'Description 2',
             visibility: false,
         },
@@ -84,7 +83,7 @@ describe('GameListPanelComponent', () => {
     });
 
     it('should call deleteGameBlueprint and update games$ when onDeleteGame is called', () => {
-        const updatedGames: GameDisplayDto[] = [mockGames[1]];
+        const updatedGames: DisplayGameDto[] = [mockGames[1]];
 
         gameManagementService.deleteGameBlueprint.and.returnValue(of(updatedGames));
 

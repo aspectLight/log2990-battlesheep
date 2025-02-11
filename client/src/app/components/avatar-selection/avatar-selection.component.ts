@@ -12,7 +12,7 @@ export class AvatarSelectionComponent implements OnInit {
 
     currentIndex: number = 0;
     avatars: string[] = [];
-    selectedAvatarId: string | null = null;
+    selectedAvatarId: string;
 
     get currentAvatar(): string | null {
         return this.avatars[this.currentIndex] || null;

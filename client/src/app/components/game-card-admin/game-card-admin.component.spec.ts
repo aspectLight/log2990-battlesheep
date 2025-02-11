@@ -6,9 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
 import { GameManagementService } from '@app/services/game-management.service';
-import { GameDisplayDto } from '@common/dto/game.dto';
-import { GameMode } from '@common/enums/game/game-mode.enum';
-import { GameSize } from '@common/enums/game/game-size.enum';
+import { DisplayGameDto } from '@common/dto/game.dto';
+import { GameMode, GameSize } from '@common/enums/game';
 import { of, throwError } from 'rxjs';
 import { GameCardAdminComponent } from './game-card-admin.component';
 
@@ -18,13 +17,13 @@ describe('GameCardAdminComponent', () => {
     let gameManagementService: jasmine.SpyObj<GameManagementService>;
     let httpTestingController: HttpTestingController;
 
-    const mockGame: GameDisplayDto = {
+    const mockGame: DisplayGameDto = {
         id: '1',
         name: 'Test Game',
-        previewImageUrl: 'https://example.com/image.png',
-        size: GameSize['10x10'],
-        gameMode: GameMode.CLASSIC,
-        lastModified: '2023-10-01T12:00:00',
+        mapImageUrl: 'https://example.com/image.png',
+        mapSize: GameSize.SMALL_10x10,
+        mode: GameMode.CLASSIC,
+        lastModified: new Date('2023-10-01T12:00:00'),
         description: 'This is a test game.',
         visibility: true,
     };
@@ -105,7 +104,7 @@ describe('GameCardAdminComponent', () => {
     it('should toggle visibility and update the game when successful', () => {
         gameManagementService.toggleVisibility.and.returnValue(of(true));
         component.onToggleGameVisibility();
-        expect(gameManagementService.toggleVisibility).toHaveBeenCalledWith(mockGame.id, mockGame.visibility);
+        expect(gameManagementService.toggleVisibility).toHaveBeenCalledWith(mockGame.id, !mockGame.visibility);
         expect(component.gameBlueprint.visibility).toBeFalse();
         expect(component.isVisibilityConflict).toBeFalse();
     });

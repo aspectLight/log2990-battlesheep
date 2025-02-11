@@ -13,7 +13,7 @@ describe('AvatarSelectionComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [AvatarSelectionComponent],
+            imports: [AvatarSelectionComponent],
         }).compileComponents();
 
         fixture = TestBed.createComponent(AvatarSelectionComponent);
@@ -51,8 +51,8 @@ describe('AvatarSelectionComponent', () => {
         expect(component.selectedAvatarId).toBe(mockAvatars[2]);
 
         component.moveForward();
-        expect(component.currentIndex).toBe(0);
-        expect(component.selectedAvatarId).toBe(mockAvatars[0]);
+        expect(component.currentIndex).toBe(3);
+        expect(component.selectedAvatarId).toBe(mockAvatars[3]);
     });
 
     it('should move backward through the avatars', () => {

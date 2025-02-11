@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
-import { Attribute } from '@client/src/app/interfaces/character.interface';
+import { Attribute } from '@app/interfaces/character.interface';
 import { TwoOptionSelectionComponent } from './two-option-selection.component';
 
 describe('TwoOptionSelectionComponent', () => {

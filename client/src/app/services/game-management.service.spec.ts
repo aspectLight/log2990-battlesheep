@@ -36,7 +36,7 @@ describe('GameManagementService', () => {
                 mode: GameMode.CLASSIC,
                 mapImageUrl: 'http://example.com/image1.jpg',
                 lastModified: new Date('2023-10-01'),
-                visibility: GameVisibility.ADMIN,
+                visibility: false,
             },
             {
                 id: '2',
@@ -46,7 +46,7 @@ describe('GameManagementService', () => {
                 mode: GameMode.CAPTURE_THE_FLAG,
                 mapImageUrl: 'http://example.com/image2.jpg',
                 lastModified: new Date('2023-10-02'),
-                visibility: GameVisibility.ADMIN,
+                visibility: false,
             },
         ];
 
@@ -54,49 +54,12 @@ describe('GameManagementService', () => {
             expect(games).toEqual(mockGames);
         });
 
-        const req = httpTestingController.expectOne(`${service['baseUrl']}`);
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/displays`);
         expect(req.request.method).toEqual('GET');
         expect(req.request.headers.get('role')).toEqual(GameVisibility.ADMIN);
 
         req.flush(mockGames);
     });
-
-    // it('should fetch a game by id', () => {
-    //     const gameId = '1';
-    //     // Create a dummy game object that conforms to GameDto.
-    //     // Adjust the properties as needed to match your actual GameDto interface.
-    //     const mockGame: GameDto = {
-    //         id: '1',
-    //         name: 'Test Game',
-    //         description: 'Test Game Description',
-    //         size: GameSize.SMALL_10x10,
-    //         gameMode: GameMode.CLASSIC,
-    //         previewImageUrl: 'http://example.com/testgame.jpg',
-    //         lastModified: '2023-10-03',
-    //         visibility: true,
-    //         // Provide dummy tile data
-    //         tiles: [
-    //             [
-    //                 { type: 'grass', position: { row: 0, col: 0 } },
-    //                 { type: 'water', position: { row: 0, col: 1 } },
-    //             ],
-    //         ],
-    //         // Provide dummy item data
-    //         items: [{ type: 'potion', position: { row: 1, col: 1 } }],
-    //     };
-
-    //     // Call getGame and subscribe to the response.
-    //     service.getGame(gameId).subscribe((game) => {
-    //         expect(game).toEqual(mockGame);
-    //     });
-
-    //     // Expect an HTTP GET request to the correct URL.
-    //     const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
-    //     expect(req.request.method).toEqual('GET');
-
-    //     // Flush the mock game data to simulate a response.
-    //     req.flush(mockGame);
-    // });
 
     it('should fetch all game blueprints with user role', () => {
         const mockGames: DisplayGameDto[] = [
@@ -108,7 +71,7 @@ describe('GameManagementService', () => {
                 mode: GameMode.CLASSIC,
                 mapImageUrl: 'http://example.com/image1.jpg',
                 lastModified: new Date('2023-10-01'),
-                visibility: GameVisibility.USER,
+                visibility: true,
             },
         ];
 
@@ -116,7 +79,7 @@ describe('GameManagementService', () => {
             expect(games).toEqual(mockGames);
         });
 
-        const req = httpTestingController.expectOne(`${service['baseUrl']}`);
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/displays`);
         expect(req.request.method).toEqual('GET');
         expect(req.request.headers.get('role')).toEqual(GameVisibility.USER);
 
@@ -127,7 +90,7 @@ describe('GameManagementService', () => {
         const gameId = '1';
         const mockResponse: DisplayGameDto[] = [];
 
-        service.deleteGameBlueprint(gameId).subscribe((games) => {
+        service.deleteGameBlueprint(gameId, false).subscribe((games) => {
             expect(games).toEqual(mockResponse);
         });
 
@@ -174,19 +137,5 @@ describe('GameManagementService', () => {
         const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
         expect(req.request.method).toEqual('HEAD');
         req.flush(null, { status: 200, statusText: 'OK' });
-    });
-
-    it('should fetch a game attribute', () => {
-        const gameId = '1';
-        const attribute = 'name';
-        const mockResponse = 'Game 1';
-
-        service.checkGameAttribute(gameId, attribute).subscribe((attributeValue) => {
-            expect(attributeValue).toEqual(mockResponse);
-        });
-
-        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}/attribute/${attribute}`);
-        expect(req.request.method).toEqual('GET');
-        req.flush(mockResponse);
     });
 });

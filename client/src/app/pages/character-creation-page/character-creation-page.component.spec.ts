@@ -8,7 +8,7 @@ import { NavigationHelper } from '@app/classes/navigation-helper';
 import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { ROUTES } from '@app/constants/routes.constants';
-import { Character } from '@client/src/app/interfaces/character.interface';
+import { Character } from '@app/interfaces/character.interface';
 import { CharacterCreationPageComponent } from './character-creation-page.component';
 
 describe('CharacterCreationPageComponent', () => {
@@ -127,9 +127,9 @@ describe('CharacterCreationPageComponent', () => {
         expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.waitingRoom);
     });
 
-    it('should navigate to the home page', () => {
+    it('should navigate to the games page', () => {
         component.onReturn();
-        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.home);
+        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.games);
     });
 
     it('should initialize the form with a valid name control', () => {
