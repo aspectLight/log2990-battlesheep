@@ -165,7 +165,7 @@ export class Board {
 
     verifyAccessibility(): boolean {
         const gridSize = this.tiles.length;
-        const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water']);
+        const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water','closedDoor','openedDoor']);
 
         const visited: boolean[][] = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
 

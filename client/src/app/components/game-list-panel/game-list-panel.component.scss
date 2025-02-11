@@ -1,5 +1,5 @@
 .app-game-list-panel__game-card {
-    height: 100vh;
+    height: 95vh;
     overflow-y: scroll;
     display: flex;
     flex-direction: column;
@@ -22,3 +22,27 @@
     animation-timeline: view();
     animation-range: 0% cover 40%;
 }
+
+.app-game-list-panel__reload-button {
+    border: none;
+    border-radius: 10px;
+    background-color: red;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    text-transform: uppercase;
+    padding: 10px 15px;
+    cursor: pointer; 
+    transition: background-color 0.3s ease, transform 0.2s ease;
+
+    //position: absolute;
+    top: 20px;
+    left: 20px; 
+    
+    &:hover {
+        //background-color: cadetblue !important;
+        transform: scale(1.1);
+    }
+}
+
+

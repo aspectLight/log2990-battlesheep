@@ -1,5 +1,9 @@
 <div class="admin-games-page">
     <app-game-list-panel class="admin-games-page__game-list-panel" [isAdmin]="isAdmin" (editGame)="onEditGame($event)"> </app-game-list-panel>
-    <button class="admin-games-page__create-button" (click)="onCreateGame()">Créer</button>
-    <button class="admin-games-page__return-button" (click)="onReturn()">Retourner</button>
+    <button class="admin-games-page__return-button" (click)="onReturn()">
+        <span>Retourner</span>
+    </button>
+    <button class="admin-games-page__create-button" (click)="onCreateGame()">
+        <span>Creer</span>
+    </button>
 </div>
