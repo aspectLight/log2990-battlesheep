@@ -5,6 +5,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
 import { AppComponent } from '@app/pages/app/app.component';
+import { CharacterCreationPageComponent } from '@app/pages/character-creation-page/character-creation-page.component';
 import { EditionViewPageComponent } from '@app/pages/edition-view-page/edition-view-page.component';
 import { environment } from './environments/environment';
 
@@ -17,7 +18,7 @@ const routes: Routes = [
 
     //{ path: ROUTES.home, component: MainPageComponent },
     // { path: ROUTES.games, component: GamesPageComponent },
-    // { path: ROUTES.createCharacter, component: CharacterCreationPageComponent },
+    { path: ROUTES.createCharacter, component: CharacterCreationPageComponent },
     // { path: ROUTES.waitingRoom, component: WaitingRoomPageComponent },
     // { path: ROUTES.admin.games, component: AdminGamesPageComponent },
     //{ path: ROUTES.home, component: EditionViewPageComponent },
