@@ -1,0 +1,27 @@
+<div class="game-card--admin">
+    <app-game-card class="game-card--admin__background" [isAdmin]="isAdmin" [gameBlueprint]="gameBlueprint"> </app-game-card>
+
+    <button appButtonClickSound [isDisabled]="isGameDeleted" (click)="onDeleteGame()" class="game-card--admin--delete" [disabled]="isGameDeleted">
+        <span>Supprimer</span>
+    </button>
+
+    <button appButtonClickSound [isDisabled]="isGameDeleted" (click)="onEditGame()" class="game-card--admin--edit" [disabled]="isGameDeleted">
+        <span>Modifier</span>
+    </button>
+
+    <button
+        appButtonClickSound
+        [isDisabled]="isGameDeleted"
+        (click)="onToggleGameVisibility()"
+        class="game-card--admin--toggle-visibility"
+        [disabled]="isGameDeleted || isVisibilityConflict"
+    >
+        <mat-icon class="icon">{{ gameBlueprint.visibility ? 'visibility' : 'visibility_off' }}</mat-icon>
+    </button>
+
+    @if(isGameDeleted){
+    <app-error-message [message]="errorMessages.deleted"> </app-error-message>
+    } @if(isVisibilityConflict){
+    <app-error-message [message]="errorMessages.visibilityConflict"> </app-error-message>
+    }
+</div>

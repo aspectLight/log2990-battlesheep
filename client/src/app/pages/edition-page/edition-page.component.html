@@ -1,0 +1,52 @@
+<div class="game-editor-container">
+
+    <div class="upper-bar">
+       
+  <div class="game-info">
+    <label>
+      Nom du jeu :
+      <input type="text" placeholder="Entrez le nom du jeu" #gameNameInput>
+    </label>
+    <label>
+      Description :
+      <textarea placeholder="Entrez la description du jeu" #gameDescriptionInput></textarea>
+    </label>
+  </div>
+    </div>
+  
+    <!-- Buttons Bar -->
+    <div class="buttons-bar">
+      <div class="tools">
+        <button (click)="setActiveTool(Tool.WALL)" title="Mur : Construisez des murs solides.">Mur</button>
+        <button (click)="setActiveTool(Tool.DOOR)" title="Porte : Ouvrez et fermez les portes.">Porte</button>
+        <button (click)="setActiveTool(Tool.WATER)" title="Eau : Ajoutez des zones d'eau.">Eau</button>
+        <button (click)="setActiveTool(Tool.ICE)" title="Glace : Créez des surfaces glissantes.">Glace</button>
+      </div>
+    </div>
+  
+  <!-- Actions : Réinitialiser / Enregistrer -->
+  <div class="actions">
+    <button (click)="resetGame()">Réinitialiser</button>
+    <button (click)="saveGame()">Enregistrer</button>
+  </div>
+  
+  
+    <!-- Carte -->
+    <div class="map">
+      <canvas #gameCanvas></canvas>
+    </div>
+  
+    <!-- Sidebar -->
+  <div class="sidebar">
+    @for (obj of availableGameObjects; track obj.id) {
+      <div class="draggable-object"
+           draggable="true"
+           (dragstart)="onSidebarDragStart($event, obj)"
+           (dragend)="onSidebarDragEnd($event, obj)">
+        <img [src]="obj.moved ? obj.grayscaleImage : obj.image" alt="{{ obj.name }}">
+      </div>
+    }
+  </div>
+  
+    
+  </div>

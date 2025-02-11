@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
-import { Character } from '@app/interfaces/character';
-import { Session } from '@app/interfaces/session';
 import { API_PATHS } from '@common/constants/api-paths';
+import { CreateSessionDto } from '@common/dto/session.dto';
+import { Character } from '@common/interfaces/character';
 import { Observable, of, switchMap } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
@@ -11,7 +11,7 @@ import { environment } from 'src/environments/environment';
     providedIn: 'root',
 })
 export class SessionStateService {
-    private session: Session | null = null;
+    private session: CreateSessionDto | null = null;
 
     private baseUrl = `${environment.serverUrl}${API_PATHS.sessions}`;
 
@@ -49,7 +49,7 @@ export class SessionStateService {
     }
 
     fetchAndSaveSessionToken(): Observable<string> {
-        return this.http.get<{ token: string }>(`${this.baseUrl}/generate-token`).pipe(
+        return this.http.get<{ token: string }>(`${this.baseUrl}${API_PATHS.accessCode}`).pipe(
             switchMap((response) => {
                 this.setSessionToken(response.token);
                 return of(response.token);
@@ -57,14 +57,14 @@ export class SessionStateService {
         );
     }
 
-    private getSession(): Session {
+    private getSession(): CreateSessionDto {
         if (!this.session) {
             this.session = this.initSession();
         }
         return this.session;
     }
 
-    private initSession(): Session {
+    private initSession(): CreateSessionDto {
         return {
             gameId: '',
             character: this.initCharacter(),

@@ -1,0 +1,11 @@
+.tooltip {
+    position: absolute;
+    background-color: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 5px;
+    border-radius: 3px;
+    font-size: 30px;
+    pointer-events: none;
+    z-index: 100;
+    transform: translate(10px, 10px);
+}

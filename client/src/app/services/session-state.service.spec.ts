@@ -3,8 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
-import { Character } from '@app/interfaces/character';
-import { Session } from '@app/interfaces/session';
+import { API_PATHS } from '@common/constants/api-paths';
+import { CreateSessionDto } from '@common/dto/session.dto';
+import { Character } from '@common/interfaces/character';
 import { SessionStateService } from './session-state.service';
 
 describe('SessionStateService', () => {
@@ -50,7 +51,7 @@ describe('SessionStateService', () => {
             gameId: '123',
             character: mockCharacter,
             sessionToken: 'token123',
-        } as Session;
+        } as CreateSessionDto;
         service.resetSession();
         expect(service['session']).toBeNull();
     });
@@ -71,7 +72,7 @@ describe('SessionStateService', () => {
             gameId: '123',
             character: mockCharacter,
             sessionToken: 'token123',
-        } as Session;
+        } as CreateSessionDto;
         service.resetSessionGameId();
         expect(service['session'].gameId).toBe('');
     });
@@ -81,7 +82,7 @@ describe('SessionStateService', () => {
             gameId: '',
             character: mockCharacter,
             sessionToken: 'token123',
-        } as Session;
+        } as CreateSessionDto;
         service.saveSessionGameId('456');
         expect(service['session'].gameId).toBe('456');
     });
@@ -93,13 +94,13 @@ describe('SessionStateService', () => {
             expect(service['session']?.sessionToken).toBe(mockToken);
         });
 
-        const req = httpMock.expectOne(`${service['baseUrl']}/generate-token`);
+        const req = httpMock.expectOne(`${service['baseUrl']}${API_PATHS.accessCode}`);
         expect(req.request.method).toBe('GET');
         req.flush({ token: mockToken });
     });
 
     it('should submit session creation request', () => {
-        const mockSession: Session = {
+        const mockSession: CreateSessionDto = {
             gameId: '123',
             character: mockCharacter,
             sessionToken: 'token123',

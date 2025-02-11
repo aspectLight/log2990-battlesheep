@@ -39,4 +39,22 @@ describe('AccessCodeDisplayComponent', () => {
     it('should call submitSessionCreationRequest', () => {
         expect(sessionStateService.submitSessionCreationRequest).toHaveBeenCalled();
     });
+
+    it('should call navigator.clipboard.writeText with the accessCode when copyToClipboard is called', async () => {
+        const mockClipboardWriteText = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+
+        component.accessCode = '1234';
+        component.copyToClipboard();
+
+        expect(mockClipboardWriteText).toHaveBeenCalledWith('1234');
+    });
+
+    it('should not call navigator.clipboard.writeText if accessCode is null', async () => {
+        const mockClipboardWriteText = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+
+        component.accessCode = null;
+        component.copyToClipboard();
+
+        expect(mockClipboardWriteText).not.toHaveBeenCalled();
+    });
 });

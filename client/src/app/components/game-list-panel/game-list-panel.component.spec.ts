@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CommonModule } from '@angular/common';
-import { Game } from '@app/interfaces/game';
 import { GameManagementService } from '@app/services/game-management.service';
+import { GameDisplayDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game/game-mode.enum';
 import { GameSize } from '@common/enums/game/game-size.enum';
 import { of } from 'rxjs';
@@ -13,7 +13,7 @@ describe('GameListPanelComponent', () => {
     let fixture: ComponentFixture<GameListPanelComponent>;
     let gameManagementService: jasmine.SpyObj<GameManagementService>;
 
-    const mockGames: Game[] = [
+    const mockGames: GameDisplayDto[] = [
         {
             id: '1',
             name: 'Game 1',
@@ -73,6 +73,29 @@ describe('GameListPanelComponent', () => {
         component.onCreateSession(gameId);
 
         expect(component.createSession.emit).toHaveBeenCalledWith(gameId);
+    });
+
+    it('should emit editGame event when onEditGame is called', () => {
+        spyOn(component.editGame, 'emit');
+        const gameId = '1';
+        component.onEditGame(gameId);
+
+        expect(component.editGame.emit).toHaveBeenCalledWith(gameId);
+    });
+
+    it('should call deleteGameBlueprint and update games$ when onDeleteGame is called', () => {
+        const updatedGames: GameDisplayDto[] = [mockGames[1]];
+
+        gameManagementService.deleteGameBlueprint.and.returnValue(of(updatedGames));
+
+        component.onDeleteGame(mockGames[0].id);
+
+        fixture.detectChanges();
+
+        component.games$.subscribe((games) => {
+            expect(games.length).toBe(1);
+            expect(games).toEqual(updatedGames);
+        });
     });
 
     it('should call getAllGamesBlueprints when loadGames is triggered', () => {

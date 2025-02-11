@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { CharacterAvatar } from '@app/interfaces/character-avatar';
 import { API_PATHS } from '@common/constants/api-paths';
+import { CharacterAvatarDto } from '@common/dto/character-avatar.dto';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
@@ -13,7 +13,7 @@ export class AvatarSelectionService {
 
     constructor(private http: HttpClient) {}
 
-    getAvailableAvatars(): Observable<CharacterAvatar[]> {
-        return this.http.get<CharacterAvatar[]>(this.baseUrl);
+    getAvailableAvatars(): Observable<CharacterAvatarDto[]> {
+        return this.http.get<CharacterAvatarDto[]>(this.baseUrl);
     }
 }

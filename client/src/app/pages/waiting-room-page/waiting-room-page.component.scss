@@ -1,0 +1,5 @@
+@use 'src/styles/_centered-container.scss' as *;
+
+.app-access-code-display {
+    @include centered-container;
+}

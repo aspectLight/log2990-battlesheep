@@ -1,0 +1,4 @@
+<div class="draggable-items-list">
+    @for(item of items; track $index){
+    <app-draggable-item [item]="item" [attr.title]="item.name"></app-draggable-item>}
+</div>

@@ -1,0 +1,24 @@
+<div class="two-option-selection">
+    <button
+        [attr.aria-pressed]="selectedOption === option1"
+        [disabled]="isDisabled"
+        [class.selected]="selectedOption === option1"
+        class="two-option-selection__button--option1"
+        (click)="onSelect(option1)"
+        [attr.title]="getTooltip(option1)"
+    >
+        <img [src]="getIconPath(option1)" alt="{{ option1 }} icon" />
+    </button>
+
+    <button
+        [attr.aria-pressed]="selectedOption === option2"
+        [disabled]="isDisabled"
+        [class.selected]="selectedOption === option2"
+        class="two-option-selection__button--option2"
+        (click)="onSelect(option2)"
+        [attr.title]="getTooltip(option2)"
+    >
+        >
+        <img [src]="getIconPath(option2)" alt="{{ option2 }} icon" />
+    </button>
+</div>

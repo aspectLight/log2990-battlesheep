@@ -1,12 +1,81 @@
+@use 'src/styles/_buttons.scss' as *;
+@use 'src/styles/_centered-container.scss' as *;
+@use 'src/styles/_grid-layout.scss' as *;
+
+$background-image-path: '/assets/images/game-card/game-card__background.png';
+$game-card-title-font-size: 64px;
+$game-card-description-font-size: 25px;
+$game-card-size-mode-font-size: 20px;
+
+$game-card-title-font-weight: bold;
+$game-card-margin: 10px;
+$game-card-transition: 0.2s ease-in-out 0.5s;
+
 .game-card {
-    position: relative;
-}
+    @include grid-layout(13, 6, $background-image-path);
 
-.game-card__description {
-    opacity: 0;
-    transition: opacity 0.5s ease-in-out 1s;
-}
+    &:hover {
+        .game-card__description {
+            opacity: 1;
+        }
+    }
 
-.game-card:hover .game-card__description {
-    opacity: 1;
+    &__image {
+        grid-column: 2 / 5;
+        grid-row: 2 / 5;
+    }
+
+    &__title {
+        grid-column: 5 / 13;
+        grid-row: 2 / 3;
+
+        text-align: left;
+        margin-left: $game-card-margin;
+        margin-right: $game-card-margin;
+        font-size: $game-card-title-font-size;
+        font-weight: $game-card-title-font-weight;
+    }
+
+    &__size,
+    &__mode {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        grid-column: 5 / 7;
+        font-size: $game-card-size-mode-font-size;
+    }
+
+    &__size {
+        grid-row: 3 / 4;
+    }
+
+    &__mode {
+        grid-row: 4 / 5;
+    }
+
+    &__description {
+        grid-column: 10 / 13;
+        grid-row: 2 / 3;
+        margin-left: $game-card-margin;
+        margin-right: $game-card-margin;
+        display: flex;
+        align-items: center;
+        font-size: $game-card-description-font-size;
+        opacity: 0;
+        transition: opacity $game-card-transition;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
+
+    &__last-modified {
+        grid-column: 2 / 5;
+        grid-row: 5 / 6;
+        margin-left: $game-card-margin;
+        margin-right: $game-card-margin;
+        display: flex;
+        align-items: center;
+        font-size: $game-card-description-font-size;
+    }
 }

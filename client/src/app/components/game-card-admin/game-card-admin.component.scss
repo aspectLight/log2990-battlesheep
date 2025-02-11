@@ -1,0 +1,33 @@
+@use 'src/styles/_buttons.scss' as *;
+@use 'src/styles/_centered-container.scss' as *;
+@use 'src/styles/_grid-layout.scss' as *;
+
+$text-size-delete-button: 20px;
+$text-size-edit-button: 20px;
+
+.game-card--admin {
+    @include grid-layout-no-image(13, 6);
+
+    &__background {
+        grid-column: 1 / 14;
+        grid-row: 1 / 7;
+    }
+
+    &--delete {
+        @include button-styles($red-button-1x3, null, $text-size-delete-button);
+        grid-column: 8 / 11;
+        grid-row: 5 / 6;
+    }
+
+    &--edit {
+        @include button-styles($blue-button-2x2, null, $text-size-edit-button);
+        grid-column: 11 / 13;
+        grid-row: 4 / 6;
+    }
+
+    &--toggle-visibility {
+        @include button-styles($blue-button-1x1);
+        grid-column: 10 / 11;
+        grid-row: 4 / 5;
+    }
+}

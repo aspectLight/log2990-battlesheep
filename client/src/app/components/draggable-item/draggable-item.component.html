@@ -1,0 +1,9 @@
+<div
+    class="draggable-item"
+    [ngClass]="{ disabled: isDisabled }"
+    [attr.draggable]="!isDisabled ? true : null"
+    (dragstart)="onDragStart($event)"
+    (dragend)="onDragEnd()"
+>
+    <img [src]="itemImageUrl" [alt]="item.name" />
+</div>

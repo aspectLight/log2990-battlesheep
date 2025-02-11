@@ -1,0 +1,20 @@
+@use 'src/styles/_buttons.scss' as *;
+@use 'src/styles/_centered-container.scss' as *;
+@use 'src/styles/_grid-layout.scss' as *;
+
+$text-size-create-session-button: 22px;
+
+.game-card-user {
+    @include grid-layout-no-image(13, 6);
+
+    &__background {
+        grid-column: 1 / 14;
+        grid-row: 1 / 7;
+    }
+
+    &--create-session {
+        @include button-styles($red-button-2x2, null, $text-size-create-session-button);
+        grid-column: 11 / 13;
+        grid-row: 4 / 6;
+    }
+}

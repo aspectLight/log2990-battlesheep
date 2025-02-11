@@ -1,0 +1,10 @@
+<!-- <form [formGroup]="form" class="edition-page__form">
+    <app-name-input [form]="form" [confirmed]="isConfirmed"></app-name-input>
+    <app-name-input [form]="form" [confirmed]="isConfirmed" [isDescription]="true"></app-name-input>
+</form> -->
+
+<app-canvas [board]="board" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
+
+<app-draggable-items-list [items]="draggableItems" [itemDragEvent]="itemDragEvent" [itemDeletionEvent]="itemDeletionEvent">
+</app-draggable-items-list>
+<app-tile-picker></app-tile-picker>

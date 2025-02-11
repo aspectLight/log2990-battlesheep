@@ -1,0 +1,135 @@
+@use 'src/styles/_grid-layout.scss' as *;
+
+$button-font-size-default: 13px;
+$button-text-color: rgb(0, 0, 0);
+
+$shared-images-base-path: '/assets/shared/images/';
+$buttons-images-path: '#{$shared-images-base-path}buttons/';
+
+$button-color-blue: 'blue';
+$button-color-red: 'red';
+
+$blue-button-1x1: '#{$buttons-images-path}#{$button-color-blue}-button-1x1.png';
+$blue-button-1x1-pressed: '#{$buttons-images-path}#{$button-color-blue}-button-1x1-pressed.png';
+$blue-button-1x2: '#{$buttons-images-path}#{$button-color-blue}-button-1x2.png';
+$blue-button-1x2-pressed: '#{$buttons-images-path}#{$button-color-blue}-button-1x2-pressed.png';
+$blue-button-2x2: '#{$buttons-images-path}#{$button-color-blue}-button-2x2.png';
+$blue-button-2x2-pressed: '#{$buttons-images-path}#{$button-color-blue}-button-2x2-pressed.png';
+$blue-button-1x3: '#{$buttons-images-path}#{$button-color-blue}-button-1x3.png';
+$blue-button-1x3-pressed: '#{$buttons-images-path}#{$button-color-blue}-button-1x3-pressed.png';
+$blue-button-2x2: '#{$buttons-images-path}#{$button-color-blue}-button-2x2.png';
+$blue-button-2x2-pressed: '#{$buttons-images-path}#{$button-color-blue}-button-2x2-pressed.png';
+
+$red-button-1x1: '#{$buttons-images-path}#{$button-color-red}-button-1x1.png';
+$red-button-1x1-pressed: '#{$buttons-images-path}#{$button-color-red}-button-1x1-pressed.png';
+$red-button-1x2: '#{$buttons-images-path}#{$button-color-red}-button-1x2.png';
+$red-button-1x2-pressed: '#{$buttons-images-path}#{$button-color-red}-button-1x2-pressed.png';
+$red-button-2x2: '#{$buttons-images-path}#{$button-color-red}-button-2x2.png';
+$red-button-2x2-pressed: '#{$buttons-images-path}#{$button-color-red}-button-2x2-pressed.png';
+$red-button-1x3: '#{$buttons-images-path}#{$button-color-red}-button-1x3.png';
+$red-button-1x3-pressed: '#{$buttons-images-path}#{$button-color-red}-button-1x3-pressed.png';
+
+$button-1x1-hover: '#{$buttons-images-path}button-1x1-hover.png';
+$button-1x1-disabled: '#{$buttons-images-path}button-1x1-disabled.png';
+
+$button-1x2-hover: '#{$buttons-images-path}button-1x2-hover.png';
+$button-1x2-disabled: '#{$buttons-images-path}button-1x2-disabled.png';
+
+$button-2x2-hover: '#{$buttons-images-path}button-2x2-hover.png';
+$button-2x2-disabled: '#{$buttons-images-path}button-2x2-disabled.png';
+
+$button-1x3-hover: '#{$buttons-images-path}button-1x3-hover.png';
+$button-1x3-disabled: '#{$buttons-images-path}button-1x3-disabled.png';
+
+$transition-duration: 0.3s;
+
+@mixin button-styles($button-image: null, $icon-image: null, $button-font-size: $button-font-size-default) {
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+
+    @if $button-image != null {
+        background-image: url($button-image);
+    }
+
+    &:disabled {
+        background-color: transparent;
+        cursor: not-allowed;
+        pointer-events: none;
+
+        @if $button-image != null {
+            $base: str-slice($button-image, 1, str-length($button-image) - 4);
+            $size: str-slice($base, str-length($base) - 2);
+            $disabled-image: '#{$buttons-images-path}button-#{$size}-disabled.png';
+            background-image: url($disabled-image);
+        }
+
+        .icon {
+            filter: grayscale(100%) opacity(50%);
+        }
+    }
+
+    &[aria-pressed='true'] {
+        background-color: transparent;
+        @if $button-image != null {
+            $base: str-slice($button-image, 1, str-length($button-image) - 4);
+            background-image: url('#{$base}-pressed.png');
+        }
+
+        &:hover {
+            background-color: transparent;
+            @if $button-image != null {
+                $base: str-slice($button-image, 1, str-length($button-image) - 4);
+                background-image: url('#{$base}-pressed.png');
+            }
+        }
+    }
+
+    &:hover {
+        background-color: transparent;
+        transition:
+            background-color $transition-duration ease,
+            background-image $transition-duration ease;
+
+        @if $button-image != null {
+            $base: str-slice($button-image, 1, str-length($button-image) - 4);
+            $size: str-slice($base, str-length($base) - 2);
+            $hover-image: '#{$buttons-images-path}button-#{$size}-hover.png';
+            background-image: url($hover-image);
+        }
+    }
+
+    &:active {
+        background-color: transparent;
+        @if $button-image != null {
+            $base: str-slice($button-image, 1, str-length($button-image) - 4);
+            background-image: url('#{$base}-pressed.png');
+        }
+        transform: scale(0.9);
+    }
+
+    span {
+        position: relative;
+        font-size: $button-font-size;
+        margin: 5px;
+        top: -9px;
+        color: $button-text-color;
+        text-align: center;
+        align-items: center;
+    }
+
+    @if $icon-image != null {
+        .icon {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            background-image: url($icon-image);
+            background-size: contain;
+            background-repeat: no-repeat;
+            margin-bottom: 9px;
+        }
+    }
+}

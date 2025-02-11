@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Game } from '@app/interfaces/game';
+import { GameDisplayDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game/game-mode.enum';
 import { GameSize } from '@common/enums/game/game-size.enum';
 import { GameCardComponent } from './game-card.component';
@@ -9,7 +9,7 @@ describe('GameCardComponent', () => {
     let component: GameCardComponent;
     let fixture: ComponentFixture<GameCardComponent>;
 
-    const mockGame: Game = {
+    const mockGame: GameDisplayDto = {
         id: '1',
         name: 'Test Game',
         previewImageUrl: 'https://example.com/image.png',
@@ -67,7 +67,7 @@ describe('GameCardComponent', () => {
 
         const lastModifiedElement = fixture.nativeElement.querySelector('.game-card__last-modified');
         expect(lastModifiedElement).toBeTruthy();
-        expect(lastModifiedElement.textContent).toContain('Dernière modification: 01 Oct 2023, 12:00');
+        expect(lastModifiedElement.textContent).toContain('01 Oct 2023, 12:00');
     });
 
     it('should display the correct game size from the GameSize enum', () => {

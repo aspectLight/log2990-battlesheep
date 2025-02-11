@@ -1,0 +1,35 @@
+@use 'src/styles/_buttons.scss' as *;
+@use 'src/styles/_centered-container.scss' as *;
+@use 'src/styles/_grid-layout.scss' as *;
+
+$font-size: 15px;
+$font-weight: bold;
+$input-font-size: 64px;
+$error-font-size: 20px;
+$padding-left: 16px;
+$grid-columns: 5;
+$grid-rows: 2;
+
+.character-creation-form {
+    @include grid-layout-no-image($grid-columns, $grid-rows);
+
+    font-size: $font-size;
+    font-weight: $font-weight;
+
+    &__input {
+        background-color: transparent;
+        border: none;
+
+        padding-left: $padding-left;
+
+        grid-column: 1 / #{$grid-columns + 1};
+        grid-row: 1 / 2;
+        font-size: $input-font-size;
+    }
+
+    &__error-container {
+        grid-column: 1 / #{$grid-columns + 1};
+        grid-row: 2 / 4;
+        font-size: $error-font-size;
+    }
+}
