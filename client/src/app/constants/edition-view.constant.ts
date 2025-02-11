@@ -7,7 +7,7 @@ export interface Position {
     col: number;
 }
 
-export type BoardError = 'door problem' | 'not enough' | 'accessibility' | 'good' | '';
+export type BoardError = 'door problem' | 'not enough' | 'accessibility' | 'good' | 'title too long' | 'description too long';
 export type BoardErrorsList = BoardError[];
 
 export type TileType = 'water' | 'ice' | 'grass' | 'wall' | 'closedDoor' | 'openedDoor';
