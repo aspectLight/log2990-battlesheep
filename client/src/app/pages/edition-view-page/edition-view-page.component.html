@@ -26,7 +26,8 @@
 
 <app-canvas [board]="board" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
 
-<app-draggable-items-list [itemDragEvent]="itemDragEvent" [itemDeletionEvent]="itemDeletionEvent"> </app-draggable-items-list>
+<app-draggable-items-list [items]="draggableItems" [itemDragEvent]="itemDragEvent" [itemDeletionEvent]="itemDeletionEvent">
+</app-draggable-items-list>
 <app-tile-picker></app-tile-picker>
 
 <button (click)="save()">Sauvegarder</button>

@@ -42,7 +42,7 @@ export class CanvasControllerService {
     }
 
     load(canvasElement: HTMLCanvasElement, board: BoardGrid): void {
-        const gridSize = convertGameSizeToNumber(board.gridSize);
+        const gridSize = convertGameSizeToNumber(board.size);
         const cellSize = canvasElement.width / gridSize;
 
         this.board = new Board(board, cellSize);

@@ -7,7 +7,8 @@ import { DraggableItemsListComponent } from '@app/components/draggable-items-lis
 import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardErrorsList, BoardGrid, ItemDeletionEvent, ItemDragEvent, mockBoard } from '@app/constants/edition-view.constant';
+import { BoardGrid, DraggableItem, ItemDeletionEvent, ItemDragEvent, mockBoard } from '@app/constants/edition-view.constant';
+import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
 
@@ -30,7 +31,8 @@ export class EditionViewPageComponent implements AfterViewInit {
     @ViewChild(CanvasComponent) canvasComponent!: CanvasComponent;
 
     itemDragEvent: ItemDragEvent | null = null;
-    itemDeletionEvent: ItemDeletionEvent | null = null;
+    itemDeletionEvent: ItemDeletionEvent;
+    draggableItems: DraggableItem[] | null;
     board: BoardGrid;
 
     isConfirmed = false;
@@ -45,14 +47,13 @@ export class EditionViewPageComponent implements AfterViewInit {
         private route: ActivatedRoute,
         private game: GameManagementService,
         private cdRef: ChangeDetectorRef,
+        private editionViewPageService: EditionViewPageService,
     ) {
         this.initializeForm();
         this.setupNameValueChanges();
     }
 
     ngAfterViewInit(): void {
-        this.board = mockBoard;
-
         this.route.paramMap.subscribe((params) => {
             this.gameId = params.get('id');
             this.isEditMode = !!this.gameId;
@@ -60,18 +61,21 @@ export class EditionViewPageComponent implements AfterViewInit {
 
         if (this.isEditMode && this.gameId) {
             this.game.getGame(this.gameId).subscribe((game: GameDto) => {
-                this.board = this.mapGameDtoToBoard(game);
+                this.board = {
+                    mode: game.gameMode,
+                    tiles: game.tiles,
+                    items: game.items,
+                    size: game.size,
+                };
+                this.cdRef.detectChanges();
             });
-        }
-        this.cdRef.detectChanges();
-    }
+        } else {
+            this.board = mockBoard;
+            this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
 
-    private mapGameDtoToBoard(game: GameDto): BoardGrid {
-        return {
-            tiles: game.tiles,
-            items: game.items,
-            gridSize: game.size,
-        };
+            console.log('Available items:', this.draggableItems);
+            this.cdRef.detectChanges();
+        }
     }
 
     onDragCompletion(event: ItemDragEvent | null) {

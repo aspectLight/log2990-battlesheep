@@ -16,7 +16,7 @@ export class GameManagementService {
 
     getAllGamesBlueprints(isAdmin: boolean): Observable<GameDisplayDto[]> {
         const role = isAdmin ? AccessRole.ADMIN : AccessRole.USER;
-        const headers = new HttpHeaders().set('role', role);
+        const headers = new HttpHeaders().set('visibility', role);
         return this.http.get<GameDisplayDto[]>(this.baseUrl, { headers });
     }
 

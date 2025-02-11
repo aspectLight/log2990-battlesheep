@@ -12,7 +12,7 @@ export class Board {
         public boardGrid: BoardGrid,
         public cellSize: number,
     ) {
-        const gridSize = convertGameSizeToNumber(this.boardGrid.gridSize);
+        const gridSize = convertGameSizeToNumber(this.boardGrid.size);
 
         this.tiles = Array.from({ length: gridSize }, (_, row) =>
             Array.from({ length: gridSize }, (_, col) => ({
@@ -46,8 +46,8 @@ export class Board {
     }
 
     getGridIndex(x: number, y: number): Position {
-        const col = Math.min(Math.floor(x / this.cellSize), convertGameSizeToNumber(this.boardGrid.gridSize) - 1);
-        const row = Math.min(Math.floor(y / this.cellSize), convertGameSizeToNumber(this.boardGrid.gridSize) - 1);
+        const col = Math.min(Math.floor(x / this.cellSize), convertGameSizeToNumber(this.boardGrid.size) - 1);
+        const row = Math.min(Math.floor(y / this.cellSize), convertGameSizeToNumber(this.boardGrid.size) - 1);
         return { col: col, row: row };
     }
 
@@ -100,7 +100,7 @@ export class Board {
     }
 
     getBoardSize(): GameSize {
-        return this.boardGrid.gridSize;
+        return this.boardGrid.size;
     }
 
     verifyDoorRequirements(): boolean {
