@@ -3,6 +3,7 @@ import { Board } from '@app/classes/board';
 import { CanvasRenderer } from '@app/classes/canvas-renderer';
 import { TileSelection } from '@app/classes/tile-selection';
 import {
+    BoardErrorsList,
     BoardGrid,
     CanvasItem,
     DefaultTileType,
@@ -10,7 +11,7 @@ import {
     ItemDeletionEvent,
     ItemType,
     Position,
-    TileType,
+    TileType
 } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
 
@@ -32,9 +33,6 @@ export class CanvasControllerService {
         isDrawing: false,
         isRightDeleting: false,
     };
-
-
-
 
     constructor(private tileSelection: TileSelection) {}
 
@@ -204,7 +202,7 @@ export class CanvasControllerService {
         }
 
         const tile = this.board.getTileAt(position);
-        if (tile.type === 'sand') {
+        if (tile.type === 'wall') { //not sure abour this one
             return false;
         }
 
@@ -247,4 +245,39 @@ export class CanvasControllerService {
         const gridSize = convertGameSizeToNumber(this.board.getBoardSize());
         return position.row >= 0 && position.row < gridSize && position.col >= 0 && position.col < gridSize;
     }
+
+    validateBoard(board: BoardGrid): BoardErrorsList {
+        const errors: BoardErrorsList = [];
+    
+        // Check door requirements.
+        if (!this.board.verifyDoorRequirements()) {
+            errors.push("door problem");
+        }
+    
+        if (!this.board.verifySurfaceRequirements()) {
+            errors.push("not enough");
+        }
+
+        if (!this.board.verifyAccessibility()) {
+            errors.push("accessibility");
+        }
+    
+    
+        // If everything is valid, you might add "good" or simply return an empty array.
+        if (errors.length === 0) {
+            errors.push("good");
+        }
+    
+        return errors;
+    }
+
+    reset(): void{
+        this.board.reset();
+    
+    }
+    
+    
+
 }
+
+

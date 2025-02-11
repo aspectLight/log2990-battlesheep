@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
-import { BoardGrid, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position } from '@app/constants/edition-view.constant';
+import { BoardGrid, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position, BoardErrorsList } from '@app/constants/edition-view.constant';
 import { CanvasControllerService } from '@app/services/canvas-controller.service';
 
 @Component({
@@ -120,4 +120,14 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
         this.tooltipTimer = null;
         this.hoveredItem = null;
     }
+
+    isValid(): BoardErrorsList {
+        const validationResult: BoardErrorsList = this.canvasController.validateBoard(this.board);
+        return validationResult;
+    }
+
+    reset(): void{
+        this.canvasController.reset();
+    }
+    
 }

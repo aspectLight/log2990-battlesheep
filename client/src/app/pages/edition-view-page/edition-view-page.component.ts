@@ -1,4 +1,5 @@
-import { AfterViewInit, ChangeDetectorRef, Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AfterViewInit, ChangeDetectorRef, Component, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { CanvasComponent } from '@app/components/canvas/canvas.component';
@@ -6,23 +7,35 @@ import { DraggableItemsListComponent } from '@app/components/draggable-items-lis
 import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardGrid, ItemDeletionEvent, ItemDragEvent, mockBoard } from '@app/constants/edition-view.constant';
+import { BoardErrorsList, BoardGrid, ItemDeletionEvent, ItemDragEvent, mockBoard } from '@app/constants/edition-view.constant';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
 
+
 @Component({
     selector: 'app-edition-view-page',
-    imports: [CanvasComponent, TilePickerComponent, DraggableItemsListComponent, NameInputComponent, ReactiveFormsModule],
+    // Add CommonModule here
+    imports: [
+      CommonModule,
+      CanvasComponent, 
+      TilePickerComponent, 
+      DraggableItemsListComponent, 
+      NameInputComponent, 
+      ReactiveFormsModule
+    ],
     templateUrl: './edition-view-page.component.html',
-    styleUrl: './edition-view-page.component.scss',
+    styleUrls: ['./edition-view-page.component.scss'], // Note: ensure this is "styleUrls" (plural)
 })
 export class EditionViewPageComponent implements AfterViewInit {
+    @ViewChild(CanvasComponent) canvasComponent!: CanvasComponent;
+
     itemDragEvent: ItemDragEvent | null = null;
     itemDeletionEvent: ItemDeletionEvent | null = null;
     board: BoardGrid;
 
     isConfirmed = false;
     form: FormGroup;
+    errorMessage: string = '';
 
     private isEditMode = false;
     private gameId: string | null = null;
@@ -49,16 +62,7 @@ export class EditionViewPageComponent implements AfterViewInit {
             this.game.getGame(this.gameId).subscribe((game: GameDto) => {
                 this.board = this.mapGameDtoToBoard(game);
             });
-        } else {
-            // console.log('Creating new game');
-            // const emptyBoard: Board = {
-            //     tiles: this.createEmptyTiles(gameSize),
-            //     items: [],
-            //     gridSize: this.calculateGridSize(gameSize),
-            // };
-            // this.canvasController.init(canvas, gameSize);
         }
-
         this.cdRef.detectChanges();
     }
 
@@ -102,4 +106,27 @@ export class EditionViewPageComponent implements AfterViewInit {
             }
         });
     }
+
+    errorMessages: BoardErrorsList = [];
+
+    save(): void {
+      if (this.canvasComponent) {
+        const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
+        if (boardErrors && boardErrors.length > 0) {
+          this.errorMessages = boardErrors;
+        } else {
+          // If no errors, clear the list (or optionally set a success message)
+          this.errorMessages = [];
+          this.errorMessage = 'Sauvegarde réussie !';
+        }
+      } else {
+        this.errorMessages = [];
+        this.errorMessage = 'CanvasComponent is not available.';
+      }
+    }
+
+    reset(): void {
+        this.canvasComponent.reset();
+    }
+
 }
