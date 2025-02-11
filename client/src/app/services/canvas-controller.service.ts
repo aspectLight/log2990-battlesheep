@@ -106,9 +106,6 @@ export class CanvasControllerService {
         return null;
     }
 
-    
-
-    
     onMouseUp(event: MouseEvent): void {
         if (event.button === 2) {
             this.interactionState.isRightDeleting = false;
@@ -143,7 +140,8 @@ export class CanvasControllerService {
             this.handleDraggedItem(event, position);
         }
 
-        if (this.interactionState.isRightDeleting && (event.buttons & 2)) {
+        if (this.interactionState.isRightDeleting && event.buttons & 2) {
+            // Weird
             this.deleteTileOrObject(position);
         } else if (this.interactionState.isDrawing) {
             this.drawTile(position);
@@ -245,7 +243,6 @@ export class CanvasControllerService {
             }
         }
     }
-    
 
     private isValidDropPosition(position: Position): boolean {
         const existingItem = this.board.findItemAtPosition(position);
@@ -296,42 +293,32 @@ export class CanvasControllerService {
 
     validateBoard(board: BoardGrid): BoardErrorsList {
         const errors: BoardErrorsList = [];
-    
+
         // Check door requirements.
         if (!this.board.verifyDoorRequirements()) {
-            errors.push("door problem");
+            errors.push('door problem');
         }
-    
+
         if (!this.board.verifySurfaceRequirements()) {
-            errors.push("not enough");
+            errors.push('not enough');
         }
 
         if (!this.board.verifyAccessibility()) {
-            errors.push("accessibility");
+            errors.push('accessibility');
         }
-    
+
         if (errors.length === 0) {
-            errors.push("good");
+            errors.push('good');
         }
-    
+
         return errors;
     }
 
-    reset(): void{
+    reset(): void {
         this.board.reset();
-    
     }
-    
-    
 
     private isInsideCanvas(event: MouseEvent): boolean {
-        return (
-            event.offsetX >= 0 &&
-            event.offsetY >= 0 &&
-            event.offsetX <= this.canvasElement.width &&
-            event.offsetY <= this.canvasElement.height
-        );
+        return event.offsetX >= 0 && event.offsetY >= 0 && event.offsetX <= this.canvasElement.width && event.offsetY <= this.canvasElement.height;
     }
 }
-
-

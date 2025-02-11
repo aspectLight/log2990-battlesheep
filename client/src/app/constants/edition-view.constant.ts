@@ -10,7 +10,6 @@ export interface Position {
 export type BoardError = 'door problem' | 'not enough' | 'accessibility' | 'good' | '';
 export type BoardErrorsList = BoardError[];
 
-
 export type TileType = 'water' | 'ice' | 'grass' | 'wall' | 'closedDoor' | 'openedDoor';
 export interface CanvasTile {
     type: TileType;
@@ -44,7 +43,8 @@ export const TILE_IMAGES: Record<TileType, string> = {
     ice: 'https://img.freepik.com/vecteurs-libre/illustration-texture-glace-realiste_23-2149280063.jpg?semt=ais_hybrid',
     grass: 'assets/shared/images/tiles/grass.png',
     wall: 'assets/shared/images/tiles/wall.png',
-    closedDoor: 'https://img.freepik.com/premium-vector/house-front-door-cartoon-vector-illustration-home-building-entrance-exterior-isolated-design_135595-11317.jpg',
+    closedDoor:
+        'https://img.freepik.com/premium-vector/house-front-door-cartoon-vector-illustration-home-building-entrance-exterior-isolated-design_135595-11317.jpg',
     openedDoor: 'https://png.pngtree.com/png-vector/20190119/ourlarge/pngtree-cartoon-cartoon-door-fairy-tale-fairy-door-png-image_474684.jpg',
 };
 

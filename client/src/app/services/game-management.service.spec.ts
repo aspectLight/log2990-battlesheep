@@ -78,15 +78,13 @@ describe('GameManagementService', () => {
             visibility: true,
             // Provide dummy tile data
             tiles: [
-              [
-                { type: 'grass', position: { row: 0, col: 0 } },
-                { type: 'water', position: { row: 0, col: 1 } }
-              ]
+                [
+                    { type: 'grass', position: { row: 0, col: 0 } },
+                    { type: 'water', position: { row: 0, col: 1 } },
+                ],
             ],
             // Provide dummy item data
-            items: [
-              { type: 'bush', position: { row: 1, col: 1 } }
-            ]
+            items: [{ type: 'potion', position: { row: 1, col: 1 } }],
         };
 
         // Call getGame and subscribe to the response.

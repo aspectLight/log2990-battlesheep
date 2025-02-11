@@ -1,7 +1,7 @@
-import { Door } from "./door";
-import { Items } from "./items";
-import { Position } from "./position";
-import { Tile } from "./tile";
+import { Door } from './door';
+import { Items } from './items';
+import { Position } from './position';
+import { Tile } from './tile';
 
 export interface Rectangle {
     id: number;
@@ -9,6 +9,6 @@ export interface Rectangle {
     width: number;
     height: number;
     image: string;
-    type: "tile" | "door" | "item";
+    type: 'tile' | 'door' | 'item';
     inside: Tile | Door | Items;
 }

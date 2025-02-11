@@ -7,23 +7,15 @@ import { DraggableItemsListComponent } from '@app/components/draggable-items-lis
 import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardGrid, DraggableItem, ItemDeletionEvent, ItemDragEvent, mockBoard, BoardErrorsList} from '@app/constants/edition-view.constant';
+import { BoardGrid, DraggableItem, ItemDeletionEvent, ItemDragEvent, mockBoard, BoardErrorsList } from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
 
-
 @Component({
     selector: 'app-edition-view-page',
     // Add CommonModule here
-    imports: [
-      CommonModule,
-      CanvasComponent, 
-      TilePickerComponent, 
-      DraggableItemsListComponent, 
-      NameInputComponent, 
-      ReactiveFormsModule
-    ],
+    imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, NameInputComponent, ReactiveFormsModule],
     templateUrl: './edition-view-page.component.html',
     styleUrls: ['./edition-view-page.component.scss'], // Note: ensure this is "styleUrls" (plural)
 })
@@ -72,8 +64,6 @@ export class EditionViewPageComponent implements AfterViewInit {
         } else {
             this.board = mockBoard;
             this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
-
-            console.log('Available items:', this.draggableItems);
             this.cdRef.detectChanges();
         }
     }
@@ -99,38 +89,37 @@ export class EditionViewPageComponent implements AfterViewInit {
 
     private setupNameValueChanges(): void {
         this.form.get('name')?.valueChanges.subscribe((name) => {
-            if (this.form.valid) {
-                console.log('Name is valid');
-            }
+            // if (this.form.valid) {
+            //     console.log('Name is valid');
+            // }
         });
 
         this.form.get('description')?.valueChanges.subscribe((description) => {
-            if (this.form.valid) {
-                console.log('Description is valid');
-            }
+            // if (this.form.valid) {
+            //     console.log('Description is valid');
+            // }
         });
     }
 
     errorMessages: BoardErrorsList = [];
 
     save(): void {
-      if (this.canvasComponent) {
-        const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
-        if (boardErrors && boardErrors.length > 0) {
-          this.errorMessages = boardErrors;
+        if (this.canvasComponent) {
+            const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
+            if (boardErrors && boardErrors.length > 0) {
+                this.errorMessages = boardErrors;
+            } else {
+                // If no errors, clear the list (or optionally set a success message)
+                this.errorMessages = [];
+                this.errorMessage = 'Sauvegarde réussie !';
+            }
         } else {
-          // If no errors, clear the list (or optionally set a success message)
-          this.errorMessages = [];
-          this.errorMessage = 'Sauvegarde réussie !';
+            this.errorMessages = [];
+            this.errorMessage = 'CanvasComponent is not available.';
         }
-      } else {
-        this.errorMessages = [];
-        this.errorMessage = 'CanvasComponent is not available.';
-      }
     }
 
     reset(): void {
         this.canvasComponent.reset();
     }
-
 }
