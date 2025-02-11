@@ -13,7 +13,6 @@ export class DraggableItemsListComponent implements OnChanges {
     @Input() items: DraggableItem[] | null = null;
     @Input() itemDragEvent: ItemDragEvent | null = null;
     @Input() itemDeletionEvent: ItemDeletionEvent | null = null;
-    @Input() resetMapEvent: boolean = false;
 
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['items']?.currentValue) {

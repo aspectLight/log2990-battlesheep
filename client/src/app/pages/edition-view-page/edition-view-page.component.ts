@@ -19,8 +19,9 @@ import { GameDto } from '@common/dto/game.dto';
 })
 export class EditionViewPageComponent implements AfterViewInit {
     itemDragEvent: ItemDragEvent | null = null;
-    itemDeletionEvent: ItemDeletionEvent;
+    itemDeletionEvent: ItemDeletionEvent | null = null;
     draggableItems: DraggableItem[] | null;
+
     board: BoardGrid;
 
     isConfirmed = false;
@@ -60,7 +61,6 @@ export class EditionViewPageComponent implements AfterViewInit {
             this.board = mockBoard;
             this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
 
-            console.log('Available items:', this.draggableItems);
             this.cdRef.detectChanges();
         }
     }
@@ -75,6 +75,10 @@ export class EditionViewPageComponent implements AfterViewInit {
         if (event) {
             this.itemDeletionEvent = event;
         }
+    }
+
+    onReset(): void {
+        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
     }
 
     private initializeForm(): void {

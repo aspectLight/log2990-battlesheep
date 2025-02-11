@@ -83,6 +83,11 @@ export interface ItemDeletionEvent {
     type: ItemType;
 }
 
+export interface GridResetEvent {
+    mode: GameMode;
+    size: GameSize;
+}
+
 export const GRID_LINE_COLOR = '#ddd';
 export const GRID_LINE_WIDTH = 1;
 
