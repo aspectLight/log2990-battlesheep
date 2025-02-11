@@ -8,7 +8,7 @@ import { NavigationHelper } from '@app/classes/navigation-helper';
 import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
 import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { ROUTES } from '@app/constants/routes.constants';
-import { Character } from '@common/interfaces/character';
+import { Character } from '@client/src/app/interfaces/character.interface';
 import { CharacterCreationPageComponent } from './character-creation-page.component';
 
 describe('CharacterCreationPageComponent', () => {

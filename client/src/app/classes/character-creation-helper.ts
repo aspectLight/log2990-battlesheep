@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { INIT_CHARACTER } from '@app/constants/init-character.const';
-import { Character } from '@common/interfaces/character';
+import { Character } from '@app/interfaces/character.interface';
 import { nanoid } from 'nanoid';
 
 @Injectable({

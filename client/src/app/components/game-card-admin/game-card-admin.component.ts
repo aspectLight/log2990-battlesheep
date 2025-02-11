@@ -6,7 +6,7 @@ import { GameCardComponent } from '@app/components/game-card/game-card.component
 import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/error-messages.constant';
 import { ButtonClickSoundDirective } from '@app/directives/button-click-sound.directive';
 import { GameManagementService } from '@app/services/game-management.service';
-import { GameDisplayDto } from '@common/dto/game.dto';
+import { DisplayGameDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-game-card-admin',
@@ -15,7 +15,7 @@ import { GameDisplayDto } from '@common/dto/game.dto';
     styleUrl: './game-card-admin.component.scss',
 })
 export class GameCardAdminComponent {
-    @Input() gameBlueprint: GameDisplayDto;
+    @Input() gameBlueprint: DisplayGameDto;
     @Output() deleteGame = new EventEmitter<string>();
     @Output() editGame = new EventEmitter<string>();
 
@@ -32,18 +32,18 @@ export class GameCardAdminComponent {
     }
 
     onToggleGameVisibility(): void {
-        if (this.isGameDeleted) {
+        if (this.gameBlueprint.visibility === undefined || this.isGameDeleted) {
             return;
         }
 
-        this.gameManagementService.toggleVisibility(this.gameBlueprint.id, this.gameBlueprint.visibility).subscribe({
+        this.gameManagementService.toggleVisibility(this.gameBlueprint.id, !this.gameBlueprint.visibility).subscribe({
             next: () => this.updateVisibility(),
             error: (error: HttpErrorResponse) => this.handleVisibilityError(error),
         });
     }
 
     onEditGame(): void {
-        this.verifyGameExistence();
+        this.checkIfGameExists();
     }
 
     private updateVisibility(): void {
@@ -52,6 +52,7 @@ export class GameCardAdminComponent {
     }
 
     private handleVisibilityError(error: HttpErrorResponse): void {
+        console.log(error);
         if (error.status === HttpStatusCode.NotFound) {
             this.isGameDeleted = true;
         } else if (error.status === HttpStatusCode.Unauthorized) {
@@ -59,9 +60,10 @@ export class GameCardAdminComponent {
         }
     }
 
-    private verifyGameExistence(): void {
+    private checkIfGameExists(): void {
         this.gameManagementService.checkIfGameExists(this.gameBlueprint.id).subscribe({
             next: (exists) => this.handleGameExistence(exists),
+            error: () => this.markGameAsDeleted(),
         });
     }
 

@@ -1,7 +1,5 @@
-import { GameMode } from '@common/enums/game/game-mode.enum';
-import { GameSize } from '@common/enums/game/game-size.enum';
-import { GameVisibility } from '@common/enums/game/game-visibility.enum';
-import { MapGrid } from '@common/map-grid.class';
+import { GameMode, GameSize } from '@common/enums/game';
+import { MapGrid } from '@common/interfaces/map-grid.interface';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 
@@ -30,8 +28,8 @@ export class Game {
     @Prop({ required: true })
     mapImageUrl: string;
 
-    @Prop({ default: GameVisibility.ADMIN })
-    visibility: GameVisibility;
+    @Prop({ default: false })
+    visibility: boolean;
 }
 
 export const gameSchema = SchemaFactory.createForClass(Game);

@@ -12,7 +12,7 @@
     </form>
 
     <div class="canvas-container">
-        <app-canvas [board]="board" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
+        <app-canvas [game]="game" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
     </div>
 
     <app-draggable-items-list [items]="draggableItems" [itemDragEvent]="itemDragEvent" [itemDeletionEvent]="itemDeletionEvent">

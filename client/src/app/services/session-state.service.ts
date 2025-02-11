@@ -1,12 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
+import { Character } from '@app/interfaces/character.interface';
+import { CreateSessionDto } from '@app/interfaces/create-session.interface';
 import { API_PATHS } from '@common/constants/api-paths';
-import { CreateSessionDto } from '@common/dto/session.dto';
-import { Character } from '@common/interfaces/character';
+import { AccessCodeDto } from '@common/dto/access-code.dto';
 import { Observable, of, switchMap } from 'rxjs';
 import { environment } from 'src/environments/environment';
-
 @Injectable({
     providedIn: 'root',
 })
@@ -49,10 +49,11 @@ export class SessionStateService {
     }
 
     fetchAndSaveSessionToken(): Observable<string> {
-        return this.http.get<{ token: string }>(`${this.baseUrl}${API_PATHS.accessCode}`).pipe(
+        return this.http.get<AccessCodeDto>(`${this.baseUrl}${API_PATHS.accessCode}`).pipe(
             switchMap((response) => {
-                this.setSessionToken(response.token);
-                return of(response.token);
+                const formattedCode = String(response.code).padStart(4, '0');
+                this.setSessionToken(formattedCode);
+                return of(formattedCode);
             }),
         );
     }

@@ -36,13 +36,18 @@ export class AvatarSelectionComponent implements OnInit {
 
     private fetchAvatars(): void {
         this.avatars = [
-            'https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0',
-            'https://images.unsplash.com/photo-1518770660439-4636190af475',
-            'https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1',
-            'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee',
-            'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7',
-            'https://images.unsplash.com/photo-1498579809087-ef1e558fd1d8',
-            'https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0',
+            'assets/shared/avatars/blue-archer.gif',
+            'assets/shared/avatars/blue-pawn.gif',
+            'assets/shared/avatars/blue-warrior.gif',
+            'assets/shared/avatars/dead.gif',
+            'assets/shared/avatars/goblin-tnt.gif',
+            'assets/shared/avatars/goblin-torch.gif',
+            'assets/shared/avatars/red-pawn.gif',
+            'assets/shared/avatars/red-warrior.gif',
+            'assets/shared/avatars/sheep.gif',
+            'assets/shared/avatars/goblin-tnt.gif',
+            'assets/shared/avatars/yellow-pawn.gif',
+            'assets/shared/avatars/yellow-warrior.gif',
         ];
     }
 

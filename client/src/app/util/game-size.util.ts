@@ -1,4 +1,4 @@
-import { GameSize } from '@common/enums/game/game-size.enum';
+import { GameSize } from '@common/enums/game';
 
 const SMALL_GAME_SIZE = 10;
 

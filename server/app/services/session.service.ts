@@ -1,7 +1,7 @@
+import { ACCESS_CODE_CONFIG } from '@app/constants/access-code-config';
+import { TIME_CONFIG } from '@app/constants/time-config';
 import { AccessCode, AccessCodeDocument } from '@app/model/database/access-code.schema';
-import { ACCESS_CODE_CONFIG } from '@common/constants/access-code-config';
-import { TIME_CONFIG } from '@common/constants/time-config';
-import { AccessCodeDto } from '@common/dto/session/access-code.dto';
+import { AccessCodeDto } from '@common/dto/access-code.dto';
 import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';

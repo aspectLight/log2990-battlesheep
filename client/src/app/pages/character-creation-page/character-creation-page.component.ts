@@ -11,8 +11,8 @@ import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
 import { ROUTES } from '@app/constants/routes.constants';
 import { ButtonClickSoundDirective } from '@app/directives/button-click-sound.directive';
+import { Attribute, Character } from '@app/interfaces/character.interface';
 import { SessionStateService } from '@app/services/session-state.service';
-import { Attribute, Character } from '@common/interfaces/character';
 @Component({
     selector: 'app-character-creation-page',
     imports: [
@@ -86,7 +86,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     }
 
     onReturn(): void {
-        this.navigation.navigateTo(ROUTES.home);
+        this.navigation.navigateTo(ROUTES.games);
     }
 
     onChoiceSelection(attribute: Attribute): boolean | null {

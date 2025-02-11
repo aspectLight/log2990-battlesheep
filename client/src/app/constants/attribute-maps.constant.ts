@@ -1,4 +1,4 @@
-import { Attribute, AttributeDetails } from '@common/interfaces/character';
+import { Attribute, AttributeDetails } from '@app/interfaces/character.interface';
 
 export const tooltipMap: { [key in Attribute]: string } = {
     health: '+2 Santé',

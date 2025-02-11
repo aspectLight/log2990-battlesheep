@@ -1,4 +1,4 @@
-import { Character } from '@common/interfaces/character';
+import { Character } from '@app/interfaces/character.interface';
 import { nanoid } from 'nanoid';
 
 export const INIT_CHARACTER: Character = {

@@ -1,32 +1,33 @@
-import { BoardGrid, CanvasItem, CanvasTile, Position, TileType } from '@app/constants/edition-view.constant';
+import { CanvasItem, CanvasTile, Position, TileType } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
-import { GameSize } from '@common/enums/game/game-size.enum';
+import { GameDto } from '@common/dto/game.dto';
+import { GameSize } from '@common/enums/game';
 
 export interface BoardObserver {
     update(dirtyRegions: Set<Position>): void;
-  }
+}
 
 export class Board {
     private tiles: CanvasTile[][] = [];
     private items: CanvasItem[] = [];
+
     private dirtyRegions: Set<Position> = new Set();
-    // private observer: unknown;
-    private observer?: BoardObserver; // Changed type from unknown to BoardObserver
+    private observer?: BoardObserver;
 
     constructor(
-        public boardGrid: BoardGrid,
+        public game: GameDto,
         public cellSize: number,
     ) {
-        const gridSize = convertGameSizeToNumber(this.boardGrid.size);
+        const gridSize = convertGameSizeToNumber(this.game.mapSize);
 
         this.tiles = Array.from({ length: gridSize }, (_, row) =>
             Array.from({ length: gridSize }, (_, col) => ({
-                type: this.boardGrid.tiles[row][col].type,
+                type: this.game.tiles[row][col].type,
                 position: { row, col },
             })),
         );
 
-        this.items = [...this.boardGrid.items];
+        this.items = [...this.game.map.items];
 
         this.initialRender();
     }
@@ -51,8 +52,8 @@ export class Board {
     }
 
     getGridIndex(x: number, y: number): Position {
-        const col = Math.min(Math.floor(x / this.cellSize), convertGameSizeToNumber(this.boardGrid.size) - 1);
-        const row = Math.min(Math.floor(y / this.cellSize), convertGameSizeToNumber(this.boardGrid.size) - 1);
+        const col = Math.min(Math.floor(x / this.cellSize), convertGameSizeToNumber(this.game.mapSize) - 1);
+        const row = Math.min(Math.floor(y / this.cellSize), convertGameSizeToNumber(this.game.mapSize) - 1);
         return { col, row };
     }
 
@@ -105,39 +106,18 @@ export class Board {
     }
 
     getBoardSize(): GameSize {
-        return this.boardGrid.size;
+        return this.game.mapSize;
     }
 
     verifyDoorRequirements(): boolean {
-        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.size);
+        const gridSizeNumber = convertGameSizeToNumber(this.game.mapSize);
 
-        // Iterate over each tile using its indices
         for (let row = 0; row < gridSizeNumber; row++) {
             for (let col = 0; col < gridSizeNumber; col++) {
                 const tile = this.tiles[row][col];
 
-                if (tile.type === 'closedDoor' || tile.type === 'openedDoor') {
-                    let valid = false;
-
-                    if (col > 0 && col < gridSizeNumber - 1) {
-                        const leftTile = this.tiles[row][col - 1];
-                        const rightTile = this.tiles[row][col + 1];
-                        if (leftTile.type === 'wall' && rightTile.type === 'wall') {
-                            valid = true;
-                        }
-                    }
-
-                    if (!valid && row > 0 && row < gridSizeNumber - 1) {
-                        const topTile = this.tiles[row - 1][col];
-                        const bottomTile = this.tiles[row + 1][col];
-                        if (topTile.type === 'wall' && bottomTile.type === 'wall') {
-                            valid = true;
-                        }
-                    }
-
-                    // If neither condition is met, log an error and return false.
-                    if (!valid) {
-                        console.error(`Door tile at position (${row}, ${col}) is not properly placed between two wall tiles on the same axis.`);
+                if (this.isDoorTile(tile)) {
+                    if (!this.isValidDoorPlacement(row, col, gridSizeNumber)) {
                         return false;
                     }
                 }
@@ -146,8 +126,41 @@ export class Board {
         return true;
     }
 
+    private isDoorTile(tile: CanvasTile): boolean {
+        return tile.type === 'closedDoor' || tile.type === 'openedDoor';
+    }
+
+    private isValidDoorPlacement(row: number, col: number, gridSizeNumber: number): boolean {
+        if (this.hasValidHorizontalNeighbors(row, col, gridSizeNumber) || this.hasValidVerticalNeighbors(row, col, gridSizeNumber)) {
+            return true;
+        }
+        return false;
+    }
+
+    private hasValidHorizontalNeighbors(row: number, col: number, gridSizeNumber: number): boolean {
+        if (col > 0 && col < gridSizeNumber - 1) {
+            const leftTile = this.tiles[row][col - 1];
+            const rightTile = this.tiles[row][col + 1];
+            if (leftTile.type === 'wall' && rightTile.type === 'wall') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private hasValidVerticalNeighbors(row: number, col: number, gridSizeNumber: number): boolean {
+        if (row > 0 && row < gridSizeNumber - 1) {
+            const topTile = this.tiles[row - 1][col];
+            const bottomTile = this.tiles[row + 1][col];
+            if (topTile.type === 'wall' && bottomTile.type === 'wall') {
+                return true;
+            }
+        }
+        return false;
+    }
+
     verifySurfaceRequirements(): boolean {
-        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.size);
+        const gridSizeNumber = convertGameSizeToNumber(this.game.mapSize);
         const totalTiles = gridSizeNumber * gridSizeNumber;
         let grassCount = 0;
 
@@ -165,7 +178,7 @@ export class Board {
 
     verifyAccessibility(): boolean {
         const gridSize = this.tiles.length;
-        const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water','closedDoor','openedDoor']);
+        const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water', 'closedDoor', 'openedDoor']);
 
         const visited: boolean[][] = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
 
@@ -226,7 +239,7 @@ export class Board {
     }
 
     reset(): void {
-        const gridSize = convertGameSizeToNumber(this.boardGrid.size);
+        const gridSize = convertGameSizeToNumber(this.game.mapSize);
         const allPositions: Position[] = [];
 
         for (let row = 0; row < gridSize; row++) {
@@ -239,5 +252,5 @@ export class Board {
         this.items = [];
 
         this.markAreaDirty(allPositions);
-    } 
+    }
 }

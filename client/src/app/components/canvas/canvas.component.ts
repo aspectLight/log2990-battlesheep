@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
-import { BoardErrorsList, BoardGrid, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position } from '@app/constants/edition-view.constant';
+import { BoardErrorsList, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position } from '@app/constants/edition-view.constant';
 import { CanvasControllerService } from '@app/services/canvas-controller.service';
+import { GameDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-canvas',
@@ -15,7 +16,7 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     @Output() dragCompleted = new EventEmitter<ItemDragEvent | null>();
     @Output() itemDeleted = new EventEmitter<ItemDeletionEvent | null>();
 
-    @Input() board: BoardGrid;
+    @Input() game: GameDto;
     private tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
     hoveredItem: { type: ItemType; position: Position } | null = null;
@@ -34,11 +35,11 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     }
 
     private updateCanvas() {
-        if (this.canvasRef && this.board) {
+        if (this.canvasRef && this.game) {
             const canvas = this.canvasRef.nativeElement;
             canvas.width = CANVAS_SIZE;
             canvas.height = CANVAS_SIZE;
-            this.canvasController.load(canvas, this.board);
+            this.canvasController.load(canvas, this.game);
         }
     }
 
@@ -124,7 +125,7 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     }
 
     isValid(): BoardErrorsList {
-        const validationResult: BoardErrorsList = this.canvasController.validateBoard(this.board);
+        const validationResult: BoardErrorsList = this.canvasController.validateBoard(this.game);
         return validationResult;
     }
 

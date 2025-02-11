@@ -1,19 +1,35 @@
-import { CanvasItem, CanvasTile } from '@app/constants/edition-view.constant';
-import { GameMode } from '../enums/game/game-mode.enum';
-import { GameSize } from '../enums/game/game-size.enum';
+import { GameMode, GameSize, GameVisibility } from '@common/enums/game';
+import { MapGrid } from '@common/interfaces/map-grid.interface';
 
-export interface GameDisplayDto {
-    size: GameSize;
-    visibility: boolean;
-    gameMode: GameMode;
-    id: string;
+export interface BaseUpdateGameDto {}
+export interface CreateGameDto {
     name: string;
-    previewImageUrl: string;
-    lastModified: string;
+    mode: GameMode;
+    mapSize: GameSize;
+    map: MapGrid;
     description: string;
+    mapImageUrl: string;
 }
 
-export interface GameDto extends GameDisplayDto {
-    tiles: CanvasTile[][];
-    items: CanvasItem[];
+export interface GameDto {
+    name: string;
+    mode: GameMode;
+    mapSize: GameSize;
+    map: MapGrid;
+    description: string;
+    mapImageUrl: string;
+}
+
+export interface DisplayGameDto {
+    readonly id: string;
+    readonly name: string;
+    readonly mode: GameMode;
+    readonly mapSize: GameSize;
+    readonly description: string;
+    readonly mapImageUrl: string;
+    readonly lastModified: Date;
+    readonly visibility: boolean;
+}
+export interface UpdateGameVisibilityDto extends BaseUpdateGameDto {
+    visibility: GameVisibility;
 }

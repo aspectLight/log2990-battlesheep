@@ -1,5 +1,5 @@
 import { SessionService } from '@app/services/session.service';
-import { AccessCodeDto } from '@common/dto/session/access-code.dto';
+import { AccessCodeDto } from '@common/dto/access-code.dto';
 import { Controller, Get } from '@nestjs/common';
 
 @Controller('session')

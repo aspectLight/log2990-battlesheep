@@ -3,7 +3,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { GameCardAdminComponent } from '@app/components/game-card-admin/game-card-admin.component';
 import { GameCardUserComponent } from '@app/components/game-card-user/game-card-user.component';
 import { GameManagementService } from '@app/services/game-management.service';
-import { GameDisplayDto } from '@common/dto/game.dto';
+import { DisplayGameDto } from '@common/dto/game.dto';
 import { Observable } from 'rxjs';
 
 @Component({
@@ -17,7 +17,7 @@ export class GameListPanelComponent implements OnInit {
     @Output() editGame = new EventEmitter<string>();
     @Output() createSession = new EventEmitter<string>();
 
-    games$: Observable<GameDisplayDto[]>;
+    games$: Observable<DisplayGameDto[]>;
 
     constructor(private gameManagementService: GameManagementService) {}
 
@@ -30,8 +30,8 @@ export class GameListPanelComponent implements OnInit {
     }
 
     onDeleteGame(gameId: string): void {
-        this.gameManagementService.deleteGameBlueprint(gameId).subscribe({
-            next: (updatedGames: GameDisplayDto[]) => {
+        this.gameManagementService.deleteGameBlueprint(gameId, this.isAdmin).subscribe({
+            next: (updatedGames: DisplayGameDto[]) => {
                 this.games$ = new Observable((observer) => observer.next(updatedGames));
             },
         });

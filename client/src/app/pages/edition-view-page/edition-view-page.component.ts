@@ -4,25 +4,16 @@ import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { CanvasComponent } from '@app/components/canvas/canvas.component';
 import { DraggableItemsListComponent } from '@app/components/draggable-items-list/draggable-items-list.component';
-import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import {
-    BoardError,
-    BoardErrorsList,
-    BoardGrid,
-    DraggableItem,
-    ItemDeletionEvent,
-    ItemDragEvent,
-    mockBoard,
-} from '@app/constants/edition-view.constant';
+import { BoardError, BoardErrorsList, DraggableItem, ItemDeletionEvent, ItemDragEvent } from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-edition-view-page',
-    imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, NameInputComponent, ReactiveFormsModule],
+    imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, ReactiveFormsModule],
     templateUrl: './edition-view-page.component.html',
     styleUrls: ['./edition-view-page.component.scss'],
 })
@@ -32,8 +23,9 @@ export class EditionViewPageComponent implements AfterViewInit {
     itemDragEvent: ItemDragEvent | null = null;
     itemDeletionEvent: ItemDeletionEvent | null = null;
     draggableItems: DraggableItem[] | null;
+    errorMessages: BoardErrorsList = [];
 
-    board: BoardGrid;
+    game: GameDto;
 
     isConfirmed = false;
     form: FormGroup;
@@ -45,7 +37,7 @@ export class EditionViewPageComponent implements AfterViewInit {
     constructor(
         private fb: FormBuilder,
         private route: ActivatedRoute,
-        private game: GameManagementService,
+        private gameService: GameManagementService,
         private cdRef: ChangeDetectorRef,
         private editionViewPageService: EditionViewPageService,
     ) {
@@ -60,18 +52,13 @@ export class EditionViewPageComponent implements AfterViewInit {
         });
 
         if (this.isEditMode && this.gameId) {
-            this.game.getGame(this.gameId).subscribe((game: GameDto) => {
-                this.board = {
-                    mode: game.gameMode,
-                    tiles: game.tiles,
-                    items: game.items,
-                    size: game.size,
-                };
+            this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
+                this.game = game;
                 this.cdRef.detectChanges();
             });
         } else {
-            this.board = mockBoard;
-            this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
+            //this.canvasGrid = mockBoard;
+            this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
             this.cdRef.detectChanges();
         }
     }
@@ -109,8 +96,6 @@ export class EditionViewPageComponent implements AfterViewInit {
         });
     }
 
-    errorMessages: BoardErrorsList = [];
-
     save(): void {
         const nameControl = this.form.get('name');
         const descriptionControl = this.form.get('description');
@@ -133,7 +118,6 @@ export class EditionViewPageComponent implements AfterViewInit {
             if (boardErrors && boardErrors.length > 0) {
                 this.errorMessages = boardErrors;
             } else {
-                // If no errors, clear the error list and log a success message.
                 this.errorMessages = [];
                 this.errorMessage = 'Sauvegarde réussie !';
             }
@@ -144,7 +128,7 @@ export class EditionViewPageComponent implements AfterViewInit {
     }
 
     reset(): void {
-        this.board = { ...mockBoard };
-        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
+        this.game = { ...this.game };
+        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
     }
 }

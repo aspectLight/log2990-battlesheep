@@ -2,17 +2,9 @@ import { Injectable } from '@angular/core';
 import { Board } from '@app/classes/board';
 import { CanvasRenderer } from '@app/classes/canvas-renderer';
 import { TileSelection } from '@app/classes/tile-selection';
-import {
-    BoardErrorsList,
-    BoardGrid,
-    CanvasItem,
-    DragState,
-    ItemDeletionEvent,
-    ItemType,
-    Position,
-    TileType,
-} from '@app/constants/edition-view.constant';
+import { BoardErrorsList, CanvasItem, DragState, ItemDeletionEvent, ItemType, Position, TileType } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
+import { GameDto } from '@common/dto/game.dto';
 
 @Injectable({
     providedIn: 'root',
@@ -20,7 +12,7 @@ import { convertGameSizeToNumber } from '@app/util/game-size.util';
 export class CanvasControllerService {
     private board: Board;
     private canvas: CanvasRenderer;
-    private canvasElement: HTMLCanvasElement; // Référence au canvas pour vérifier la position
+    private canvasElement: HTMLCanvasElement;
     private lastGridPosition: Position = { row: -1, col: -1 };
 
     private interactionState: {
@@ -41,14 +33,14 @@ export class CanvasControllerService {
         return this.board;
     }
 
-    load(canvasElement: HTMLCanvasElement, board: BoardGrid): void {
-        const gridSize = convertGameSizeToNumber(board.size);
+    load(canvasElement: HTMLCanvasElement, game: GameDto): void {
+        const gridSize = convertGameSizeToNumber(game.mapSize);
         const cellSize = canvasElement.width / gridSize;
 
-        this.board = new Board(board, cellSize);
+        this.board = new Board(game, cellSize);
         this.canvas = new CanvasRenderer(this.board);
         this.canvas.init(canvasElement);
-        this.canvasElement = canvasElement; // On sauvegarde le canvas
+        this.canvasElement = canvasElement;
         this.board.initialRender();
     }
 
@@ -87,11 +79,6 @@ export class CanvasControllerService {
     }
 
     onMouseDown(event: MouseEvent): ItemDeletionEvent | null {
-        // On ne traite le clic que s'il se produit à l'intérieur du canvas.
-        if (!this.isInsideCanvas(event)) {
-            return null;
-        }
-
         const position = this.board.getGridIndex(event.offsetX, event.offsetY);
         const item = this.board.findItemAtPosition(position);
         const selectedTile = this.tileSelection.getSelectedTile();
@@ -291,7 +278,7 @@ export class CanvasControllerService {
         return position.row >= 0 && position.row < gridSize && position.col >= 0 && position.col < gridSize;
     }
 
-    validateBoard(board: BoardGrid): BoardErrorsList {
+    validateBoard(game: GameDto): BoardErrorsList {
         const errors: BoardErrorsList = [];
 
         // Check door requirements.

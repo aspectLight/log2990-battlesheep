@@ -1,4 +1,4 @@
-import { ACCESS_CODE_CONFIG } from '@common/constants/access-code-config';
+import { ACCESS_CODE_CONFIG } from '@app/constants/access-code-config';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 

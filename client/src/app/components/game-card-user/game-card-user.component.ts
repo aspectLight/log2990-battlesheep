@@ -3,7 +3,7 @@ import { ErrorMessageComponent } from '@app/components/error-message/error-messa
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
 import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/error-messages.constant';
 import { GameManagementService } from '@app/services/game-management.service';
-import { GameDisplayDto } from '@common/dto/game.dto';
+import { DisplayGameDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-game-card-user',
@@ -12,7 +12,7 @@ import { GameDisplayDto } from '@common/dto/game.dto';
     styleUrl: './game-card-user.component.scss',
 })
 export class GameCardUserComponent {
-    @Input() gameBlueprint: GameDisplayDto;
+    @Input() gameBlueprint: DisplayGameDto;
     @Output() createSession = new EventEmitter<string>();
     isAdmin: boolean = false;
     isGameDeleted: boolean = false;

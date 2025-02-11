@@ -1,8 +1,8 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { API_PATHS } from '@common/constants/api-paths';
-import { GameDisplayDto, GameDto } from '@common/dto/game.dto';
-import { AccessRole } from '@common/enums/access-role.enum';
+import { DisplayGameDto, GameDto } from '@common/dto/game.dto';
+import { GameVisibility } from '@common/enums/game';
 import { catchError, map, Observable, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
@@ -14,18 +14,20 @@ export class GameManagementService {
 
     constructor(private http: HttpClient) {}
 
-    getAllGamesBlueprints(isAdmin: boolean): Observable<GameDisplayDto[]> {
-        const role = isAdmin ? AccessRole.ADMIN : AccessRole.USER;
+    getAllGamesBlueprints(isAdmin: boolean): Observable<DisplayGameDto[]> {
+        const role = isAdmin ? GameVisibility.ADMIN : GameVisibility.USER;
         const headers = new HttpHeaders().set('visibility', role);
-        return this.http.get<GameDisplayDto[]>(`${this.baseUrl}/displays`, { headers });
+        return this.http.get<DisplayGameDto[]>(`${this.baseUrl}/displays`, { headers });
+    }
+
+    deleteGameBlueprint(gameId: string, isAdmin: boolean): Observable<DisplayGameDto[]> {
+        const role = isAdmin ? GameVisibility.ADMIN : GameVisibility.USER;
+        const headers = new HttpHeaders().set('visibility', role);
+        return this.http.delete<DisplayGameDto[]>(`${this.baseUrl}/${gameId}`, { headers });
     }
 
     getGame(gameId: string): Observable<GameDto> {
         return this.http.get<GameDto>(`${this.baseUrl}/${gameId}`);
-    }
-
-    deleteGameBlueprint(gameId: string): Observable<GameDisplayDto[]> {
-        return this.http.delete<GameDisplayDto[]>(`${this.baseUrl}/${gameId}`);
     }
 
     toggleVisibility(gameId: string, visibility: boolean): Observable<boolean> {
@@ -39,7 +41,7 @@ export class GameManagementService {
         );
     }
 
-    checkGameAttribute<T extends keyof GameDisplayDto>(gameId: string, attribute: T): Observable<GameDisplayDto[T]> {
-        return this.http.get<GameDisplayDto[T]>(`${this.baseUrl}/${gameId}/attribute/${attribute}`);
+    checkGameAttribute<T extends keyof DisplayGameDto>(gameId: string, attribute: T): Observable<DisplayGameDto[T]> {
+        return this.http.get<DisplayGameDto[T]>(`${this.baseUrl}/${gameId}/attribute/${attribute}`);
     }
 }

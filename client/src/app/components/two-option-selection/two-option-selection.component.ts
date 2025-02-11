@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
-import { Attribute } from '@common/interfaces/character';
+import { Attribute } from '@app/interfaces/character.interface';
 
 @Component({
     selector: 'app-two-option-selection',

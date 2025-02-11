@@ -1,5 +1,5 @@
 export const API_PATHS = {
     games: '/games',
-    sessions: '/sessions/acces-code',
+    sessions: '/session',
     accessCode: '/access-code',
 };

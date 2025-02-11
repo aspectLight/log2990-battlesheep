@@ -1,11 +1,25 @@
 import { GameDocument } from '@app/model/database/game.schema';
 import { ValidateIdFormatPipe } from '@app/pipes/validate-id-format.pipe';
 import { GamesService } from '@app/services/games.service';
-import { CreateGameDto } from '@common/dto/game/create-game.dto';
-import { DisplayGameDto } from '@common/dto/game/display-game.dto';
-import { UpdateGameVisibilityDto } from '@common/dto/game/update/update-game-visibility.dto';
-import { Body, Controller, Delete, Get, Headers, Param, Patch, Post } from '@nestjs/common';
+import { CreateGameDto, DisplayGameDto } from '@common/dto/game.dto';
+import {
+    Body,
+    Controller,
+    Delete,
+    Get,
+    Head,
+    Headers,
+    HttpStatus,
+    NotFoundException,
+    Param,
+    Post,
+    Put,
+    Query,
+    Res,
+    UnauthorizedException,
+} from '@nestjs/common';
 import { ApiHeader } from '@nestjs/swagger';
+import { Response } from 'express';
 
 @Controller('games')
 export class GamesController {
@@ -31,13 +45,47 @@ export class GamesController {
         await this.gamesService.createGame(dto);
     }
 
-    @Patch(':id/visibility')
-    async updateGameVisibility(@Param('id', ValidateIdFormatPipe) id: string, @Body() dto: UpdateGameVisibilityDto): Promise<void> {
-        await this.gamesService.updateGameVisibility(id, dto);
+    @Delete(':id')
+    @ApiHeader({
+        name: 'visibility',
+        description: 'Filter remaining games by { visibility: "admin" or "user" }',
+        required: false,
+    })
+    async deleteGame(@Param('id') id: string, @Headers('visibility') visibility: string): Promise<DisplayGameDto[]> {
+        return this.gamesService.deleteGame(id, visibility);
     }
 
-    @Delete(':id')
-    async deleteGame(@Param('id', ValidateIdFormatPipe) id: string): Promise<void> {
-        await this.gamesService.deleteGame(id);
+    @Put('/:id')
+    async toggleVisibility(@Param('id') id: string, @Query('visibility') visibility: string, @Res() response: Response) {
+        const visibilityBoolean = visibility === 'true';
+
+        try {
+            const updatedGame = await this.gamesService.toggleVisibility(id, visibilityBoolean);
+            response.status(HttpStatus.OK).json({ visibility: updatedGame.visibility });
+        } catch (error) {
+            if (error instanceof UnauthorizedException) {
+                response.status(HttpStatus.UNAUTHORIZED).send(error.message);
+            } else if (error instanceof NotFoundException) {
+                response.status(HttpStatus.NOT_FOUND).send(error.message);
+            } else {
+                response.status(HttpStatus.INTERNAL_SERVER_ERROR).send('Unexpected error occurred');
+            }
+        }
+    }
+
+    @Head(':id')
+    async checkIfGameExists(@Param('id') gameId: string, @Res() response: Response) {
+        try {
+            const gameExists = await this.gamesService.checkIfGameExists(gameId);
+            if (gameExists) {
+                return response.status(HttpStatus.OK).json({ exists: true });
+            } else {
+                return response.status(HttpStatus.NOT_FOUND).json({ exists: false });
+            }
+        } catch (error) {
+            return response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
+                message: 'Error occurred while checking game existence',
+            });
+        }
     }
 }

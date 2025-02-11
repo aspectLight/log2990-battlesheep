@@ -3,9 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
+import { Character } from '@client/src/app/interfaces/character.interface';
 import { API_PATHS } from '@common/constants/api-paths';
 import { CreateSessionDto } from '@common/dto/session.dto';
-import { Character } from '@common/interfaces/character';
 import { SessionStateService } from './session-state.service';
 
 describe('SessionStateService', () => {
