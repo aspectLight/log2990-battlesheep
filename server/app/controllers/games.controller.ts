@@ -10,8 +10,8 @@ import { ApiHeader } from '@nestjs/swagger';
 @Controller('games')
 export class GamesController {
     constructor(private readonly gamesService: GamesService) {}
-    // READ
-    @Get('display')
+
+    @Get('displays')
     @ApiHeader({
         name: 'visibility',
         description: 'Filter games by { visibility: "admin" or "user" }',
@@ -26,25 +26,16 @@ export class GamesController {
         return this.gamesService.getGame(id);
     }
 
-    // CREATE
     @Post()
     async createGame(@Body() dto: CreateGameDto): Promise<void> {
         await this.gamesService.createGame(dto);
     }
 
-    // ✏️ UPDATE
     @Patch(':id/visibility')
     async updateGameVisibility(@Param('id', ValidateIdFormatPipe) id: string, @Body() dto: UpdateGameVisibilityDto): Promise<void> {
         await this.gamesService.updateGameVisibility(id, dto);
     }
 
-    // SPECIFIC ACTIONS
-    @Post(':id/reset')
-    async resetGame(@Param('id', ValidateIdFormatPipe) id: string) {
-        return id;
-    }
-
-    // DELETE
     @Delete(':id')
     async deleteGame(@Param('id', ValidateIdFormatPipe) id: string): Promise<void> {
         await this.gamesService.deleteGame(id);

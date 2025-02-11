@@ -120,7 +120,7 @@ export const STATIC_ITEMS_BY_SIZE: Record<string, DraggableItem[]> = {
 export const CTF_EXTRA_ITEM: DraggableItem = { name: 'Flag', type: 'flag', stock: 1 };
 
 export const mockBoard: BoardGrid = {
-    mode: GameMode.CTF,
+    mode: GameMode.CAPTURE_THE_FLAG,
     tiles: [
         [
             { type: 'grass', position: { row: 0, col: 0 } },
@@ -248,5 +248,5 @@ export const mockBoard: BoardGrid = {
         { position: { row: 1, col: 2 }, type: 'flag' },
         { position: { row: 2, col: 0 }, type: 'bone' },
     ],
-    size: GameSize['10x10'],
+    size: GameSize.SMALL_10x10,
 };

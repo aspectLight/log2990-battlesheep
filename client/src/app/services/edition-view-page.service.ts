@@ -46,7 +46,7 @@ export class EditionViewPageService {
     }
 
     private addCTFExtraItemIfNeeded(updatedItems: DraggableItem[], itemCountsOnBoard: Record<string, number>, board: BoardGrid): void {
-        if (board.mode === GameMode.CTF) {
+        if (board.mode === GameMode.CAPTURE_THE_FLAG) {
             const countOnBoard = itemCountsOnBoard[CTF_EXTRA_ITEM.type] || 0;
             const remainingStock = CTF_EXTRA_ITEM.stock - countOnBoard;
             updatedItems.push({ ...CTF_EXTRA_ITEM, stock: Math.max(0, remainingStock) });
