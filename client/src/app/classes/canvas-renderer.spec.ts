@@ -196,12 +196,12 @@ describe('CanvasRenderer', () => {
             };
 
             // Override the image URL mapping directly.
-            (ITEM_IMAGES as any).bush = 'dummy-item-url';
+            (ITEM_IMAGES as any).bush = 'assets/shared/images/items/potion.png';
 
             // Spy on drawImage.
             const drawImageSpy = spyOn(canvasRenderer, 'drawImage').and.returnValue(Promise.resolve());
             await canvasRenderer.updateItemView(dummyItem);
-            expect(drawImageSpy).toHaveBeenCalledWith(testPosition, 'dummy-item-url');
+            expect(drawImageSpy).toHaveBeenCalledWith(testPosition, 'assets/shared/images/items/potion.png');
         });
 
         it('updateTileView should call drawImage with the correct image for the tile', async () => {

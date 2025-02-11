@@ -127,8 +127,6 @@ export class Board {
                         }
                     }
 
-                    // Check vertical condition if horizontal condition is not met:
-                    // door must be flanked by walls above and below.
                     if (!valid && row > 0 && row < gridSizeNumber - 1) {
                         const topTile = this.tiles[row - 1][col];
                         const bottomTile = this.tiles[row + 1][col];
@@ -241,5 +239,5 @@ export class Board {
         this.items = [];
 
         this.markAreaDirty(allPositions);
-    }
+    } 
 }
