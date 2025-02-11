@@ -27,9 +27,9 @@ export class GameCardUserComponent {
     }
 
     private checkGameVisibilityAndExistence(): void {
-        this.gameManagementService.checkGameAttribute(this.gameBlueprint.id, 'visibility').subscribe({
-            next: (visibility) => {
-                this.handleVisibilityResponse(visibility);
+        this.gameManagementService.getGame(this.gameBlueprint.id).subscribe({
+            next: (game) => {
+                this.handleVisibilityResponse(game.visibility);
             },
             error: () => this.markGameAsDeleted(),
         });
@@ -54,6 +54,7 @@ export class GameCardUserComponent {
     }
 
     private emitCreateSession(): void {
+        console.log(this.gameBlueprint.id);
         this.createSession.emit(this.gameBlueprint.id);
     }
 

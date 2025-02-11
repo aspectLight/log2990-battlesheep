@@ -8,6 +8,7 @@ export class NavigationHelper {
     router = inject(Router);
 
     navigateTo(route: string, id?: string): void {
+        console.log('Navigating to:', route);
         const url = id ? `${this.addLeadingSlash(route)}?id=${id}` : this.addLeadingSlash(route);
         this.router.navigate([url]);
     }

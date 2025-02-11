@@ -25,6 +25,7 @@ export class GamesPageComponent implements OnInit, OnDestroy {
 
     onCreateSession(gameId: string): void {
         this.sessionGameId = gameId;
+        console.log(gameId);
         this.navigation.navigateTo(ROUTES.createCharacter);
     }
 

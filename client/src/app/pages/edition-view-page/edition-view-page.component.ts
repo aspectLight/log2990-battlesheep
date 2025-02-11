@@ -58,6 +58,7 @@ export class EditionViewPageComponent implements AfterViewInit {
             });
         } else {
             //this.canvasGrid = mockBoard;
+
             this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
             this.cdRef.detectChanges();
         }

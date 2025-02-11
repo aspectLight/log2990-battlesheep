@@ -22,7 +22,7 @@ export class Board {
 
         this.tiles = Array.from({ length: gridSize }, (_, row) =>
             Array.from({ length: gridSize }, (_, col) => ({
-                type: this.game.tiles[row][col].type,
+                type: 'grass' as TileType,
                 position: { row, col },
             })),
         );

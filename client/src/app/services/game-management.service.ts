@@ -40,8 +40,4 @@ export class GameManagementService {
             catchError(() => of(false)),
         );
     }
-
-    checkGameAttribute<T extends keyof DisplayGameDto>(gameId: string, attribute: T): Observable<DisplayGameDto[T]> {
-        return this.http.get<DisplayGameDto[T]>(`${this.baseUrl}/${gameId}/attribute/${attribute}`);
-    }
 }

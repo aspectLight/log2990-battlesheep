@@ -1,11 +1,7 @@
 <div class="game-card-user">
     <app-game-card [isAdmin]="isAdmin" [gameBlueprint]="gameBlueprint" class="game-card-user__background"></app-game-card>
 
-    <!-- <button (click)="onCreateSession()" class="game-card-user--create-session" [disabled]="isGameDeleted || isGameInvisible">
-        <span>Nouvelle partie</span>
-    </button> -->
-
-    <button class="game-card-user--create-session" [disabled]="isGameDeleted || isGameInvisible">
+    <button (click)="onCreateSession()" class="game-card-user--create-session" [disabled]="isGameDeleted || isGameInvisible">
         <span>Nouvelle partie</span>
     </button>
 

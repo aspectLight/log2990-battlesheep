@@ -18,6 +18,7 @@ export interface GameDto {
     map: MapGrid;
     description: string;
     mapImageUrl: string;
+    visibility: boolean;
 }
 
 export interface DisplayGameDto {
