@@ -94,7 +94,7 @@ export interface ItemDeletionEvent {
 export const GRID_LINE_COLOR = '#ddd';
 export const GRID_LINE_WIDTH = 1;
 
-export const CANVAS_SIZE = 900;
+export const CANVAS_SIZE = 500;
 
 export const DYNAMIC_ITEMS: DraggableItem[] = [
     { name: 'Potion', type: 'potion', stock: 1 },
