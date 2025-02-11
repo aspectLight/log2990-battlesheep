@@ -1,28 +1,14 @@
 <form [formGroup]="form" class="game-form">
     <div class="form-group">
-      <label for="name">Nom du jeu :</label>
-      <input
-        id="name"
-        type="text"
-        formControlName="name"
-        placeholder="Entrez le nom du jeu"
-        required
-      />
+        <label for="name">Nom du jeu :</label>
+        <input id="name" type="text" formControlName="name" placeholder="Entrez le nom du jeu" required />
     </div>
     <div class="form-group">
-      <label for="description">Description du jeu :</label>
-      <input
-        id="description"
-        type="text"
-        formControlName="description"
-        placeholder="Entrez la description du jeu"
-        required
-      />
+        <label for="description">Description du jeu :</label>
+        <input id="description" type="text" formControlName="description" placeholder="Entrez la description du jeu" required />
     </div>
     <button (click)="reset()">Reinitialiser</button>
-
-  </form>
-
+</form>
 
 <app-canvas [board]="board" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
 
@@ -34,12 +20,11 @@
 <!-- <div class="save-message">{{ errorMessage }}</div> -->
 <div *ngIf="errorMessages.length > 0">
     <ul>
-      <li *ngFor="let err of errorMessages">{{ err }}</li>
+        <li *ngFor="let err of errorMessages">{{ err }}</li>
     </ul>
-  </div>
-  
-  <!-- Optionally, display the success message if there are no errors -->
-  <div *ngIf="errorMessages.length === 0">
-    {{ errorMessage }}
-  </div>
+</div>
 
+<!-- Optionally, display the success message if there are no errors -->
+<div *ngIf="errorMessages.length === 0">
+    {{ errorMessage }}
+</div>

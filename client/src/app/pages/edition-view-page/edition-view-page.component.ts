@@ -7,7 +7,15 @@ import { DraggableItemsListComponent } from '@app/components/draggable-items-lis
 import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardError, BoardErrorsList, BoardGrid, DraggableItem, ItemDeletionEvent, ItemDragEvent, mockBoard } from '@app/constants/edition-view.constant';
+import {
+    BoardError,
+    BoardErrorsList,
+    BoardGrid,
+    DraggableItem,
+    ItemDeletionEvent,
+    ItemDragEvent,
+    mockBoard,
+} from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
@@ -16,7 +24,7 @@ import { GameDto } from '@common/dto/game.dto';
     selector: 'app-edition-view-page',
     imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, NameInputComponent, ReactiveFormsModule],
     templateUrl: './edition-view-page.component.html',
-    styleUrls: ['./edition-view-page.component.scss'], // Note: ensure this is "styleUrls" (plural)
+    styleUrls: ['./edition-view-page.component.scss'],
 })
 export class EditionViewPageComponent implements AfterViewInit {
     @ViewChild(CanvasComponent) canvasComponent!: CanvasComponent;
@@ -80,10 +88,6 @@ export class EditionViewPageComponent implements AfterViewInit {
         }
     }
 
-    onReset(): void {
-        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
-    }
-
     private initializeForm(): void {
         this.form = this.fb.group({
             name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
@@ -108,40 +112,39 @@ export class EditionViewPageComponent implements AfterViewInit {
     errorMessages: BoardErrorsList = [];
 
     save(): void {
-        // First, check the form controls for length limits.
         const nameControl = this.form.get('name');
         const descriptionControl = this.form.get('description');
         const formErrorMessages: BoardError[] = [];
-      
+
         if (nameControl && nameControl.value && nameControl.value.length > 40) {
-          formErrorMessages.push('title too long');
+            formErrorMessages.push('title too long');
         }
         if (descriptionControl && descriptionControl.value && descriptionControl.value.length > 100) {
-          formErrorMessages.push('description too long');
+            formErrorMessages.push('description too long');
         }
-      
+
         if (formErrorMessages.length > 0) {
-          this.errorMessages = formErrorMessages;
-          return;
+            this.errorMessages = formErrorMessages;
+            return;
         }
-      
+
         if (this.canvasComponent) {
-          const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
-          if (boardErrors && boardErrors.length > 0) {
-            this.errorMessages = boardErrors;
-          } else {
-            // If no errors, clear the error list and log a success message.
-            this.errorMessages = [];
-            this.errorMessage = 'Sauvegarde réussie !';
-          }
+            const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
+            if (boardErrors && boardErrors.length > 0) {
+                this.errorMessages = boardErrors;
+            } else {
+                // If no errors, clear the error list and log a success message.
+                this.errorMessages = [];
+                this.errorMessage = 'Sauvegarde réussie !';
+            }
         } else {
-          this.errorMessages = [];
-          this.errorMessage = 'CanvasComponent is not available.';
+            this.errorMessages = [];
+            this.errorMessage = 'CanvasComponent is not available.';
         }
-      }
-      
+    }
 
     reset(): void {
-        this.canvasComponent.reset();
+        this.board = { ...mockBoard };
+        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.board);
     }
 }

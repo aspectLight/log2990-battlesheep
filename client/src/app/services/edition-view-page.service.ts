@@ -18,7 +18,7 @@ export class EditionViewPageService {
     }
 
     private copyDynamicItems(): DraggableItem[] {
-        return DYNAMIC_ITEMS.map((item) => ({ ...item }));
+        return DYNAMIC_ITEMS.map((item) => JSON.parse(JSON.stringify(item)));
     }
 
     private countItemsOnBoard(board: BoardGrid): Record<string, number> {
