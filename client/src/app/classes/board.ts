@@ -104,7 +104,7 @@ export class Board {
     }
 
     verifyDoorRequirements(): boolean {
-        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.gridSize);
+        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.size);
       
         // Iterate over each tile using its indices
         for (let row = 0; row < gridSizeNumber; row++) {
@@ -148,7 +148,7 @@ export class Board {
     
     
     verifySurfaceRequirements(): boolean {
-        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.gridSize);
+        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.size);
         const totalTiles = gridSizeNumber * gridSizeNumber;
         let grassCount = 0;
     
@@ -226,7 +226,7 @@ export class Board {
       }
 
       reset(): void {
-        const gridSize = convertGameSizeToNumber(this.boardGrid.gridSize);
+        const gridSize = convertGameSizeToNumber(this.boardGrid.size);
         const allPositions: Position[] = [];
       
         for (let row = 0; row < gridSize; row++) {

@@ -7,7 +7,7 @@ import { DraggableItemsListComponent } from '@app/components/draggable-items-lis
 import { NameInputComponent } from '@app/components/name-input/name-input.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardGrid, DraggableItem, ItemDeletionEvent, ItemDragEvent, mockBoard } from '@app/constants/edition-view.constant';
+import { BoardGrid, DraggableItem, ItemDeletionEvent, ItemDragEvent, mockBoard, BoardErrorsList} from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
