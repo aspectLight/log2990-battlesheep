@@ -3,7 +3,6 @@ import { CanvasControllerService } from './canvas-controller.service';
 import { TileSelection } from '@app/classes/tile-selection';
 import { BoardGrid, DragState, CanvasItem, Position, DefaultTileType, TileType, CanvasTile } from '@app/constants/edition-view.constant';
 import { GameMode } from '../../../../common/enums/game/game-mode.enum';
-
 import { Board } from '@app/classes/board';
 import { CanvasRenderer } from '@app/classes/canvas-renderer';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
@@ -50,49 +49,24 @@ describe('CanvasControllerService', () => {
 
         spyOn(service as any, 'findAdjacentEmptyCell').and.returnValue(null);
 
-        // boardGrid = {
-        //     gridSize: GameSize['10x10'],
-        //     tiles: Array.from({ length: 10 }, (_, row) =>
-        //         Array.from({ length: 10 }, (_, col) => ({
-        //             type: 'grass',
-        //             position: { row, col },
-        //         })),
-        //     ),
-        //     items: [], // start with no items
-        // } as BoardGrid;
-
         const tiles: CanvasTile[][] = Array.from({ length: 10 }, (_, row) =>
             Array.from({ length: 10 }, (_, col): CanvasTile => ({
-              type: 'grass',  // default tile type
-              position: { row, col }
+                type: 'grass',  // default tile type
+                position: { row, col }
             }))
-          );
+        );
         const items: CanvasItem[] = [];
 
-        // Now create the BoardGrid object using the proper properties.
-        const boardGrid: BoardGrid = {
-          size: GameSize['10x10'],
-          tiles: tiles,
-          items: items,
-          mode: GameMode.CLASSIC,
+        // Assign to the outer boardGrid variable instead of declaring a new one.
+        boardGrid = {
+            size: GameSize['10x10'],
+            tiles: tiles,
+            items: items,
+            mode: GameMode.CLASSIC,
         };
-
-
-        // Determine the numerical grid size (for "10x10" this should be 10).
-         const gridSizeNumber = convertGameSizeToNumber(boardGrid.size);
-
-        // Create a grid of tiles. Each tile is an object with a "type".
-        // Here we assume "grass" is a valid TileType.
-        boardGrid.tiles = Array.from({ length: gridSizeNumber }, (_, row) =>
-            Array.from({ length: gridSizeNumber }, (_, col) => ({
-                type: 'grass',
-                position: { row, col },
-            })),
-        );
 
         // Initially, there are no items on the board.
         boardGrid.items = [];
-
     });
 
     it('should be created', () => {
@@ -154,12 +128,12 @@ describe('CanvasControllerService', () => {
             spyOn(CanvasRenderer.prototype, 'init');
         });
 
-        // it('should initialize the board and canvas', () => {
-        //     service.load(fakeCanvas, boardGrid);
+        it('should initialize the board and canvas', () => {
+            service.load(fakeCanvas, boardGrid);
 
-        //     expect(CanvasRenderer.prototype.init).toHaveBeenCalledWith(fakeCanvas);
-        //     expect(Board.prototype.initialRender).toHaveBeenCalled();
-        // });
+            expect(CanvasRenderer.prototype.init).toHaveBeenCalledWith(fakeCanvas);
+            expect(Board.prototype.initialRender).toHaveBeenCalled();
+        });
     });
 
     describe('onMouseHover', () => {
