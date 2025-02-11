@@ -14,7 +14,6 @@ import { GameDto } from '@common/dto/game.dto';
 
 @Component({
     selector: 'app-edition-view-page',
-    // Add CommonModule here
     imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, NameInputComponent, ReactiveFormsModule],
     templateUrl: './edition-view-page.component.html',
     styleUrls: ['./edition-view-page.component.scss'], // Note: ensure this is "styleUrls" (plural)

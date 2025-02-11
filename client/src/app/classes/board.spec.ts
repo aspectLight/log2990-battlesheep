@@ -6,6 +6,7 @@ import { GameMode } from '../../../../common/enums/game/game-mode.enum';
 
 interface BoardAccessor {
   tiles: CanvasTile[][];
+  items: CanvasItem[];
   dirtyRegions: Set<Position>;
 }
 
@@ -41,7 +42,6 @@ describe('Board', () => {
         );
 
         boardGrid.items = [];
-
         board = new Board(boardGrid, cellSize);
     });
 
@@ -369,6 +369,46 @@ describe('Board', () => {
         });
       });
       
+      it('reset should reset all tiles to grass, clear items and mark all positions as dirty', () => {
+        // Cast board to our helper interface to access private members.
+        const boardAccessor = board as unknown as BoardAccessor;
+      
+        // --- Arrange: Modify the board state to differ from its reset state ---
+      
+        // Change some tile types.
+        boardAccessor.tiles[0][0].type = 'water';
+        boardAccessor.tiles[1][1].type = 'ice';
+      
+        // Add an item.
+        boardAccessor.items.push({ position: { row: 5, col: 5 }, type: 'potion' });
+      
+        // Spy on markAreaDirty to check its argument when reset() is called.
+        spyOn(board, 'markAreaDirty').and.callThrough();
+      
+        // --- Act: Call reset() ---
+        board.reset();
+      
+        // --- Assert: Check that every tile is now 'grass' ---
+        for (let row = 0; row < gridSizeNumber; row++) {
+          for (let col = 0; col < gridSizeNumber; col++) {
+            expect(board.getTileAt({ row, col }).type).toBe('grass');
+          }
+        }
+      
+        // Assert that the items array is empty.
+        expect(boardAccessor.items.length).toBe(0);
+      
+        // Build the expected array of all board positions.
+        const expectedPositions: Position[] = [];
+        for (let row = 0; row < gridSizeNumber; row++) {
+          for (let col = 0; col < gridSizeNumber; col++) {
+            expectedPositions.push({ row, col });
+          }
+        }
+      
+        // Assert that markAreaDirty was called with all positions.
+        expect(board.markAreaDirty).toHaveBeenCalledWith(expectedPositions);
+      });
       
       
 });
