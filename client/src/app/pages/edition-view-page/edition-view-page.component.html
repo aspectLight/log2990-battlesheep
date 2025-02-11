@@ -21,7 +21,7 @@
         required
       />
     </div>
-    <button (click)="reset()">Reinitialiser</button>
+    <button class="save-button" (click)="save()">Sauvegarder</button>
 
   </form>
 
@@ -33,7 +33,7 @@
 </app-draggable-items-list>
 <app-tile-picker></app-tile-picker>
 
-<button (click)="save()">Sauvegarder</button>
+<button class="reset-button" (click)="reset()">Reinitialiser</button>
 <!-- <div class="save-message">{{ errorMessage }}</div> -->
 @if (errorMessages.length > 0) {
     <ul>

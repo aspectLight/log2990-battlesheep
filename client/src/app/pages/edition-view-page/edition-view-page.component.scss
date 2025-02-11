@@ -1,85 +1,50 @@
 .page-container {
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row; /* Disposition horizontale */
+    justify-content: flex-start; /* Disposition en ligne de gauche à droite */
+    align-items: flex-start; /* Aligner tout en haut */
     padding: 20px;
     font-family: Arial, sans-serif;
-    background-color: #f9f9f9;
+    background-color: beige;
     min-height: 100vh;
-  }
-  
-  .game-form {
+}
+
+.canvas-container {
     width: 100%;
-    max-width: 600px;
-    background-color: #fff;
+    max-width: 800px; /* Largeur maximale */
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 20px; /* Espacement avec la colonne suivante */
+}
+
+.game-form {
+    width: 100%;
+    max-width: 600px; /* Largeur maximale */
+    background-color: antiquewhite;
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    margin-bottom: 20px;
-  
-    .form-group {
-      margin-bottom: 15px;
-  
-      label {
-        display: block;
-        font-weight: bold;
-        margin-bottom: 5px;
-        color: #333;
-      }
-  
-      input {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 16px;
-  
-        &:focus {
-          border-color: #007bff;
-          outline: none;
-          box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
-        }
-      }
-    }
-  
-    button {
-      background-color: #007bff;
-      color: #fff;
-      border: none;
-      padding: 10px 20px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 16px;
-  
-      &:hover {
-        background-color: #0056b3;
-      }
-    }
-  }
-  
-  .canvas-container {
-    width: 100%;
-    max-width: 800px;
-    background-color: #fff;
+    margin-right: 20px; /* Espacement avec la colonne suivante */
+}
+
+app-draggable-items-list {
+    width: fit-content;
+    max-width: 800px; /* Largeur maximale */
     padding: 20px;
-    border-radius: 8px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    margin-bottom: 20px;
-  }
-  
-  app-draggable-items-list,
-  app-tile-picker {
-    width: 100%;
-    max-width: 800px;
-    background-color: #fff;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    margin-bottom: 20px;
-  }
-  
-  button {
-    background-color: #28a745;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    //justify-content: flex-start;
+    margin-right: 20px; /* Espacement avec la colonne suivante */
+    margin-top: 10px;
+    background-color: antiquewhite;
+}
+
+.save-button {
+    background-color: #007bff;
     color: #fff;
     border: none;
     padding: 10px 20px;
@@ -87,26 +52,45 @@
     cursor: pointer;
     font-size: 16px;
     margin-top: 20px;
-  
-    &:hover {
-      background-color: #218838;
-    }
-  }
-  
-  ul {
+}
+
+.reset-button {
+    background-color: #dc3545;
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 20px;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+ul {
     list-style-type: none;
     padding: 0;
     margin: 0;
     color: #dc3545;
     font-weight: bold;
-  
-    li {
-      margin-bottom: 5px;
-    }
-  }
-  
-  div {
+}
+
+li {
+    margin-bottom: 5px;
+}
+
+div {
     color: #28a745;
     font-weight: bold;
     margin-top: 10px;
-  }
+}
+
+/* Positionner le reste (les éléments sous les 3 blocs principaux) */
+.page-container > div {
+    width: 100%;
+    padding-top: 20px;
+    display: flex;
+    justify-content: center; /* Centrer tout le reste en bas */
+}
