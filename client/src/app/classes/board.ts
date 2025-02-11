@@ -2,11 +2,16 @@ import { BoardGrid, CanvasItem, CanvasTile, Position, TileType } from '@app/cons
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
 import { GameSize } from '@common/enums/game/game-size.enum';
 
+export interface BoardObserver {
+    update(dirtyRegions: Set<Position>): void;
+  }
+
 export class Board {
     private tiles: CanvasTile[][] = [];
     private items: CanvasItem[] = [];
     private dirtyRegions: Set<Position> = new Set();
-    private observer: any;
+    // private observer: unknown;
+    private observer?: BoardObserver; // Changed type from unknown to BoardObserver
 
     constructor(
         public boardGrid: BoardGrid,
@@ -26,7 +31,7 @@ export class Board {
         this.initialRender();
     }
 
-    addObserver(observer: any): void {
+    addObserver(observer: BoardObserver): void {
         this.observer = observer;
     }
 
@@ -48,7 +53,7 @@ export class Board {
     getGridIndex(x: number, y: number): Position {
         const col = Math.min(Math.floor(x / this.cellSize), convertGameSizeToNumber(this.boardGrid.size) - 1);
         const row = Math.min(Math.floor(y / this.cellSize), convertGameSizeToNumber(this.boardGrid.size) - 1);
-        return { col: col, row: row };
+        return { col, row };
     }
 
     addItemToBoard(item: CanvasItem): void {
@@ -102,4 +107,137 @@ export class Board {
     getBoardSize(): GameSize {
         return this.boardGrid.size;
     }
+
+    verifyDoorRequirements(): boolean {
+        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.size);
+
+        // Iterate over each tile using its indices
+        for (let row = 0; row < gridSizeNumber; row++) {
+            for (let col = 0; col < gridSizeNumber; col++) {
+                const tile = this.tiles[row][col];
+
+                if (tile.type === 'closedDoor' || tile.type === 'openedDoor') {
+                    let valid = false;
+
+                    if (col > 0 && col < gridSizeNumber - 1) {
+                        const leftTile = this.tiles[row][col - 1];
+                        const rightTile = this.tiles[row][col + 1];
+                        if (leftTile.type === 'wall' && rightTile.type === 'wall') {
+                            valid = true;
+                        }
+                    }
+
+                    if (!valid && row > 0 && row < gridSizeNumber - 1) {
+                        const topTile = this.tiles[row - 1][col];
+                        const bottomTile = this.tiles[row + 1][col];
+                        if (topTile.type === 'wall' && bottomTile.type === 'wall') {
+                            valid = true;
+                        }
+                    }
+
+                    // If neither condition is met, log an error and return false.
+                    if (!valid) {
+                        console.error(`Door tile at position (${row}, ${col}) is not properly placed between two wall tiles on the same axis.`);
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    verifySurfaceRequirements(): boolean {
+        const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.size);
+        const totalTiles = gridSizeNumber * gridSizeNumber;
+        let grassCount = 0;
+
+        for (const row of this.tiles) {
+            for (const tile of row) {
+                if (tile.type === 'grass' || tile.type === 'ice' || tile.type === 'water') {
+                    grassCount++;
+                }
+            }
+        }
+
+        const meetsRequirement = grassCount > totalTiles / 2;
+        return meetsRequirement;
+    }
+
+    verifyAccessibility(): boolean {
+        const gridSize = this.tiles.length;
+        const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water']);
+
+        const visited: boolean[][] = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
+
+        let startRow = -1;
+        let startCol = -1;
+        for (let row = 0; row < gridSize; row++) {
+            for (let col = 0; col < gridSize; col++) {
+                if (accessibleTypes.has(this.tiles[row][col].type)) {
+                    startRow = row;
+                    startCol = col;
+                    break;
+                }
+            }
+            if (startRow !== -1) break;
+        }
+
+        interface Position {
+            row: number;
+            col: number;
+        }
+        const queue: Position[] = [{ row: startRow, col: startCol }];
+        visited[startRow][startCol] = true;
+
+        // four directions  possible
+        const directions: Position[] = [
+            { row: -1, col: 0 },
+            { row: 1, col: 0 },
+            { row: 0, col: -1 },
+            { row: 0, col: 1 },
+        ];
+
+        while (queue.length > 0) {
+            const pos = queue.shift();
+            if (!pos) {
+                continue;
+            }
+            for (const d of directions) {
+                const newRow = pos.row + d.row;
+                const newCol = pos.col + d.col;
+                if (newRow >= 0 && newRow < gridSize && newCol >= 0 && newCol < gridSize) {
+                    if (!visited[newRow][newCol] && accessibleTypes.has(this.tiles[newRow][newCol].type)) {
+                        visited[newRow][newCol] = true;
+                        queue.push({ row: newRow, col: newCol });
+                    }
+                }
+            }
+        }
+
+        for (let row = 0; row < gridSize; row++) {
+            for (let col = 0; col < gridSize; col++) {
+                if (accessibleTypes.has(this.tiles[row][col].type) && !visited[row][col]) {
+                    console.error(`Tile of type "${this.tiles[row][col].type}" at position (${row}, ${col}) is not accessible.`);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    reset(): void {
+        const gridSize = convertGameSizeToNumber(this.boardGrid.size);
+        const allPositions: Position[] = [];
+
+        for (let row = 0; row < gridSize; row++) {
+            for (let col = 0; col < gridSize; col++) {
+                this.tiles[row][col].type = 'grass';
+                allPositions.push({ row, col });
+            }
+        }
+
+        this.items = [];
+
+        this.markAreaDirty(allPositions);
+    } 
 }

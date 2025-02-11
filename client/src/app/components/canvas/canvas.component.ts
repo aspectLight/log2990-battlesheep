@@ -1,7 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
-import { BoardGrid, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position } from '@app/constants/edition-view.constant';
+import { BoardGrid, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position, BoardErrorsList } from '@app/constants/edition-view.constant';
 import { CanvasControllerService } from '@app/services/canvas-controller.service';
+import { ElementRef } from '@angular/core';
+
+
 
 @Component({
     selector: 'app-canvas',
@@ -10,18 +13,25 @@ import { CanvasControllerService } from '@app/services/canvas-controller.service
     styleUrl: './canvas.component.scss',
 })
 export class CanvasComponent implements OnChanges, AfterViewInit {
-    @ViewChild('canvasRef', { static: false }) canvasRef: any;
+    // @ViewChild('canvasRef', { static: false }) canvasRef: unknown;
+    @ViewChild('canvasRef', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
+
 
     @Output() dragCompleted = new EventEmitter<ItemDragEvent | null>();
     @Output() itemDeleted = new EventEmitter<ItemDeletionEvent | null>();
 
     @Input() board: BoardGrid;
 
-    private tooltipTimer: any = null;
+    // private tooltipTimer: number = 0;
+    // Instead of declaring as a number, use ReturnType<typeof setTimeout>
+    private tooltipTimer: ReturnType<typeof setTimeout> | null = null;
+
     hoveredItem: { type: ItemType; position: Position } | null = null;
     tooltipPosition: { x: number; y: number } = { x: 0, y: 0 };
 
     constructor(private canvasController: CanvasControllerService) {}
+
+
 
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['board']) {
@@ -116,8 +126,19 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     }
 
     private clearTooltip(): void {
-        clearTimeout(this.tooltipTimer);
+        if (this.tooltipTimer !== null) {
+            clearTimeout(this.tooltipTimer);
+        }
         this.tooltipTimer = null;
         this.hoveredItem = null;
+    }
+
+    isValid(): BoardErrorsList {
+        const validationResult: BoardErrorsList = this.canvasController.validateBoard(this.board);
+        return validationResult;
+    }
+
+    reset(): void {
+        this.canvasController.reset();
     }
 }

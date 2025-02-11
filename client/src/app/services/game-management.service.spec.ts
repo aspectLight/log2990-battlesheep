@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { GameDisplayDto } from '@common/dto/game.dto';
+import { GameDisplayDto, GameDto } from '@common/dto/game.dto';
 
 import { GameManagementService } from '@app/services/game-management.service';
 import { AccessRole } from '@common/enums/access-role.enum';
@@ -61,6 +61,43 @@ describe('GameManagementService', () => {
         expect(req.request.headers.get('role')).toEqual(AccessRole.ADMIN);
 
         req.flush(mockGames);
+    });
+
+    it('should fetch a game by id', () => {
+        const gameId = '1';
+        // Create a dummy game object that conforms to GameDto.
+        // Adjust the properties as needed to match your actual GameDto interface.
+        const mockGame: GameDto = {
+            id: '1',
+            name: 'Test Game',
+            description: 'Test Game Description',
+            size: GameSize['10x10'],
+            gameMode: GameMode.CLASSIC,
+            previewImageUrl: 'http://example.com/testgame.jpg',
+            lastModified: '2023-10-03',
+            visibility: true,
+            // Provide dummy tile data
+            tiles: [
+                [
+                    { type: 'grass', position: { row: 0, col: 0 } },
+                    { type: 'water', position: { row: 0, col: 1 } },
+                ],
+            ],
+            // Provide dummy item data
+            items: [{ type: 'potion', position: { row: 1, col: 1 } }],
+        };
+
+        // Call getGame and subscribe to the response.
+        service.getGame(gameId).subscribe((game) => {
+            expect(game).toEqual(mockGame);
+        });
+
+        // Expect an HTTP GET request to the correct URL.
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
+        expect(req.request.method).toEqual('GET');
+
+        // Flush the mock game data to simulate a response.
+        req.flush(mockGame);
     });
 
     it('should fetch all game blueprints with user role', () => {
