@@ -1,4 +1,5 @@
 import { GameSize } from '@common/enums/game/game-size.enum';
+import { GameMode } from '../../../../common/enums/game/game-mode.enum';
 
 export interface Position {
     row: number;
@@ -11,7 +12,7 @@ export interface CanvasTile {
     position: Position;
 }
 
-export type ItemType = 'bush' | 'mushroom' | 'bone';
+export type ItemType = 'potion' | 'trap' | 'switch' | 'gate' | 'booster' | 'spawnPoint' | 'bone' | 'earthquake' | 'flag';
 export interface CanvasItem {
     position: Position;
     type: ItemType;
@@ -20,10 +21,17 @@ export interface CanvasItem {
 export interface BoardGrid {
     tiles: CanvasTile[][];
     items: CanvasItem[];
-    gridSize: GameSize;
+    size: GameSize;
+    mode: GameMode;
 }
 
 export const DefaultTileType: TileType = 'water';
+
+export interface DraggableItem {
+    name: string;
+    type: ItemType;
+    stock: number;
+}
 
 export const TILE_IMAGES: Record<TileType, string> = {
     water: 'assets/shared/images/tiles/water.png',
@@ -33,21 +41,27 @@ export const TILE_IMAGES: Record<TileType, string> = {
 };
 
 export const ITEM_IMAGES: Record<ItemType, string> = {
-    bush: 'assets/shared/images/items/bush.png',
-    mushroom: 'assets/shared/images/items/mushroom.png',
+    potion: 'assets/shared/images/items/potion.png',
+    trap: 'assets/shared/images/items/trap.png',
+    switch: 'assets/shared/images/items/switch.png',
+    gate: 'assets/shared/images/items/gate.png',
+    booster: 'assets/shared/images/items/booster.png',
+    spawnPoint: 'assets/shared/images/items/spawnPoint.png',
     bone: 'assets/shared/images/items/bone.png',
+    earthquake: 'assets/shared/images/items/earthquake.png',
+    flag: 'assets/shared/images/items/flag.png',
 };
 
-export interface DraggableItem {
-    name: string;
-    type: ItemType;
-    stock: number;
-}
-
 export const imageMapping: Record<ItemType, string> = {
-    bush: 'assets/shared/images/items/bush.png',
-    mushroom: 'assets/shared/images/items/mushroom.png',
+    potion: 'assets/shared/images/items/potion.png',
+    trap: 'assets/shared/images/items/trap.png',
+    switch: 'assets/shared/images/items/switch.png',
+    gate: 'assets/shared/images/items/gate.png',
+    booster: 'assets/shared/images/items/booster.png',
+    spawnPoint: 'assets/shared/images/items/spawnPoint.png',
     bone: 'assets/shared/images/items/bone.png',
+    earthquake: 'assets/shared/images/items/earthquake.png',
+    flag: 'assets/shared/images/items/flag.png',
 };
 
 export enum DragState {
@@ -74,13 +88,34 @@ export const GRID_LINE_WIDTH = 1;
 
 export const CANVAS_SIZE = 900;
 
-export const DRAGGABLE_ITEMS: DraggableItem[] = [
-    { name: 'Bush', type: 'bush', stock: 0 },
-    { name: 'Mushroom', type: 'mushroom', stock: 5 },
-    { name: 'Bone', type: 'bone', stock: 5 },
+export const DYNAMIC_ITEMS: DraggableItem[] = [
+    { name: 'Potion', type: 'potion', stock: 1 },
+    { name: 'Trap', type: 'trap', stock: 1 },
+    { name: 'Switch', type: 'switch', stock: 1 },
+    { name: 'Gate', type: 'gate', stock: 1 },
+    { name: 'Booster', type: 'booster', stock: 1 },
+    { name: 'Earthquake', type: 'earthquake', stock: 1 },
 ];
 
+export const STATIC_ITEMS_BY_SIZE: Record<string, DraggableItem[]> = {
+    '10x10': [
+        { name: 'Bone', type: 'bone', stock: 2 },
+        { name: 'SpawnPoint', type: 'spawnPoint', stock: 2 },
+    ],
+    '15x15': [
+        { name: 'Bone', type: 'bone', stock: 4 },
+        { name: 'SpawnPoint', type: 'spawnPoint', stock: 4 },
+    ],
+    '20x20': [
+        { name: 'Bone', type: 'bone', stock: 6 },
+        { name: 'SpawnPoint', type: 'spawnPoint', stock: 6 },
+    ],
+};
+
+export const CTF_EXTRA_ITEM: DraggableItem = { name: 'Flag', type: 'flag', stock: 1 };
+
 export const mockBoard: BoardGrid = {
+    mode: GameMode.CTF,
     tiles: [
         [
             { type: 'grass', position: { row: 0, col: 0 } },
@@ -204,9 +239,9 @@ export const mockBoard: BoardGrid = {
         ],
     ],
     items: [
-        { position: { row: 0, col: 1 }, type: 'bush' },
-        { position: { row: 1, col: 2 }, type: 'mushroom' },
+        { position: { row: 0, col: 1 }, type: 'potion' },
+        { position: { row: 1, col: 2 }, type: 'flag' },
         { position: { row: 2, col: 0 }, type: 'bone' },
     ],
-    gridSize: GameSize['10x10'],
+    size: GameSize['10x10'],
 };
