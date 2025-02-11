@@ -105,43 +105,46 @@ export class Board {
 
     verifyDoorRequirements(): boolean {
         const gridSizeNumber = convertGameSizeToNumber(this.boardGrid.gridSize);
-    
-        // Loop through each item and verify door placement.
-        for (const item of this.items) {
-            if (item.type === 'door') {
-                const { row, col } = item.position;
-                let valid = false;
-    
-                if (col > 0 && col < gridSizeNumber - 1) {
-                    const leftTile = this.tiles[row][col - 1];
-                    const rightTile = this.tiles[row][col + 1];
-                    const topTile = this.tiles[row - 1][col];
-                    const bottomTile = this.tiles[row + 1][col];
-                    if (leftTile.type === 'wall' && rightTile.type === 'wall' && topTile.type == 'grass' && bottomTile.type == 'grass') {
-                        valid = true;
-                    }
+      
+        // Iterate over each tile using its indices
+        for (let row = 0; row < gridSizeNumber; row++) {
+          for (let col = 0; col < gridSizeNumber; col++) {
+            const tile = this.tiles[row][col];
+      
+            if (tile.type === 'closedDoor' || tile.type === 'openedDoor') {
+              let valid = false;
+      
+              if (col > 0 && col < gridSizeNumber - 1) {
+                const leftTile = this.tiles[row][col - 1];
+                const rightTile = this.tiles[row][col + 1];
+                if (leftTile.type === 'wall' && rightTile.type === 'wall') {
+                  valid = true;
                 }
-    
-                if (!valid && row > 0 && row < gridSizeNumber - 1) {
-                    const topTile = this.tiles[row - 1][col];
-                    const bottomTile = this.tiles[row + 1][col];
-                    const leftTile = this.tiles[row][col - 1];
-                    const rightTile = this.tiles[row][col + 1];
-                    if (topTile.type === 'wall' && bottomTile.type === 'wall' && leftTile.type == 'grass' && rightTile.type == 'grass') {
-                        valid = true;
-                    }
+              }
+      
+              // Check vertical condition if horizontal condition is not met:
+              // door must be flanked by walls above and below.
+              if (!valid && row > 0 && row < gridSizeNumber - 1) {
+                const topTile = this.tiles[row - 1][col];
+                const bottomTile = this.tiles[row + 1][col];
+                if (topTile.type === 'wall' && bottomTile.type === 'wall') {
+                  valid = true;
                 }
-    
-                if (!valid) {
-                    console.error(
-                        `Door at position (${row}, ${col}) is not between two wall tiles on the same axis.`
-                    );
-                    return false;
-                }
+              }
+      
+              // If neither condition is met, log an error and return false.
+              if (!valid) {
+                console.error(
+                  `Door tile at position (${row}, ${col}) is not properly placed between two wall tiles on the same axis.`
+                );
+                return false;
+              }
             }
+          }
         }
         return true;
-    }
+      }
+      
     
     
     verifySurfaceRequirements(): boolean {

@@ -310,8 +310,6 @@ export class CanvasControllerService {
             errors.push("accessibility");
         }
     
-    
-        // If everything is valid, you might add "good" or simply return an empty array.
         if (errors.length === 0) {
             errors.push("good");
         }
