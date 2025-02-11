@@ -165,10 +165,8 @@ export class Board {
         const gridSize = this.tiles.length;
         const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water']);
       
-        // Create a 2D array to keep track of visited tiles.
         const visited: boolean[][] = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
       
-        // Find a starting point: the first tile whose type is in accessibleTypes.
         let startRow = -1, startCol = -1;
         for (let row = 0; row < gridSize; row++) {
           for (let col = 0; col < gridSize; col++) {
@@ -181,12 +179,6 @@ export class Board {
           if (startRow !== -1) break;
         }
       
-        // If no accessible tile is found, then there's nothing to validate.
-        if (startRow === -1) {
-          return true;
-        }
-      
-        // Use a BFS flood fill starting from the first accessible tile.
         interface Position {
           row: number;
           col: number;
@@ -194,7 +186,7 @@ export class Board {
         const queue: Position[] = [{ row: startRow, col: startCol }];
         visited[startRow][startCol] = true;
       
-        // Define the four possible neighbor directions (up, down, left, right)
+        // four directions  possible
         const directions: Position[] = [
           { row: -1, col: 0 },
           { row: 1, col: 0 },
@@ -210,9 +202,7 @@ export class Board {
           for (const d of directions) {
             const newRow = pos.row + d.row;
             const newCol = pos.col + d.col;
-            // Check boundaries
             if (newRow >= 0 && newRow < gridSize && newCol >= 0 && newCol < gridSize) {
-              // If the neighbor has not been visited and its type is accessible, mark it and add it to the queue.
               if (!visited[newRow][newCol] && accessibleTypes.has(this.tiles[newRow][newCol].type)) {
                 visited[newRow][newCol] = true;
                 queue.push({ row: newRow, col: newCol });
@@ -221,7 +211,6 @@ export class Board {
           }
         }
       
-        // After the flood fill, check that every accessible tile was visited.
         for (let row = 0; row < gridSize; row++) {
           for (let col = 0; col < gridSize; col++) {
             if (accessibleTypes.has(this.tiles[row][col].type) && !visited[row][col]) {
@@ -237,7 +226,6 @@ export class Board {
         const gridSize = convertGameSizeToNumber(this.boardGrid.gridSize);
         const allPositions: Position[] = [];
       
-        // Loop through every tile and set its type to 'grass'
         for (let row = 0; row < gridSize; row++) {
           for (let col = 0; col < gridSize; col++) {
             this.tiles[row][col].type = 'grass';
@@ -245,15 +233,8 @@ export class Board {
           }
         }
       
-        // Optionally clear all items from the board.
         this.items = [];
       
-        // Mark all positions as dirty so that the observer is notified
         this.markAreaDirty(allPositions);
       }
-      
-      
-      
-    
-
 }
