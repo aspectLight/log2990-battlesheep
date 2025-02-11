@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { AVATARS } from '@app/constants/avatar-selection.constant';
 
 @Component({
     selector: 'app-avatar-selection',
@@ -35,20 +36,7 @@ export class AvatarSelectionComponent implements OnInit {
     }
 
     private fetchAvatars(): void {
-        this.avatars = [
-            'assets/shared/avatars/blue-archer.gif',
-            'assets/shared/avatars/blue-pawn.gif',
-            'assets/shared/avatars/blue-warrior.gif',
-            'assets/shared/avatars/dead.gif',
-            'assets/shared/avatars/goblin-tnt.gif',
-            'assets/shared/avatars/goblin-torch.gif',
-            'assets/shared/avatars/red-pawn.gif',
-            'assets/shared/avatars/red-warrior.gif',
-            'assets/shared/avatars/sheep.gif',
-            'assets/shared/avatars/goblin-tnt.gif',
-            'assets/shared/avatars/yellow-pawn.gif',
-            'assets/shared/avatars/yellow-warrior.gif',
-        ];
+        this.avatars = AVATARS;
     }
 
     private selectAvatar(avatarId: string): void {

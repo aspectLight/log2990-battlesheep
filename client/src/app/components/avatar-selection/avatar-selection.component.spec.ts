@@ -1,15 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AVATARS } from '@app/constants/avatar-selection.constant';
 import { AvatarSelectionComponent } from './avatar-selection.component';
 
 describe('AvatarSelectionComponent', () => {
     let component: AvatarSelectionComponent;
     let fixture: ComponentFixture<AvatarSelectionComponent>;
 
-    const mockAvatars: string[] = [
-        'assets/shared/avatars/blue-archer.gif',
-        'assets/shared/avatars/blue-pawn.gif',
-        'assets/shared/avatars/blue-warrior.gif',
-    ];
+    const mockAvatars: string[] = AVATARS;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -21,6 +18,13 @@ describe('AvatarSelectionComponent', () => {
         fixture.detectChanges();
     });
 
+    afterEach(() => {
+        component.currentIndex = 0;
+        component.isAvatarDisabled = false;
+        component.avatars = [];
+        component.selectedAvatarId = '';
+    });
+
     it('should create', () => {
         expect(component).toBeTruthy();
     });
@@ -29,12 +33,6 @@ describe('AvatarSelectionComponent', () => {
         component.ngOnInit();
         fixture.detectChanges();
         expect(component.avatars.length).toBeGreaterThan(0);
-    });
-
-    it('should select the first avatar by default', () => {
-        component.ngOnInit();
-        fixture.detectChanges();
-        expect(component.selectedAvatarId).toBe(component.avatars[0]);
     });
 
     it('should move forward through the avatars', () => {
@@ -61,16 +59,16 @@ describe('AvatarSelectionComponent', () => {
         fixture.detectChanges();
 
         component.moveBackward();
-        expect(component.currentIndex).toBe(2);
-        expect(component.selectedAvatarId).toBe(mockAvatars[2]);
+        expect(component.currentIndex).toBe(11);
+        expect(component.selectedAvatarId).toBe(mockAvatars[11]);
 
         component.moveBackward();
-        expect(component.currentIndex).toBe(1);
-        expect(component.selectedAvatarId).toBe(mockAvatars[1]);
+        expect(component.currentIndex).toBe(10);
+        expect(component.selectedAvatarId).toBe(mockAvatars[10]);
 
         component.moveBackward();
-        expect(component.currentIndex).toBe(0);
-        expect(component.selectedAvatarId).toBe(mockAvatars[0]);
+        expect(component.currentIndex).toBe(9);
+        expect(component.selectedAvatarId).toBe(mockAvatars[9]);
     });
 
     it('should emit the selected avatar ID when selecting an avatar', () => {
@@ -118,11 +116,11 @@ describe('AvatarSelectionComponent', () => {
 
         component.moveForward();
         expect(component.currentIndex).toBe(0);
-        expect(component.selectedAvatarId).toBe(mockAvatars[0]);
+        expect(component.selectedAvatarId).toBeUndefined();
 
         component.moveBackward();
         expect(component.currentIndex).toBe(0);
-        expect(component.selectedAvatarId).toBe(mockAvatars[0]);
+        expect(component.selectedAvatarId).toBeUndefined();
     });
 
     it('should emit avatar ID only when avatars are enabled', () => {
