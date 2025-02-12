@@ -92,7 +92,13 @@ export class EditionViewPageComponent implements AfterViewInit {
     reset(): void {
         this.game = { ...this.game };
         this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
-    }
+    
+        this.form.reset({
+            name: this.game.name,
+            description: this.game.description,
+          });
+      }
+    
 
     save(): void {
         const formErrorMessages: BoardError[] = this.validateForm();
