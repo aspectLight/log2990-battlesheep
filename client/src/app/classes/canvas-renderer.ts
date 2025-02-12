@@ -3,7 +3,7 @@ import { CanvasItem, CanvasTile, Position } from '@common/interfaces/map-grid.in
 import { Board } from './board';
 
 export class CanvasRenderer {
-    private canvasContext!: CanvasRenderingContext2D;
+    private canvasContext: CanvasRenderingContext2D | null = null;
     private imageCache: Record<string, HTMLImageElement> = {};
 
     constructor(private board: Board) {
@@ -11,7 +11,7 @@ export class CanvasRenderer {
     }
 
     init(canvasRef: HTMLCanvasElement): void {
-        this.canvasContext = canvasRef.getContext('2d')!;
+        this.canvasContext = canvasRef.getContext('2d');
     }
 
     async drawImage(position: Position, imageUrl: string): Promise<void> {
@@ -23,7 +23,7 @@ export class CanvasRenderer {
         if (!img) {
             img = new Image();
             img.src = imageUrl;
-            await new Promise<void>((resolve, _) => {
+            await new Promise<void>((resolve) => {
                 img.onload = () => {
                     this.imageCache[imageUrl] = img;
                     resolve();
@@ -31,7 +31,7 @@ export class CanvasRenderer {
             });
         }
 
-        this.canvasContext.drawImage(img, x, y, this.board.cellSize, this.board.cellSize);
+        this.canvasContext?.drawImage(img, x, y, this.board.cellSize, this.board.cellSize);
     }
 
     async update(dirtyRegions: Set<Position>): Promise<void> {

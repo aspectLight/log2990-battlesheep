@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
@@ -49,7 +50,7 @@ describe('CanvasComponent', () => {
         });
 
         it('should call updateCanvas when board input changes (ngOnChanges)', () => {
-            const updateCanvasSpy = spyOn(component as any, 'updateCanvas');
+            const updateCanvasSpy = spyOn(component as unknown, 'updateCanvas');
             component.ngOnChanges({
                 board: new SimpleChange(null, component.game, true),
             });

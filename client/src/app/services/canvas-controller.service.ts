@@ -124,7 +124,7 @@ export class CanvasControllerService {
         }
 
         if (this.interactionState.draggedItem) {
-            this.handleDraggedItem(event, position);
+            this.handleDraggedItem(event);
         }
 
         if (this.interactionState.isRightDeleting) {
@@ -136,7 +136,7 @@ export class CanvasControllerService {
         this.lastGridPosition = position;
     }
 
-    onMouseLeave(event: MouseEvent): void {
+    onMouseLeave(): void {
         this.interactionState.isDrawing = false;
         this.interactionState.isRightDeleting = false;
     }
@@ -145,7 +145,7 @@ export class CanvasControllerService {
         this.board.reset();
     }
 
-    validateBoard(game: GameDto): BoardErrorsList {
+    validateBoard(): BoardErrorsList {
         const errors: BoardErrorsList = [];
         if (!this.board.verifyFlagRequirement()) {
             errors.push('flag is missing');
@@ -226,7 +226,7 @@ export class CanvasControllerService {
         return position.row === this.lastGridPosition.row && position.col === this.lastGridPosition.col;
     }
 
-    private handleDraggedItem(event: MouseEvent, position: { row: number; col: number }): void {
+    private handleDraggedItem(event: MouseEvent): void {
         let newPosition = this.board.getGridIndex(event.offsetX, event.offsetY);
 
         if (this.board.findItemAtPosition(newPosition)) {

@@ -9,7 +9,7 @@ import { BoardErrorsList, ItemType, Position } from '@common/interfaces/map-grid
     selector: 'app-canvas',
     imports: [CommonModule],
     templateUrl: './canvas.component.html',
-    styleUrls: ['./canvas.component.scss'], // Correction ici
+    styleUrls: ['./canvas.component.scss'],
 })
 export class CanvasComponent implements OnChanges, AfterViewInit {
     @ViewChild('canvasRef', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
@@ -23,16 +23,6 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     private tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(private canvasController: CanvasControllerService) {}
-
-    ngOnChanges(changes: SimpleChanges): void {
-        if (changes['game']) {
-            this.updateCanvas();
-        }
-    }
-
-    ngAfterViewInit(): void {
-        this.updateCanvas();
-    }
 
     @HostListener('mousedown', ['$event'])
     onMouseDown(event: MouseEvent): void {
@@ -91,12 +81,22 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
         event.preventDefault();
     }
 
+    ngOnChanges(changes: SimpleChanges): void {
+        if (changes['game']) {
+            this.updateCanvas();
+        }
+    }
+
+    ngAfterViewInit(): void {
+        this.updateCanvas();
+    }
+
     getTooltipText(): string {
         return this.hoveredItem ? this.hoveredItem.type : '';
     }
 
     isValid(): BoardErrorsList {
-        const validationResult: BoardErrorsList = this.canvasController.validateBoard(this.game);
+        const validationResult: BoardErrorsList = this.canvasController.validateBoard();
         return validationResult;
     }
 

@@ -21,6 +21,7 @@ export class Board {
     ) {
         const gridSize = convertGameSizeToNumber(this.game.mapSize);
 
+        // eslint-disable-line no-unused-vars
         this.tiles = Array.from({ length: gridSize }, (_, rowIndex) =>
             Array.from({ length: gridSize }, (_, colIndex) => ({
                 type: 'grass' as TileType,

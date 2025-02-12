@@ -89,26 +89,29 @@ export class EditionViewPageComponent implements AfterViewInit {
         }
     }
 
-    private initializeForm(): void {
-        this.form = this.fb.group({
-            name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
-            description: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
-        });
-    }
-
-    private setupNameValueChanges(): void {
-        this.form.get('name')?.valueChanges.subscribe((name) => {});
-
-        this.form.get('description')?.valueChanges.subscribe((description) => {});
+    reset(): void {
+        this.game = { ...this.game };
+        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
     }
 
     save(): void {
+        const formErrorMessages: BoardError[] = this.validateForm();
+
+        if (formErrorMessages.length > 0) {
+            this.errorMessages = formErrorMessages;
+            return;
+        }
+
+        this.handleCanvasValidation();
+    }
+
+    private validateForm(): BoardError[] {
         const TITLE_MAX_LENGTH = 40;
         const DESCRIPTION_MAX_LENGTH = 100;
 
+        const formErrorMessages: BoardError[] = [];
         const nameControl = this.form.get('name');
         const descriptionControl = this.form.get('description');
-        const formErrorMessages: BoardError[] = [];
 
         if (!nameControl || !nameControl.value || nameControl.value.trim().length === 0) {
             formErrorMessages.push('title is required');
@@ -124,11 +127,10 @@ export class EditionViewPageComponent implements AfterViewInit {
             formErrorMessages.push('description too long');
         }
 
-        if (formErrorMessages.length > 0) {
-            this.errorMessages = formErrorMessages;
-            return;
-        }
+        return formErrorMessages;
+    }
 
+    private handleCanvasValidation(): void {
         if (this.canvasComponent) {
             const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
             if (boardErrors && boardErrors.length > 0) {
@@ -143,8 +145,15 @@ export class EditionViewPageComponent implements AfterViewInit {
         }
     }
 
-    reset(): void {
-        this.game = { ...this.game };
-        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
+    private initializeForm(): void {
+        this.form = this.fb.group({
+            name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
+            description: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
+        });
+    }
+
+    private setupNameValueChanges(): void {
+        this.form.get('name')?.valueChanges.subscribe((name) => {});
+        this.form.get('description')?.valueChanges.subscribe((description) => {});
     }
 }

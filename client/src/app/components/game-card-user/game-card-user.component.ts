@@ -58,7 +58,6 @@ export class GameCardUserComponent {
     }
 
     private emitCreateSession(): void {
-        console.log(this.gameBlueprint.id);
         this.createSession.emit(this.gameBlueprint.id);
     }
 }

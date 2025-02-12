@@ -22,7 +22,6 @@
 
     <button class="reset-button" type="button" (click)="reset()">Réinitialiser</button>
 
-    <!-- Affichage des messages d'erreur si errorMessages contient des erreurs -->
     <div *ngIf="errorMessages.length > 0">
         <ul>
             <li *ngFor="let err of errorMessages">
@@ -31,7 +30,6 @@
         </ul>
     </div>
 
-    <!-- Affichage d'un message de succès si aucune erreur n'est présente -->
     <div *ngIf="errorMessages.length === 0">
         {{ errorMessage }}
     </div>

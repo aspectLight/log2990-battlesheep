@@ -40,8 +40,4 @@ export class GameSetupPageComponent {
         const selectedSize = this.setupForm.value.size;
         this.router.navigate(['admin/create-game'], { queryParams: { mode: selectedMode, size: selectedSize } });
     }
-
-    trackByFn(index: number, item: any): any {
-        return item.value;
-    }
 }

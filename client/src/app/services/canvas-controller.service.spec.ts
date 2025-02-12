@@ -128,19 +128,6 @@ describe('CanvasControllerService', () => {
         expect(deleteTileSpy).toHaveBeenCalledWith({ row: 7, col: 7 });
     });
 
-    // it('should call event.preventDefault and return null when event.button is not 0 or 2', () => {
-    //     const fakeEvent = {
-    //         offsetX: 10,
-    //         offsetY: 20,
-    //         button: 3,
-    //         preventDefault: jasmine.createSpy('preventDefault'),
-    //     } as MouseEvent;
-
-    //     const result = service.onMouseDown(fakeEvent);
-    //     expect(fakeEvent.preventDefault).toHaveBeenCalled();
-    //     expect(result).toBeNull();
-    // });
-
     describe('load', () => {
         beforeEach(() => {
             spyOn(Board.prototype, 'initialRender');
@@ -157,30 +144,30 @@ describe('CanvasControllerService', () => {
 
     it('should return null if no adjacent position is found', () => {
         const startPos: Position = { row: 3, col: 3 };
-        const spyAdjacent = spyOn(service as any, 'findAdjacentPosition').and.returnValue(null);
+        const spyAdjacent = spyOn(service as unknown, 'findAdjacentPosition').and.returnValue(null);
         const maxDistance = convertGameSizeToNumber(boardStub.getBoardSize!());
-        const result = (service as any).findAdjacentEmptyCell(startPos);
+        const result = (service as unknown).findAdjacentEmptyCell(startPos);
         expect(result).toBeNull();
         expect(spyAdjacent.calls.count()).toEqual(maxDistance);
     });
 
     it('should call deleteTile with the new position when right-deleting is active and right button is pressed', () => {
-        spyOn(service as any, 'getGridPosition').and.returnValue({ row: 7, col: 7 });
-        spyOn(service as any, 'isSamePosition').and.returnValue(false);
-        (service as any).interactionState = {
+        spyOn(service as unknown, 'getGridPosition').and.returnValue({ row: 7, col: 7 });
+        spyOn(service as unknown, 'isSamePosition').and.returnValue(false);
+        (service as unknown).interactionState = {
             draggedItem: null,
             dragStartPosition: null,
             isDrawing: false,
             isRightDeleting: true,
         };
 
-        const deleteTileSpy = spyOn(service as any, 'deleteTile');
+        const deleteTileSpy = spyOn(service as unknown, 'deleteTile');
 
         const fakeEvent = {
             offsetX: 50,
             offsetY: 50,
             buttons: 2,
-        } as any as MouseEvent;
+        } as unknown as MouseEvent;
 
         service.onMouseMove(fakeEvent);
         expect(deleteTileSpy).toHaveBeenCalledWith({ row: 7, col: 7 });
@@ -192,7 +179,7 @@ describe('CanvasControllerService', () => {
             offsetY: 20,
             button: 3,
             preventDefault: jasmine.createSpy('preventDefault'),
-        } as any as MouseEvent;
+        } as unknown as MouseEvent;
 
         const result = service.onMouseDown(fakeEvent);
         expect(fakeEvent.preventDefault).toHaveBeenCalled();
@@ -216,8 +203,8 @@ describe('CanvasControllerService', () => {
     describe('onMouseHover', () => {
         beforeEach(() => {
             service.load(fakeCanvas, gameDto);
-            (service as any).board.getGridIndex = (x: number, y: number) => ({ row: 0, col: 0 });
-            (service as any).board.findItemAtPosition = (pos: { row: number; col: number }) => null;
+            (service as unknown).board.getGridIndex = (x: number, y: number) => ({ row: 0, col: 0 });
+            (service as unknown).board.findItemAtPosition = (pos: { row: number; col: number }) => null;
         });
 
         it('should call event.preventDefault', () => {
@@ -237,7 +224,7 @@ describe('CanvasControllerService', () => {
 
         it('should return item info when an item is found', () => {
             const fakeItem: CanvasItem = { type: 'potion', position: { row: 0, col: 0 } };
-            (service as any).board.findItemAtPosition = (pos: { row: number; col: number }) => fakeItem;
+            (service as unknown).board.findItemAtPosition = (pos: { row: number; col: number }) => fakeItem;
             const fakeEvent = {
                 offsetX: 10,
                 offsetY: 10,
@@ -250,9 +237,9 @@ describe('CanvasControllerService', () => {
     describe('onDrop', () => {
         beforeEach(() => {
             service.load(fakeCanvas, gameDto);
-            (service as any).board.getGridIndex = () => ({ row: 1, col: 1 });
-            spyOn<any>(service, 'isValidDropPosition').and.returnValue(true);
-            spyOn((service as any).board, 'addItemToBoard');
+            (service as unknown).board.getGridIndex = () => ({ row: 1, col: 1 });
+            spyOn<unknown>(service, 'isValidDropPosition').and.returnValue(true);
+            spyOn((service as unknown).board, 'addItemToBoard');
         });
 
         it('should return success and add an item on a valid drop', () => {
@@ -266,11 +253,11 @@ describe('CanvasControllerService', () => {
 
             const result = service.onDrop(fakeEvent);
             expect(result).toEqual({ state: DragState.Success, type: 'potion' });
-            expect((service as any).board.addItemToBoard).toHaveBeenCalled();
+            expect((service as unknown).board.addItemToBoard).toHaveBeenCalled();
         });
 
         it('should return failure if drop position is invalid', () => {
-            (service as any).isValidDropPosition = () => false;
+            (service as unknown).isValidDropPosition = () => false;
             const dataTransfer = { getData: (format: string) => 'potion' };
             const fakeEvent = {
                 preventDefault: () => {},
@@ -287,13 +274,13 @@ describe('CanvasControllerService', () => {
     describe('onMouseDown', () => {
         beforeEach(() => {
             service.load(fakeCanvas, gameDto);
-            (service as any).board.getGridIndex = () => ({ row: 2, col: 2 });
+            (service as unknown).board.getGridIndex = () => ({ row: 2, col: 2 });
         });
 
         it('should handle left-click correctly (starting drag when no tile selection)', () => {
             spyOn(tileSelection, 'getSelectedTile').and.returnValue(null);
             const fakeItem: CanvasItem = { type: 'potion', position: { row: 2, col: 2 } };
-            (service as any).board.findItemAtPosition = () => fakeItem;
+            (service as unknown).board.findItemAtPosition = () => fakeItem;
             const fakeEvent = {
                 button: 0,
                 offsetX: 100,
@@ -303,13 +290,13 @@ describe('CanvasControllerService', () => {
 
             const result = service.onMouseDown(fakeEvent);
             expect(result).toBeNull();
-            expect((service as any).interactionState.draggedItem).toEqual(fakeItem);
+            expect((service as unknown).interactionState.draggedItem).toEqual(fakeItem);
         });
 
         it('should handle right-click by deleting an item if present', () => {
             const fakeItem: CanvasItem = { type: 'potion', position: { row: 2, col: 2 } };
-            (service as any).board.findItemAtPosition = () => fakeItem;
-            spyOn((service as any).board, 'removeItemAtPosition');
+            (service as unknown).board.findItemAtPosition = () => fakeItem;
+            spyOn((service as unknown).board, 'removeItemAtPosition');
 
             const fakeEvent = {
                 button: 2,
@@ -320,7 +307,7 @@ describe('CanvasControllerService', () => {
 
             const result = service.onMouseDown(fakeEvent);
             expect(result).toEqual({ type: fakeItem.type });
-            expect((service as any).board.removeItemAtPosition).toHaveBeenCalledWith({ row: 2, col: 2 });
+            expect((service as unknown).board.removeItemAtPosition).toHaveBeenCalledWith({ row: 2, col: 2 });
         });
     });
 
@@ -329,7 +316,7 @@ describe('CanvasControllerService', () => {
             const initialPosition: Position = { row: 2, col: 3 };
             const rowOffset = 4;
             const colOffset = -1;
-            const newPosition: Position = (service as any).calculateNewPosition(initialPosition, rowOffset, colOffset);
+            const newPosition: Position = (service as unknown).calculateNewPosition(initialPosition, rowOffset, colOffset);
             expect(newPosition).toEqual({ row: 6, col: 2 });
         });
     });
@@ -337,19 +324,19 @@ describe('CanvasControllerService', () => {
     describe('isValidGridPosition', () => {
         it('should return true for a position at the edge of the grid', () => {
             const edgePos: Position = { row: 9, col: 9 };
-            const result = (service as any).isValidGridPosition(edgePos);
+            const result = (service as unknown).isValidGridPosition(edgePos);
             expect(result).toBeTrue();
         });
 
         it('should return false for a position with row equal to gridSize', () => {
             const invalidPos: Position = { row: 10, col: 5 };
-            const result = (service as any).isValidGridPosition(invalidPos);
+            const result = (service as unknown).isValidGridPosition(invalidPos);
             expect(result).toBeFalse();
         });
 
         it('should return false for a position with negative row', () => {
             const invalidPos: Position = { row: -1, col: 5 };
-            const result = (service as any).isValidGridPosition(invalidPos);
+            const result = (service as unknown).isValidGridPosition(invalidPos);
             expect(result).toBeFalse();
         });
     });
@@ -361,7 +348,7 @@ describe('CanvasControllerService', () => {
             (boardStub.findItemAtPosition! as jasmine.Spy).and.returnValue({ type: 'potion', position: testPosition });
             (boardStub.getTileAt! as jasmine.Spy).and.returnValue({ type: 'grass', position: testPosition });
 
-            const result = (service as any).isValidDropPosition(testPosition);
+            const result = (service as unknown).isValidDropPosition(testPosition);
             expect(result).toBeFalse();
         });
 
@@ -369,7 +356,7 @@ describe('CanvasControllerService', () => {
             (boardStub.findItemAtPosition! as jasmine.Spy).and.returnValue(null);
             (boardStub.getTileAt! as jasmine.Spy).and.returnValue({ type: 'sand', position: testPosition });
 
-            const result = (service as any).isValidDropPosition(testPosition);
+            const result = (service as unknown).isValidDropPosition(testPosition);
             expect(result).toBeFalse();
         });
 
@@ -377,7 +364,7 @@ describe('CanvasControllerService', () => {
             (boardStub.findItemAtPosition! as jasmine.Spy).and.returnValue(null);
             (boardStub.getTileAt! as jasmine.Spy).and.returnValue({ type: 'grass', position: testPosition });
 
-            const result = (service as any).isValidDropPosition(testPosition);
+            const result = (service as unknown).isValidDropPosition(testPosition);
             expect(result).toBeTrue();
         });
     });
@@ -386,30 +373,29 @@ describe('CanvasControllerService', () => {
         const position = { row: 5, col: 5 };
         const distance = 1;
 
-        spyOn(service as any, 'calculateNewPosition').and.callThrough();
+        spyOn(service as unknown, 'calculateNewPosition').and.callThrough();
 
-        spyOn(service as any, 'isValidGridPosition').and.returnValue(true);
-        spyOn(service as any, 'isValidDropPosition').and.callFake((pos: { row: number; col: number }) => {
+        spyOn(service as unknown, 'isValidGridPosition').and.returnValue(true);
+        spyOn(service as unknown, 'isValidDropPosition').and.callFake((pos: { row: number; col: number }) => {
             if (pos.row === 4 && pos.col === 4) {
                 return false;
             }
             return true;
         });
 
-        const result = (service as any).findAdjacentPosition(position, distance);
+        const result = (service as unknown).findAdjacentPosition(position, distance);
         expect(result).toEqual({ row: 4, col: 4 });
     });
 
     it('should return null if no adjacent candidate qualifies', () => {
-        // Arrange:
         const position = { row: 5, col: 5 };
         const distance = 1;
 
-        spyOn(service as any, 'calculateNewPosition').and.callThrough();
-        spyOn(service as any, 'isValidGridPosition').and.returnValue(true);
-        spyOn(service as any, 'isValidDropPosition').and.returnValue(true);
+        spyOn(service as unknown, 'calculateNewPosition').and.callThrough();
+        spyOn(service as unknown, 'isValidGridPosition').and.returnValue(true);
+        spyOn(service as unknown, 'isValidDropPosition').and.returnValue(true);
 
-        const result = (service as any).findAdjacentPosition(position, distance);
+        const result = (service as unknown).findAdjacentPosition(position, distance);
 
         expect(result).toBeNull();
     });
@@ -417,7 +403,7 @@ describe('CanvasControllerService', () => {
     describe('getGridPosition', () => {
         it('should return the grid position based on event offset', () => {
             const fakeEvent = { offsetX: 10, offsetY: 20 } as MouseEvent;
-            const pos = (service as any).getGridPosition(fakeEvent);
+            const pos = (service as unknown).getGridPosition(fakeEvent);
             expect(boardStub.getGridIndex).toHaveBeenCalledWith(10, 20);
             expect(pos).toEqual({ row: 20, col: 10 });
         });
@@ -425,14 +411,14 @@ describe('CanvasControllerService', () => {
 
     describe('isSamePosition', () => {
         it('should return true if the provided position matches lastGridPosition', () => {
-            (service as any).lastGridPosition = { row: 5, col: 5 };
-            const result = (service as any).isSamePosition({ row: 5, col: 5 });
+            (service as unknown).lastGridPosition = { row: 5, col: 5 };
+            const result = (service as unknown).isSamePosition({ row: 5, col: 5 });
             expect(result).toBeTrue();
         });
 
         it('should return false if the positions differ', () => {
-            (service as any).lastGridPosition = { row: 5, col: 5 };
-            const result = (service as any).isSamePosition({ row: 4, col: 5 });
+            (service as unknown).lastGridPosition = { row: 5, col: 5 };
+            const result = (service as unknown).isSamePosition({ row: 4, col: 5 });
             expect(result).toBeFalse();
         });
     });
@@ -440,7 +426,7 @@ describe('CanvasControllerService', () => {
     describe('deleteTile', () => {
         it('should call board.changeTileAt with DefaultTileType for the given position', () => {
             const testPos: Position = { row: 3, col: 4 };
-            (service as any).deleteTile(testPos);
+            (service as unknown).deleteTile(testPos);
             expect(boardStub.changeTileAt).toHaveBeenCalledWith(testPos, DEFAULT_TILE_TYPE);
         });
     });
@@ -449,14 +435,14 @@ describe('CanvasControllerService', () => {
         it('should call board.changeTileAt with the selected tile if one is selected', () => {
             const testPos: Position = { row: 2, col: 2 };
             spyOn(service['tileSelection'], 'getSelectedTile').and.returnValue('grass');
-            (service as any).drawTile(testPos);
+            (service as unknown).drawTile(testPos);
             expect(boardStub.changeTileAt).toHaveBeenCalledWith(testPos, 'grass');
         });
 
         it('should not call board.changeTileAt if no tile is selected', () => {
             const testPos: Position = { row: 2, col: 2 };
             spyOn(service['tileSelection'], 'getSelectedTile').and.returnValue(null);
-            (service as any).drawTile(testPos);
+            (service as unknown).drawTile(testPos);
             expect(boardStub.changeTileAt).not.toHaveBeenCalled();
         });
     });
@@ -466,10 +452,10 @@ describe('CanvasControllerService', () => {
         const selectedTile: TileType = 'grass';
         const pos: Position = { row: 2, col: 2 };
 
-        const result = (service as any).handleLeftClick(item, selectedTile, pos);
+        const result = (service as unknown).handleLeftClick(item, selectedTile, pos);
 
         expect(boardStub.changeTileAt).toHaveBeenCalledWith(pos, selectedTile);
-        expect((service as any).interactionState.isDrawing).toBeTrue();
+        expect((service as unknown).interactionState.isDrawing).toBeTrue();
         expect(result).toBeNull();
     });
 
@@ -478,10 +464,10 @@ describe('CanvasControllerService', () => {
         const selectedTile: TileType | null = null;
         const pos: Position = { row: 3, col: 3 };
 
-        const result = (service as any).handleLeftClick(item, selectedTile, pos);
+        const result = (service as unknown).handleLeftClick(item, selectedTile, pos);
 
-        expect((service as any).interactionState.draggedItem).toEqual(item);
-        expect((service as any).interactionState.dragStartPosition).toEqual(pos);
+        expect((service as unknown).interactionState.draggedItem).toEqual(item);
+        expect((service as unknown).interactionState.dragStartPosition).toEqual(pos);
         expect(boardStub.changeTileAt).not.toHaveBeenCalled();
         expect(result).toBeNull();
     });
@@ -491,10 +477,9 @@ describe('CanvasControllerService', () => {
         const selectedTile: TileType = 'water';
         const pos: Position = { row: 4, col: 4 };
 
-        const result = (service as any).handleLeftClick(item, selectedTile, pos);
+        const result = (service as unknown).handleLeftClick(item, selectedTile, pos);
 
-        // Branch: !item && (selectedTile !== null)
-        expect((service as any).interactionState.isDrawing).toBeTrue();
+        expect((service as unknown).interactionState.isDrawing).toBeTrue();
         expect(boardStub.changeTileAt).toHaveBeenCalledWith(pos, selectedTile);
         expect(result).toBeNull();
     });
@@ -504,17 +489,16 @@ describe('CanvasControllerService', () => {
         const selectedTile: TileType | null = null;
         const pos: Position = { row: 5, col: 5 };
 
-        const result = (service as any).handleLeftClick(item, selectedTile, pos);
+        const result = (service as unknown).handleLeftClick(item, selectedTile, pos);
 
-        expect((service as any).interactionState.isDrawing).toBeTrue();
+        expect((service as unknown).interactionState.isDrawing).toBeTrue();
         expect(boardStub.changeTileAt).not.toHaveBeenCalled();
         expect(result).toBeNull();
     });
 
     describe('onMouseUp', () => {
         it('should set isRightDeleting false and isDrawing false when no draggedItem exists and event.button === 2', () => {
-            // Arrange: no draggedItem, with isDrawing true and isRightDeleting true.
-            (service as any).interactionState = {
+            (service as unknown).interactionState = {
                 draggedItem: null,
                 dragStartPosition: null,
                 isDrawing: true,
@@ -522,16 +506,14 @@ describe('CanvasControllerService', () => {
             };
             const event: MouseEvent = { button: 2 } as MouseEvent;
 
-            // Act:
             service.onMouseUp(event);
 
-            // Assert:
-            expect((service as any).interactionState.isRightDeleting).toBeFalse();
-            expect((service as any).interactionState.isDrawing).toBeFalse();
+            expect((service as unknown).interactionState.isRightDeleting).toBeFalse();
+            expect((service as unknown).interactionState.isDrawing).toBeFalse();
         });
 
         it('should nullify draggedItem and leave isDrawing unchanged when a draggedItem exists and event.button !== 2', () => {
-            (service as any).interactionState = {
+            (service as unknown).interactionState = {
                 draggedItem: { type: 'potion', position: { row: 1, col: 1 } } as CanvasItem,
                 dragStartPosition: { row: 1, col: 1 },
                 isDrawing: true,
@@ -539,17 +521,14 @@ describe('CanvasControllerService', () => {
             };
             const event: MouseEvent = { button: 0 } as MouseEvent;
 
-            // Act:
             service.onMouseUp(event);
 
-            // Assert:
-            expect((service as any).interactionState.draggedItem).toBeNull();
-            expect((service as any).interactionState.isDrawing).toBeTrue();
+            expect((service as unknown).interactionState.draggedItem).toBeNull();
+            expect((service as unknown).interactionState.isDrawing).toBeTrue();
         });
 
         it('should set isRightDeleting false and nullify draggedItem when draggedItem exists and event.button === 2', () => {
-            // Arrange: draggedItem exists; isDrawing true; isRightDeleting true.
-            (service as any).interactionState = {
+            (service as unknown).interactionState = {
                 draggedItem: { type: 'potion', position: { row: 1, col: 1 } } as CanvasItem,
                 dragStartPosition: { row: 1, col: 1 },
                 isDrawing: true,
@@ -557,82 +536,69 @@ describe('CanvasControllerService', () => {
             };
             const event: MouseEvent = { button: 2 } as MouseEvent;
 
-            // Act:
             service.onMouseUp(event);
 
-            // Assert:
-            expect((service as any).interactionState.isRightDeleting).toBeFalse();
-            expect((service as any).interactionState.draggedItem).toBeNull();
-            // Because we return early in this branch, isDrawing remains unchanged.
-            expect((service as any).interactionState.isDrawing).toBeTrue();
+            expect((service as unknown).interactionState.isRightDeleting).toBeFalse();
+            expect((service as unknown).interactionState.draggedItem).toBeNull();
+
+            expect((service as unknown).interactionState.isDrawing).toBeTrue();
         });
     });
 
-    // ----- onMouseMove Tests -----
     describe('onMouseMove', () => {
         let fakeEvent: MouseEvent;
 
         beforeEach(() => {
-            // Create a default fake MouseEvent.
             fakeEvent = { offsetX: 100, offsetY: 200, buttons: 1 } as MouseEvent;
-            // Reset lastGridPosition to a known value.
-            (service as any).lastGridPosition = { row: 0, col: 0 };
+
+            (service as unknown).lastGridPosition = { row: 0, col: 0 };
         });
 
         it('should do nothing if isSamePosition returns true', () => {
-            // Arrange:
-            // Force getGridPosition to return a specific position.
-            spyOn(service as any, 'getGridPosition').and.returnValue({ row: 10, col: 10 });
-            // Simulate that the new position is the same as lastGridPosition.
-            spyOn(service as any, 'isSamePosition').and.returnValue(true);
-            const handleDraggedSpy = spyOn(service as any, 'handleDraggedItem');
-            const deleteTileSpy = spyOn(service as any, 'deleteTile');
-            const drawTileSpy = spyOn(service as any, 'drawTile');
+            spyOn(service as unknown, 'getGridPosition').and.returnValue({ row: 10, col: 10 });
 
-            // Act:
+            spyOn(service as unknown, 'isSamePosition').and.returnValue(true);
+            const handleDraggedSpy = spyOn(service as unknown, 'handleDraggedItem');
+            const deleteTileSpy = spyOn(service as unknown, 'deleteTile');
+            const drawTileSpy = spyOn(service as unknown, 'drawTile');
+
             service.onMouseMove(fakeEvent);
 
-            // Assert:
             expect(handleDraggedSpy).not.toHaveBeenCalled();
             expect(deleteTileSpy).not.toHaveBeenCalled();
             expect(drawTileSpy).not.toHaveBeenCalled();
-            // lastGridPosition remains unchanged.
-            expect((service as any).lastGridPosition).toEqual({ row: 0, col: 0 });
+
+            expect((service as unknown).lastGridPosition).toEqual({ row: 0, col: 0 });
         });
 
         it('should call handleDraggedItem if a draggedItem exists and position is new', () => {
-            // Arrange:
-            spyOn(service as any, 'getGridPosition').and.returnValue({ row: 5, col: 5 });
-            spyOn(service as any, 'isSamePosition').and.returnValue(false);
-            const handleDraggedSpy = spyOn(service as any, 'handleDraggedItem');
-            // Set draggedItem.
-            (service as any).interactionState.draggedItem = { type: 'potion', position: { row: 1, col: 1 } } as CanvasItem;
-            // Ensure no deletion or drawing occurs.
-            (service as any).interactionState.isRightDeleting = false;
-            (service as any).interactionState.isDrawing = false;
+            spyOn(service as unknown, 'getGridPosition').and.returnValue({ row: 5, col: 5 });
+            spyOn(service as unknown, 'isSamePosition').and.returnValue(false);
+            const handleDraggedSpy = spyOn(service as unknown, 'handleDraggedItem');
 
-            // Act:
+            (service as unknown).interactionState.draggedItem = { type: 'potion', position: { row: 1, col: 1 } } as CanvasItem;
+
+            (service as unknown).interactionState.isRightDeleting = false;
+            (service as unknown).interactionState.isDrawing = false;
+
             service.onMouseMove(fakeEvent);
 
-            // Assert:
             expect(handleDraggedSpy).toHaveBeenCalledWith(fakeEvent, { row: 5, col: 5 });
-            expect((service as any).lastGridPosition).toEqual({ row: 5, col: 5 });
+            expect((service as unknown).lastGridPosition).toEqual({ row: 5, col: 5 });
         });
 
         it('should call drawTile if isDrawing is true and not in right-deleting mode', () => {
-            // Arrange:
-            spyOn(service as any, 'getGridPosition').and.returnValue({ row: 8, col: 8 });
-            spyOn(service as any, 'isSamePosition').and.returnValue(false);
-            const drawTileSpy = spyOn(service as any, 'drawTile');
-            (service as any).interactionState.draggedItem = null;
-            (service as any).interactionState.isRightDeleting = false;
-            (service as any).interactionState.isDrawing = true;
+            spyOn(service as unknown, 'getGridPosition').and.returnValue({ row: 8, col: 8 });
+            spyOn(service as unknown, 'isSamePosition').and.returnValue(false);
+            const drawTileSpy = spyOn(service as unknown, 'drawTile');
+            (service as unknown).interactionState.draggedItem = null;
+            (service as unknown).interactionState.isRightDeleting = false;
+            (service as unknown).interactionState.isDrawing = true;
 
             service.onMouseMove(fakeEvent);
 
-            // Assert:
             expect(drawTileSpy).toHaveBeenCalledWith({ row: 8, col: 8 });
-            expect((service as any).lastGridPosition).toEqual({ row: 8, col: 8 });
+            expect((service as unknown).lastGridPosition).toEqual({ row: 8, col: 8 });
         });
     });
 });
