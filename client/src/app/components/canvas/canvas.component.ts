@@ -22,13 +22,24 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
 
     private tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
+    private itemDescriptions: Record<ItemType, string> = {        
+        'potion': 'Potion',
+        'trap': 'Piège',
+        'switch': 'Interrupteur',
+        'gate': 'Grille',
+        'booster': 'Accélérateur',
+        'spawnPoint': 'Point de départ',
+        'bone': 'Os',
+        'earthquake': 'Tremblement de terre',
+        'flag': 'Drapeau'
+    };
+
     constructor(private canvasController: CanvasControllerService) {}
 
     @HostListener('mousedown', ['$event'])
     onMouseDown(event: MouseEvent): void {
-        if (!this.isMouseOverCanvas(event)) {
-            return;
-        }
+        if (!this.isMouseOverCanvas(event)) return;
+
         const itemDeleted = this.canvasController.onMouseDown(event);
         if (itemDeleted) {
             this.itemDeleted.emit(itemDeleted);
@@ -38,12 +49,9 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
 
     @HostListener('mousemove', ['$event'])
     onMouseMove(event: MouseEvent): void {
-        if (!this.isMouseOverCanvas(event)) {
-            return;
-        }
+        if (!this.isMouseOverCanvas(event)) return;
 
         const item = this.canvasController.onMouseHover(event);
-
         if (item) {
             this.setTooltipWithDelay(item, event);
         } else {
@@ -56,9 +64,8 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
 
     @HostListener('window:mouseup', ['$event'])
     onMouseUpWindow(event: MouseEvent): void {
-        if (!this.isMouseOverCanvas(event)) {
-            return;
-        }
+        if (!this.isMouseOverCanvas(event)) return;
+
         this.canvasController.onMouseUp(event);
         event.preventDefault();
     }
@@ -92,12 +99,12 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     }
 
     getTooltipText(): string {
-        return this.hoveredItem ? this.hoveredItem.type : '';
+        if (!this.hoveredItem) return '';
+        return this.itemDescriptions[this.hoveredItem.type] || 'Description non disponible';
     }
 
     isValid(): BoardErrorsList {
-        const validationResult: BoardErrorsList = this.canvasController.validateBoard();
-        return validationResult;
+        return this.canvasController.validateBoard();
     }
 
     reset(): void {
