@@ -15,7 +15,7 @@ export class AdminGamesPageComponent {
     constructor(private navigation: NavigationHelper) {}
 
     onCreateGame(): void {
-        this.navigation.navigateTo(ROUTES.admin.createGame);
+        this.navigation.navigateTo(ROUTES.admin.setupGame);
     }
 
     onEditGame(id: string): void {
