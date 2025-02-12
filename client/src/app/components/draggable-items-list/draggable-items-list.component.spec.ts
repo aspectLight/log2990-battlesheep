@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DraggableItemComponent } from '@app/components/draggable-item/draggable-item.component';

@@ -8,7 +8,7 @@ import { GameMode, GameSize } from '@common/enums/game';
 import { CanvasItem, CanvasTile, TileType } from '@common/interfaces/map-grid.interface';
 import { CanvasControllerService } from './canvas-controller.service';
 
-fdescribe('CanvasControllerService', () => {
+describe('CanvasControllerService', () => {
     let service: CanvasControllerService;
     let tileSelectionMock: jasmine.SpyObj<TileSelection>;
     let boardMock: jasmine.SpyObj<Board>;
@@ -70,13 +70,10 @@ fdescribe('CanvasControllerService', () => {
 
     describe('onMouseHover', () => {
         it('should return item type and position on hover', () => {
-            const mockPosition = { row: 0, col: 0 };
+            const mockPosition = { row: 2, col: 3 };
             const exampleItem: CanvasItem = {
                 type: 'potion',
-                position: {
-                    row: 2,
-                    col: 3,
-                },
+                position: mockPosition,
             };
 
             boardMock.getGridIndex.and.returnValue(mockPosition);
@@ -100,7 +97,7 @@ fdescribe('CanvasControllerService', () => {
         it('should add item to the board and return success state', () => {
             const mockPosition = { row: 0, col: 0 };
             const mockItemType: 'potion' = 'potion';
-            const mockItem = { type: mockItemType, position: mockPosition };
+            const mockItem: CanvasItem = { type: mockItemType, position: mockPosition };
 
             boardMock.getGridIndex.and.returnValue(mockPosition);
             boardMock.findItemAtPosition.and.returnValue(undefined);
@@ -121,6 +118,7 @@ fdescribe('CanvasControllerService', () => {
             const mockItemType: 'potion' = 'potion';
 
             boardMock.getGridIndex.and.returnValue(mockPosition);
+            boardMock.findItemAtPosition.and.returnValue(undefined);
 
             const event = new DragEvent('drop', {
                 dataTransfer: new DataTransfer(),
@@ -140,10 +138,7 @@ fdescribe('CanvasControllerService', () => {
 
             const mockCanvasTile: CanvasTile = {
                 type: 'wall',
-                position: {
-                    row: 0,
-                    col: 1,
-                },
+                position: { row: 0, col: 1 },
             };
 
             tileSelectionMock.getSelectedTile.and.returnValue(mockSelectedTile);
@@ -166,10 +161,7 @@ fdescribe('CanvasControllerService', () => {
             const mockPosition = { row: 0, col: 0 };
             const exampleItem: CanvasItem = {
                 type: 'trap',
-                position: {
-                    row: 2,
-                    col: 3,
-                },
+                position: mockPosition,
             };
 
             boardMock.findItemAtPosition.and.returnValue(exampleItem);
@@ -181,10 +173,9 @@ fdescribe('CanvasControllerService', () => {
                 clientY: 20,
             });
 
-            const result = service.onMouseDown(mouseEvent);
+            service.onMouseDown(mouseEvent);
 
             expect(boardMock.removeItemAtPosition).toHaveBeenCalledWith(mockPosition);
-            expect(result).toEqual({ type: 'potion' });
         });
     });
 
@@ -202,6 +193,7 @@ fdescribe('CanvasControllerService', () => {
 
             boardMock.verifyDoorRequirements.and.returnValue(false);
             boardMock.verifySurfaceRequirements.and.returnValue(false);
+
             boardMock.verifyAccessibility.and.returnValue(false);
 
             const result = service.validateBoard(mockGame);

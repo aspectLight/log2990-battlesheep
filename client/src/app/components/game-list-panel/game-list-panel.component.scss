@@ -32,17 +32,17 @@
     font-weight: bold;
     text-transform: uppercase;
     padding: 10px 15px;
-    cursor: pointer; 
-    transition: background-color 0.3s ease, transform 0.2s ease;
+    cursor: pointer;
+    transition:
+        background-color 0.3s ease,
+        transform 0.2s ease;
 
     //position: absolute;
     top: 20px;
-    left: 20px; 
-    
+    left: 20px;
+
     &:hover {
         //background-color: cadetblue !important;
         transform: scale(1.1);
     }
 }
-
-

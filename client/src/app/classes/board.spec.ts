@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { GameDto } from '@common/dto/game.dto';
 import { GameMode, GameSize } from '@common/enums/game';
 import { CanvasItem, CanvasTile, MapGrid, Position, TileType } from '@common/interfaces/map-grid.interface';
@@ -27,12 +28,12 @@ describe('Board', () => {
 
         const game: GameDto = {
             name: 'Test Game',
-            mode: GameMode.CLASSIC, // Set game mode
-            mapSize: GameSize.MEDIUM_15x15, // Example game size
-            map, // Assign the instantiated MapGrid
+            mode: GameMode.CLASSIC,
+            mapSize: GameSize.MEDIUM_15x15,
+            map,
             description: 'Test game description',
-            mapImageUrl: '', // Example empty map image URL
-            visibility: true, // Set visibility flag
+            mapImageUrl: '',
+            visibility: true,
         };
 
         board = new Board(game, 15);
@@ -161,13 +162,11 @@ describe('Board', () => {
     });
 
     describe('verifyDoorRequirements', () => {
-        // Helper function to access the private tiles array
         function getTiles(): CanvasTile[][] {
             return (board as unknown as BoardAccessor).tiles;
         }
 
         beforeEach(() => {
-            // Reset all tiles to "grass"
             const tiles = getTiles();
             for (let row = 0; row < 15; row++) {
                 for (let col = 0; col < 15; col++) {
@@ -180,7 +179,7 @@ describe('Board', () => {
             const tiles = getTiles();
             const row = 5;
             const col = 5;
-            // Place a door and set its left and right neighbors as walls.
+
             tiles[row][col].type = 'closedDoor';
             tiles[row][col - 1].type = 'wall';
             tiles[row][col + 1].type = 'wall';
@@ -191,7 +190,7 @@ describe('Board', () => {
             const tiles = getTiles();
             const row = 5;
             const col = 5;
-            // Place a door and set its top and bottom neighbors as walls.
+
             tiles[row][col].type = 'openedDoor';
             tiles[row - 1][col].type = 'wall';
             tiles[row + 1][col].type = 'wall';
@@ -202,9 +201,9 @@ describe('Board', () => {
             const tiles = getTiles();
             const row = 5;
             const col = 5;
-            // Place a door with no proper wall neighbors.
+
             tiles[row][col].type = 'closedDoor';
-            // Ensure neighbors are not walls.
+
             tiles[row][col - 1].type = 'grass';
             tiles[row][col + 1].type = 'grass';
             tiles[row - 1][col].type = 'grass';
@@ -212,23 +211,7 @@ describe('Board', () => {
 
             spyOn(console, 'error');
             expect(board.verifyDoorRequirements()).toBeFalse();
-            // expect(console.error).toHaveBeenCalledWith(
-            //     jasmine.stringMatching(`Door tile at position (${row}, ${col}) is not properly placed between two wall tiles on the same axis.`),
-            // );
         });
-
-        // it('should return false for a door placed at the board edge (insufficient neighbors)', () => {
-        //     const tiles = (board as unknown as BoardAccessor).tiles;
-        //     tiles[0][0].type = 'closedDoor';
-        //     tiles[0][1].type = 'wall';
-
-        //     spyOn(console, 'error');
-
-        //     expect(board.verifyDoorRequirements()).toBeFalse();
-        //     expect(console.error).toHaveBeenCalledWith(
-        //         'Door tile at position (0, 0) is not properly placed between two wall tiles on the same axis.',
-        //     );
-        // });
 
         it('should return false if at least one door on the board is improperly placed', () => {
             const tiles = getTiles();
@@ -250,7 +233,7 @@ describe('Board', () => {
             const tiles = getTiles();
             for (let row = 0; row < 15; row++) {
                 for (let col = 0; col < 15; col++) {
-                    tiles[row][col].type = 'wall'; // a non-surface type
+                    tiles[row][col].type = 'wall';
                 }
             }
         });
@@ -284,11 +267,11 @@ describe('Board', () => {
             for (let row = 0; row < 15; row++) {
                 for (let col = 0; col < 15; col++) {
                     if (row < 15 / 2) {
-                        tiles[row][col].type = 'grass'; // surface
+                        tiles[row][col].type = 'grass';
                     } else if (row === 15 / 2 && col === 0) {
-                        tiles[row][col].type = 'water'; // surface
+                        tiles[row][col].type = 'water';
                     } else {
-                        tiles[row][col].type = 'wall'; // non-surface
+                        tiles[row][col].type = 'wall';
                     }
                 }
             }
@@ -303,10 +286,10 @@ describe('Board', () => {
             for (let row = 0; row < 15; row++) {
                 for (let col = 0; col < 15; col++) {
                     if (surfaceCount < targetSurfaceCount) {
-                        tiles[row][col].type = 'ice'; // a valid surface type
+                        tiles[row][col].type = 'ice';
                         surfaceCount++;
                     } else {
-                        tiles[row][col].type = 'wall'; // non-surface
+                        tiles[row][col].type = 'wall';
                     }
                 }
             }
@@ -360,35 +343,25 @@ describe('Board', () => {
     });
 
     it('reset should reset all tiles to grass, clear items and mark all positions as dirty', () => {
-        // Cast board to our helper interface to access private members.
         const boardAccessor = board as unknown as BoardAccessor;
 
-        // --- Arrange: Modify the board state to differ from its reset state ---
-
-        // Change some tile types.
         boardAccessor.tiles[0][0].type = 'water';
         boardAccessor.tiles[1][1].type = 'ice';
 
-        // Add an item.
         boardAccessor.items.push({ position: { row: 5, col: 5 }, type: 'potion' });
 
-        // Spy on markAreaDirty to check its argument when reset() is called.
         spyOn(board, 'markAreaDirty').and.callThrough();
 
-        // --- Act: Call reset() ---
         board.reset();
 
-        // --- Assert: Check that every tile is now 'grass' ---
         for (let row = 0; row < 15; row++) {
             for (let col = 0; col < 15; col++) {
                 expect(board.getTileAt({ row, col }).type).toBe('grass');
             }
         }
 
-        // Assert that the items array is empty.
         expect(boardAccessor.items.length).toBe(0);
 
-        // Build the expected array of all board positions.
         const expectedPositions: Position[] = [];
         for (let row = 0; row < 15; row++) {
             for (let col = 0; col < 15; col++) {

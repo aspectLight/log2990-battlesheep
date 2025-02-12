@@ -52,7 +52,6 @@ export class GameCardAdminComponent {
     }
 
     private handleVisibilityError(error: HttpErrorResponse): void {
-        console.log(error);
         if (error.status === HttpStatusCode.NotFound) {
             this.isGameDeleted = true;
         } else if (error.status === HttpStatusCode.Unauthorized) {

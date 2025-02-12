@@ -26,8 +26,6 @@ export class EditionViewPageComponent implements AfterViewInit {
     itemDeletionEvent: ItemDeletionEvent | null = null;
     draggableItems: DraggableItem[] | null = null;
     errorMessages: BoardErrorsList = [];
-
-    // La propriété "game" sera passée au CanvasComponent via [game]="game"
     game!: GameDto;
 
     isConfirmed = false;
@@ -49,19 +47,16 @@ export class EditionViewPageComponent implements AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        // On s'abonne d'abord aux paramètres de la route pour déterminer si on est en mode édition (si un id est présent)
         this.route.paramMap.subscribe((params) => {
             this.gameId = params.get('id');
             this.isEditMode = !!this.gameId;
 
             if (this.isEditMode && this.gameId) {
-                // En mode édition, récupérez le jeu depuis le service
                 this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
                     this.game = game;
                     this.cdRef.detectChanges();
                 });
             } else {
-                // En mode création, on récupère aussi les query params pour déterminer le mode et la taille choisis
                 this.route.queryParams.subscribe((queryParams) => {
                     const selectedMode = queryParams['mode'] || GameMode.CAPTURE_THE_FLAG;
                     const selectedSize = queryParams['size'] || GameSize.SMALL_10x10;
@@ -74,7 +69,7 @@ export class EditionViewPageComponent implements AfterViewInit {
                         mapImageUrl: 'assets/shared/images/map/mock_map.png',
                         visibility: true,
                     };
-                    // Ajuste les items dynamiques si nécessaire
+
                     this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
                     this.cdRef.detectChanges();
                 });
@@ -102,16 +97,15 @@ export class EditionViewPageComponent implements AfterViewInit {
     }
 
     private setupNameValueChanges(): void {
-        this.form.get('name')?.valueChanges.subscribe((name) => {
-            // Logique pour vérifier la validité du nom (si nécessaire)
-        });
+        this.form.get('name')?.valueChanges.subscribe((name) => {});
 
-        this.form.get('description')?.valueChanges.subscribe((description) => {
-            // Logique pour vérifier la validité de la description (si nécessaire)
-        });
+        this.form.get('description')?.valueChanges.subscribe((description) => {});
     }
 
     save(): void {
+        const TITLE_MAX_LENGTH = 40;
+        const DESCRIPTION_MAX_LENGTH = 100;
+
         const nameControl = this.form.get('name');
         const descriptionControl = this.form.get('description');
         const formErrorMessages: BoardError[] = [];
@@ -123,10 +117,10 @@ export class EditionViewPageComponent implements AfterViewInit {
             formErrorMessages.push('description is required');
         }
 
-        if (nameControl && nameControl.value && nameControl.value.length > 40) {
+        if (nameControl && nameControl.value && nameControl.value.length > TITLE_MAX_LENGTH) {
             formErrorMessages.push('title too long');
         }
-        if (descriptionControl && descriptionControl.value && descriptionControl.value.length > 100) {
+        if (descriptionControl && descriptionControl.value && descriptionControl.value.length > DESCRIPTION_MAX_LENGTH) {
             formErrorMessages.push('description too long');
         }
 
@@ -150,7 +144,6 @@ export class EditionViewPageComponent implements AfterViewInit {
     }
 
     reset(): void {
-        // Réinitialise le jeu et ajuste les items si nécessaire
         this.game = { ...this.game };
         this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
     }

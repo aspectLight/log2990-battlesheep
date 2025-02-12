@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Board } from '@app/classes/board';
 import { CanvasRenderer } from '@app/classes/canvas-renderer';
 import { TileSelection } from '@app/classes/tile-selection';
-import { DefaultTileType, DragState } from '@app/constants/edition-view.constant';
+import { DEFAULT_TILE_TYPE, DragState } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
 import { GameDto } from '@common/dto/game.dto';
 import { GameMode, GameSize } from '@common/enums/game';
@@ -441,7 +441,7 @@ describe('CanvasControllerService', () => {
         it('should call board.changeTileAt with DefaultTileType for the given position', () => {
             const testPos: Position = { row: 3, col: 4 };
             (service as any).deleteTile(testPos);
-            expect(boardStub.changeTileAt).toHaveBeenCalledWith(testPos, DefaultTileType);
+            expect(boardStub.changeTileAt).toHaveBeenCalledWith(testPos, DEFAULT_TILE_TYPE);
         });
     });
 

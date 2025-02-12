@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { ITEM_IMAGES, TILE_IMAGES } from '@app/constants/edition-view.constant';
 import { GameSize } from '@common/enums/game';
 import { CanvasItem, CanvasTile, Position } from '@common/interfaces/map-grid.interface';

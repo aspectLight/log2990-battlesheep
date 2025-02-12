@@ -127,8 +127,7 @@ export class CanvasControllerService {
             this.handleDraggedItem(event, position);
         }
 
-        if (this.interactionState.isRightDeleting && event.buttons & 2) {
-            // Weird
+        if (this.interactionState.isRightDeleting) {
             this.deleteTileOrObject(position);
         } else if (this.interactionState.isDrawing) {
             this.drawTile(position);
@@ -140,6 +139,47 @@ export class CanvasControllerService {
     onMouseLeave(event: MouseEvent): void {
         this.interactionState.isDrawing = false;
         this.interactionState.isRightDeleting = false;
+    }
+
+    reset(): void {
+        this.board.reset();
+    }
+
+    validateBoard(game: GameDto): BoardErrorsList {
+        const errors: BoardErrorsList = [];
+        if (!this.board.verifyFlagRequirement()) {
+            errors.push('flag is missing');
+        }
+
+        if (!this.board.verifyMinimumItemsRequirements()) {
+            errors.push('items missing');
+        }
+
+        if (!this.board.verifySpawnPointRequirements()) {
+            errors.push('spawnpoints missing');
+        }
+
+        if (!this.board.verifyDoorRequirements()) {
+            errors.push('door problem');
+        }
+
+        if (!this.board.verifySurfaceRequirements()) {
+            errors.push('not enough terrain tiles');
+        }
+
+        if (!this.board.verifyAccessibility()) {
+            errors.push('accessibility');
+        }
+
+        if (errors.length === 0) {
+            errors.push('good');
+        }
+
+        return errors;
+    }
+
+    private isInsideCanvas(event: MouseEvent): boolean {
+        return event.offsetX >= 0 && event.offsetY >= 0 && event.offsetX <= this.canvasElement.width && event.offsetY <= this.canvasElement.height;
     }
 
     private handleLeftClick(item: CanvasItem | undefined, selectedTile: TileType | null, position: Position): null {
@@ -264,46 +304,5 @@ export class CanvasControllerService {
     private isValidGridPosition(position: Position): boolean {
         const gridSize = convertGameSizeToNumber(this.board.getBoardSize());
         return position.row >= 0 && position.row < gridSize && position.col >= 0 && position.col < gridSize;
-    }
-
-    validateBoard(game: GameDto): BoardErrorsList {
-        const errors: BoardErrorsList = [];
-        if (!this.board.verifyFlagRequirement()) {
-            errors.push('flag is missing');
-        }
-
-        if (!this.board.verifyMinimumItemsRequirements()) {
-            errors.push('items missing');
-        }
-
-        if (!this.board.verifySpawnPointRequirements()) {
-            errors.push('spawnpoints missing');
-        }
-
-        if (!this.board.verifyDoorRequirements()) {
-            errors.push('door problem');
-        }
-
-        if (!this.board.verifySurfaceRequirements()) {
-            errors.push('not enough terrain tiles');
-        }
-
-        if (!this.board.verifyAccessibility()) {
-            errors.push('accessibility');
-        }
-
-        if (errors.length === 0) {
-            errors.push('good');
-        }
-
-        return errors;
-    }
-
-    reset(): void {
-        this.board.reset();
-    }
-
-    private isInsideCanvas(event: MouseEvent): boolean {
-        return event.offsetX >= 0 && event.offsetY >= 0 && event.offsetX <= this.canvasElement.width && event.offsetY <= this.canvasElement.height;
     }
 }

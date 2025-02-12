@@ -12,6 +12,7 @@ import { environment } from 'src/environments/environment';
 })
 export class SessionStateService {
     private session: CreateSessionDto | null = null;
+    private CODE_PADDING_LENGTH = 4;
 
     private baseUrl = `${environment.serverUrl}${API_PATHS.sessions}`;
 
@@ -51,7 +52,7 @@ export class SessionStateService {
     fetchAndSaveSessionToken(): Observable<string> {
         return this.http.get<AccessCodeDto>(`${this.baseUrl}${API_PATHS.accessCode}`).pipe(
             switchMap((response) => {
-                const formattedCode = String(response.code).padStart(4, '0');
+                const formattedCode = String(response.code).padStart(this.CODE_PADDING_LENGTH, '0');
                 this.setSessionToken(formattedCode);
                 return of(formattedCode);
             }),
