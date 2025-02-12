@@ -38,6 +38,7 @@ export class EditionViewPageService {
     }
 
     private addStaticItems(updatedItems: DraggableItem[], itemCountsOnBoard: Record<string, number>, board: GameDto): void {
+        console.log(STATIC_ITEMS_BY_SIZE);
         const staticItems = STATIC_ITEMS_BY_SIZE[board.mapSize];
         staticItems.forEach((staticItem) => {
             const countOnBoard = itemCountsOnBoard[staticItem.type] || 0;

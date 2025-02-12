@@ -82,15 +82,15 @@ export const DYNAMIC_ITEMS: DraggableItem[] = [
 ];
 
 export const STATIC_ITEMS_BY_SIZE: Record<string, DraggableItem[]> = {
-    tenXten: [
+    '10x10': [
         { name: 'Bone', type: 'bone', stock: 2 },
         { name: 'SpawnPoint', type: 'spawnPoint', stock: 2 },
     ],
-    fifteenXfifteen: [
+    '15x15': [
         { name: 'Bone', type: 'bone', stock: 4 },
         { name: 'SpawnPoint', type: 'spawnPoint', stock: 4 },
     ],
-    twentyXtwenty: [
+    '20x2o': [
         { name: 'Bone', type: 'bone', stock: 6 },
         { name: 'SpawnPoint', type: 'spawnPoint', stock: 6 },
     ],

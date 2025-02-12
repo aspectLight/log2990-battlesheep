@@ -26,6 +26,7 @@ export class EditionViewPageComponent implements AfterViewInit {
     itemDeletionEvent: ItemDeletionEvent | null = null;
     draggableItems: DraggableItem[] | null = null;
     errorMessages: BoardErrorsList = [];
+
     game!: GameDto;
 
     isConfirmed = false;
@@ -69,7 +70,6 @@ export class EditionViewPageComponent implements AfterViewInit {
                         mapImageUrl: 'assets/shared/images/map/mock_map.png',
                         visibility: true,
                     };
-
                     this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
                     this.cdRef.detectChanges();
                 });
@@ -89,34 +89,23 @@ export class EditionViewPageComponent implements AfterViewInit {
         }
     }
 
-    reset(): void {
-        this.game = { ...this.game };
-        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
-
-        this.form.reset({
-            name: this.game.name,
-            description: this.game.description,
+    private initializeForm(): void {
+        this.form = this.fb.group({
+            name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
+            description: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
         });
     }
 
-    save(): void {
-        const formErrorMessages: BoardError[] = this.validateForm();
+    private setupNameValueChanges(): void {
+        this.form.get('name')?.valueChanges.subscribe((name) => {});
 
-        if (formErrorMessages.length > 0) {
-            this.errorMessages = formErrorMessages;
-            return;
-        }
-
-        this.handleCanvasValidation();
+        this.form.get('description')?.valueChanges.subscribe((description) => {});
     }
 
-    private validateForm(): BoardError[] {
-        const TITLE_MAX_LENGTH = 40;
-        const DESCRIPTION_MAX_LENGTH = 100;
-
-        const formErrorMessages: BoardError[] = [];
+    save(): void {
         const nameControl = this.form.get('name');
         const descriptionControl = this.form.get('description');
+        const formErrorMessages: BoardError[] = [];
 
         if (!nameControl || !nameControl.value || nameControl.value.trim().length === 0) {
             formErrorMessages.push('title is required');
@@ -125,17 +114,18 @@ export class EditionViewPageComponent implements AfterViewInit {
             formErrorMessages.push('description is required');
         }
 
-        if (nameControl && nameControl.value && nameControl.value.length > TITLE_MAX_LENGTH) {
+        if (nameControl && nameControl.value && nameControl.value.length > 40) {
             formErrorMessages.push('title too long');
         }
-        if (descriptionControl && descriptionControl.value && descriptionControl.value.length > DESCRIPTION_MAX_LENGTH) {
+        if (descriptionControl && descriptionControl.value && descriptionControl.value.length > 100) {
             formErrorMessages.push('description too long');
         }
 
-        return formErrorMessages;
-    }
+        if (formErrorMessages.length > 0) {
+            this.errorMessages = formErrorMessages;
+            return;
+        }
 
-    private handleCanvasValidation(): void {
         if (this.canvasComponent) {
             const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
             if (boardErrors && boardErrors.length > 0) {
@@ -150,15 +140,13 @@ export class EditionViewPageComponent implements AfterViewInit {
         }
     }
 
-    private initializeForm(): void {
-        this.form = this.fb.group({
-            name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
-            description: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
-        });
-    }
+    reset(): void {
+        this.game = { ...this.game };
+        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
 
-    private setupNameValueChanges(): void {
-        this.form.get('name')?.valueChanges.subscribe((name) => {});
-        this.form.get('description')?.valueChanges.subscribe((description) => {});
+        this.form.reset({
+            name: this.game.name,
+            description: this.game.description,
+        });
     }
 }
