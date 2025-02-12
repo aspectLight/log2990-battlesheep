@@ -29,7 +29,7 @@ export interface DisplayGameDto {
     readonly description: string;
     readonly mapImageUrl: string;
     readonly lastModified: Date;
-    readonly visibility: boolean;
+    visibility: boolean;
 }
 export interface UpdateGameVisibilityDto extends BaseUpdateGameDto {
     visibility: GameVisibility;

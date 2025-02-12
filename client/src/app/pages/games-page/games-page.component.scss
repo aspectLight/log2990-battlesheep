@@ -2,10 +2,9 @@
 
 .games-page__return-button {
     @include button-styles($red-button-1x2, null, 50px);
-        grid-column: 2 / 4;
-        grid-row: 11 / 12;
-        margin-top: -70px;
-        position: absolute;
-        padding: 40px;
+    grid-column: 2 / 4;
+    grid-row: 11 / 12;
+    margin-top: -70px;
+    position: absolute;
+    padding: 40px;
 }
-

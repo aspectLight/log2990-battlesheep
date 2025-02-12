@@ -4,7 +4,7 @@ export const ROUTES = {
         games: 'admin/games',
         editGame: 'admin/edit-game/:id',
         createGame: 'admin/create-game',
-        setupGame : 'game-setup'
+        setupGame: 'game-setup',
     },
     joinGame: 'join-game',
     createCharacter: 'create-character',

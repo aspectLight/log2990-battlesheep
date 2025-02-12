@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AVATARS } from '@app/constants/avatar-selection.constant';
 import { AvatarSelectionComponent } from './avatar-selection.component';

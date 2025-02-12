@@ -3,7 +3,7 @@ export interface Position {
     col: number;
 }
 
-export type TileType = 'water' | 'grass' | 'wall' | 'ice'| 'closedDoor'| 'openedDoor';
+export type TileType = 'water' | 'grass' | 'wall' | 'ice' | 'closedDoor' | 'openedDoor';
 
 export interface CanvasTile {
     type: TileType;
@@ -21,4 +21,27 @@ export interface CanvasItem {
 export class MapGrid {
     tiles: CanvasTile[][];
     items: CanvasItem[];
+    isTerrain?: boolean;
 }
+
+export interface Position {
+    row: number;
+    col: number;
+}
+
+export type BoardError =
+    | 'door problem'
+    | 'not enough'
+    | 'accessibility'
+    | 'good'
+    | 'title too long'
+    | 'description too long'
+    | 'title is required'
+    | 'description is required'
+    | 'flag is missing'
+    | 'items missing'
+    | 'spawnpoints missing'
+    | 'door problem'
+    | 'not enough terrain tiles';
+
+export type BoardErrorsList = BoardError[];

@@ -1,7 +1,8 @@
-import { CanvasItem, CanvasTile, Position, STATIC_ITEMS_BY_SIZE, TileType } from '@app/constants/edition-view.constant';
+import { STATIC_ITEMS_BY_SIZE } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
 import { GameDto } from '@common/dto/game.dto';
 import { GameMode, GameSize } from '@common/enums/game';
+import { CanvasItem, CanvasTile, Position, TileType } from '@common/interfaces/map-grid.interface';
 
 export interface BoardObserver {
     update(dirtyRegions: Set<Position>): void;
@@ -20,10 +21,11 @@ export class Board {
     ) {
         const gridSize = convertGameSizeToNumber(this.game.mapSize);
 
-        this.tiles = Array.from({ length: gridSize }, (_, row) =>
-            Array.from({ length: gridSize }, (_, col) => ({
+        // eslint-disable-line no-unused-vars
+        this.tiles = Array.from({ length: gridSize }, (_, rowIndex) =>
+            Array.from({ length: gridSize }, (_, colIndex) => ({
                 type: 'grass' as TileType,
-                position: { row, col },
+                position: { row: rowIndex, col: colIndex },
             })),
         );
 
@@ -113,34 +115,43 @@ export class Board {
         if (this.game.mode !== GameMode.CAPTURE_THE_FLAG) {
             return true;
         }
-        const flagCount = this.items.filter(item => item.type === 'flag').length;
+        const flagCount = this.items.filter((item) => item.type === 'flag').length;
         return flagCount === 1;
     }
 
     verifySpawnPointRequirements(): boolean {
         const boardSize = this.game.mapSize;
-        const requiredSpawnPointEntry = STATIC_ITEMS_BY_SIZE[boardSize]?.find(item => item.type === 'spawnPoint');
+        const requiredSpawnPointEntry = STATIC_ITEMS_BY_SIZE[boardSize]?.find((item) => item.type === 'spawnPoint');
         const expectedSpawnPointCount = requiredSpawnPointEntry ? requiredSpawnPointEntry.stock : 0;
-        const currentSpawnPointCount = this.items.filter(item => item.type === 'spawnPoint').length;
+        const currentSpawnPointCount = this.items.filter((item) => item.type === 'spawnPoint').length;
         return currentSpawnPointCount === expectedSpawnPointCount;
     }
 
     verifyMinimumItemsRequirements(): boolean {
         const boardSize = this.game.mapSize;
+
+        const BOARD_10X10 = '10x10';
+        const BOARD_15X15 = '15x15';
+        const BOARD_20X20 = '20x20';
+
+        const REQUIRED_ITEMS_10X10 = 2;
+        const REQUIRED_ITEMS_15X15 = 4;
+        const REQUIRED_ITEMS_20X20 = 6;
+
         let requiredItems = 0;
-        if (boardSize === '10x10') {
-            requiredItems = 2;
-        } else if (boardSize === '15x15') {
-            requiredItems = 4;
-        } else if (boardSize === '20x20') {
-            requiredItems = 6;
+
+        if (boardSize === BOARD_10X10) {
+            requiredItems = REQUIRED_ITEMS_10X10;
+        } else if (boardSize === BOARD_15X15) {
+            requiredItems = REQUIRED_ITEMS_15X15;
+        } else if (boardSize === BOARD_20X20) {
+            requiredItems = REQUIRED_ITEMS_20X20;
         }
-        const filteredItems = this.items.filter(item => item.type !== 'spawnPoint' && item.type !== 'flag');
+
+        const filteredItems = this.items.filter((item) => item.type !== 'spawnPoint' && item.type !== 'flag');
+
         return filteredItems.length >= requiredItems;
     }
-
-
-
 
     verifyDoorRequirements(): boolean {
         const gridSizeNumber = convertGameSizeToNumber(this.game.mapSize);
@@ -169,7 +180,6 @@ export class Board {
                     }
 
                     if (!valid) {
-                        console.error(`Door tile at position (${row}, ${col}) is not properly placed between two wall tiles on the same axis.`);
                         return false;
                     }
                 }
@@ -195,7 +205,6 @@ export class Board {
         return meetsRequirement;
     }
 
-
     verifyAccessibility(): boolean {
         const gridSize = this.tiles.length;
         const accessibleTypes = new Set<TileType>(['grass', 'ice', 'water', 'closedDoor', 'openedDoor']);
@@ -215,10 +224,6 @@ export class Board {
             if (startRow !== -1) break;
         }
 
-        interface Position {
-            row: number;
-            col: number;
-        }
         const queue: Position[] = [{ row: startRow, col: startCol }];
         visited[startRow][startCol] = true;
 
@@ -249,14 +254,12 @@ export class Board {
         for (let row = 0; row < gridSize; row++) {
             for (let col = 0; col < gridSize; col++) {
                 if (accessibleTypes.has(this.tiles[row][col].type) && !visited[row][col]) {
-                    console.error(`Tile of type "${this.tiles[row][col].type}" at position (${row}, ${col}) is not accessible.`);
                     return false;
                 }
             }
         }
         return true;
     }
-
 
     reset(): void {
         const gridSize = convertGameSizeToNumber(this.game.mapSize);

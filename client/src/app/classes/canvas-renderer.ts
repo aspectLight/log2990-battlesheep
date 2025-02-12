@@ -1,9 +1,9 @@
-import { CanvasItem, CanvasTile, GRID_LINE_COLOR, GRID_LINE_WIDTH, ITEM_IMAGES, Position, TILE_IMAGES } from '@app/constants/edition-view.constant';
-import { convertGameSizeToNumber } from '../util/game-size.util';
+import { ITEM_IMAGES, TILE_IMAGES } from '@app/constants/edition-view.constant';
+import { CanvasItem, CanvasTile, Position } from '@common/interfaces/map-grid.interface';
 import { Board } from './board';
 
 export class CanvasRenderer {
-    private canvasContext!: CanvasRenderingContext2D;
+    private canvasContext: CanvasRenderingContext2D | null = null;
     private imageCache: Record<string, HTMLImageElement> = {};
 
     constructor(private board: Board) {
@@ -11,8 +11,7 @@ export class CanvasRenderer {
     }
 
     init(canvasRef: HTMLCanvasElement): void {
-        this.canvasContext = canvasRef.getContext('2d')!;
-        this.drawGrid(canvasRef.width, canvasRef.height);
+        this.canvasContext = canvasRef.getContext('2d');
     }
 
     async drawImage(position: Position, imageUrl: string): Promise<void> {
@@ -24,7 +23,7 @@ export class CanvasRenderer {
         if (!img) {
             img = new Image();
             img.src = imageUrl;
-            await new Promise<void>((resolve, _) => {
+            await new Promise<void>((resolve) => {
                 img.onload = () => {
                     this.imageCache[imageUrl] = img;
                     resolve();
@@ -32,7 +31,7 @@ export class CanvasRenderer {
             });
         }
 
-        this.canvasContext.drawImage(img, x, y, this.board.cellSize, this.board.cellSize);
+        this.canvasContext?.drawImage(img, x, y, this.board.cellSize, this.board.cellSize);
     }
 
     async update(dirtyRegions: Set<Position>): Promise<void> {
@@ -61,25 +60,5 @@ export class CanvasRenderer {
     async updateTileView(tile: CanvasTile): Promise<void> {
         const imageUrl = TILE_IMAGES[tile.type];
         await this.drawImage(tile.position, imageUrl);
-    }
-
-    private drawGrid(width: number, height: number): void {
-        this.canvasContext.strokeStyle = GRID_LINE_COLOR;
-        this.canvasContext.lineWidth = GRID_LINE_WIDTH;
-        const gridSize = convertGameSizeToNumber(this.board.getBoardSize());
-
-        for (let i = 0; i <= gridSize; i++) {
-            const xPos = (i * width) / gridSize;
-            this.canvasContext.moveTo(xPos, 0);
-            this.canvasContext.lineTo(xPos, height);
-        }
-
-        for (let y = 0; y <= convertGameSizeToNumber(this.board.getBoardSize()); y++) {
-            const yPos = (y * height) / gridSize;
-            this.canvasContext.moveTo(0, yPos);
-            this.canvasContext.lineTo(width, yPos);
-        }
-
-        this.canvasContext.stroke();
     }
 }

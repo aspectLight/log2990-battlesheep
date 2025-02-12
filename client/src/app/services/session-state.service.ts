@@ -49,9 +49,10 @@ export class SessionStateService {
     }
 
     fetchAndSaveSessionToken(): Observable<string> {
+        const CODE_PADDING_LENGTH = 4;
         return this.http.get<AccessCodeDto>(`${this.baseUrl}${API_PATHS.accessCode}`).pipe(
             switchMap((response) => {
-                const formattedCode = String(response.code).padStart(4, '0');
+                const formattedCode = String(response.code).padStart(CODE_PADDING_LENGTH, '0');
                 this.setSessionToken(formattedCode);
                 return of(formattedCode);
             }),

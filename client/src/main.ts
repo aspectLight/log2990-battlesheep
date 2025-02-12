@@ -27,11 +27,9 @@ const routes: Routes = [
     { path: ROUTES.createCharacter, component: CharacterCreationPageComponent },
     { path: ROUTES.waitingRoom, component: WaitingRoomPageComponent },
     { path: ROUTES.admin.games, component: AdminGamesPageComponent },
-    { path: ROUTES.home, component: EditionViewPageComponent },
-    // { path: 'admin/edit-game/:id', component: EditionViewPageComponent },
-    { path: 'admin/create-game', component: EditionViewPageComponent },
+    { path: ROUTES.admin.createGame, component: EditionViewPageComponent },
+    { path: ROUTES.admin.setupGame, component: GameSetupPageComponent },
     { path: '**', redirectTo: ROUTES.home },
-    { path: 'game-setup', component: GameSetupPageComponent },
 ];
 
 bootstrapApplication(AppComponent, {

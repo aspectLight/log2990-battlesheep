@@ -8,7 +8,9 @@
     border-radius: 8px;
     background-color: white;
     cursor: grab;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        opacity 0.2s ease;
     user-select: none;
 
     img {

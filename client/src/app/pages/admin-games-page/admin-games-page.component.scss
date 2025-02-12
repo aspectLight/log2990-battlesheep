@@ -1,14 +1,13 @@
 @use 'src/styles/_buttons.scss' as *;
 
-
-.admin-games-page__return-button{
+.admin-games-page__return-button {
     @include button-styles($red-button-1x2, null, 50px);
     grid-column: 2 / 4;
     grid-row: 11 / 12;
     margin-top: -70px;
     position: absolute;
     padding: 40px;
-    left: -25px   
+    left: -25px;
 }
 .admin-games-page__create-button {
     @include button-styles($blue-button-1x2, null, 50px);

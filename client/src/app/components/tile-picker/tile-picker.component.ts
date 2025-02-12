@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TileSelection } from '@app/classes/tile-selection';
-import { TileType } from '@app/constants/edition-view.constant';
+import { TileType } from '@common/interfaces/map-grid.interface';
 
 @Component({
     selector: 'app-tile-picker',
