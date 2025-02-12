@@ -1,4 +1,6 @@
 import { GameMode, GameSize } from '@common/enums/game';
+import { MapGrid } from '@common/interfaces/map-grid.interface';
+
 
 // Interfaces et types
 export interface Position {
@@ -6,7 +8,19 @@ export interface Position {
     col: number;
 }
 
-export type BoardError = 'door problem' | 'not enough' | 'accessibility' | 'good' | 'title too long' | 'description too long';
+export type BoardError = 
+    |'door problem' 
+    | 'not enough terrain tiles' 
+    | 'accessibility' 
+    | 'good' 
+    | 'title too long' 
+    | 'description too long' 
+    | 'spawnpoints missing' 
+    | 'items missing'
+    |'flag is missing'
+    |'title is required'
+    |'description is required';
+
 export type BoardErrorsList = BoardError[];
 
 export type TileType = 'water' | 'ice' | 'grass' | 'wall' | 'closedDoor' | 'openedDoor';
@@ -118,6 +132,146 @@ export const STATIC_ITEMS_BY_SIZE: Record<string, DraggableItem[]> = {
 };
 
 export const CTF_EXTRA_ITEM: DraggableItem = { name: 'Flag', type: 'flag', stock: 1 };
+
+export const mockMap: MapGrid = {
+    tiles: [
+      // Ligne 0
+      [
+        { type: 'grass', position: { row: 0, col: 0 }, isTerrain: true },
+        { type: 'water', position: { row: 0, col: 1 }, isTerrain: true },
+        { type: 'ice', position: { row: 0, col: 2 }, isTerrain: true },
+        { type: 'wall', position: { row: 0, col: 3 } },
+        { type: 'grass', position: { row: 0, col: 4 }, isTerrain: true },
+        { type: 'grass', position: { row: 0, col: 5 }, isTerrain: true },
+        { type: 'water', position: { row: 0, col: 6 }, isTerrain: true },
+        { type: 'wall', position: { row: 0, col: 7 } },
+        { type: 'ice', position: { row: 0, col: 8 }, isTerrain: true },
+        { type: 'closedDoor', position: { row: 0, col: 9 } },
+      ],
+      // Ligne 1
+      [
+        { type: 'water', position: { row: 1, col: 0 }, isTerrain: true },
+        { type: 'ice', position: { row: 1, col: 1 }, isTerrain: true },
+        { type: 'grass', position: { row: 1, col: 2 }, isTerrain: true },
+        { type: 'wall', position: { row: 1, col: 3 } },
+        { type: 'ice', position: { row: 1, col: 4 }, isTerrain: true },
+        { type: 'water', position: { row: 1, col: 5 }, isTerrain: true },
+        { type: 'grass', position: { row: 1, col: 6 }, isTerrain: true },
+        { type: 'ice', position: { row: 1, col: 7 }, isTerrain: true },
+        { type: 'wall', position: { row: 1, col: 8 } },
+        { type: 'grass', position: { row: 1, col: 9 }, isTerrain: true },
+      ],
+      // Ligne 2
+      [
+        { type: 'ice', position: { row: 2, col: 0 }, isTerrain: true },
+        { type: 'wall', position: { row: 2, col: 1 } },
+        { type: 'water', position: { row: 2, col: 2 }, isTerrain: true },
+        { type: 'grass', position: { row: 2, col: 3 }, isTerrain: true },
+        { type: 'ice', position: { row: 2, col: 4 }, isTerrain: true },
+        { type: 'wall', position: { row: 2, col: 5 } },
+        { type: 'water', position: { row: 2, col: 6 }, isTerrain: true },
+        { type: 'ice', position: { row: 2, col: 7 }, isTerrain: true },
+        { type: 'grass', position: { row: 2, col: 8 }, isTerrain: true },
+        { type: 'wall', position: { row: 2, col: 9 } },
+      ],
+      // Ligne 3
+      [
+        { type: 'grass', position: { row: 3, col: 0 }, isTerrain: true },
+        { type: 'water', position: { row: 3, col: 1 }, isTerrain: true },
+        { type: 'ice', position: { row: 3, col: 2 }, isTerrain: true },
+        { type: 'wall', position: { row: 3, col: 3 } },
+        { type: 'grass', position: { row: 3, col: 4 }, isTerrain: true },
+        { type: 'ice', position: { row: 3, col: 5 }, isTerrain: true },
+        { type: 'wall', position: { row: 3, col: 6 } },
+        { type: 'water', position: { row: 3, col: 7 }, isTerrain: true },
+        { type: 'grass', position: { row: 3, col: 8 }, isTerrain: true },
+        { type: 'ice', position: { row: 3, col: 9 }, isTerrain: true },
+      ],
+      // Ligne 4
+      [
+        { type: 'water', position: { row: 4, col: 0 }, isTerrain: true },
+        { type: 'grass', position: { row: 4, col: 1 }, isTerrain: true },
+        { type: 'ice', position: { row: 4, col: 2 }, isTerrain: true },
+        { type: 'grass', position: { row: 4, col: 3 }, isTerrain: true },
+        { type: 'wall', position: { row: 4, col: 4 } },
+        { type: 'ice', position: { row: 4, col: 5 }, isTerrain: true },
+        { type: 'water', position: { row: 4, col: 6 }, isTerrain: true },
+        { type: 'grass', position: { row: 4, col: 7 }, isTerrain: true },
+        { type: 'wall', position: { row: 4, col: 8 } },
+        { type: 'ice', position: { row: 4, col: 9 }, isTerrain: true },
+      ],
+      // Ligne 5
+      [
+        { type: 'ice', position: { row: 5, col: 0 }, isTerrain: true },
+        { type: 'wall', position: { row: 5, col: 1 } },
+        { type: 'grass', position: { row: 5, col: 2 }, isTerrain: true },
+        { type: 'water', position: { row: 5, col: 3 }, isTerrain: true },
+        { type: 'ice', position: { row: 5, col: 4 }, isTerrain: true },
+        { type: 'grass', position: { row: 5, col: 5 }, isTerrain: true },
+        { type: 'water', position: { row: 5, col: 6 }, isTerrain: true },
+        { type: 'wall', position: { row: 5, col: 7 } },
+        { type: 'ice', position: { row: 5, col: 8 }, isTerrain: true },
+        { type: 'grass', position: { row: 5, col: 9 }, isTerrain: true },
+      ],
+      // Ligne 6
+      [
+        { type: 'grass', position: { row: 6, col: 0 }, isTerrain: true },
+        { type: 'ice', position: { row: 6, col: 1 }, isTerrain: true },
+        { type: 'wall', position: { row: 6, col: 2 } },
+        { type: 'grass', position: { row: 6, col: 3 }, isTerrain: true },
+        { type: 'water', position: { row: 6, col: 4 }, isTerrain: true },
+        { type: 'ice', position: { row: 6, col: 5 }, isTerrain: true },
+        { type: 'grass', position: { row: 6, col: 6 }, isTerrain: true },
+        { type: 'wall', position: { row: 6, col: 7 } },
+        { type: 'water', position: { row: 6, col: 8 }, isTerrain: true },
+        { type: 'ice', position: { row: 6, col: 9 }, isTerrain: true },
+      ],
+      // Ligne 7
+      [
+        { type: 'wall', position: { row: 7, col: 0 } },
+        { type: 'grass', position: { row: 7, col: 1 }, isTerrain: true },
+        { type: 'water', position: { row: 7, col: 2 }, isTerrain: true },
+        { type: 'ice', position: { row: 7, col: 3 }, isTerrain: true },
+        { type: 'wall', position: { row: 7, col: 4 } },
+        { type: 'grass', position: { row: 7, col: 5 }, isTerrain: true },
+        { type: 'water', position: { row: 7, col: 6 }, isTerrain: true },
+        { type: 'ice', position: { row: 7, col: 7 }, isTerrain: true },
+        { type: 'wall', position: { row: 7, col: 8 } },
+        { type: 'grass', position: { row: 7, col: 9 }, isTerrain: true },
+      ],
+      // Ligne 8
+      [
+        { type: 'ice', position: { row: 8, col: 0 }, isTerrain: true },
+        { type: 'grass', position: { row: 8, col: 1 }, isTerrain: true },
+        { type: 'water', position: { row: 8, col: 2 }, isTerrain: true },
+        { type: 'ice', position: { row: 8, col: 3 }, isTerrain: true },
+        { type: 'grass', position: { row: 8, col: 4 }, isTerrain: true },
+        { type: 'wall', position: { row: 8, col: 5 } },
+        { type: 'water', position: { row: 8, col: 6 }, isTerrain: true },
+        { type: 'ice', position: { row: 8, col: 7 }, isTerrain: true },
+        { type: 'grass', position: { row: 8, col: 8 }, isTerrain: true },
+        { type: 'wall', position: { row: 8, col: 9 } },
+      ],
+      // Ligne 9
+      [
+        { type: 'wall', position: { row: 9, col: 0 } },
+        { type: 'ice', position: { row: 9, col: 1 }, isTerrain: true },
+        { type: 'grass', position: { row: 9, col: 2 }, isTerrain: true },
+        { type: 'water', position: { row: 9, col: 3 }, isTerrain: true },
+        { type: 'wall', position: { row: 9, col: 4 } },
+        { type: 'ice', position: { row: 9, col: 5 }, isTerrain: true },
+        { type: 'grass', position: { row: 9, col: 6 }, isTerrain: true },
+        { type: 'water', position: { row: 9, col: 7 }, isTerrain: true },
+        { type: 'wall', position: { row: 9, col: 8 } },
+        { type: 'ice', position: { row: 9, col: 9 }, isTerrain: true },
+      ],
+    ],
+    items: [
+      { position: { row: 0, col: 1 }, type: 'potion' },
+      { position: { row: 1, col: 2 }, type: 'flag' },
+      { position: { row: 2, col: 0 }, type: 'bone' },
+    ],
+  };
 
 // export const mockBoard: BoardGrid = {
 //     mode: GameMode.CAPTURE_THE_FLAG,

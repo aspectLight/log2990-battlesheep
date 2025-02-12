@@ -6,139 +6,155 @@ import { CanvasComponent } from '@app/components/canvas/canvas.component';
 import { DraggableItemsListComponent } from '@app/components/draggable-items-list/draggable-items-list.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardError, BoardErrorsList, DraggableItem, ItemDeletionEvent, ItemDragEvent } from '@app/constants/edition-view.constant';
+import {
+    BoardError,
+    BoardErrorsList,
+    DraggableItem,
+    ItemDeletionEvent,
+    ItemDragEvent,
+    mockMap,
+} from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
+import { GameMode, GameSize } from '@common/enums/game';
 
 @Component({
-    selector: 'app-edition-view-page',
-    imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, ReactiveFormsModule],
-    templateUrl: './edition-view-page.component.html',
-    styleUrls: ['./edition-view-page.component.scss'],
+  selector: 'app-edition-view-page',
+  // Assurez-vous que les modules nécessaires sont importés ici
+  imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, ReactiveFormsModule],
+  templateUrl: './edition-view-page.component.html',
+  styleUrls: ['./edition-view-page.component.scss'],
 })
 export class EditionViewPageComponent implements AfterViewInit {
-    @ViewChild(CanvasComponent) canvasComponent!: CanvasComponent;
+  @ViewChild(CanvasComponent) canvasComponent!: CanvasComponent;
 
-    itemDragEvent: ItemDragEvent | null = null;
-    itemDeletionEvent: ItemDeletionEvent | null = null;
-    draggableItems: DraggableItem[] | null;
-    errorMessages: BoardErrorsList = [];
+  itemDragEvent: ItemDragEvent | null = null;
+  itemDeletionEvent: ItemDeletionEvent | null = null;
+  draggableItems: DraggableItem[] | null = null;
+  errorMessages: BoardErrorsList = [];
 
-    game: GameDto;
+  // La propriété "game" sera passée au CanvasComponent via [game]="game"
+  game!: GameDto;
 
-    isConfirmed = false;
-    form: FormGroup;
-    errorMessage: string = '';
+  isConfirmed = false;
+  form!: FormGroup;
+  errorMessage: string = '';
 
-    private isEditMode = false;
-    private gameId: string | null = null;
+  private isEditMode = false;
+  private gameId: string | null = null;
 
-    constructor(
-        private fb: FormBuilder,
-        private route: ActivatedRoute,
-        private gameService: GameManagementService,
-        private cdRef: ChangeDetectorRef,
-        private editionViewPageService: EditionViewPageService,
-    ) {
-        this.initializeForm();
-        this.setupNameValueChanges();
+  constructor(
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
+    private gameService: GameManagementService,
+    private cdRef: ChangeDetectorRef,
+    private editionViewPageService: EditionViewPageService,
+  ) {
+    this.initializeForm();
+    this.setupNameValueChanges();
+  }
+
+  ngAfterViewInit(): void {
+    // Abonnement aux paramètres de la route pour déterminer le mode édition ou création
+    this.route.paramMap.subscribe((params) => {
+      this.gameId = params.get('id');
+      this.isEditMode = !!this.gameId;
+    });
+
+    if (this.isEditMode && this.gameId) {
+      // En mode édition, on récupère le jeu existant depuis le service
+      this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
+        this.game = game;
+        this.cdRef.detectChanges();
+      });
+    } else {
+      // En mode création, on crée un GameDto "mock" intégrant mockMap
+      this.game = {
+        name: 'Mon jeu de test',
+        mode: GameMode.CAPTURE_THE_FLAG, // ou le mode adapté
+        mapSize: GameSize.SMALL_10x10,      // ajustez selon vos besoins
+        map: mockMap,
+        description: 'Ceci est une description de test.',
+        mapImageUrl: 'assets/shared/images/map/mock_map.png',
+        visibility: true,
+      };
+      // Ajuste les items dynamiques si nécessaire
+      this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
+      this.cdRef.detectChanges();
+    }
+  }
+
+  onDragCompletion(event: ItemDragEvent | null): void {
+    if (event) {
+      this.itemDragEvent = event;
+    }
+  }
+
+  onDeletion(event: ItemDeletionEvent | null): void {
+    if (event) {
+      this.itemDeletionEvent = event;
+    }
+  }
+
+  private initializeForm(): void {
+    this.form = this.fb.group({
+      name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
+      description: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
+    });
+  }
+
+  private setupNameValueChanges(): void {
+    this.form.get('name')?.valueChanges.subscribe((name) => {
+      // Vous pouvez ajouter ici de la logique pour vérifier la validité du nom
+    });
+
+    this.form.get('description')?.valueChanges.subscribe((description) => {
+      // Vous pouvez ajouter ici de la logique pour vérifier la validité de la description
+    });
+  }
+
+  save(): void {
+    const nameControl = this.form.get('name');
+    const descriptionControl = this.form.get('description');
+    const formErrorMessages: BoardError[] = [];
+
+    if (!nameControl || !nameControl.value || nameControl.value.trim().length === 0) {
+      formErrorMessages.push('title is required');
+    }
+    if (!descriptionControl || !descriptionControl.value || descriptionControl.value.trim().length === 0) {
+      formErrorMessages.push('description is required');
     }
 
-    ngAfterViewInit(): void {
-        this.route.paramMap.subscribe((params) => {
-            this.gameId = params.get('id');
-            this.isEditMode = !!this.gameId;
-        });
-
-        if (this.isEditMode && this.gameId) {
-            this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
-                this.game = game;
-                this.cdRef.detectChanges();
-            });
-        } else {
-            //this.canvasGrid = mockBoard;
-
-            this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
-            this.cdRef.detectChanges();
-        }
+    if (nameControl && nameControl.value && nameControl.value.length > 40) {
+      formErrorMessages.push('title too long');
+    }
+    if (descriptionControl && descriptionControl.value && descriptionControl.value.length > 100) {
+      formErrorMessages.push('description too long');
     }
 
-    onDragCompletion(event: ItemDragEvent | null) {
-        if (event) {
-            this.itemDragEvent = event;
-        }
+    if (formErrorMessages.length > 0) {
+      this.errorMessages = formErrorMessages;
+      return;
     }
 
-    onDeletion(event: ItemDeletionEvent | null) {
-        if (event) {
-            this.itemDeletionEvent = event;
-        }
+    if (this.canvasComponent) {
+      const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
+      if (boardErrors && boardErrors.length > 0) {
+        this.errorMessages = boardErrors;
+      } else {
+        this.errorMessages = [];
+        this.errorMessage = 'Sauvegarde réussie !';
+      }
+    } else {
+      this.errorMessages = [];
+      this.errorMessage = 'CanvasComponent is not available.';
     }
+  }
 
-    private initializeForm(): void {
-        this.form = this.fb.group({
-            name: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
-            description: [{ value: '', disabled: this.isConfirmed }, CHARACTER_NAME_VALIDATORS],
-        });
-    }
-
-    private setupNameValueChanges(): void {
-        this.form.get('name')?.valueChanges.subscribe((name) => {
-            // if (this.form.valid) {
-            //     console.log('Name is valid');
-            // }
-        });
-
-        this.form.get('description')?.valueChanges.subscribe((description) => {
-            // if (this.form.valid) {
-            //     console.log('Description is valid');
-            // }
-        });
-    }
-
-    save(): void {
-        const nameControl = this.form.get('name');
-        const descriptionControl = this.form.get('description');
-        const formErrorMessages: BoardError[] = [];
-    
-        if (!nameControl || !nameControl.value || nameControl.value.trim().length === 0) {
-            formErrorMessages.push('title is required');
-        }
-        if (!descriptionControl || !descriptionControl.value || descriptionControl.value.trim().length === 0) {
-            formErrorMessages.push('description is required');
-        }
-    
-        if (nameControl && nameControl.value && nameControl.value.length > 40) {
-            formErrorMessages.push('title too long');
-        }
-        if (descriptionControl && descriptionControl.value && descriptionControl.value.length > 100) {
-            formErrorMessages.push('description too long');
-        }
-    
-        if (formErrorMessages.length > 0) {
-            this.errorMessages = formErrorMessages;
-            return;
-        }
-    
-        if (this.canvasComponent) {
-            const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
-            if (boardErrors && boardErrors.length > 0) {
-                this.errorMessages = boardErrors;
-            } else {
-                this.errorMessages = [];
-                this.errorMessage = 'Sauvegarde réussie !';
-            }
-        } else {
-            this.errorMessages = [];
-            this.errorMessage = 'CanvasComponent is not available.';
-        }
-    }
-    
-
-
-    reset(): void {
-        this.game = { ...this.game };
-        this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
-    }
+  reset(): void {
+    // Réinitialise le jeu et ajuste les items si nécessaire
+    this.game = { ...this.game };
+    this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
+  }
 }

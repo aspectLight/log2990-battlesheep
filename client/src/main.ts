@@ -27,7 +27,7 @@ const routes: Routes = [
     { path: ROUTES.admin.games, component: AdminGamesPageComponent },
     { path: ROUTES.home, component: EditionViewPageComponent },
     // { path: 'admin/edit-game/:id', component: EditionViewPageComponent },
-    // { path: 'admin/create-game', component: EditionViewPageComponent },
+    { path: 'admin/create-game', component: EditionViewPageComponent },
     { path: '**', redirectTo: ROUTES.home },
 ];
 
