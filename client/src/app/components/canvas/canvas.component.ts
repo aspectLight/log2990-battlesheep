@@ -8,7 +8,7 @@ import { GameDto } from '@common/dto/game.dto';
   selector: 'app-canvas',
   imports: [CommonModule],
   templateUrl: './canvas.component.html',
-  styleUrls: ['./canvas.component.scss'], // Correction ici
+  styleUrls: ['./canvas.component.scss'],
 })
 export class CanvasComponent implements OnChanges, AfterViewInit {
   @ViewChild('canvasRef', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
@@ -23,10 +23,23 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
   hoveredItem: { type: ItemType; position: Position } | null = null;
   tooltipPosition: { x: number; y: number } = { x: 0, y: 0 };
 
+  // Mapping des descriptions en français
+  private itemDescriptions: Record<ItemType, string> = {        
+    'potion': 'Potion',
+    'trap': 'Piège',
+    'switch': 'Interrupteur',
+    'gate': 'Grille',
+    'booster': 'Accélérateur',
+    'spawnPoint': 'Point de depart',
+    'bone': 'Os',
+    'earthquake': 'Tremblement de terre',
+    'flag': 'Drapeau'
+  };
+
   constructor(private canvasController: CanvasControllerService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['game']) {  // Correction : vérifier 'game' et non 'board'
+    if (changes['game']) {
       this.updateCanvas();
     }
   }
@@ -101,8 +114,10 @@ export class CanvasComponent implements OnChanges, AfterViewInit {
     event.preventDefault();
   }
 
+  // Retourne la description en français
   getTooltipText(): string {
-    return this.hoveredItem ? this.hoveredItem.type : '';
+    if (!this.hoveredItem) return '';
+    return this.itemDescriptions[this.hoveredItem.type] || 'Description non disponible';
   }
 
   private isMouseOverCanvas(event: MouseEvent): boolean {

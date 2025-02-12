@@ -33,7 +33,6 @@ export class EditionViewPageComponent implements AfterViewInit {
   draggableItems: DraggableItem[] | null = null;
   errorMessages: BoardErrorsList = [];
 
-  // La propriété "game" sera passée au CanvasComponent via [game]="game"
   game!: GameDto;
 
   isConfirmed = false;
@@ -55,19 +54,17 @@ export class EditionViewPageComponent implements AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // On s'abonne d'abord aux paramètres de la route pour déterminer si on est en mode édition (si un id est présent)
     this.route.paramMap.subscribe((params) => {
       this.gameId = params.get('id');
       this.isEditMode = !!this.gameId;
 
       if (this.isEditMode && this.gameId) {
-        // En mode édition, récupérez le jeu depuis le service
+    
         this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
           this.game = game;
           this.cdRef.detectChanges();
         });
       } else {
-        // En mode création, on récupère aussi les query params pour déterminer le mode et la taille choisis
         this.route.queryParams.subscribe((queryParams) => {
           const selectedMode = queryParams['mode'] || GameMode.CAPTURE_THE_FLAG;
           const selectedSize = queryParams['size'] || GameSize.SMALL_10x10;
@@ -80,7 +77,6 @@ export class EditionViewPageComponent implements AfterViewInit {
             mapImageUrl: 'assets/shared/images/map/mock_map.png',
             visibility: true,
           };
-          // Ajuste les items dynamiques si nécessaire
           this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
           this.cdRef.detectChanges();
         });
@@ -109,11 +105,9 @@ export class EditionViewPageComponent implements AfterViewInit {
 
   private setupNameValueChanges(): void {
     this.form.get('name')?.valueChanges.subscribe((name) => {
-      // Logique pour vérifier la validité du nom (si nécessaire)
     });
 
     this.form.get('description')?.valueChanges.subscribe((description) => {
-      // Logique pour vérifier la validité de la description (si nécessaire)
     });
   }
 
@@ -156,8 +150,12 @@ export class EditionViewPageComponent implements AfterViewInit {
   }
 
   reset(): void {
-    // Réinitialise le jeu et ajuste les items si nécessaire
     this.game = { ...this.game };
     this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
+
+    this.form.reset({
+        name: this.game.name,
+        description: this.game.description,
+      });
   }
 }
