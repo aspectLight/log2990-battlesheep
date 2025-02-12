@@ -1,4 +1,5 @@
-import { CanvasItem, CanvasTile, GRID_LINE_COLOR, GRID_LINE_WIDTH, ITEM_IMAGES, Position, TILE_IMAGES } from '@app/constants/edition-view.constant';
+import { GRID_LINE_COLOR, GRID_LINE_WIDTH, ITEM_IMAGES, TILE_IMAGES } from '@app/constants/edition-view.constant';
+import { CanvasItem, CanvasTile, Position } from '@common/interfaces/map-grid.interface';
 import { convertGameSizeToNumber } from '../util/game-size.util';
 import { Board } from './board';
 

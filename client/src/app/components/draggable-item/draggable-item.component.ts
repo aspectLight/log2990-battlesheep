@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { DraggableItem, imageMapping, ItemType } from '@app/constants/edition-view.constant';
+import { DraggableItem, imageMapping } from '@app/constants/edition-view.constant';
+import { ItemType } from '@common/interfaces/map-grid.interface';
 
 @Component({
     selector: 'app-draggable-item',

@@ -122,4 +122,20 @@ describe('GameCardAdminComponent', () => {
         component.onToggleGameVisibility();
         expect(component.isVisibilityConflict).toBeTrue();
     });
+
+    it('should call handleGameExistence when checkIfGameExists returns true', () => {
+        const spyHandleGameExistence = spyOn(component as any, 'handleGameExistence');
+        gameManagementService.checkIfGameExists.and.returnValue(of(true));
+
+        component['checkIfGameExists']();
+        expect(spyHandleGameExistence).toHaveBeenCalledWith(true);
+    });
+
+    it('should mark the game as deleted when checkIfGameExists returns false', () => {
+        const spyMarkGameAsDeleted = spyOn(component as any, 'markGameAsDeleted');
+        gameManagementService.checkIfGameExists.and.returnValue(of(false));
+
+        component['checkIfGameExists'](); // Access the private method
+        expect(spyMarkGameAsDeleted).toHaveBeenCalled();
+    });
 });

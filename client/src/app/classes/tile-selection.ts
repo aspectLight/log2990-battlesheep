@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { TileType } from '@app/constants/edition-view.constant';
+import { TileType } from '@common/interfaces/map-grid.interface';
 
 @Injectable({
     providedIn: 'root',

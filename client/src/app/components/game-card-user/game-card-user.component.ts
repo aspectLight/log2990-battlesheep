@@ -53,12 +53,12 @@ export class GameCardUserComponent {
         this.isGameInvisible = true;
     }
 
+    private markGameAsDeleted(): void {
+        this.isGameDeleted = true;
+    }
+
     private emitCreateSession(): void {
         console.log(this.gameBlueprint.id);
         this.createSession.emit(this.gameBlueprint.id);
-    }
-
-    private markGameAsDeleted(): void {
-        this.isGameDeleted = true;
     }
 }

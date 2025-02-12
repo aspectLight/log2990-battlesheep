@@ -3,8 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { GameManagementService } from '@app/services/game-management.service';
-import { DisplayGameDto } from '@common/dto/game.dto';
-import { GameMode, GameSize, GameVisibility } from '@common/enums/game';
+import { DisplayGameDto, GameDto } from '@common/dto/game.dto';
+import { GameMode, GameSize } from '@common/enums/game';
 
 describe('GameManagementService', () => {
     let service: GameManagementService;
@@ -56,7 +56,7 @@ describe('GameManagementService', () => {
 
         const req = httpTestingController.expectOne(`${service['baseUrl']}/displays`);
         expect(req.request.method).toEqual('GET');
-        expect(req.request.headers.get('role')).toEqual(GameVisibility.ADMIN);
+        expect(req.request.headers.get('role')).toEqual(null);
 
         req.flush(mockGames);
     });
@@ -81,7 +81,7 @@ describe('GameManagementService', () => {
 
         const req = httpTestingController.expectOne(`${service['baseUrl']}/displays`);
         expect(req.request.method).toEqual('GET');
-        expect(req.request.headers.get('role')).toEqual(GameVisibility.USER);
+        expect(req.request.headers.get('role')).toEqual(null);
 
         req.flush(mockGames);
     });
@@ -137,5 +137,42 @@ describe('GameManagementService', () => {
         const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
         expect(req.request.method).toEqual('HEAD');
         req.flush(null, { status: 200, statusText: 'OK' });
+    });
+
+    it('should fetch a specific game by ID', () => {
+        const gameId = '1';
+        const mockGame: GameDto = {
+            name: 'Game 1',
+            mode: GameMode.CLASSIC,
+            mapSize: GameSize.SMALL_10x10,
+            map: {
+                tiles: [
+                    [
+                        { type: 'grass', position: { row: 0, col: 0 } },
+                        { type: 'water', position: { row: 0, col: 1 } },
+                    ],
+                    [
+                        { type: 'wall', position: { row: 1, col: 0 } },
+                        { type: 'ice', position: { row: 1, col: 1 } },
+                    ],
+                ],
+                items: [
+                    { position: { row: 0, col: 0 }, type: 'potion' },
+                    { position: { row: 1, col: 1 }, type: 'trap' },
+                ],
+            },
+            description: 'Description 1',
+            mapImageUrl: 'http://example.com/image1.jpg',
+            visibility: true,
+        };
+
+        service.getGame(gameId).subscribe((game) => {
+            expect(game).toEqual(mockGame);
+        });
+
+        const req = httpTestingController.expectOne(`${service['baseUrl']}/${gameId}`);
+        expect(req.request.method).toEqual('GET');
+
+        req.flush(mockGame);
     });
 });

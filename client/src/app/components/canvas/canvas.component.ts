@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
-import { BoardErrorsList, CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent, ItemType, Position } from '@app/constants/edition-view.constant';
+import { CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent } from '@app/constants/edition-view.constant';
 import { CanvasControllerService } from '@app/services/canvas-controller.service';
 import { GameDto } from '@common/dto/game.dto';
+import { BoardErrorsList, ItemType, Position } from '@common/interfaces/map-grid.interface';
 
 @Component({
     selector: 'app-canvas',

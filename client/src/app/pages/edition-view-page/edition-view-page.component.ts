@@ -6,10 +6,11 @@ import { CanvasComponent } from '@app/components/canvas/canvas.component';
 import { DraggableItemsListComponent } from '@app/components/draggable-items-list/draggable-items-list.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
 import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
-import { BoardError, BoardErrorsList, DraggableItem, ItemDeletionEvent, ItemDragEvent } from '@app/constants/edition-view.constant';
+import { DraggableItem, ItemDeletionEvent, ItemDragEvent } from '@app/constants/edition-view.constant';
 import { EditionViewPageService } from '@app/services/edition-view-page.service';
 import { GameManagementService } from '@app/services/game-management.service';
 import { GameDto } from '@common/dto/game.dto';
+import { BoardError, BoardErrorsList } from '@common/interfaces/map-grid.interface';
 
 @Component({
     selector: 'app-edition-view-page',
