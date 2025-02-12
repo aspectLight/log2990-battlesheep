@@ -178,11 +178,11 @@ export class CanvasControllerService {
         return errors;
     }
 
-    private isInsideCanvas(event: MouseEvent): boolean {
+    isInsideCanvas(event: MouseEvent): boolean {
         return event.offsetX >= 0 && event.offsetY >= 0 && event.offsetX <= this.canvasElement.width && event.offsetY <= this.canvasElement.height;
     }
 
-    private handleLeftClick(item: CanvasItem | undefined, selectedTile: TileType | null, position: Position): null {
+    handleLeftClick(item: CanvasItem | undefined, selectedTile: TileType | null, position: Position): null {
         const currentTile = this.board.getTileAt(position);
 
         if (currentTile.type === 'closedDoor' || currentTile.type === 'openedDoor') {
@@ -207,7 +207,7 @@ export class CanvasControllerService {
         return null;
     }
 
-    private handleRightClick(item: CanvasItem | undefined, position: Position): ItemDeletionEvent | null {
+    handleRightClick(item: CanvasItem | undefined, position: Position): ItemDeletionEvent | null {
         if (item) {
             this.board.removeItemAtPosition(position);
             return { type: item.type };
@@ -218,15 +218,15 @@ export class CanvasControllerService {
         }
     }
 
-    private getGridPosition(event: MouseEvent): { row: number; col: number } {
+    getGridPosition(event: MouseEvent): { row: number; col: number } {
         return this.board.getGridIndex(event.offsetX, event.offsetY);
     }
 
-    private isSamePosition(position: { row: number; col: number }): boolean {
+    isSamePosition(position: { row: number; col: number }): boolean {
         return position.row === this.lastGridPosition.row && position.col === this.lastGridPosition.col;
     }
 
-    private handleDraggedItem(event: MouseEvent): void {
+    handleDraggedItem(event: MouseEvent): void {
         let newPosition = this.board.getGridIndex(event.offsetX, event.offsetY);
 
         if (this.board.findItemAtPosition(newPosition)) {
@@ -244,11 +244,11 @@ export class CanvasControllerService {
         }
     }
 
-    private deleteTileOrObject(position: { row: number; col: number }): void {
+    deleteTileOrObject(position: { row: number; col: number }): void {
         this.board.changeTileAt(position, 'grass');
     }
 
-    private drawTile(position: { row: number; col: number }): void {
+    drawTile(position: { row: number; col: number }): void {
         const selectedTile = this.tileSelection.getSelectedTile();
         if (selectedTile !== null) {
             if (this.isValidTileForPlacement(selectedTile)) {
@@ -259,7 +259,7 @@ export class CanvasControllerService {
         }
     }
 
-    private isValidDropPosition(position: Position): boolean {
+    isValidDropPosition(position: Position): boolean {
         const existingItem = this.board.findItemAtPosition(position);
         if (existingItem) {
             return false;
@@ -269,11 +269,11 @@ export class CanvasControllerService {
         return this.isValidTileForPlacement(tile.type);
     }
 
-    private isValidTileForPlacement(tileType: TileType): boolean {
+    isValidTileForPlacement(tileType: TileType): boolean {
         return tileType === 'grass' || tileType === 'water' || tileType === 'ice';
     }
 
-    private findAdjacentEmptyCell(position: Position): Position | null {
+    findAdjacentEmptyCell(position: Position): Position | null {
         const maxDistance = convertGameSizeToNumber(this.board.getBoardSize());
         for (let distance = 1; distance <= maxDistance; distance++) {
             const adjacentEmptyCell = this.findAdjacentPosition(position, distance);
@@ -284,7 +284,7 @@ export class CanvasControllerService {
         return null;
     }
 
-    private findAdjacentPosition(position: Position, distance: number): Position | null {
+    findAdjacentPosition(position: Position, distance: number): Position | null {
         for (let rowOffset = -distance; rowOffset <= distance; rowOffset++) {
             for (let colOffset = -distance; colOffset <= distance; colOffset++) {
                 if (rowOffset === 0 && colOffset === 0) continue;
@@ -297,11 +297,11 @@ export class CanvasControllerService {
         return null;
     }
 
-    private calculateNewPosition(position: Position, rowOffset: number, colOffset: number): Position {
+    calculateNewPosition(position: Position, rowOffset: number, colOffset: number): Position {
         return { row: position.row + rowOffset, col: position.col + colOffset };
     }
 
-    private isValidGridPosition(position: Position): boolean {
+    isValidGridPosition(position: Position): boolean {
         const gridSize = convertGameSizeToNumber(this.board.getBoardSize());
         return position.row >= 0 && position.row < gridSize && position.col >= 0 && position.col < gridSize;
     }

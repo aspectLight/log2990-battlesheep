@@ -7,6 +7,7 @@ import { GameDto } from '@common/dto/game.dto';
 import { GameMode, GameSize } from '@common/enums/game';
 import { CanvasItem, CanvasTile, TileType } from '@common/interfaces/map-grid.interface';
 import { CanvasControllerService } from './canvas-controller.service';
+import { EditionViewPageService } from './edition-view-page.service';
 
 describe('CanvasControllerService', () => {
     let service: CanvasControllerService;
@@ -29,11 +30,13 @@ describe('CanvasControllerService', () => {
             'verifyAccessibility',
             'reset',
             'initialRender',
+            'verifyFlagRequirement',
         ]);
         canvasRendererMock = jasmine.createSpyObj('CanvasRenderer', ['init']);
 
         TestBed.configureTestingModule({
             providers: [
+                EditionViewPageService,
                 CanvasControllerService,
                 { provide: TileSelection, useValue: tileSelectionMock },
                 { provide: Board, useValue: boardMock },
@@ -181,22 +184,12 @@ describe('CanvasControllerService', () => {
 
     describe('validateBoard', () => {
         it('should return list of errors based on board validation', () => {
-            const mockGame: GameDto = {
-                name: 'Test Game',
-                mode: GameMode.CLASSIC,
-                mapSize: GameSize.MEDIUM_15x15,
-                map: { tiles: [], items: [] },
-                description: 'A test game',
-                mapImageUrl: '',
-                visibility: true,
-            };
-
             boardMock.verifyDoorRequirements.and.returnValue(false);
             boardMock.verifySurfaceRequirements.and.returnValue(false);
 
             boardMock.verifyAccessibility.and.returnValue(false);
 
-            const result = service.validateBoard(mockGame);
+            const result = service.validateBoard();
 
             expect(result).toEqual(['door problem', 'not enough', 'accessibility']);
         });

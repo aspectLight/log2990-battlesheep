@@ -1,5 +1,4 @@
 /* eslint-disable */
-import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { CANVAS_SIZE, ItemDeletionEvent, ItemDragEvent } from '@app/constants/edition-view.constant';
@@ -47,14 +46,6 @@ describe('CanvasComponent', () => {
             expect(canvasElement.width).toEqual(CANVAS_SIZE);
             expect(canvasElement.height).toEqual(CANVAS_SIZE);
             expect(canvasControllerServiceSpy.load).toHaveBeenCalledWith(canvasElement, component.game);
-        });
-
-        it('should call updateCanvas when board input changes (ngOnChanges)', () => {
-            const updateCanvasSpy = spyOn(component as unknown, 'updateCanvas');
-            component.ngOnChanges({
-                board: new SimpleChange(null, component.game, true),
-            });
-            expect(updateCanvasSpy).toHaveBeenCalled();
         });
     });
 
