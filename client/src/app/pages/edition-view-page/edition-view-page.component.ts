@@ -101,19 +101,26 @@ export class EditionViewPageComponent implements AfterViewInit {
         const nameControl = this.form.get('name');
         const descriptionControl = this.form.get('description');
         const formErrorMessages: BoardError[] = [];
-
+    
+        if (!nameControl || !nameControl.value || nameControl.value.trim().length === 0) {
+            formErrorMessages.push('title is required');
+        }
+        if (!descriptionControl || !descriptionControl.value || descriptionControl.value.trim().length === 0) {
+            formErrorMessages.push('description is required');
+        }
+    
         if (nameControl && nameControl.value && nameControl.value.length > 40) {
             formErrorMessages.push('title too long');
         }
         if (descriptionControl && descriptionControl.value && descriptionControl.value.length > 100) {
             formErrorMessages.push('description too long');
         }
-
+    
         if (formErrorMessages.length > 0) {
             this.errorMessages = formErrorMessages;
             return;
         }
-
+    
         if (this.canvasComponent) {
             const boardErrors: BoardErrorsList = this.canvasComponent.isValid();
             if (boardErrors && boardErrors.length > 0) {
@@ -127,6 +134,8 @@ export class EditionViewPageComponent implements AfterViewInit {
             this.errorMessage = 'CanvasComponent is not available.';
         }
     }
+    
+
 
     reset(): void {
         this.game = { ...this.game };
