@@ -3,11 +3,12 @@ export interface Position {
     col: number;
 }
 
-export type TileType = 'water' | 'grass' | 'wall' | 'sand';
+export type TileType = 'water' | 'grass' | 'wall' | 'ice'| 'closedDoor'| 'openedDoor';
 
 export interface CanvasTile {
     type: TileType;
     position: Position;
+    isTerrain?: boolean;
 }
 
 export type ItemType = 'potion' | 'trap' | 'switch' | 'gate' | 'booster' | 'spawnPoint' | 'bone' | 'earthquake' | 'flag';

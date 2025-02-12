@@ -21,7 +21,6 @@ import { GameMode, GameSize } from '@common/enums/game';
 
 @Component({
   selector: 'app-edition-view-page',
-  // Assurez-vous que les modules nécessaires sont importés ici
   imports: [CommonModule, CanvasComponent, TilePickerComponent, DraggableItemsListComponent, ReactiveFormsModule],
   templateUrl: './edition-view-page.component.html',
   styleUrls: ['./edition-view-page.component.scss'],
@@ -56,33 +55,37 @@ export class EditionViewPageComponent implements AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Abonnement aux paramètres de la route pour déterminer le mode édition ou création
+    // On s'abonne d'abord aux paramètres de la route pour déterminer si on est en mode édition (si un id est présent)
     this.route.paramMap.subscribe((params) => {
       this.gameId = params.get('id');
       this.isEditMode = !!this.gameId;
-    });
 
-    if (this.isEditMode && this.gameId) {
-      // En mode édition, on récupère le jeu existant depuis le service
-      this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
-        this.game = game;
-        this.cdRef.detectChanges();
-      });
-    } else {
-      // En mode création, on crée un GameDto "mock" intégrant mockMap
-      this.game = {
-        name: 'Mon jeu de test',
-        mode: GameMode.CAPTURE_THE_FLAG, // ou le mode adapté
-        mapSize: GameSize.SMALL_10x10,      // ajustez selon vos besoins
-        map: mockMap,
-        description: 'Ceci est une description de test.',
-        mapImageUrl: 'assets/shared/images/map/mock_map.png',
-        visibility: true,
-      };
-      // Ajuste les items dynamiques si nécessaire
-      this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
-      this.cdRef.detectChanges();
-    }
+      if (this.isEditMode && this.gameId) {
+        // En mode édition, récupérez le jeu depuis le service
+        this.gameService.getGame(this.gameId).subscribe((game: GameDto) => {
+          this.game = game;
+          this.cdRef.detectChanges();
+        });
+      } else {
+        // En mode création, on récupère aussi les query params pour déterminer le mode et la taille choisis
+        this.route.queryParams.subscribe((queryParams) => {
+          const selectedMode = queryParams['mode'] || GameMode.CAPTURE_THE_FLAG;
+          const selectedSize = queryParams['size'] || GameSize.SMALL_10x10;
+          this.game = {
+            name: 'Mon jeu de test',
+            mode: selectedMode,
+            mapSize: selectedSize,
+            map: mockMap,
+            description: 'Ceci est une description de test.',
+            mapImageUrl: 'assets/shared/images/map/mock_map.png',
+            visibility: true,
+          };
+          // Ajuste les items dynamiques si nécessaire
+          this.draggableItems = this.editionViewPageService.adjustDraggableItems(this.game);
+          this.cdRef.detectChanges();
+        });
+      }
+    });
   }
 
   onDragCompletion(event: ItemDragEvent | null): void {
@@ -106,11 +109,11 @@ export class EditionViewPageComponent implements AfterViewInit {
 
   private setupNameValueChanges(): void {
     this.form.get('name')?.valueChanges.subscribe((name) => {
-      // Vous pouvez ajouter ici de la logique pour vérifier la validité du nom
+      // Logique pour vérifier la validité du nom (si nécessaire)
     });
 
     this.form.get('description')?.valueChanges.subscribe((description) => {
-      // Vous pouvez ajouter ici de la logique pour vérifier la validité de la description
+      // Logique pour vérifier la validité de la description (si nécessaire)
     });
   }
 
