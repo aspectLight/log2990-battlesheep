@@ -297,7 +297,6 @@ export class CanvasControllerService {
         }
 
         return errors;
-
     }
 
     reset(): void {

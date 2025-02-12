@@ -1,7 +1,7 @@
 import { STATIC_ITEMS_BY_SIZE } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
 import { GameDto } from '@common/dto/game.dto';
-import { GameSize } from '@common/enums/game';
+import { GameMode, GameSize } from '@common/enums/game';
 import { CanvasItem, CanvasTile, Position, TileType } from '@common/interfaces/map-grid.interface';
 
 export interface BoardObserver {

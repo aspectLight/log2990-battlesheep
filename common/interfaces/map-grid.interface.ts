@@ -29,5 +29,19 @@ export interface Position {
     col: number;
 }
 
-export type BoardError = 'door problem' | 'not enough' | 'accessibility' | 'good' | 'title too long' | 'description too long';
+export type BoardError =
+    | 'door problem'
+    | 'not enough'
+    | 'accessibility'
+    | 'good'
+    | 'title too long'
+    | 'description too long'
+    | 'title is required'
+    | 'description is required'
+    | 'flag is missing'
+    | 'items missing'
+    | 'spawnpoints missing'
+    | 'door problem'
+    | 'not enough terrain tiles';
+
 export type BoardErrorsList = BoardError[];
