@@ -1,3 +1,4 @@
+import { STATIC_ITEMS_BY_SIZE } from '@app/constants/edition-view.constant';
 import { convertGameSizeToNumber } from '@app/util/game-size.util';
 import { GameDto } from '@common/dto/game.dto';
 import { GameSize } from '@common/enums/game';
@@ -109,6 +110,36 @@ export class Board {
         return this.game.mapSize;
     }
 
+    verifyFlagRequirement(): boolean {
+        if (this.game.mode !== GameMode.CAPTURE_THE_FLAG) {
+            return true;
+        }
+        const flagCount = this.items.filter((item) => item.type === 'flag').length;
+        return flagCount === 1;
+    }
+
+    verifySpawnPointRequirements(): boolean {
+        const boardSize = this.game.mapSize;
+        const requiredSpawnPointEntry = STATIC_ITEMS_BY_SIZE[boardSize]?.find((item) => item.type === 'spawnPoint');
+        const expectedSpawnPointCount = requiredSpawnPointEntry ? requiredSpawnPointEntry.stock : 0;
+        const currentSpawnPointCount = this.items.filter((item) => item.type === 'spawnPoint').length;
+        return currentSpawnPointCount === expectedSpawnPointCount;
+    }
+
+    verifyMinimumItemsRequirements(): boolean {
+        const boardSize = this.game.mapSize;
+        let requiredItems = 0;
+        if (boardSize === '10x10') {
+            requiredItems = 2;
+        } else if (boardSize === '15x15') {
+            requiredItems = 4;
+        } else if (boardSize === '20x20') {
+            requiredItems = 6;
+        }
+        const filteredItems = this.items.filter((item) => item.type !== 'spawnPoint' && item.type !== 'flag');
+        return filteredItems.length >= requiredItems;
+    }
+
     verifyDoorRequirements(): boolean {
         const gridSizeNumber = convertGameSizeToNumber(this.game.mapSize);
 
@@ -116,47 +147,33 @@ export class Board {
             for (let col = 0; col < gridSizeNumber; col++) {
                 const tile = this.tiles[row][col];
 
-                if (this.isDoorTile(tile)) {
-                    if (!this.isValidDoorPlacement(row, col, gridSizeNumber)) {
+                if (tile.type === 'closedDoor' || tile.type === 'openedDoor') {
+                    let valid = false;
+
+                    if (col > 0 && col < gridSizeNumber - 1) {
+                        const leftTile = this.tiles[row][col - 1];
+                        const rightTile = this.tiles[row][col + 1];
+                        if (leftTile.type === 'wall' && rightTile.type === 'wall') {
+                            valid = true;
+                        }
+                    }
+
+                    if (!valid && row > 0 && row < gridSizeNumber - 1) {
+                        const topTile = this.tiles[row - 1][col];
+                        const bottomTile = this.tiles[row + 1][col];
+                        if (topTile.type === 'wall' && bottomTile.type === 'wall') {
+                            valid = true;
+                        }
+                    }
+
+                    if (!valid) {
+                        console.error(`Door tile at position (${row}, ${col}) is not properly placed between two wall tiles on the same axis.`);
                         return false;
                     }
                 }
             }
         }
         return true;
-    }
-
-    private isDoorTile(tile: CanvasTile): boolean {
-        return tile.type === 'closedDoor' || tile.type === 'openedDoor';
-    }
-
-    private isValidDoorPlacement(row: number, col: number, gridSizeNumber: number): boolean {
-        if (this.hasValidHorizontalNeighbors(row, col, gridSizeNumber) || this.hasValidVerticalNeighbors(row, col, gridSizeNumber)) {
-            return true;
-        }
-        return false;
-    }
-
-    private hasValidHorizontalNeighbors(row: number, col: number, gridSizeNumber: number): boolean {
-        if (col > 0 && col < gridSizeNumber - 1) {
-            const leftTile = this.tiles[row][col - 1];
-            const rightTile = this.tiles[row][col + 1];
-            if (leftTile.type === 'wall' && rightTile.type === 'wall') {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private hasValidVerticalNeighbors(row: number, col: number, gridSizeNumber: number): boolean {
-        if (row > 0 && row < gridSizeNumber - 1) {
-            const topTile = this.tiles[row - 1][col];
-            const bottomTile = this.tiles[row + 1][col];
-            if (topTile.type === 'wall' && bottomTile.type === 'wall') {
-                return true;
-            }
-        }
-        return false;
     }
 
     verifySurfaceRequirements(): boolean {
@@ -202,7 +219,6 @@ export class Board {
         const queue: Position[] = [{ row: startRow, col: startCol }];
         visited[startRow][startCol] = true;
 
-        // four directions  possible
         const directions: Position[] = [
             { row: -1, col: 0 },
             { row: 1, col: 0 },

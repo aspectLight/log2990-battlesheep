@@ -1,41 +1,46 @@
 <div class="page-container">
     <form [formGroup]="form" class="game-form">
-        <div class="form-group">
-            <label for="name">Nom du jeu :</label>
-            <input id="name" type="text" formControlName="name" placeholder="Entrez le nom du jeu" required />
-        </div>
-        <div class="form-group">
-            <label for="description">Description du jeu :</label>
-            <input id="description" type="text" formControlName="description" placeholder="Entrez la description du jeu" required />
-        </div>
-        <button class="save-button" (click)="save()">Sauvegarder</button>
+      <div class="form-group">
+        <label for="name">Nom du jeu :</label>
+        <input id="name" type="text" formControlName="name" placeholder="Entrez le nom du jeu" required />
+      </div>
+      <div class="form-group">
+        <label for="description">Description du jeu :</label>
+        <input id="description" type="text" formControlName="description" placeholder="Entrez la description du jeu" required />
+      </div>
+      <button class="save-button" type="button" (click)="save()">Sauvegarder</button>
     </form>
-
+  
     <div class="canvas-container">
-        <app-canvas [game]="game" (dragCompleted)="onDragCompletion($event)" (itemDeleted)="onDeletion($event)"></app-canvas>
+      <app-canvas
+        [game]="game"
+        (dragCompleted)="onDragCompletion($event)"
+        (itemDeleted)="onDeletion($event)">
+      </app-canvas>
     </div>
-
-    <app-draggable-items-list [items]="draggableItems" [itemDragEvent]="itemDragEvent" [itemDeletionEvent]="itemDeletionEvent">
+  
+    <app-draggable-items-list
+      [items]="draggableItems"
+      [itemDragEvent]="itemDragEvent"
+      [itemDeletionEvent]="itemDeletionEvent">
     </app-draggable-items-list>
+  
     <app-tile-picker></app-tile-picker>
-
-    <button class="reset-button" (click)="reset()">Reinitialiser</button>
-    <!-- <div class="save-message">{{ errorMessage }}</div> -->
-    @if (errorMessages.length > 0) {
-    <ul>
-        @for (err of errorMessages; track err) {
-        <li>{{ err }}</li>
-        }
-    </ul>
-    }
-
-    <!-- Optionally, display the success message if there are no errors -->
-    @if (errorMessages.length === 0) {
-    <div>{{ errorMessage }}</div>
-    }
-</div>
-
-<!-- Optionally, display the success message if there are no errors -->
-<div *ngIf="errorMessages.length === 0">
-    {{ errorMessage }}
-</div>
+  
+    <button class="reset-button" type="button" (click)="reset()">Réinitialiser</button>
+  
+    <!-- Affichage des messages d'erreur si errorMessages contient des erreurs -->
+    <div *ngIf="errorMessages.length > 0">
+      <ul>
+        <li *ngFor="let err of errorMessages">
+          {{ err }}
+        </li>
+      </ul>
+    </div>
+  
+    <!-- Affichage d'un message de succès si aucune erreur n'est présente -->
+    <div *ngIf="errorMessages.length === 0">
+      {{ errorMessage }}
+    </div>
+  </div>
+  

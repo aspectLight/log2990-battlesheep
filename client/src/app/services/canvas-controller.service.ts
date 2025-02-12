@@ -268,13 +268,24 @@ export class CanvasControllerService {
 
     validateBoard(game: GameDto): BoardErrorsList {
         const errors: BoardErrorsList = [];
+        if (!this.board.verifyFlagRequirement()) {
+            errors.push('flag is missing');
+        }
+
+        if (!this.board.verifyMinimumItemsRequirements()) {
+            errors.push('items missing');
+        }
+
+        if (!this.board.verifySpawnPointRequirements()) {
+            errors.push('spawnpoints missing');
+        }
 
         if (!this.board.verifyDoorRequirements()) {
             errors.push('door problem');
         }
 
         if (!this.board.verifySurfaceRequirements()) {
-            errors.push('not enough');
+            errors.push('not enough terrain tiles');
         }
 
         if (!this.board.verifyAccessibility()) {
@@ -286,6 +297,7 @@ export class CanvasControllerService {
         }
 
         return errors;
+
     }
 
     reset(): void {
