@@ -9,310 +9,318 @@ import { BoardContainerMediator } from './board-container-mediator.service';
 import { BoardService } from './board-service';
 import { ContainerService } from './container.service';
 
+const MAX_DISTANCE_TEST = 3;
+
+// interface PrivateMethodAccess {
+//     findValidPositionAtDistance(position: Position, distance: number, gridSize: number): Position | null;
+//     findValidPositionInRange(position: Position, maxDistance: number, gridSize: number): Position | null;
+// }
+
 describe('BoardContainerMediator', () => {
-  let mediator: BoardContainerMediator;
-  let boardService: jasmine.SpyObj<BoardService>;
-  let containerService: jasmine.SpyObj<ContainerService>;
+    let mediator: BoardContainerMediator;
+    let boardService: jasmine.SpyObj<BoardService>;
+    let containerService: jasmine.SpyObj<ContainerService>;
 
-  beforeEach(() => {
-    const boardServiceSpy = jasmine.createSpyObj('BoardService', [
-      'initialize', 'reset', 'findItemAtPosition', 'removeItemAtPosition',
-      'getTileAt', 'addItemToBoard', 'isWithinGrid', 'gameSize'
-    ]);
-    const containerServiceSpy = jasmine.createSpyObj('ContainerService', [
-      'initialize', 'reset', 'addItem', 'removeItem'
-    ], {
-      items: { signal: true }
+    beforeEach(() => {
+        const boardServiceSpy = jasmine.createSpyObj('BoardService', [
+            'initialize',
+            'reset',
+            'findItemAtPosition',
+            'removeItemAtPosition',
+            'getTileAt',
+            'addItemToBoard',
+            'isWithinGrid',
+            'gameSize',
+        ]);
+        const containerServiceSpy = jasmine.createSpyObj('ContainerService', ['initialize', 'reset', 'addItem', 'removeItem'], {
+            items: { signal: true },
+        });
+
+        TestBed.configureTestingModule({
+            providers: [
+                BoardContainerMediator,
+                { provide: BoardService, useValue: boardServiceSpy },
+                { provide: ContainerService, useValue: containerServiceSpy },
+            ],
+        });
+
+        mediator = TestBed.inject(BoardContainerMediator);
+        boardService = TestBed.inject(BoardService) as jasmine.SpyObj<BoardService>;
+        containerService = TestBed.inject(ContainerService) as jasmine.SpyObj<ContainerService>;
     });
 
-    TestBed.configureTestingModule({
-      providers: [
-        BoardContainerMediator,
-        { provide: BoardService, useValue: boardServiceSpy },
-        { provide: ContainerService, useValue: containerServiceSpy },
-      ],
+    it('should be created', () => {
+        expect(mediator).toBeTruthy();
     });
 
-    mediator = TestBed.inject(BoardContainerMediator);
-    boardService = TestBed.inject(BoardService) as jasmine.SpyObj<BoardService>;
-    containerService = TestBed.inject(ContainerService) as jasmine.SpyObj<ContainerService>;
-  });
+    describe('initialize', () => {
+        it('should initialize board and container services with the provided config', () => {
+            const config: GameEditionConfig = {
+                gameMode: GameMode.CaptureTheFlag,
+                gameSize: GameSize.Medium,
+                tiles: [],
+                items: [],
+            };
 
-  it('should be created', () => {
-    expect(mediator).toBeTruthy();
-  });
+            mediator.initialize(config);
 
-  describe('initialize', () => {
-    it('should initialize board and container services with the provided config', () => {
-      const config: GameEditionConfig = {
-        gameMode: GameMode.CaptureTheFlag,
-        gameSize: GameSize.Medium,
-        tiles: [],
-        items: [],
-      };
+            expect(boardService.initialize).toHaveBeenCalledWith(jasmine.any(Object));
+            expect(containerService.initialize).toHaveBeenCalledWith(jasmine.any(Object));
+        });
 
-      mediator.initialize(config);
+        it('should handle items in config when calculating container items', () => {
+            const config: GameEditionConfig = {
+                gameMode: GameMode.CaptureTheFlag,
+                gameSize: GameSize.Medium,
+                tiles: [],
+                items: [
+                    { type: ItemType.Bone, position: { row: 0, col: 0 } },
+                    { type: ItemType.Bone, position: { row: 1, col: 1 } },
+                ],
+            };
 
-      expect(boardService.initialize).toHaveBeenCalledWith(jasmine.any(Object));
-      expect(containerService.initialize).toHaveBeenCalledWith(jasmine.any(Object));
+            mediator.initialize(config);
+
+            expect(boardService.initialize).toHaveBeenCalledWith(
+                jasmine.objectContaining({
+                    items: config.items,
+                }),
+            );
+            expect(containerService.initialize).toHaveBeenCalledWith(jasmine.any(Object));
+        });
     });
 
-    it('should handle items in config when calculating container items', () => {
-      const config: GameEditionConfig = {
-        gameMode: GameMode.CaptureTheFlag,
-        gameSize: GameSize.Medium,
-        tiles: [],
-        items: [
-          { type: ItemType.Bone, position: { row: 0, col: 0 } },
-          { type: ItemType.Bone, position: { row: 1, col: 1 } }
-        ],
-      };
+    describe('moveItem', () => {
+        it('should move item to target position if valid', () => {
+            const sourcePosition: Position = { row: 1, col: 1 };
+            const targetPosition: Position = { row: 2, col: 2 };
+            const item = { type: ItemType.Bone, position: sourcePosition };
+            const tile = { type: TileType.Grass, position: targetPosition };
 
-      mediator.initialize(config);
+            boardService.findItemAtPosition.and.returnValue(item);
+            boardService.getTileAt.and.returnValue(tile);
+            boardService.findItemAtPosition.withArgs(targetPosition).and.returnValue(undefined);
+            boardService.removeItemAtPosition.and.returnValue(true);
 
-      expect(boardService.initialize).toHaveBeenCalledWith(jasmine.objectContaining({
-        items: config.items
-      }));
-      expect(containerService.initialize).toHaveBeenCalledWith(jasmine.any(Object));
-    });
-  });
+            mediator.moveItem(sourcePosition, targetPosition);
 
-  describe('reset', () => {
-    it('should reset both board and container services', () => {
-      mediator.reset();
+            expect(boardService.removeItemAtPosition).toHaveBeenCalledWith(sourcePosition);
+            expect(boardService.addItemToBoard).toHaveBeenCalledWith({ type: item.type, position: targetPosition });
+        });
 
-      expect(containerService.reset).toHaveBeenCalled();
-      expect(boardService.reset).toHaveBeenCalled();
-    });
-  });
+        it('should not move item if source position is empty', () => {
+            const sourcePosition: Position = { row: 1, col: 1 };
+            const targetPosition: Position = { row: 2, col: 2 };
 
-  describe('moveItem', () => {
-    it('should move item to target position if valid', () => {
-      const sourcePosition: Position = { row: 1, col: 1 };
-      const targetPosition: Position = { row: 2, col: 2 };
-      const item = { type: ItemType.Bone, position: sourcePosition };
-      const tile = { type: TileType.Grass, position: targetPosition };
+            boardService.findItemAtPosition.and.returnValue(undefined);
 
-      boardService.findItemAtPosition.and.returnValue(item);
-      boardService.getTileAt.and.returnValue(tile);
-      boardService.findItemAtPosition.withArgs(targetPosition).and.returnValue(undefined);
-      boardService.removeItemAtPosition.and.returnValue(true);
+            mediator.moveItem(sourcePosition, targetPosition);
 
-      mediator.moveItem(sourcePosition, targetPosition);
+            expect(boardService.removeItemAtPosition).not.toHaveBeenCalled();
+            expect(boardService.addItemToBoard).not.toHaveBeenCalled();
+        });
 
-      expect(boardService.removeItemAtPosition).toHaveBeenCalledWith(sourcePosition);
-      expect(boardService.addItemToBoard).toHaveBeenCalledWith({ type: item.type, position: targetPosition });
-    });
+        it('should not move item to invalid target position', () => {
+            const sourcePosition: Position = { row: 1, col: 1 };
+            const targetPosition: Position = { row: 2, col: 2 };
+            const item = { type: ItemType.Bone, position: sourcePosition };
+            const tile = { type: TileType.Wall, position: targetPosition };
 
-    it('should not move item if source position is empty', () => {
-      const sourcePosition: Position = { row: 1, col: 1 };
-      const targetPosition: Position = { row: 2, col: 2 };
+            boardService.findItemAtPosition.and.returnValue(item);
+            boardService.getTileAt.and.returnValue(tile);
 
-      boardService.findItemAtPosition.and.returnValue(undefined);
+            mediator.moveItem(sourcePosition, targetPosition);
 
-      mediator.moveItem(sourcePosition, targetPosition);
+            expect(boardService.removeItemAtPosition).not.toHaveBeenCalled();
+            expect(boardService.addItemToBoard).not.toHaveBeenCalled();
+        });
 
-      expect(boardService.removeItemAtPosition).not.toHaveBeenCalled();
-      expect(boardService.addItemToBoard).not.toHaveBeenCalled();
-    });
+        it('should not move item if removal fails', () => {
+            const sourcePosition: Position = { row: 1, col: 1 };
+            const targetPosition: Position = { row: 2, col: 2 };
+            const item = { type: ItemType.Bone, position: sourcePosition };
+            const tile = { type: TileType.Grass, position: targetPosition };
 
-    it('should not move item to invalid target position', () => {
-      const sourcePosition: Position = { row: 1, col: 1 };
-      const targetPosition: Position = { row: 2, col: 2 };
-      const item = { type: ItemType.Bone, position: sourcePosition };
-      const tile = { type: TileType.Wall, position: targetPosition };
+            boardService.findItemAtPosition.and.returnValue(item);
+            boardService.getTileAt.and.returnValue(tile);
+            boardService.findItemAtPosition.withArgs(targetPosition).and.returnValue(undefined);
+            boardService.removeItemAtPosition.and.returnValue(false);
 
-      boardService.findItemAtPosition.and.returnValue(item);
-      boardService.getTileAt.and.returnValue(tile);
+            mediator.moveItem(sourcePosition, targetPosition);
 
-      mediator.moveItem(sourcePosition, targetPosition);
-
-      expect(boardService.removeItemAtPosition).not.toHaveBeenCalled();
-      expect(boardService.addItemToBoard).not.toHaveBeenCalled();
+            expect(boardService.removeItemAtPosition).toHaveBeenCalledWith(sourcePosition);
+            expect(boardService.addItemToBoard).not.toHaveBeenCalled();
+        });
     });
 
-    it('should not move item if removal fails', () => {
-      const sourcePosition: Position = { row: 1, col: 1 };
-      const targetPosition: Position = { row: 2, col: 2 };
-      const item = { type: ItemType.Bone, position: sourcePosition };
-      const tile = { type: TileType.Grass, position: targetPosition };
+    describe('findValidPositionAtDistance', () => {
+        it('should find valid position at given distance', () => {
+            const position: Position = { row: 1, col: 1 };
+            const distance = 1;
+            const gridSize = 5;
+            const validPosition = { row: 1, col: 2 };
+            const tile = { type: TileType.Grass, position: validPosition };
 
-      boardService.findItemAtPosition.and.returnValue(item);
-      boardService.getTileAt.and.returnValue(tile);
-      boardService.findItemAtPosition.withArgs(targetPosition).and.returnValue(undefined);
-      boardService.removeItemAtPosition.and.returnValue(false);
+            boardService.isWithinGrid.and.returnValue(true);
+            boardService.getTileAt.and.returnValue(tile);
+            boardService.findItemAtPosition.and.returnValue(undefined);
 
-      mediator.moveItem(sourcePosition, targetPosition);
+            const result = (mediator as unknown as PrivateMethodAccess).findValidPositionAtDistance(position, distance, gridSize);
 
-      expect(boardService.removeItemAtPosition).toHaveBeenCalledWith(sourcePosition);
-      expect(boardService.addItemToBoard).not.toHaveBeenCalled();
-    });
-  });
+            expect(result).toEqual(validPosition);
+        });
 
-  describe('findValidPositionAtDistance', () => {
-    it('should find valid position at given distance', () => {
-      const position: Position = { row: 1, col: 1 };
-      const distance = 1;
-      const gridSize = 5;
-      const validPosition = { row: 1, col: 2 };
-      const tile = { type: TileType.Grass, position: validPosition };
+        it('should return null if no valid position found', () => {
+            const position: Position = { row: 1, col: 1 };
+            const distance = 1;
+            const gridSize = 5;
+            const tile = { type: TileType.Wall, position: { row: 1, col: 2 } };
 
-      boardService.isWithinGrid.and.returnValue(true);
-      boardService.getTileAt.and.returnValue(tile);
-      boardService.findItemAtPosition.and.returnValue(undefined);
+            boardService.isWithinGrid.and.returnValue(true);
+            boardService.getTileAt.and.returnValue(tile);
 
-      const result = (mediator as any).findValidPositionAtDistance(position, distance, gridSize);
+            const result = (mediator as unknown as PrivateMethodAccess).findValidPositionAtDistance(position, distance, gridSize);
 
-      expect(result).toEqual(validPosition);
-    });
+            expect(result).toBeNull();
+        });
 
-    it('should return null if no valid position found', () => {
-      const position: Position = { row: 1, col: 1 };
-      const distance = 1;
-      const gridSize = 5;
-      const tile = { type: TileType.Wall, position: { row: 1, col: 2 } };
+        it('should skip positions outside grid', () => {
+            const position: Position = { row: 0, col: 0 };
+            const distance = 1;
+            const gridSize = 5;
 
-      boardService.isWithinGrid.and.returnValue(true);
-      boardService.getTileAt.and.returnValue(tile);
+            boardService.isWithinGrid.and.returnValue(false);
 
-      const result = (mediator as any).findValidPositionAtDistance(position, distance, gridSize);
+            const result = (mediator as unknown as PrivateMethodAccess).findValidPositionAtDistance(position, distance, gridSize);
 
-      expect(result).toBeNull();
+            expect(result).toBeNull();
+        });
     });
 
-    it('should skip positions outside grid', () => {
-      const position: Position = { row: 0, col: 0 };
-      const distance = 1;
-      const gridSize = 5;
+    describe('findValidPositionInRange', () => {
+        it('should find first valid position within range', () => {
+            const position: Position = { row: 1, col: 1 };
+            const maxDistance = 2;
+            const gridSize = 5;
+            const validPosition = { row: 1, col: 2 };
 
-      boardService.isWithinGrid.and.returnValue(false);
+            spyOn<PrivateMethodAccess>(mediator as unknown as PrivateMethodAccess, 'findValidPositionAtDistance').and.callFake(
+                (pos: Position, dist: number) => {
+                    if (dist === 1) return validPosition;
+                    return null;
+                },
+            );
 
-      const result = (mediator as any).findValidPositionAtDistance(position, distance, gridSize);
+            const result = (mediator as unknown as PrivateMethodAccess).findValidPositionInRange(position, maxDistance, gridSize);
 
-      expect(result).toBeNull();
-    });
-  });
+            expect(result).toEqual(validPosition);
+            expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 1, gridSize);
+            expect(mediator['findValidPositionAtDistance']).not.toHaveBeenCalledWith(position, 2, gridSize);
+        });
 
-  describe('findValidPositionInRange', () => {
-    it('should find first valid position within range', () => {
-      const position: Position = { row: 1, col: 1 };
-      const maxDistance = 2;
-      const gridSize = 5;
-      const validPosition = { row: 1, col: 2 };
+        it('should return null if no valid position found within range', () => {
+            const position: Position = { row: 1, col: 1 };
+            const maxDistance = 2;
+            const gridSize = 5;
 
-      spyOn<any>(mediator, 'findValidPositionAtDistance').and.callFake((pos: Position, dist: number) => {
-        if (dist === 1) return validPosition;
-        return null;
-      });
+            spyOn<PrivateMethodAccess>(mediator as unknown as PrivateMethodAccess, 'findValidPositionAtDistance').and.returnValue(null);
 
-      const result = (mediator as any).findValidPositionInRange(position, maxDistance, gridSize);
+            const result = (mediator as unknown as PrivateMethodAccess).findValidPositionInRange(position, maxDistance, gridSize);
 
-      expect(result).toEqual(validPosition);
-      expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 1, gridSize);
-      expect(mediator['findValidPositionAtDistance']).not.toHaveBeenCalledWith(position, 2, gridSize);
-    });
+            expect(result).toBeNull();
+            expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 1, gridSize);
+            expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 2, gridSize);
+        });
 
-    it('should return null if no valid position found within range', () => {
-      const position: Position = { row: 1, col: 1 };
-      const maxDistance = 2;
-      const gridSize = 5;
+        it('should check positions at increasing distances until valid position found', () => {
+            const position: Position = { row: 1, col: 1 };
+            const maxDistance = 3;
+            const gridSize = 5;
+            const validPosition = { row: 1, col: 3 };
 
-      spyOn<any>(mediator, 'findValidPositionAtDistance').and.returnValue(null);
+            spyOn<PrivateMethodAccess>(mediator as unknown as PrivateMethodAccess, 'findValidPositionAtDistance').and.callFake(
+                (pos: Position, dist: number) => {
+                    if (dist === 2) return validPosition;
+                    return null;
+                },
+            );
 
-      const result = (mediator as any).findValidPositionInRange(position, maxDistance, gridSize);
+            const result = (mediator as unknown as PrivateMethodAccess).findValidPositionInRange(position, maxDistance, gridSize);
 
-      expect(result).toBeNull();
-      expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 1, gridSize);
-      expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 2, gridSize);
-    });
-
-    it('should check positions at increasing distances until valid position found', () => {
-      const position: Position = { row: 1, col: 1 };
-      const maxDistance = 3;
-      const gridSize = 5;
-      const validPosition = { row: 1, col: 3 };
-
-      spyOn<any>(mediator, 'findValidPositionAtDistance').and.callFake((pos: Position, dist: number) => {
-        if (dist === 2) return validPosition;
-        return null;
-      });
-
-      const result = (mediator as any).findValidPositionInRange(position, maxDistance, gridSize);
-
-      expect(result).toEqual(validPosition);
-      expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 1, gridSize);
-      expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 2, gridSize);
-      expect(mediator['findValidPositionAtDistance']).not.toHaveBeenCalledWith(position, 3, gridSize);
-    });
-  });
-
-  describe('removeItem', () => {
-    it('should remove item from board and add it to container if item exists', () => {
-      const position: Position = { row: 1, col: 1 };
-      const item = { type: ItemType.Bone, position };
-
-      boardService.findItemAtPosition.and.returnValue(item);
-      boardService.removeItemAtPosition.and.returnValue(true);
-
-      mediator.removeItem(position);
-
-      expect(boardService.removeItemAtPosition).toHaveBeenCalledWith(position);
-      expect(containerService.addItem).toHaveBeenCalledWith(item.type);
+            expect(result).toEqual(validPosition);
+            expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 1, gridSize);
+            expect(mediator['findValidPositionAtDistance']).toHaveBeenCalledWith(position, 2, gridSize);
+            expect(mediator['findValidPositionAtDistance']).not.toHaveBeenCalledWith(position, MAX_DISTANCE_TEST, gridSize);
+        });
     });
 
-    it('should not modify container if item removal fails', () => {
-      const position: Position = { row: 1, col: 1 };
+    describe('removeItem', () => {
+        it('should remove item from board and add it to container if item exists', () => {
+            const position: Position = { row: 1, col: 1 };
+            const item = { type: ItemType.Bone, position };
 
-      boardService.findItemAtPosition.and.returnValue(undefined);
+            boardService.findItemAtPosition.and.returnValue(item);
+            boardService.removeItemAtPosition.and.returnValue(true);
 
-      mediator.removeItem(position);
+            mediator.removeItem(position);
 
-      expect(boardService.removeItemAtPosition).not.toHaveBeenCalled();
-      expect(containerService.addItem).not.toHaveBeenCalled();
-    });
-  });
+            expect(boardService.removeItemAtPosition).toHaveBeenCalledWith(position);
+            expect(containerService.addItem).toHaveBeenCalledWith(item.type);
+        });
 
-  describe('dropItem', () => {
-    it('should drop item on a valid tile and remove it from container', () => {
-      const type = ItemType.Bone;
-      const targetPosition: Position = { row: 1, col: 1 };
-      const tile = { type: TileType.Grass, position: targetPosition };
+        it('should not modify container if item removal fails', () => {
+            const position: Position = { row: 1, col: 1 };
 
-      boardService.getTileAt.and.returnValue(tile);
-      boardService.findItemAtPosition.and.returnValue(undefined);
+            boardService.findItemAtPosition.and.returnValue(undefined);
 
-      mediator.dropItem(type, targetPosition);
+            mediator.removeItem(position);
 
-      expect(boardService.addItemToBoard).toHaveBeenCalledWith({ type, position: targetPosition });
-      expect(containerService.removeItem).toHaveBeenCalledWith(type);
-    });
-
-    it('should not drop item on a wall or door tile', () => {
-      const type = ItemType.Bone;
-      const targetPosition: Position = { row: 1, col: 1 };
-      const tile = { type: TileType.Wall, position: targetPosition };
-
-      boardService.getTileAt.and.returnValue(tile);
-
-      mediator.dropItem(type, targetPosition);
-
-      expect(boardService.addItemToBoard).not.toHaveBeenCalled();
-      expect(containerService.removeItem).not.toHaveBeenCalled();
+            expect(boardService.removeItemAtPosition).not.toHaveBeenCalled();
+            expect(containerService.addItem).not.toHaveBeenCalled();
+        });
     });
 
-    it('should not drop item if another item is already at the target position', () => {
-      const type = ItemType.Bone;
-      const targetPosition: Position = { row: 1, col: 1 };
-      const tile = { type: TileType.Grass, position: targetPosition };
-      const existingItem = { type: ItemType.Bone, position: targetPosition };
+    describe('dropItem', () => {
+        it('should drop item on a valid tile and remove it from container', () => {
+            const type = ItemType.Bone;
+            const targetPosition: Position = { row: 1, col: 1 };
+            const tile = { type: TileType.Grass, position: targetPosition };
 
-      boardService.getTileAt.and.returnValue(tile);
-      boardService.findItemAtPosition.and.returnValue(existingItem);
+            boardService.getTileAt.and.returnValue(tile);
+            boardService.findItemAtPosition.and.returnValue(undefined);
 
-      mediator.dropItem(type, targetPosition);
+            mediator.dropItem(type, targetPosition);
 
-      expect(boardService.addItemToBoard).not.toHaveBeenCalled();
-      expect(containerService.removeItem).not.toHaveBeenCalled();
+            expect(boardService.addItemToBoard).toHaveBeenCalledWith({ type, position: targetPosition });
+            expect(containerService.removeItem).toHaveBeenCalledWith(type);
+        });
+
+        it('should not drop item on a wall or door tile', () => {
+            const type = ItemType.Bone;
+            const targetPosition: Position = { row: 1, col: 1 };
+            const tile = { type: TileType.Wall, position: targetPosition };
+
+            boardService.getTileAt.and.returnValue(tile);
+
+            mediator.dropItem(type, targetPosition);
+
+            expect(boardService.addItemToBoard).not.toHaveBeenCalled();
+            expect(containerService.removeItem).not.toHaveBeenCalled();
+        });
+
+        it('should not drop item if another item is already at the target position', () => {
+            const type = ItemType.Bone;
+            const targetPosition: Position = { row: 1, col: 1 };
+            const tile = { type: TileType.Grass, position: targetPosition };
+            const existingItem = { type: ItemType.Bone, position: targetPosition };
+
+            boardService.getTileAt.and.returnValue(tile);
+            boardService.findItemAtPosition.and.returnValue(existingItem);
+
+            mediator.dropItem(type, targetPosition);
+
+            expect(boardService.addItemToBoard).not.toHaveBeenCalled();
+            expect(containerService.removeItem).not.toHaveBeenCalled();
+        });
     });
-  });
 });

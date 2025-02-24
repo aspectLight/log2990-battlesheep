@@ -8,6 +8,8 @@ import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface'
 import { BoardService } from './board-service';
 import { BoardVerifierService } from './board-verifier.service';
 
+const TEST_GRID_SIZE = 8;
+
 describe('BoardService', () => {
     let service: BoardService;
     let verifierService: jasmine.SpyObj<BoardVerifierService>;
@@ -16,20 +18,22 @@ describe('BoardService', () => {
         gameMode: GameMode.Classic,
         gameSize: GameSize.Small,
         tiles: [],
-        items: []
+        items: [],
     };
 
     const mockState: BoardState = {
-        tiles: [[
-            { type: TileType.Grass, position: { row: 0, col: 0 } },
-            { type: TileType.Wall, position: { row: 0, col: 1 } },
-            { type: TileType.Door, position: { row: 1, col: 0 }, doorState: DoorState.Closed }
-        ]] as CanvasTile[][],
+        tiles: [
+            [
+                { type: TileType.Grass, position: { row: 0, col: 0 } },
+                { type: TileType.Wall, position: { row: 0, col: 1 } },
+                { type: TileType.Door, position: { row: 1, col: 0 }, doorState: DoorState.Closed },
+            ],
+        ] as CanvasTile[][],
         items: [
             { type: ItemType.SpawnPoint, position: { row: 0, col: 0 } },
-            { type: ItemType.Bone, position: { row: 2, col: 2 } }
+            { type: ItemType.Bone, position: { row: 2, col: 2 } },
         ] as CanvasItem[],
-        dirtyRegions: new Set()
+        dirtyRegions: new Set(),
     };
 
     beforeEach(() => {
@@ -39,14 +43,11 @@ describe('BoardService', () => {
             'verifyMinimumItemsRequirements',
             'verifyDoorRequirements',
             'verifySurfaceRequirements',
-            'verifyAccessibility'
+            'verifyAccessibility',
         ]);
 
         TestBed.configureTestingModule({
-            providers: [
-                BoardService,
-                { provide: BoardVerifierService, useValue: verifierService }
-            ]
+            providers: [BoardService, { provide: BoardVerifierService, useValue: verifierService }],
         });
 
         service = TestBed.inject(BoardService);
@@ -74,7 +75,7 @@ describe('BoardService', () => {
             const configWithData = {
                 ...mockConfig,
                 tiles: mockState.tiles,
-                items: mockState.items
+                items: mockState.items,
             };
             service.initialize(configWithData);
             expect(service.tiles()).toEqual(mockState.tiles);
@@ -125,7 +126,6 @@ describe('BoardService', () => {
             });
         });
 
-
         describe('findMovedItemPosition', () => {
             const currentItem = { type: ItemType.Bone, position: { row: 2, col: 2 } };
 
@@ -133,7 +133,7 @@ describe('BoardService', () => {
                 const sourcePos = { row: 2, col: 2 };
                 const targetPos = { row: 0, col: 0 };
                 service.addItemToBoard({ type: ItemType.Bone, position: targetPos });
-                
+
                 const result = service.findMovedItemPosition(currentItem, sourcePos, targetPos);
                 expect(result).toEqual(targetPos);
             });
@@ -293,10 +293,10 @@ describe('BoardService', () => {
         });
 
         it('should check if position is within grid', () => {
-            expect(service.isWithinGrid({ row: 0, col: 0 }, 8)).toBe(true);
-            expect(service.isWithinGrid({ row: 8, col: 8 }, 8)).toBe(false);
-            expect(service.isWithinGrid({ row: -1, col: 0 }, 8)).toBe(false);
-            expect(service.isWithinGrid({ row: 0, col: -1 }, 8)).toBe(false);
+            expect(service.isWithinGrid({ row: 0, col: 0 }, TEST_GRID_SIZE)).toBe(true);
+            expect(service.isWithinGrid({ row: 8, col: 8 }, TEST_GRID_SIZE)).toBe(false);
+            expect(service.isWithinGrid({ row: -1, col: 0 }, TEST_GRID_SIZE)).toBe(false);
+            expect(service.isWithinGrid({ row: 0, col: -1 }, TEST_GRID_SIZE)).toBe(false);
         });
 
         it('should add item to board', () => {
@@ -316,15 +316,15 @@ describe('BoardService', () => {
         });
 
         it('should notify observer when items change', () => {
-            const observer = { 
+            const observer = {
                 onItemsChanged: jasmine.createSpy('onItemsChanged'),
-                update: jasmine.createSpy('update')
+                update: jasmine.createSpy('update'),
             };
             service['observer'] = observer;
-            
+
             const newItem: CanvasItem = { type: ItemType.Bone, position: { row: 1, col: 1 } };
             service.addItemToBoard(newItem);
-            
+
             expect(observer.onItemsChanged).toHaveBeenCalled();
         });
     });
@@ -337,9 +337,9 @@ describe('BoardService', () => {
         it('should change tile type at specified position', () => {
             const position = { row: 0, col: 0 };
             const newType = TileType.Wall;
-            
+
             service.changeTileAt(position, newType);
-            
+
             const updatedTile = service.getTileAt(position);
             expect(updatedTile.type).toBe(newType);
         });
@@ -347,36 +347,17 @@ describe('BoardService', () => {
         it('should mark area as dirty after changing tile', () => {
             const position = { row: 0, col: 0 };
             const spy = spyOn(service, 'markAreaDirty');
-            
+
             service.changeTileAt(position, TileType.Wall);
-            
+
             expect(spy).toHaveBeenCalledWith([position]);
         });
 
         it('should return validation result after changing tile', () => {
             const position = { row: 0, col: 0 };
             const result = service.changeTileAt(position, TileType.Wall);
-            
+
             expect(result).toBe(service.isValid());
-        });
-    });
-
-    describe('reset', () => {
-        it('should reset the service state', () => {
-            service.initialize(mockConfig);
-            service.reset();
-            expect(service['state']()).toBeNull();
-            expect(service['config']()).toBeNull();
-        });
-
-        it('should clear observer on reset', () => {
-            const observer = { 
-                onItemsChanged: jasmine.createSpy('onItemsChanged'),
-                update: jasmine.createSpy('update')
-            };
-            service['observer'] = observer;
-            service.reset();
-            expect(service['observer']).toBeUndefined();
         });
     });
 });

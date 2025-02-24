@@ -38,6 +38,3 @@ export const TILE_PROPERTIES: Record<TileType, { isAccessible: boolean }> = {
 };
 
 export const DEFAULT_TILE = TileType.Grass;
-
-export const DESCRIPTION_MAX_LENGTH = 300;
-export const DESCRIPTION_MIN_LENGTH = 10;

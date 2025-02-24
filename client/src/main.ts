@@ -5,6 +5,8 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
 import { AppComponent } from '@app/pages/app/app.component';
 import { GameEditionPageComponent } from '@app/pages/game-edition-page/game-edition-page.component';
+import { ROUTES } from '@app/shared/constants/routes.constants';
+import { removeLeadingSlash } from './app/shared/utils/route.utils';
 import { environment } from './environments/environment';
 
 if (environment.production) {
@@ -12,13 +14,9 @@ if (environment.production) {
 }
 
 const routes: Routes = [
-    { path: '', redirectTo: '/home', pathMatch: 'full' },
-    {
-        path: 'home',
-        component: GameEditionPageComponent,
-        // Query parameters gameMode and gameSize are required
-        // Example: /home?gameMode=classic&gameSize=small
-    },
+    { path: '', redirectTo: removeLeadingSlash(ROUTES.admin.editGame), pathMatch: 'full' },
+    { path: removeLeadingSlash(ROUTES.admin.editGame), component: GameEditionPageComponent },
+    //{ path: removeLeadingSlash(ROUTES.admin.setupGame), component: GameEditionSetupComponent },
     { path: '**', redirectTo: '/home' },
 ];
 
