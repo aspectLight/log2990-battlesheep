@@ -1,0 +1,5 @@
+<div class="draggable-items-list">
+    @for (item of items(); track item.type) {
+    <app-draggable-item [item]="item" />
+    }
+</div>

@@ -1,0 +1,32 @@
+.tile-picker {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: var(--surface-color);
+    border-radius: 0.25rem;
+}
+
+.tile-button {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.25rem;
+    background: var(--button-bg);
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+        background: var(--button-hover-bg);
+    }
+
+    &:focus {
+        outline: 2px solid var(--focus-color);
+        outline-offset: 2px;
+    }
+
+    &.active {
+        background: var(--primary-color);
+        color: var(--on-primary-color);
+        border-color: var(--primary-color);
+    }
+}
