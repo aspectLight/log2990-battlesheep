@@ -2,14 +2,21 @@ import { GameMode } from '@shared/enums/game-mode.enum';
 import { GameSize } from '@shared/enums/game-size.enum';
 import { CanvasItem, CanvasTile } from '@shared/interfaces/canvas.interface';
 
-// changed this after
-export interface GameMap {
+export interface GameDto {
+    id: string;
+    mode: GameMode;
+    size: GameSize;
+    name: string;
+    description: string;
     tiles: CanvasTile[][];
     items: CanvasItem[];
 }
 
-export interface GameDto {
+export interface CreateGameDto {
     mode: GameMode;
-    mapSize: GameSize;
-    map: GameMap;
+    size: GameSize;
+    name: string;
+    description: string;
+    tiles: CanvasTile[][];
+    items: CanvasItem[];
 }

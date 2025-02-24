@@ -1,0 +1,22 @@
+@if (validationService.currentValidation(); as validationResult) {
+<div class="validation-messages" [class.success]="validationResult.isValid">
+    @if (validationResult.isValid) {
+    <div class="success-message">
+        <span class="icon">✓</span>
+        All validations passed successfully!
+    </div>
+    } @else {
+    <div class="error-list">
+        <div class="error-header">
+            <span class="icon">⚠</span>
+            Please fix the following issues:
+        </div>
+        <ul>
+            @for (error of validationResult.errors; track error) {
+            <li>{{ error }}</li>
+            }
+        </ul>
+    </div>
+    }
+</div>
+}

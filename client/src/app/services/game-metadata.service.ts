@@ -18,8 +18,21 @@ export class GameMetadataService {
         description: { valid: false, errors: [] },
     });
 
+    initialize(initialMetadata?: Partial<GameMetadata>): void {
+        if (initialMetadata?.name) {
+            this.updateName(initialMetadata.name);
+        }
+        if (initialMetadata?.description) {
+            this.updateDescription(initialMetadata.description);
+        }
+    }
+
     getMetadata(): Observable<GameMetadata> {
         return this.metadata.asObservable();
+    }
+
+    getCurrentMetadata(): GameMetadata {
+        return this.metadata.value;
     }
 
     getValidation(): Observable<GameMetadataValidation> {
@@ -32,14 +45,18 @@ export class GameMetadataService {
 
     updateName(name: string): void {
         const errors: string[] = [];
-        if (name.length < gameMetadata.name.minLength) {
-            errors.push(gameMetadata.name.validation.minLengthError(gameMetadata.name.minLength));
+        const trimmedName = name.trim();
+        if (trimmedName.length < gameMetadata.name.minLength) {
+            errors.push(gameMetadata.name.validation.minLengthError);
         }
         if (name.length > gameMetadata.name.maxLength) {
-            errors.push(gameMetadata.name.validation.maxLengthError(gameMetadata.name.maxLength));
+            errors.push(gameMetadata.name.validation.maxLengthError);
         }
         if (!gameMetadata.name.pattern.test(name)) {
             errors.push(gameMetadata.name.validation.invalidCharsError);
+        }
+        if (trimmedName.length === 0) {
+            errors.push(gameMetadata.name.validation.whitespaceError);
         }
 
         const currentValidation = this.validation.value;
@@ -54,11 +71,15 @@ export class GameMetadataService {
 
     updateDescription(description: string): void {
         const errors: string[] = [];
-        if (description.length < gameMetadata.description.minLength) {
-            errors.push(gameMetadata.description.validation.minLengthError(gameMetadata.description.minLength));
+        const trimmedDescription = description.trim();
+        if (trimmedDescription.length < gameMetadata.description.minLength) {
+            errors.push(gameMetadata.description.validation.minLengthError);
         }
         if (description.length > gameMetadata.description.maxLength) {
-            errors.push(gameMetadata.description.validation.maxLengthError(gameMetadata.description.maxLength));
+            errors.push(gameMetadata.description.validation.maxLengthError);
+        }
+        if (trimmedDescription.length === 0) {
+            errors.push(gameMetadata.description.validation.whitespaceError);
         }
 
         const currentValidation = this.validation.value;

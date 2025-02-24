@@ -5,7 +5,7 @@ import { Position } from './position.interface';
 export interface CanvasTile {
     type: TileType;
     position: Position;
-    doorState?: DoorState; // Only used for doors, includes open/closed state
+    doorState?: DoorState;
 }
 
 export interface CanvasItem {

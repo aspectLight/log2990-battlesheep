@@ -1,20 +1,38 @@
+import {
+    DESCRIPTION_MAX_LENGTH,
+    DESCRIPTION_MAX_LENGTH_ERROR,
+    DESCRIPTION_MIN_LENGTH,
+    DESCRIPTION_MIN_LENGTH_ERROR,
+    DESCRIPTION_WHITESPACE_ERROR,
+    NAME_INVALID_CHARS_ERROR,
+    NAME_MAX_LENGTH,
+    NAME_MAX_LENGTH_ERROR,
+    NAME_MIN_LENGTH,
+    NAME_MIN_LENGTH_ERROR,
+    NAME_WHITESPACE_ERROR,
+} from './assets/edition-page.constants';
+
+export const NAME_PATTERN = /^[a-zA-Z0-9\s-]+$/;
+
 export const gameMetadata = {
     name: {
-        maxLength: 50,
-        minLength: 3,
+        maxLength: NAME_MAX_LENGTH,
+        minLength: NAME_MIN_LENGTH,
         validation: {
-            minLengthError: (min: number) => `Name must be at least ${min} characters`,
-            maxLengthError: (max: number) => `Name cannot exceed ${max} characters`,
-            invalidCharsError: 'Name can only contain letters, numbers, spaces and hyphens',
+            minLengthError: NAME_MIN_LENGTH_ERROR,
+            maxLengthError: NAME_MAX_LENGTH_ERROR,
+            invalidCharsError: NAME_INVALID_CHARS_ERROR,
+            whitespaceError: NAME_WHITESPACE_ERROR,
         },
-        pattern: /^[a-zA-Z0-9\s-]+$/,
+        pattern: NAME_PATTERN,
     },
     description: {
-        maxLength: 300,
-        minLength: 10,
+        maxLength: DESCRIPTION_MAX_LENGTH,
+        minLength: DESCRIPTION_MIN_LENGTH,
         validation: {
-            minLengthError: (min: number) => `Description must be at least ${min} characters`,
-            maxLengthError: (max: number) => `Description cannot exceed ${max} characters`,
+            minLengthError: DESCRIPTION_MIN_LENGTH_ERROR,
+            maxLengthError: DESCRIPTION_MAX_LENGTH_ERROR,
+            whitespaceError: DESCRIPTION_WHITESPACE_ERROR,
         },
     },
 } as const;

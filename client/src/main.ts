@@ -13,7 +13,12 @@ if (environment.production) {
 
 const routes: Routes = [
     { path: '', redirectTo: '/home', pathMatch: 'full' },
-    { path: 'home', component: GameEditionPageComponent },
+    {
+        path: 'home',
+        component: GameEditionPageComponent,
+        // Query parameters gameMode and gameSize are required
+        // Example: /home?gameMode=classic&gameSize=small
+    },
     { path: '**', redirectTo: '/home' },
 ];
 

@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { BoardVerifierService } from '@app/services/board-verifier.service';
+import { DEFAULT_TILE } from '@app/shared/constants/board.constants';
 import { DoorState, TileType } from '@app/shared/enums/tile.enum';
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
 import { Position } from '@app/shared/interfaces/position.interface';
@@ -80,23 +81,6 @@ export class BoardService {
         }
 
         this.markAreaDirty(positions);
-    }
-
-    reset(): void {
-        const currentConfig = this.getConfigSnapshot();
-        const gridSize = this.getGridSize();
-        const allPositions: Position[] = [];
-
-        const newState = this.createInitialState(currentConfig);
-
-        for (let row = 0; row < gridSize; row++) {
-            for (let col = 0; col < gridSize; col++) {
-                allPositions.push({ row, col });
-            }
-        }
-
-        this.state.set(newState);
-        this.markAreaDirty(allPositions);
     }
 
     addItemToBoard(item: CanvasItem): void {
@@ -237,6 +221,7 @@ export class BoardService {
         positions.forEach((position) => currentState.dirtyRegions.add(position));
 
         this.state.set({ ...currentState });
+
         this.notifyObserver();
     }
 
@@ -280,12 +265,12 @@ export class BoardService {
             dirtyRegions: new Set(),
         };
 
+        // Handle tiles
         if (!config.tiles?.length) {
             const gridSize = GameSizeConverter.toNumber(config.gameSize);
-
             state.tiles = Array.from({ length: gridSize }, (_, rowIndex: number) =>
                 Array.from({ length: gridSize }, (__, colIndex: number) => ({
-                    type: TileType.Grass,
+                    type: DEFAULT_TILE,
                     position: { row: rowIndex, col: colIndex },
                 })),
             );
@@ -302,7 +287,7 @@ export class BoardService {
             config.items?.map((item: CanvasItem) => ({
                 type: item.type,
                 position: { ...item.position },
-            })) ?? [];
+            })) || [];
 
         return state;
     }

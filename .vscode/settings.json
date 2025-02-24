@@ -47,7 +47,7 @@
         "**/.browserslistrc": true,
         "**/*.scss": true,
         "**/*.ico": true,
-        "**/environments/**": true,
+        "**/environments/**": false,
         "**/.env": true,
         "**/.env.*": true,
         "**/*.test.ts": true,
@@ -59,7 +59,7 @@
         "**/style/**": true,
         "**/e2e/**": true,
         "**/.cursorrules": false,
-        "**/*.spec.ts": false,
+        "**/*.spec.ts": true,
         "**/.angular": true
     },
     "workbench.colorCustomizations": {

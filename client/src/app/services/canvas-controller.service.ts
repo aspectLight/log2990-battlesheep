@@ -2,10 +2,10 @@ import { Injectable } from '@angular/core';
 import { BoardContainerMediator } from '@app/services/board-container-mediator.service';
 import { BoardService } from '@app/services/board-service';
 import { TileSelectionService } from '@app/services/tile-selection.service';
-import { DEFAULT_TILE } from '@app/shared/constants/canvas.constants';
+import { DEFAULT_TILE } from '@app/shared/constants/board.constants';
 import { MouseButton } from '@app/shared/enums/mouse-button.enum';
 import { TileType } from '@app/shared/enums/tile.enum';
-import { isValidItemType } from '@app/shared/guards/tile.guards';
+import { isValidItemType } from '@app/shared/guards/guards';
 import { CanvasItem } from '@app/shared/interfaces/canvas.interface';
 import { Position } from '@app/shared/interfaces/position.interface';
 

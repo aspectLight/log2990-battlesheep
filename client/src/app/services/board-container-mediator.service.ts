@@ -32,11 +32,6 @@ export class BoardContainerMediator {
         this.containerService.initialize(containerConfig);
     }
 
-    reset(): void {
-        this.containerService.reset();
-        this.boardService.reset();
-    }
-
     getContainerItems(): Signal<ContainerItem[]> {
         return this.containerService.items;
     }
@@ -77,8 +72,6 @@ export class BoardContainerMediator {
     private createContainerConfig(boardConfig: BoardConfig): ContainerConfig {
         const itemCounts = this.countExistingItems(boardConfig);
         return {
-            gameMode: boardConfig.gameMode,
-            gameSize: boardConfig.gameSize,
             items: this.calculateAvailableItems(boardConfig, itemCounts),
         };
     }

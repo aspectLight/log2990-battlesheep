@@ -51,3 +51,31 @@ export const ITEM_IMAGES: Record<ItemType, string> = {
     [ItemType.Earthquake]: '/assets/shared/items/earthquake.png',
     [ItemType.Flag]: '/assets/shared/items/flag.png',
 } as const;
+
+export const NAME_MAX_LENGTH = 50;
+export const NAME_MIN_LENGTH = 3;
+
+export const NAME_INVALID_CHARS_ERROR = 'Name can only contain letters, numbers, spaces and hyphens';
+export const NAME_WHITESPACE_ERROR = 'Name cannot consist of only spaces';
+export const NAME_MIN_LENGTH_ERROR = `Name must be at least ${NAME_MIN_LENGTH} characters`;
+export const NAME_MAX_LENGTH_ERROR = `Name cannot exceed ${NAME_MAX_LENGTH} characters`;
+
+export const DESCRIPTION_MAX_LENGTH = 300;
+export const DESCRIPTION_MIN_LENGTH = 10;
+
+export const DESCRIPTION_WHITESPACE_ERROR = 'Description cannot consist of only spaces';
+export const DESCRIPTION_MIN_LENGTH_ERROR = `Description must be at least ${DESCRIPTION_MIN_LENGTH} characters`;
+export const DESCRIPTION_MAX_LENGTH_ERROR = `Description cannot exceed ${DESCRIPTION_MAX_LENGTH} characters`;
+
+export const CANVAS_SIZE = 640;
+
+export const VALIDATION_MESSAGES = {
+    boardNotInitialized: 'Board is not initialized',
+    flagRequirement: 'Capture The Flag mode requires exactly one flag',
+    spawnPointRequirements: 'Incorrect number of spawn points for the selected map size',
+    minimumItemsRequirements: 'Not enough items placed on the board',
+    doorRequirements: 'Some doors are not properly connected to walls',
+    surfaceRequirements: 'More than 50% of the board must be accessible surface',
+    accessibility: 'All accessible tiles must be connected',
+    invalidMetadata: 'Please complete the game metadata form correctly',
+} as const;

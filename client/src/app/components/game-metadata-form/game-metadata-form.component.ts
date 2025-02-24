@@ -40,9 +40,10 @@ export class GameMetadataFormComponent implements OnInit, OnDestroy {
     }
 
     private initializeForm(): void {
+        const currentMetadata = this.metadataService.getCurrentMetadata();
         this.form = this.fb.group({
             name: [
-                '',
+                currentMetadata.name,
                 [
                     Validators.required,
                     Validators.minLength(gameMetadata.name.minLength),
@@ -51,7 +52,7 @@ export class GameMetadataFormComponent implements OnInit, OnDestroy {
                 ],
             ],
             description: [
-                '',
+                currentMetadata.description,
                 [
                     Validators.required,
                     Validators.minLength(gameMetadata.description.minLength),

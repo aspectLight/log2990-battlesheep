@@ -3,7 +3,6 @@ import { GameSize } from '@shared/enums/game-size.enum';
 import { ItemType } from '@shared/enums/item.enum';
 import { TileType } from '@shared/enums/tile.enum';
 import { BoardConfig } from '@shared/interfaces/board.interface';
-import { ContainerConfig } from '@shared/interfaces/container.interface';
 
 export const mockBoardConfig: BoardConfig = {
     gameMode: GameMode.Classic,
@@ -142,10 +141,3 @@ export const mockBoardConfig: BoardConfig = {
         { position: { row: 9, col: 4 }, type: ItemType.Flag },
     ],
 };
-
-export const mockContainerConfigs: ContainerConfig[] = [
-    {
-        gameMode: GameMode.Classic,
-        gameSize: GameSize.Small,
-    },
-];

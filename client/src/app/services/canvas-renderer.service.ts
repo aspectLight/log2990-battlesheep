@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BoardService } from '@app/services/board-service';
-import { ITEM_IMAGES, TILE_IMAGES } from '@app/shared/constants/assets/edition-page.constants';
-import { CANVAS_SIZE } from '@shared/constants/canvas.constants';
+import { CANVAS_SIZE, ITEM_IMAGES, TILE_IMAGES } from '@app/shared/constants/assets/edition-page.constants';
 import { DoorState, TileType } from '@shared/enums/tile.enum';
 import { CanvasItem, CanvasTile } from '@shared/interfaces/canvas.interface';
 import { Position } from '@shared/interfaces/position.interface';
@@ -15,9 +14,7 @@ export class CanvasRendererService {
     private imageCache: Record<string, HTMLImageElement> = {};
     private isInitialized = false;
 
-    constructor(private readonly boardService: BoardService) {
-        this.boardService.addObserver(this);
-    }
+    constructor(private readonly boardService: BoardService) {}
 
     private get cellSize(): number {
         return CANVAS_SIZE / GameSizeConverter.toNumber(this.boardService.gameSize());
@@ -28,6 +25,9 @@ export class CanvasRendererService {
         canvasRef.width = CANVAS_SIZE;
         canvasRef.height = CANVAS_SIZE;
         this.isInitialized = true;
+
+        this.boardService.addObserver(this);
+        this.boardService.initialRender();
     }
 
     getGridIndex(x: number, y: number): Position {

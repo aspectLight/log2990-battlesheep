@@ -5,4 +5,10 @@
         <app-canvas></app-canvas>
         <app-draggable-item-list></app-draggable-item-list>
     </div>
+    <div class="validation-section">
+        <button class="validate-button" (click)="validateBoard()">Validate Board</button>
+        <app-game-edition-validation></app-game-edition-validation>
+        <button class="reset-button" (click)="onResetGame()">Reset Game</button>
+        <button class="redirect-button" (click)="redirectToNewPage()">Go to New Page</button>
+    </div>
 </div>
