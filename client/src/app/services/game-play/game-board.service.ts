@@ -1,0 +1,31 @@
+import { Injectable } from '@angular/core';
+import { BoardStateService } from '@app/services/board-engine/board-state.service';
+import { DoorState, TileType } from '@common/enums/tile.enum';
+import { Position } from '@common/interfaces/position.interface';
+
+@Injectable({
+    providedIn: 'root',
+})
+export class GameBoardService {
+    constructor(private readonly boardState: BoardStateService) {}
+
+    setDoorState(position: Position, newState: DoorState): void {
+        const currentState = this.boardState.getStateSnapshot();
+        const tile = currentState.tiles[position.row][position.col];
+
+        if (tile.type !== TileType.Door) {
+            return;
+        }
+
+        const updatedTiles = [...currentState.tiles];
+        updatedTiles[position.row] = [...updatedTiles[position.row]];
+        updatedTiles[position.row][position.col] = {
+            ...tile,
+            doorState: newState,
+        };
+
+        const newBoardState = { ...currentState, tiles: updatedTiles };
+        this.boardState.state.set(newBoardState);
+        this.boardState.markAreaDirty([position]);
+    }
+}

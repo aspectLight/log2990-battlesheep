@@ -1,6 +1,6 @@
-import { GameSize } from '@shared/enums/game-size.enum';
-import { ItemType } from '@shared/enums/item.enum';
-import { TileType } from '@shared/enums/tile.enum';
+import { GameSize } from '@common/enums/game-size.enum';
+import { ItemType } from '@common/enums/item.enum';
+import { TileType } from '@common/enums/tile.enum';
 
 export const BOARD_SIZES = {
     [GameSize.Small]: {

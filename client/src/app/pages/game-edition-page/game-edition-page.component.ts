@@ -6,15 +6,14 @@ import { DraggableItemListComponent } from '@app/components/draggable-item-list/
 import { GameEditionValidationComponent } from '@app/components/game-edition-validation/game-edition-validation.component';
 import { GameMetadataFormComponent } from '@app/components/game-metadata-form/game-metadata-form.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
-import { BoardValidationService } from '@app/services/board-validation.service';
-import { EditionPageInitializerService } from '@app/services/edition-page-initializer.service';
-import { GameMode } from '@app/shared/enums/game-mode.enum';
-import { GameSize } from '@app/shared/enums/game-size.enum';
+import { BoardValidationService } from '@app/services/game-edition/board-validation.service';
+import { EditionPageInitializerService } from '@app/services/game-edition/edition-page-initializer.service';
 import { GameEditionPageMode } from '@app/shared/enums/page-mode.enum';
+import { GameMode } from '@common/enums/game-mode.enum';
+import { GameSize } from '@common/enums/game-size.enum';
 
 @Component({
     selector: 'app-game-edition-page',
-    standalone: true,
     imports: [
         CommonModule,
         GameMetadataFormComponent,

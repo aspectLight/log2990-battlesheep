@@ -1,5 +1,5 @@
-import { ItemType } from '@shared/enums/item.enum';
-import { TileType } from '@shared/enums/tile.enum';
+import { ItemType } from '@common/enums/item.enum';
+import { TileType } from '@common/enums/tile.enum';
 
 export const TILE_BUTTON_LABELS = {
     water: 'Eau',

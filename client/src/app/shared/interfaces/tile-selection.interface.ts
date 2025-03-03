@@ -1,4 +1,4 @@
-import { TileType } from '@shared/enums/tile.enum';
+import { TileType } from '@common/enums/tile.enum';
 
 export type TileSelection = TileType | null;
 

@@ -1,7 +1,6 @@
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
-import { CanvasControllerService } from '@app/services/canvas-controller.service';
-import { CanvasRendererService } from '@app/services/canvas-renderer.service';
-
+import { CanvasControllerService } from '@app/services/game-edition/canvas-controller.service';
+import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.service';
 @Component({
     selector: 'app-canvas',
     imports: [],

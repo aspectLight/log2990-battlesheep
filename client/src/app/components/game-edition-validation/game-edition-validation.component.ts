@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { BoardValidationService } from '@app/services/board-validation.service';
-
+import { BoardValidationService } from '@app/services/game-edition/board-validation.service';
 @Component({
     selector: 'app-game-edition-validation',
     imports: [CommonModule],

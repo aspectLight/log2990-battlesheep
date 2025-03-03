@@ -1,8 +1,9 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import { GameGateway } from './gateways/game.gateway';
-import { GameBoardService } from './services/game-board.service';
+import { GameController } from './controllers/game.controller';
+import { Game, gameSchema } from './schemas/game.schema';
+import { GameService } from './services/game.service';
 
 @Module({
     imports: [
@@ -14,9 +15,9 @@ import { GameBoardService } from './services/game-board.service';
                 uri: config.get<string>('DATABASE_CONNECTION_STRING'),
             }),
         }),
-        MongooseModule.forFeature([]),
+        MongooseModule.forFeature([{ name: Game.name, schema: gameSchema }]),
     ],
-    controllers: [],
-    providers: [Logger, GameGateway, GameBoardService],
+    controllers: [GameController],
+    providers: [Logger, GameService],
 })
 export class AppModule {}

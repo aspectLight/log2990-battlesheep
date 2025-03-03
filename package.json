@@ -5,6 +5,7 @@
     "glob": "^11.0.1",
     "lru-cache": "^11.0.2",
     "mongoose": "^8.10.1",
+    "ngx-socket-io": "^4.8.4",
     "rimraf": "^6.0.1"
   }
 }

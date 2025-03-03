@@ -1,4 +1,4 @@
-import { GameSize } from '@app/shared/enums/game-size.enum';
+import { GameSize } from '@common/enums/game-size.enum';
 
 export class GameSizeConverter {
     private static readonly sizeMap = {

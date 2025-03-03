@@ -1,8 +1,7 @@
 import { Component } from '@angular/core';
-import { TileSelectionService } from '@app/services/tile-selection.service';
+import { TileSelectionService } from '@app/services/game-edition/tile-selection.service';
 import { TILE_BUTTON_LABELS, TILE_BUTTON_TITLES } from '@app/shared/constants/assets/edition-page.constants';
-import { TileType } from '@app/shared/enums/tile.enum';
-
+import { TileType } from '@common/enums/tile.enum';
 @Component({
     selector: 'app-tile-picker',
     templateUrl: './tile-picker.component.html',

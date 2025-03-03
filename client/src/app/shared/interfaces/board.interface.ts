@@ -1,7 +1,7 @@
-import { GameMode } from '@shared/enums/game-mode.enum';
-import { GameSize } from '@shared/enums/game-size.enum';
-import { CanvasItem, CanvasTile } from '@shared/interfaces/canvas.interface';
-import { Position } from '@shared/interfaces/position.interface';
+import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
+import { GameMode } from '@common/enums/game-mode.enum';
+import { GameSize } from '@common/enums/game-size.enum';
+import { Position } from '@common/interfaces/position.interface';
 
 export interface BoardObserver {
     update(dirtyRegions: Set<Position>): void;

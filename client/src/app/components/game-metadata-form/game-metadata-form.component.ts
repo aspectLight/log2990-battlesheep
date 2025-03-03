@@ -1,14 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { GameMetadataService } from '@app/services/game-metadata.service';
+import { GameMetadataService } from '@app/services/game-edition/game-metadata.service';
 import { gameMetadata } from '@app/shared/constants/game-metadata.constants';
 import { GameMetadataValidation } from '@app/shared/interfaces/game-metadata.interface';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 @Component({
     selector: 'app-game-metadata-form',
-    standalone: true,
     imports: [CommonModule, ReactiveFormsModule],
     templateUrl: './game-metadata-form.component.html',
     styleUrl: './game-metadata-form.component.scss',

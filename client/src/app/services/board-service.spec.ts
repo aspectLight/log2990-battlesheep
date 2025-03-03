@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { GameMode } from '@app/shared/enums/game-mode.enum';
-import { GameSize } from '@app/shared/enums/game-size.enum';
 import { ItemType } from '@app/shared/enums/item.enum';
 import { DoorState, TileType } from '@app/shared/enums/tile.enum';
 import { BoardConfig, BoardState } from '@app/shared/interfaces/board.interface';
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
+import { GameSize } from '@common/enums/game-size.enum';
 import { BoardService } from './board-service';
 import { BoardVerifierService } from './board-verifier.service';
 

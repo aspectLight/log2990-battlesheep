@@ -4,7 +4,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
 import { AppComponent } from '@app/pages/app/app.component';
-import { GameEditionPageComponent } from '@app/pages/game-edition-page/game-edition-page.component';
+import { GamePageComponent } from '@app/pages/game-page/game-page.component';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { removeLeadingSlash } from './app/shared/utils/route.utils';
 import { environment } from './environments/environment';
@@ -15,8 +15,10 @@ if (environment.production) {
 
 const routes: Routes = [
     { path: '', redirectTo: removeLeadingSlash(ROUTES.admin.editGame), pathMatch: 'full' },
-    { path: removeLeadingSlash(ROUTES.admin.editGame), component: GameEditionPageComponent },
-    //{ path: removeLeadingSlash(ROUTES.admin.setupGame), component: GameEditionSetupComponent },
+    {
+        path: removeLeadingSlash(ROUTES.admin.editGame),
+        component: GamePageComponent,
+    },
     { path: '**', redirectTo: '/home' },
 ];
 

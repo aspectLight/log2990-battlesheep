@@ -5,7 +5,6 @@ import { ContainerItem } from '@shared/interfaces/container.interface';
 
 @Component({
     selector: 'app-draggable-item',
-    standalone: true,
     imports: [CommonModule],
     templateUrl: './draggable-item.component.html',
     styleUrl: './draggable-item.component.scss',

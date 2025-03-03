@@ -1,4 +1,4 @@
-import { ItemType } from '@shared/enums/item.enum';
+import { ItemType } from '@common/enums/item.enum';
 
 export interface ContainerConfig {
     items: ContainerItem[];
