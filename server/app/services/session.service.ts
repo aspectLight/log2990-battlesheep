@@ -7,24 +7,56 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
 import { Model } from 'mongoose';
 
+interface Session {
+    adminId: string;
+    players: Set<string>;
+}
+
 @Injectable()
 export class SessionService implements OnModuleInit {
+    private readonly sessions = new Map<string, Session>();
+
     constructor(
         @InjectModel(AccessCode.name) private accessCodeModel: Model<AccessCodeDocument>,
         private readonly logger: Logger,
     ) {}
 
-    @Cron(TIME_CONFIG.CRON_EVERY_10_MIN)
-    async resetExpiredAccessCodes() {
-        const result = await this.accessCodeModel.updateMany(
-            { isUsed: true, usedAt: { $lte: new Date(Date.now() - TIME_CONFIG.HOUR_IN_MS) } },
-            { isUsed: false, usedAt: null },
-        );
-
-        if (result.modifiedCount > 0) {
-            this.logger.log(`${result.modifiedCount} expired access codes reset.`);
-        }
+    createSession(sessionId: string, adminId: string): void {
+        this.sessions.set(sessionId, {
+            adminId,
+            players: new Set([adminId]),
+        });
     }
+
+    endSession(sessionId: string): void {
+        this.sessions.delete(sessionId);
+    }
+
+    joinSession(sessionId: string, playerId: string): void {
+        this.getSession(sessionId).players.add(playerId);
+    }
+
+    leaveSession(sessionId: string, playerId: string): void {
+        this.getSession(sessionId).players.delete(playerId);
+    }
+
+    getPlayerCount(sessionId: string): number {
+        return this.getSession(sessionId).players.size;
+    }
+
+    // old code @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+    // @Cron(TIME_CONFIG.CRON_EVERY_10_MIN)
+    // async resetExpiredAccessCodes() {
+    //     const result = await this.accessCodeModel.updateMany(
+    //         { isUsed: true, usedAt: { $lte: new Date(Date.now() - TIME_CONFIG.HOUR_IN_MS) } },
+    //         { isUsed: false, usedAt: null },
+    //     );
+
+    //     if (result.modifiedCount > 0) {
+    //         this.logger.log(`${result.modifiedCount} expired access codes reset.`);
+    //     }
+    // }
 
     async onModuleInit() {
         await this.seedAccessCodes();
@@ -42,6 +74,15 @@ export class SessionService implements OnModuleInit {
             .lean();
 
         return accessCode;
+    }
+
+    generateAccessCode(): string {
+        const accessCode = '';
+        return accessCode;
+    }
+
+    private getSession(id: string): Session | undefined {
+        return this.sessions.get(id);
     }
 
     private async seedAccessCodes() {
