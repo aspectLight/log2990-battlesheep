@@ -1,9 +1,9 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
+import { BoardValidationState } from '@app/shared/interfaces/board/board.interface';
+import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
-import { BoardValidationState } from '@shared/interfaces/board.interface';
 import { BoardVerifierService } from './board-verifier.service';
 
 @Injectable({
@@ -35,10 +35,8 @@ export class EditionBoardService {
         return validation ? Object.values(validation).every((v) => v) : false;
     });
 
-    constructor(
-        private readonly boardState: BoardStateService,
-        private readonly verifierService: BoardVerifierService,
-    ) {}
+    private readonly boardState = inject(BoardStateService);
+    private readonly verifierService = inject(BoardVerifierService);
 
     addItemToBoard(item: CanvasItem): void {
         const currentState = this.boardState.getStateSnapshot();

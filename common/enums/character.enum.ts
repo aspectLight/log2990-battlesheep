@@ -3,8 +3,3 @@ export enum Character {
     Mage = 'mage',
     Rogue = 'rogue',
 }
-
-export interface AttributeValue {
-    current: number;
-    max: number;
-}

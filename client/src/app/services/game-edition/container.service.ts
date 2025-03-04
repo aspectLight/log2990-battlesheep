@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { ContainerConfig, ContainerItem } from '@app/shared/interfaces/container.interface';
+import { ContainerConfig, ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';
 import { ItemType } from '@common/enums/item.enum';
 
 @Injectable({

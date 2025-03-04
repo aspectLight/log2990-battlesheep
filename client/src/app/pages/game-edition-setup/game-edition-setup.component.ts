@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ROUTES } from '@app/shared/constants/routes.constants';
@@ -19,7 +19,7 @@ export class GameEditionSetupComponent {
     readonly gameMode = new FormControl(GameMode.Classic, { nonNullable: true });
     readonly gameSize = new FormControl(GameSize.Medium, { nonNullable: true });
 
-    constructor(private readonly router: Router) {}
+    private readonly router = inject(Router);
 
     onSubmit(): void {
         void this.router.navigate([ROUTES.admin.createGame], {

@@ -1,6 +1,6 @@
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
 
 export interface CanvasTile {
     type: TileType;

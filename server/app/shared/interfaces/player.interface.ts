@@ -1,4 +1,4 @@
-import { Position } from '@common/interfaces/position.interface';
+import { Position } from './position.interface';
 
 export enum AttributeType {
     Health = 'health',

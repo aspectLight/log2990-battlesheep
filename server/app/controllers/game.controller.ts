@@ -1,19 +1,70 @@
+import { gameDocumentation } from '@app/documentation/game.documentation';
 import { GameService } from '@app/services/game.service';
-import { CreateGameDto, GameDto } from '@common/interfaces/dto/game.dto';
-import { Body, ConflictException, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { ImageService } from '@app/services/image.service';
+import { MONGO_DUPLICATE_KEY_ERROR } from '@app/shared/constants/game.constants';
+import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, VisibilityDto } from '@common/dto/game.dto';
+import {
+    Body,
+    ConflictException,
+    Controller,
+    Delete,
+    Get,
+    Head,
+    Headers,
+    HttpCode,
+    HttpStatus,
+    NotFoundException,
+    Param,
+    Patch,
+    Post,
+    Query,
+} from '@nestjs/common';
+import { ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { MongoError } from 'mongodb';
 
-const MONGO_DUPLICATE_KEY_ERROR = 11000;
-
+@ApiTags('Games')
 @Controller('games')
 export class GameController {
-    constructor(private readonly gameService: GameService) {}
+    constructor(
+        private readonly gameService: GameService,
+        private readonly imageService: ImageService,
+    ) {}
+
+    @Get('displays')
+    @ApiOperation(gameDocumentation.getGamesDisplay)
+    @ApiHeader(gameDocumentation.getGamesDisplay.header)
+    @ApiResponse(gameDocumentation.getGamesDisplay.response)
+    async getGamesDisplay(@Headers('visibility') visibility: string): Promise<DisplayGameDto[]> {
+        return this.gameService.getGamesDisplay(visibility);
+    }
+
+    @Get(':id')
+    @ApiOperation(gameDocumentation.getGame)
+    @ApiResponse(gameDocumentation.getGame.responses.success)
+    @ApiResponse(gameDocumentation.getGame.responses.notFound)
+    async getGame(@Param('id') id: string): Promise<GameDto> {
+        const game = await this.gameService.getGame(id);
+        if (!game) {
+            throw new NotFoundException('Game not found');
+        }
+        return game;
+    }
 
     @Post()
     @HttpCode(HttpStatus.CREATED)
-    async createGame(@Body() createGameDto: CreateGameDto): Promise<GameDto> {
+    @ApiOperation(gameDocumentation.createGame)
+    @ApiBody(gameDocumentation.createGame.body)
+    @ApiResponse(gameDocumentation.createGame.responses.success)
+    @ApiResponse(gameDocumentation.createGame.responses.conflict)
+    @ApiResponse(gameDocumentation.createGame.responses.badRequest)
+    async createGame(@Body() createGameDto: CreateGameDto): Promise<void> {
         try {
-            return await this.gameService.createGame(createGameDto);
+            const mapImageUrl = await this.imageService.saveImage(createGameDto.image);
+            const gameData = {
+                ...createGameDto,
+                mapImageUrl,
+            };
+            await this.gameService.createGame(gameData);
         } catch (error) {
             if (error instanceof MongoError && error.code === MONGO_DUPLICATE_KEY_ERROR) {
                 throw new ConflictException('A game with this name already exists');
@@ -22,8 +73,46 @@ export class GameController {
         }
     }
 
-    @Get(':id')
-    async getGame(@Param('id') id: string): Promise<GameDto | null> {
-        return this.gameService.getGame(id);
+    @Delete(':id')
+    @ApiOperation(gameDocumentation.deleteGame)
+    @ApiResponse(gameDocumentation.deleteGame.responses.success)
+    @ApiResponse(gameDocumentation.deleteGame.responses.notFound)
+    async deleteGame(@Param('id') id: string): Promise<void> {
+        const deleted = await this.gameService.deleteGame(id);
+        if (!deleted) {
+            throw new NotFoundException('Game not found');
+        }
+    }
+
+    @Patch(':id')
+    @ApiOperation(gameDocumentation.updateGame)
+    @ApiBody(gameDocumentation.updateGame.body)
+    @ApiResponse(gameDocumentation.updateGame.responses.success)
+    @ApiResponse(gameDocumentation.updateGame.responses.notFound)
+    @ApiResponse(gameDocumentation.updateGame.responses.badRequest)
+    async updateGame(@Param('id') id: string, @Body() updateGameDto: UpdateGameDto): Promise<void> {
+        await this.gameService.updateGame(id, updateGameDto);
+    }
+
+    @Patch(':id/visibility')
+    @ApiOperation(gameDocumentation.toggleVisibility)
+    @ApiResponse(gameDocumentation.toggleVisibility.responses.success)
+    @ApiResponse(gameDocumentation.toggleVisibility.responses.notFound)
+    @ApiResponse(gameDocumentation.toggleVisibility.responses.conflict)
+    async toggleVisibility(@Param('id') id: string, @Query('visibility') visibility: string): Promise<VisibilityDto> {
+        const visibilityBoolean: boolean = visibility === 'true';
+        return this.gameService.toggleVisibility(id, visibilityBoolean);
+    }
+
+    @Head(':id')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation(gameDocumentation.checkIfGameExists)
+    @ApiResponse(gameDocumentation.checkIfGameExists.responses.success)
+    @ApiResponse(gameDocumentation.checkIfGameExists.responses.notFound)
+    async checkIfGameExists(@Param('id') id: string): Promise<void> {
+        const exists = await this.gameService.checkIfGameExists(id);
+        if (!exists) {
+            throw new NotFoundException('Game not found');
+        }
     }
 }

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.service';
 
 @Component({
@@ -10,7 +10,7 @@ import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.s
 export class GameCanvasComponent implements AfterViewInit {
     @ViewChild('canvas') private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
 
-    constructor(private readonly canvasRendererService: CanvasRendererService) {}
+    private readonly canvasRendererService = inject(CanvasRendererService);
 
     ngAfterViewInit(): void {
         if (this.canvasRef) {

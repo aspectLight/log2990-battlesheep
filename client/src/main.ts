@@ -4,7 +4,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
 import { AppComponent } from '@app/pages/app/app.component';
-import { GamePageComponent } from '@app/pages/game-page/game-page.component';
+import { GameEditionPageComponent } from '@app/pages/game-edition-page/game-edition-page.component';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { removeLeadingSlash } from './app/shared/utils/route.utils';
 import { environment } from './environments/environment';
@@ -17,7 +17,7 @@ const routes: Routes = [
     { path: '', redirectTo: removeLeadingSlash(ROUTES.admin.editGame), pathMatch: 'full' },
     {
         path: removeLeadingSlash(ROUTES.admin.editGame),
-        component: GamePageComponent,
+        component: GameEditionPageComponent,
     },
     { path: '**', redirectTo: '/home' },
 ];

@@ -1,12 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { BoardContainerMediator } from '@app/services/game-edition/board-container-mediator.service';
-import { DEFAULT_TILE } from '@app/shared/constants/board.constants';
+import { DEFAULT_TILE } from '@app/shared/constants/validation';
 import { MouseButton } from '@app/shared/enums/mouse-button.enum';
-import { isValidItemType } from '@app/shared/guards/guards';
-import { CanvasItem } from '@app/shared/interfaces/canvas.interface';
+import { isValidItemType } from '@app/shared/guards/item.guard';
+import { CanvasItem } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
 import { EditionBoardService } from './edition-board.service';
 import { TileSelectionService } from './tile-selection.service';
 
@@ -21,12 +21,10 @@ export class CanvasControllerService {
         button: null as MouseButton | null,
     };
 
-    constructor(
-        private readonly boardService: EditionBoardService,
-        private readonly boardStateService: BoardStateService,
-        private readonly tileSelectionService: TileSelectionService,
-        private readonly gameMediator: BoardContainerMediator,
-    ) {}
+    private readonly boardService = inject(EditionBoardService);
+    private readonly boardStateService = inject(BoardStateService);
+    private readonly tileSelectionService = inject(TileSelectionService);
+    private readonly gameMediator = inject(BoardContainerMediator);
 
     onMouseDown(event: MouseEvent, position: Position): void {
         this.dragState.isMouseDown = true;

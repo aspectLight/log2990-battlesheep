@@ -1,14 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
-import { CreateGame, Game } from '@app/shared/interfaces/game';
-import { CreateGameDto, GameDto, ItemDto, TileDto } from '@common/interfaces/dto/game.dto';
-import { Observable, map } from 'rxjs';
-import { environment } from 'src/environments/environment';
-
-const apiRoutes = {
-    games: `${environment.serverUrl}/games`,
-} as const;
+import { apiRoutes } from '@app/shared/constants/api/http.constants';
+import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dto/game.dto';
+import { Visibility } from '@common/enums/visibility.enum';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 @Injectable({
     providedIn: 'root',
@@ -16,63 +12,36 @@ const apiRoutes = {
 export class GameManagerService {
     constructor(private readonly http: HttpClient) {}
 
-    getGame(gameId: string): Observable<Game> {
-        return this.http.get<GameDto>(`${apiRoutes.games}/${gameId}`).pipe(
-            map((game) => ({
-                ...game,
-                tiles: game.tiles.map((row) => row.map((tile) => this.convertFromTileDto(tile))),
-                items: game.items.map((item) => this.convertFromItemDto(item)),
-            })),
-        );
+    getGamesDisplay(visibility?: Visibility): Observable<DisplayGameDto[]> {
+        const headers = visibility ? new HttpHeaders().set('visibility', visibility) : undefined;
+        return this.http.get<DisplayGameDto[]>(apiRoutes.games + '/displays', { headers });
     }
 
-    createGame(game: CreateGame): Observable<Game> {
-        const gameDto: CreateGameDto = {
-            ...game,
-            tiles: game.tiles.map((row) => row.map((tile) => this.convertToTileDto(tile))),
-            items: game.items.map((item) => this.convertToItemDto(item)),
-        };
-        return this.http.post<GameDto>(apiRoutes.games, gameDto).pipe(
-            map((response) => ({
-                ...response,
-                tiles: response.tiles.map((row) => row.map((tile) => this.convertFromTileDto(tile))),
-                items: response.items.map((item) => this.convertFromItemDto(item)),
-            })),
-        );
+    getGame(gameId: string): Observable<GameDto> {
+        return this.http.get<GameDto>(`${apiRoutes.games}/${gameId}`);
     }
 
-    updateGame(gameId: string, game: Partial<CreateGame>): Observable<Game> {
-        const gameDto = {
-            ...game,
-            tiles: game.tiles?.map((row) => row.map((tile) => this.convertToTileDto(tile))),
-            items: game.items?.map((item) => this.convertToItemDto(item)),
-        };
-        return this.http.patch<GameDto>(`${apiRoutes.games}/${gameId}`, gameDto).pipe(
-            map((response) => ({
-                ...response,
-                tiles: response.tiles.map((row) => row.map((tile) => this.convertFromTileDto(tile))),
-                items: response.items.map((item) => this.convertFromItemDto(item)),
-            })),
-        );
+    createGame(game: CreateGameDto): Observable<void> {
+        return this.http.post<void>(apiRoutes.games, game);
+    }
+
+    updateGame(gameId: string, game: UpdateGameDto): Observable<void> {
+        return this.http.patch<void>(`${apiRoutes.games}/${gameId}`, game);
     }
 
     deleteGame(gameId: string): Observable<void> {
         return this.http.delete<void>(`${apiRoutes.games}/${gameId}`);
     }
 
-    private convertFromTileDto(tile: TileDto): CanvasTile {
-        return { ...tile };
+    toggleVisibility(gameId: string, visibility: boolean): Observable<boolean> {
+        return this.http
+            .patch<{ visibility: boolean }>(`${apiRoutes.games}/${gameId}/visibility`, null, {
+                params: { visibility: visibility.toString() },
+            })
+            .pipe(map((response) => response.visibility));
     }
 
-    private convertFromItemDto(item: ItemDto): CanvasItem {
-        return { ...item };
-    }
-
-    private convertToTileDto(tile: CanvasTile): TileDto {
-        return { ...tile };
-    }
-
-    private convertToItemDto(item: CanvasItem): ItemDto {
-        return { ...item };
+    checkIfGameExists(gameId: string): Observable<void> {
+        return this.http.head<void>(`${apiRoutes.games}/${gameId}`);
     }
 }

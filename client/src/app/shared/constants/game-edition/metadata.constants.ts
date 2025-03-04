@@ -4,17 +4,19 @@ import {
     DESCRIPTION_MIN_LENGTH,
     DESCRIPTION_MIN_LENGTH_ERROR,
     DESCRIPTION_WHITESPACE_ERROR,
+} from '@shared/constants/validation/description.constants';
+import {
     NAME_INVALID_CHARS_ERROR,
     NAME_MAX_LENGTH,
     NAME_MAX_LENGTH_ERROR,
     NAME_MIN_LENGTH,
     NAME_MIN_LENGTH_ERROR,
     NAME_WHITESPACE_ERROR,
-} from './assets/edition-page.constants';
+} from '@shared/constants/validation/name.constants';
 
 export const NAME_PATTERN = /^[a-zA-Z0-9\s-]+$/;
 
-export const gameMetadata = {
+export const GAME_METADATA = {
     name: {
         maxLength: NAME_MAX_LENGTH,
         minLength: NAME_MIN_LENGTH,

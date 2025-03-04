@@ -3,13 +3,13 @@
     @if (validationResult.isValid) {
     <div class="success-message">
         <span class="icon">✓</span>
-        All validations passed successfully!
+        Toutes les validations ont été réussies !
     </div>
     } @else {
     <div class="error-list">
         <div class="error-header">
             <span class="icon">⚠</span>
-            Please fix the following issues:
+            Veuillez corriger les problèmes suivants :
         </div>
         <ul>
             @for (error of validationResult.errors; track error) {

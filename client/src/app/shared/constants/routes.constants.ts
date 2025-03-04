@@ -3,7 +3,7 @@ export const ROUTES = {
         play: '/game',
     },
     admin: {
-        editGame: '/admin/edit-game',
+        editGame: '/admin/edit-game/:id',
         createGame: '/admin/create-game',
         setupGame: '/game-setup',
     },

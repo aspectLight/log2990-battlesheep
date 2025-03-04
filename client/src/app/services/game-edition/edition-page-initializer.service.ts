@@ -4,7 +4,6 @@ import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
-import { tap } from 'rxjs';
 import { BoardContainerMediator } from './board-container-mediator.service';
 import { GameMetadataService } from './game-metadata.service';
 
@@ -42,27 +41,23 @@ export class EditionPageInitializerService {
         if (!this.currentGameId) {
             throw new Error('No game ID set. Call setGameId first.');
         }
+        this.gameManager.getGame(this.currentGameId).subscribe({
+            next: (game) => {
+                this.currentGameId = game.id;
 
-        this.gameManager
-            .getGame(this.currentGameId)
-            .pipe(
-                tap((game) => {
-                    this.currentGameId = game.id;
+                this.boardContainerMediator.initialize({
+                    gameMode: game.mode,
+                    gameSize: game.size,
+                    tiles: game.tiles,
+                    items: game.items,
+                });
 
-                    this.boardContainerMediator.initialize({
-                        gameMode: game.mode,
-                        gameSize: game.size,
-                        tiles: game.tiles,
-                        items: game.items,
-                    });
-
-                    this.gameMetadata.initialize({
-                        name: game.name,
-                        description: game.description,
-                    });
-                }),
-            )
-            .subscribe();
+                this.gameMetadata.initialize({
+                    name: game.name,
+                    description: game.description,
+                });
+            },
+        });
     }
 
     // !Remove this

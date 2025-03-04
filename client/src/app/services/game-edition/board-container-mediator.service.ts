@@ -1,14 +1,14 @@
-import { Injectable, Signal } from '@angular/core';
+import { inject, Injectable, Signal } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/shared/constants/board.constants';
-import { BoardConfig } from '@app/shared/interfaces/board.interface';
-import { ContainerConfig, ContainerItem } from '@app/shared/interfaces/container.interface';
-import { GameEditionConfig } from '@app/shared/interfaces/game-edition.interface';
+import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/shared/constants/validation';
+import { BoardConfig } from '@app/shared/interfaces/board/board.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
+import { ContainerConfig, ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';
+import { GameEditionConfig } from '@app/shared/interfaces/game-edition/game-edition.interface';
 import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
 import { ContainerService } from './container.service';
 import { EditionBoardService } from './edition-board.service';
 
@@ -16,11 +16,9 @@ import { EditionBoardService } from './edition-board.service';
     providedIn: 'root',
 })
 export class BoardContainerMediator {
-    constructor(
-        private readonly boardService: EditionBoardService,
-        private readonly containerService: ContainerService,
-        private readonly boardStateService: BoardStateService,
-    ) {}
+    private readonly boardService = inject(EditionBoardService);
+    private readonly containerService = inject(ContainerService);
+    private readonly boardStateService = inject(BoardStateService);
 
     initialize(config: GameEditionConfig): void {
         const boardConfig: BoardConfig = {

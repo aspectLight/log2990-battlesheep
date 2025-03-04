@@ -1,9 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { DEFAULT_TILE } from '@app/shared/constants/board.constants';
-import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
+import { DEFAULT_TILE } from '@app/shared/constants/validation/board.constants';
+import { BoardConfig, BoardObserver, BoardState } from '@app/shared/interfaces/board/board.interface';
+import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
-import { Position } from '@common/interfaces/position.interface';
-import { BoardConfig, BoardObserver, BoardState } from '@shared/interfaces/board.interface';
+import { GameSize } from '@common/enums/game-size.enum';
 
 @Injectable({
     providedIn: 'root',
@@ -108,35 +109,51 @@ export class BoardStateService {
     }
 
     protected createInitialState(config: BoardConfig): BoardState {
-        const state: BoardState = {
+        const state: BoardState = this.createBaseState();
+        state.tiles = this.createTiles(config);
+        state.items = this.createItems(config.items);
+        return state;
+    }
+
+    protected createBaseState(): BoardState {
+        return {
             tiles: [],
             items: [],
             dirtyRegions: new Set(),
         };
+    }
 
+    protected createTiles(config: BoardConfig): CanvasTile[][] {
         if (!config.tiles?.length) {
-            const gridSize = GameSizeConverter.toNumber(config.gameSize);
-            state.tiles = Array.from({ length: gridSize }, (_, rowIndex: number) =>
-                Array.from({ length: gridSize }, (__, colIndex: number) => ({
-                    type: DEFAULT_TILE,
-                    position: { row: rowIndex, col: colIndex },
-                })),
-            );
-        } else {
-            state.tiles = config.tiles.map((row: CanvasTile[]) =>
-                row.map((tile: CanvasTile) => ({
-                    type: tile.type,
-                    position: { ...tile.position },
-                })),
-            );
+            return this.createDefaultTiles(config.gameSize);
         }
+        return this.createTilesFromConfig(config.tiles);
+    }
 
-        state.items =
-            config.items?.map((item: CanvasItem) => ({
-                type: item.type,
-                position: { ...item.position },
-            })) || [];
+    protected createDefaultTiles(gameSize: GameSize): CanvasTile[][] {
+        const gridSize = GameSizeConverter.toNumber(gameSize);
+        return Array.from({ length: gridSize }, (_, rowIndex: number) =>
+            Array.from({ length: gridSize }, (__, colIndex: number) => ({
+                type: DEFAULT_TILE,
+                position: { row: rowIndex, col: colIndex },
+            })),
+        );
+    }
 
-        return state;
+    protected createTilesFromConfig(configTiles: CanvasTile[][]): CanvasTile[][] {
+        return configTiles.map((row: CanvasTile[]) =>
+            row.map((tile: CanvasTile) => ({
+                type: tile.type,
+                position: { ...tile.position },
+            })),
+        );
+    }
+
+    protected createItems(configItems?: CanvasItem[]): CanvasItem[] {
+        if (!configItems?.length) return [];
+        return configItems.map((item: CanvasItem) => ({
+            type: item.type,
+            position: { ...item.position },
+        }));
     }
 }

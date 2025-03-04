@@ -1,13 +1,13 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
 
 @Injectable({
     providedIn: 'root',
 })
 export class GameBoardService {
-    constructor(private readonly boardState: BoardStateService) {}
+    private readonly boardState = inject(BoardStateService);
 
     setDoorState(position: Position, newState: DoorState): void {
         const currentState = this.boardState.getStateSnapshot();

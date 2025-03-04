@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
@@ -9,7 +9,7 @@ import { TileType } from '@common/enums/tile.enum';
     providedIn: 'root',
 })
 export class GameInitializerService {
-    constructor(private readonly boardService: BoardStateService) {}
+    private readonly boardService = inject(BoardStateService);
 
     loadTestGame(): void {
         const WALL_PATTERN_INTERVAL = 3;

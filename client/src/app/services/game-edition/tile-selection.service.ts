@@ -1,6 +1,6 @@
 import { Injectable, signal, Signal } from '@angular/core';
+import { NO_SELECTION, TileSelection } from '@app/shared/interfaces/game-edition/tile-selection.interface';
 import { TileType } from '@common/enums/tile.enum';
-import { NO_SELECTION, TileSelection } from '@shared/interfaces/tile-selection.interface';
 
 @Injectable({
     providedIn: 'root',

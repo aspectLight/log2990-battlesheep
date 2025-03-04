@@ -1,19 +1,18 @@
-import { AfterViewInit, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
 import { CanvasControllerService } from '@app/services/game-edition/canvas-controller.service';
 import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.service';
+
 @Component({
-    selector: 'app-canvas',
+    selector: 'app-edition-canvas',
     imports: [],
-    templateUrl: './canvas.component.html',
-    styleUrl: './canvas.component.scss',
+    templateUrl: './edition-canvas.component.html',
+    styleUrl: './edition-canvas.component.scss',
 })
-export class CanvasComponent implements AfterViewInit {
+export class EditionCanvasComponent implements AfterViewInit {
     @ViewChild('canvas') private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
 
-    constructor(
-        private readonly canvasControllerService: CanvasControllerService,
-        private readonly canvasRendererService: CanvasRendererService,
-    ) {}
+    private readonly canvasControllerService = inject(CanvasControllerService);
+    private readonly canvasRendererService = inject(CanvasRendererService);
 
     @HostListener('mousedown', ['$event'])
     onMouseDown(event: MouseEvent): void {

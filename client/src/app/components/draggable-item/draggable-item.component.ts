@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
-import { ITEM_IMAGES, ITEM_LABELS } from '@app/shared/constants/assets/edition-page.constants';
-import { ContainerItem } from '@shared/interfaces/container.interface';
+import { ITEM_IMAGES } from '@app/shared/constants/assets/images.constants';
+import { ITEM_LABELS } from '@app/shared/constants/assets/labels.constants';
+
+import { ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';
 
 @Component({
     selector: 'app-draggable-item',
@@ -10,7 +12,7 @@ import { ContainerItem } from '@shared/interfaces/container.interface';
     styleUrl: './draggable-item.component.scss',
 })
 export class DraggableItemComponent {
-    @Input() item!: ContainerItem;
+    @Input() item: ContainerItem;
 
     get itemImageUrl(): string {
         return ITEM_IMAGES[this.item.type];

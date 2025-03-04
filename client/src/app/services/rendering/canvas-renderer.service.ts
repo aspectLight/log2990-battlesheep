@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { CANVAS_SIZE, ITEM_IMAGES, TILE_IMAGES } from '@app/shared/constants/assets/edition-page.constants';
-import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
+import { CANVAS_SIZE } from '@app/shared/constants/assets/canvas.constants';
+import { ITEM_IMAGES, TILE_IMAGES } from '@app/shared/constants/assets/images.constants';
+import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
 import { GameSizeConverter } from '@shared/utils/game-size.converter';
 
 @Injectable({
@@ -27,7 +28,10 @@ export class CanvasRendererService {
         this.isInitialized = true;
 
         this.boardService.addObserver(this);
-        this.boardService.initialRender();
+
+        if (this.boardService.state() !== null) {
+            this.boardService.initialRender();
+        }
     }
 
     getGridIndex(x: number, y: number): Position {
@@ -134,6 +138,16 @@ export class CanvasRendererService {
             const message = error instanceof Error ? error.message : 'Unknown error';
             throw new Error(`Failed to update tile view: ${message}`);
         }
+    }
+
+    async captureCanvasAsImage(): Promise<string> {
+        this.validateInitialization();
+        if (!this.canvasContext) {
+            throw new Error('Canvas context is null');
+        }
+
+        const canvas = this.canvasContext.canvas;
+        return canvas.toDataURL('image/png');
     }
 
     private resolveImageUrl(position: Position, imageUrl: string | { open: string; closed: string }): string {

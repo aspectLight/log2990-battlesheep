@@ -1,11 +1,11 @@
 import { Injectable } from '@angular/core';
-import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/shared/constants/board.constants';
-import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas.interface';
+import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/shared/constants/validation';
+import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Position } from '@common/interfaces/position.interface';
 
 @Injectable({
     providedIn: 'root',

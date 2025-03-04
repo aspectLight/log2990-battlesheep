@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { gameMetadata } from '@app/shared/constants/game-metadata.constants';
-import { GameMetadata, GameMetadataValidation } from '@app/shared/interfaces/game-metadata.interface';
+import { GAME_METADATA } from '@app/shared/constants/game-edition/metadata.constants';
+import { GameMetadata, GameMetadataValidation } from '@app/shared/interfaces/game-edition/game-metadata.interface';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -22,6 +22,7 @@ export class GameMetadataService {
         if (initialMetadata?.name) {
             this.updateName(initialMetadata.name);
         }
+
         if (initialMetadata?.description) {
             this.updateDescription(initialMetadata.description);
         }
@@ -46,20 +47,22 @@ export class GameMetadataService {
     updateName(name: string): void {
         const errors: string[] = [];
         const trimmedName = name.trim();
-        if (trimmedName.length < gameMetadata.name.minLength) {
-            errors.push(gameMetadata.name.validation.minLengthError);
+
+        if (trimmedName.length < GAME_METADATA.name.minLength) {
+            errors.push(GAME_METADATA.name.validation.minLengthError);
         }
-        if (name.length > gameMetadata.name.maxLength) {
-            errors.push(gameMetadata.name.validation.maxLengthError);
+        if (name.length > GAME_METADATA.name.maxLength) {
+            errors.push(GAME_METADATA.name.validation.maxLengthError);
         }
-        if (!gameMetadata.name.pattern.test(name)) {
-            errors.push(gameMetadata.name.validation.invalidCharsError);
+        if (!GAME_METADATA.name.pattern.test(name)) {
+            errors.push(GAME_METADATA.name.validation.invalidCharsError);
         }
         if (trimmedName.length === 0) {
-            errors.push(gameMetadata.name.validation.whitespaceError);
+            errors.push(GAME_METADATA.name.validation.whitespaceError);
         }
 
         const currentValidation = this.validation.value;
+
         this.validation.next({
             ...currentValidation,
             name: { valid: errors.length === 0, errors },
@@ -72,14 +75,14 @@ export class GameMetadataService {
     updateDescription(description: string): void {
         const errors: string[] = [];
         const trimmedDescription = description.trim();
-        if (trimmedDescription.length < gameMetadata.description.minLength) {
-            errors.push(gameMetadata.description.validation.minLengthError);
+        if (trimmedDescription.length < GAME_METADATA.description.minLength) {
+            errors.push(GAME_METADATA.description.validation.minLengthError);
         }
-        if (description.length > gameMetadata.description.maxLength) {
-            errors.push(gameMetadata.description.validation.maxLengthError);
+        if (description.length > GAME_METADATA.description.maxLength) {
+            errors.push(GAME_METADATA.description.validation.maxLengthError);
         }
         if (trimmedDescription.length === 0) {
-            errors.push(gameMetadata.description.validation.whitespaceError);
+            errors.push(GAME_METADATA.description.validation.whitespaceError);
         }
 
         const currentValidation = this.validation.value;

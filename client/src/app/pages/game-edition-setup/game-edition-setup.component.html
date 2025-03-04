@@ -1,9 +1,9 @@
 <div class="setup-container">
     <form (ngSubmit)="onSubmit()" class="setup-form">
-        <h2>Game Setup</h2>
+        <h2>Configuration du jeu</h2>
 
         <div class="form-group">
-            <label for="gameMode">Game Mode</label>
+            <label for="gameMode">Mode de jeu</label>
             <select id="gameMode" [formControl]="gameMode">
                 @for (mode of gameModes; track mode) {
                 <option [value]="mode">{{ mode }}</option>
@@ -12,7 +12,7 @@
         </div>
 
         <div class="form-group">
-            <label for="gameSize">Game Size</label>
+            <label for="gameSize">Taille du jeu</label>
             <select id="gameSize" [formControl]="gameSize">
                 @for (size of gameSizes; track size) {
                 <option [value]="size">{{ size }}</option>
@@ -20,6 +20,6 @@
             </select>
         </div>
 
-        <button type="submit">Create Game</button>
+        <button type="submit">Créer la partie</button>
     </form>
 </div>

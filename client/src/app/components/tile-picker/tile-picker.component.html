@@ -1,6 +1,3 @@
-<div>
-    <button (click)="onSelectTile(tileTypes.Water)" [title]="titles.water">{{ labels.water }}</button>
-    <button (click)="onSelectTile(tileTypes.Door)" [title]="titles.door">{{ labels.door }}</button>
-    <button (click)="onSelectTile(tileTypes.Wall)" [title]="titles.wall">{{ labels.wall }}</button>
-    <button (click)="onSelectTile(tileTypes.Ice)" [title]="titles.ice">{{ labels.ice }}</button>
-</div>
+@for (tile of availableTiles; track $index) {
+<button type="button" (click)="onSelectTile(tile)" [title]="titles[tile]">{{ labels[tile] }}</button>
+}

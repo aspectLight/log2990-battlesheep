@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameMetadataService } from '@app/services/game-edition/game-metadata.service';
-import { gameMetadata } from '@app/shared/constants/game-metadata.constants';
-import { GameMetadataValidation } from '@app/shared/interfaces/game-metadata.interface';
+import { GAME_METADATA } from '@app/shared/constants/game-edition/metadata.constants';
+import { GameMetadata, GameMetadataValidation } from '@app/shared/interfaces/game-edition/game-metadata.interface';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -13,11 +13,16 @@ import { Observable, Subject, takeUntil } from 'rxjs';
     styleUrl: './game-metadata-form.component.scss',
 })
 export class GameMetadataFormComponent implements OnInit, OnDestroy {
-    form: FormGroup;
+    form!: FormGroup<{ [K in keyof GameMetadata]: FormControl<GameMetadata[K]> }>;
     validation$: Observable<GameMetadataValidation>;
 
-    readonly nameMaxLength = gameMetadata.name.maxLength;
-    readonly descriptionMaxLength = gameMetadata.description.maxLength;
+    readonly nameMaxLength = GAME_METADATA.name.maxLength;
+    readonly descriptionMaxLength = GAME_METADATA.description.maxLength;
+
+    private readonly formControls = {
+        name: 'name',
+        description: 'description',
+    } as const;
 
     private readonly destroy$ = new Subject<void>();
 
@@ -31,6 +36,7 @@ export class GameMetadataFormComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         this.initializeForm();
         this.setupFormSubscriptions();
+        this.setupMetadataSubscription();
     }
 
     ngOnDestroy(): void {
@@ -41,39 +47,45 @@ export class GameMetadataFormComponent implements OnInit, OnDestroy {
     private initializeForm(): void {
         const currentMetadata = this.metadataService.getCurrentMetadata();
         this.form = this.fb.group({
-            name: [
-                currentMetadata.name,
-                [
+            [this.formControls.name]: new FormControl(currentMetadata.name, {
+                validators: [
                     Validators.required,
-                    Validators.minLength(gameMetadata.name.minLength),
-                    Validators.maxLength(gameMetadata.name.maxLength),
-                    Validators.pattern(gameMetadata.name.pattern),
+                    Validators.minLength(GAME_METADATA.name.minLength),
+                    Validators.maxLength(GAME_METADATA.name.maxLength),
+                    Validators.pattern(GAME_METADATA.name.pattern),
                 ],
-            ],
-            description: [
-                currentMetadata.description,
-                [
+                nonNullable: true,
+            }),
+            [this.formControls.description]: new FormControl(currentMetadata.description, {
+                validators: [
                     Validators.required,
-                    Validators.minLength(gameMetadata.description.minLength),
-                    Validators.maxLength(gameMetadata.description.maxLength),
+                    Validators.minLength(GAME_METADATA.description.minLength),
+                    Validators.maxLength(GAME_METADATA.description.maxLength),
                 ],
-            ],
+                nonNullable: true,
+            }),
         });
     }
 
     private setupFormSubscriptions(): void {
-        this.form
-            .get('name')
-            ?.valueChanges.pipe(takeUntil(this.destroy$))
-            .subscribe((value) => {
-                this.metadataService.updateName(value);
-            });
+        const nameControl = this.form.get(this.formControls.name);
+        const descriptionControl = this.form.get(this.formControls.description);
 
-        this.form
-            .get('description')
-            ?.valueChanges.pipe(takeUntil(this.destroy$))
-            .subscribe((value) => {
-                this.metadataService.updateDescription(value);
+        if (!nameControl || !descriptionControl) {
+            throw new Error('Form controls not properly initialized');
+        }
+
+        nameControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => this.metadataService.updateName(value));
+
+        descriptionControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => this.metadataService.updateDescription(value));
+    }
+
+    private setupMetadataSubscription(): void {
+        this.metadataService
+            .getMetadata()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((metadata) => {
+                this.form.patchValue(metadata, { emitEvent: false });
             });
     }
 }

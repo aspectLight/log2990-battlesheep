@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { GameCanvasComponent } from '@app/components/game-canvas/game-canvas.component';
-import { GameInitializerService } from '@app/services/game-play/game-initializer.service';
+import { GameInitializerService } from '@app/services/gameplay/game-initializer.service';
 
 @Component({
     selector: 'app-game-page',
@@ -10,7 +10,7 @@ import { GameInitializerService } from '@app/services/game-play/game-initializer
     styleUrl: './game-page.component.scss',
 })
 export class GamePageComponent implements OnInit {
-    constructor(private readonly gameInitializerService: GameInitializerService) {}
+    private readonly gameInitializerService = inject(GameInitializerService);
 
     ngOnInit(): void {
         this.gameInitializerService.loadTestGame();
