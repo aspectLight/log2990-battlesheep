@@ -1,0 +1,12 @@
+@if(accessCode) {
+<div>
+    <div>
+        <div>
+            @for(digit of accessCode.split(''); track $index){ <span>{{ digit }}</span> }
+        </div>
+        <button (click)="copyToClipboard()">
+            <div class="icon" title="Copier"></div>
+        </button>
+    </div>
+</div>
+}

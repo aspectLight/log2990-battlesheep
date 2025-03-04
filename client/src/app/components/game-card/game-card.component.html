@@ -1,14 +1,18 @@
 <div class="game-card">
-    <img [src]="gameBlueprint.mapImageUrl" alt="Prévisualisation de {{ gameBlueprint.name }}" />
+    <img [src]="gameDisplay().mapImageUrl" alt="Prévisualisation de {{ gameDisplay().name }}" />
 
-    <div>{{ gameBlueprint.name }}</div>
+    <div class="info-container">
+        <div class="title">{{ gameDisplay().name }}</div>
 
-    <div>Taille: {{ gameBlueprint.mapSize }}</div>
-    <div>Mode: {{ gameBlueprint.mode }}</div>
+        <div class="metadata">
+            <div>Taille: {{ gameDisplay().size }}</div>
+            <div>Mode: {{ gameDisplay().mode }}</div>
+        </div>
 
-    @if(isAdmin){
-    <div>{{ gameBlueprint.lastModified | date: 'dd MMM yyyy, HH:mm' }}</div>
-    }
+        @if(isAdmin()){
+        <div class="date">{{ gameDisplay().lastModified | date: 'dd MMM yyyy, HH:mm' }}</div>
+        }
 
-    <div>{{ gameBlueprint.description }}</div>
+        <div class="description">{{ gameDisplay().description }}</div>
+    </div>
 </div>

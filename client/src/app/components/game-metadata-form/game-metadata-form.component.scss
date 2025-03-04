@@ -1,17 +1,26 @@
 .metadata-form {
-    background: #f5f5f5;
-    padding: 2rem;
+    background: white;
+    padding: 10px 12px;
     border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 700px;
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 
     .form-group {
-        margin-bottom: 1.5rem;
+        margin-bottom: 8px;
+        flex: 1 1 300px;
 
         label {
             display: block;
-            margin-bottom: 0.5rem;
+            margin-bottom: 2px;
             font-weight: 500;
             color: #333;
+            font-size: 13px;
         }
 
         .input-container {
@@ -19,45 +28,58 @@
 
             .char-counter {
                 position: absolute;
-                right: 0.5rem;
-                bottom: -1.5rem;
-                font-size: 0.75rem;
-                color: #666;
+                right: 8px;
+                bottom: -16px;
+                font-size: 9px;
+                color: #777;
             }
         }
 
         input,
         textarea {
             width: 100%;
-            padding: 0.75rem;
+            padding: 6px 10px;
             border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 1rem;
-            transition: border-color 0.2s;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            background-color: #f9f9f9;
 
             &:focus {
                 outline: none;
-                border-color: #007bff;
+                border-color: #4a90e2;
+                box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1);
+                background-color: white;
             }
 
             &.invalid {
                 border-color: #dc3545;
+                background-color: #fff8f8;
             }
         }
 
         textarea {
             resize: vertical;
-            min-height: 100px;
+            min-height: 40px;
+            max-height: 80px;
         }
     }
 }
 
 .validation-errors {
-    margin-top: 0.5rem;
+    margin-top: 2px;
 
     .error-message {
         color: #dc3545;
-        font-size: 0.875rem;
-        margin: 0.25rem 0;
+        font-size: 11px;
+        margin: 1px 0;
+        display: flex;
+        align-items: center;
+
+        &::before {
+            content: '•';
+            margin-right: 4px;
+            font-size: 12px;
+        }
     }
 }

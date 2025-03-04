@@ -1,0 +1,29 @@
+<div allow="autoplay; fullscreen">
+    <header>
+        <h1>{{ projectMetadata.title }}</h1>
+        <img [src]="'assets/images/main--logo.gif'" [alt]="'Logo of ' + projectMetadata.title" />
+    </header>
+    <section>
+        <div>
+            <button type="button" (click)="onJoinGame()">
+                <span>Joindre une partie</span>
+            </button>
+
+            <button type="button" (click)="onCreateSession()">
+                <span>Lancer une partie</span>
+            </button>
+
+            <button type="button" (click)="onCreateGame()">
+                <span>Administrer les jeux</span>
+            </button>
+        </div>
+    </section>
+    <footer>
+        <h4>{{ projectMetadata.teamName }}</h4>
+        <p>
+            @for (member of projectMetadata.teamMembers; track $index) {
+            <span>{{ member.name }}@if (!$last) {, } </span>
+            }
+        </p>
+    </footer>
+</div>

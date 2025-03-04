@@ -29,7 +29,7 @@ export class GameService {
     }
 
     async getGamesDisplay(visibility?: string): Promise<DisplayGameDto[]> {
-        const query = visibility ? { visibility: visibility === Visibility.User } : {};
+        const query = visibility === Visibility.User ? { visibility: true } : {};
         const games = await this.gameModel.find(query, getProjection('displayGameDto')).lean();
         return games.map((game) => {
             const { _id, ...gameWithoutId } = game;
@@ -61,6 +61,14 @@ export class GameService {
 
         const mapImageUrl = await this.imageService.saveImage(updateGameDto.image, game.mapImageUrl);
         await this.gameModel.findByIdAndUpdate(id, { ...updateGameDto, mapImageUrl }).lean();
+    }
+
+    async getGameVisibility(id: string): Promise<VisibilityDto> {
+        const game = await this.gameModel.findById(id, getProjection('visibilityDto')).lean();
+        if (!game) {
+            throw new NotFoundException('Game not found');
+        }
+        return { visibility: game.visibility };
     }
 
     async toggleVisibility(id: string, currentVisibility: boolean): Promise<VisibilityDto> {

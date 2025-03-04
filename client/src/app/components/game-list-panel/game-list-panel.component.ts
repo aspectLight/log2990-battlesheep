@@ -1,41 +1,29 @@
 import { CommonModule } from '@angular/common';
-import { HttpStatusCode } from '@angular/common/http';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { GameCardAdminComponent } from '@app/components/game-card-admin/game-card-admin.component';
 import { GameCardUserComponent } from '@app/components/game-card-user/game-card-user.component';
 import { GameDisplayService } from '@app/services/game-display.service';
+import { GameSessionService } from '@app/services/gameplay/game-session.service';
+import { ROUTES } from '@app/shared/constants/routes.constants';
+import { GameError } from '@app/shared/enums/game-state.enum';
+import { GameEditionPageMode } from '@app/shared/enums/page-mode.enum';
+import { GameDisplay, GameVisibilityAction } from '@app/shared/interfaces/game-edition/game.communication';
 import { Visibility } from '@common/enums/visibility.enum';
 
 @Component({
     selector: 'app-game-list-panel',
-    standalone: true,
     imports: [CommonModule, GameCardAdminComponent, GameCardUserComponent],
-    template: `
-        <div class="app-game-list-panel">
-            <button class="app-game-list-panel__reload-button" (click)="onReload()">Reload</button>
-            <div class="app-game-list-panel__game-card">
-                @for (game of games(); track game.id) { @if (isAdmin) {
-                <app-game-card-admin
-                    class="game-card"
-                    [game]="game"
-                    (deleteGame)="onDeleteGame($event)"
-                    (editGame)="onEditGame($event)"
-                    (toggleVisibility)="onToggleVisibility($event, game.visibility)"
-                />
-                } @else {
-                <app-game-card-user class="game-card" [game]="game" (createSession)="onCreateSession($event)" />
-                } }
-            </div>
-        </div>
-    `,
+    templateUrl: './game-list-panel.component.html',
     styleUrl: './game-list-panel.component.scss',
 })
 export class GameListPanelComponent implements OnInit {
-    @Input() isAdmin = false;
-    @Output() editGame = new EventEmitter<string>();
-    @Output() createSession = new EventEmitter<string>();
+    isAdmin = input<boolean>(false);
 
-    constructor(private readonly gameDisplayService: GameDisplayService) {}
+    private readonly gameDisplayService = inject(GameDisplayService);
+    private readonly router = inject(Router);
+    private readonly gameSessionService = inject(GameSessionService);
+    private readonly gameErrors = signal<Map<string, GameError>>(new Map());
 
     get games() {
         return this.gameDisplayService.displays;
@@ -46,34 +34,54 @@ export class GameListPanelComponent implements OnInit {
     }
 
     onCreateSession(gameId: string): void {
-        this.createSession.emit(gameId);
-    }
-
-    onDeleteGame(gameId: string): void {
-        this.gameDisplayService.deleteGame(gameId);
-    }
-
-    onEditGame(gameId: string): void {
-        this.editGame.emit(gameId);
-    }
-
-    onToggleVisibility(gameId: string, currentVisibility: boolean): void {
-        this.gameDisplayService.toggleVisibility(gameId, currentVisibility).subscribe({
-            error: (error) => {
-                if (error.status === HttpStatusCode.NotFound) {
-                    console.error('Game not found');
-                } else if (error.status === HttpStatusCode.Conflict) {
-                    console.error('Game visibility is already in the requested state');
-                }
+        this.gameDisplayService.getGameVisibility(gameId).subscribe({
+            next: () => {
+                this.gameSessionService.setGameId(gameId);
+                this.router.navigate([ROUTES.characterCreation]);
             },
+            error: (error: GameError) => this.setGameError(gameId, error),
         });
     }
 
-    onReload(): void {
-        this.loadGames();
+    onDeleteGame(gameId: string): void {
+        this.gameDisplayService.deleteGame(gameId).subscribe({
+            error: (error: GameError) => this.setGameError(gameId, error),
+        });
+    }
+
+    onEditGame(gameId: string): void {
+        this.gameDisplayService.checkIfGameExists(gameId).subscribe({
+            next: () => {
+                this.router.navigate([ROUTES.admin.editGame], {
+                    queryParams: { id: gameId },
+                    state: {
+                        pageMode: GameEditionPageMode.Editing,
+                    },
+                });
+            },
+            error: (error: GameError) => this.setGameError(gameId, error),
+        });
+    }
+
+    onToggleVisibility({ gameId, currentVisibility }: GameVisibilityAction): void {
+        this.gameDisplayService.toggleVisibility(gameId, currentVisibility).subscribe({
+            error: (error: GameError) => this.setGameError(gameId, error),
+        });
+    }
+
+    getGameError(game: GameDisplay): GameError | undefined {
+        return this.gameErrors().get(game.id);
     }
 
     private loadGames(): void {
-        this.gameDisplayService.getGameDisplays(this.isAdmin ? Visibility.Admin : Visibility.User);
+        this.gameDisplayService.getGameDisplays(this.isAdmin() ? Visibility.Admin : Visibility.User);
+    }
+
+    private setGameError(gameId: string, error: GameError): void {
+        this.gameErrors.update((errors) => {
+            const newErrors = new Map(errors);
+            newErrors.set(gameId, error);
+            return newErrors;
+        });
     }
 }

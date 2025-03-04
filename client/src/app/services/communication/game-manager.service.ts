@@ -4,7 +4,6 @@ import { apiRoutes } from '@app/shared/constants/api/http.constants';
 import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dto/game.dto';
 import { Visibility } from '@common/enums/visibility.enum';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
 
 @Injectable({
     providedIn: 'root',
@@ -33,15 +32,17 @@ export class GameManagerService {
         return this.http.delete<void>(`${apiRoutes.games}/${gameId}`);
     }
 
-    toggleVisibility(gameId: string, visibility: boolean): Observable<boolean> {
-        return this.http
-            .patch<{ visibility: boolean }>(`${apiRoutes.games}/${gameId}/visibility`, null, {
-                params: { visibility: visibility.toString() },
-            })
-            .pipe(map((response) => response.visibility));
+    toggleVisibility(gameId: string, newVisibility: boolean): Observable<{ visibility: boolean }> {
+        return this.http.patch<{ visibility: boolean }>(`${apiRoutes.games}/${gameId}/visibility`, null, {
+            params: { visibility: newVisibility.toString() },
+        });
     }
 
-    checkIfGameExists(gameId: string): Observable<void> {
+    getGameVisibility(gameId: string): Observable<boolean> {
+        return this.http.get<boolean>(`${apiRoutes.games}/${gameId}/visibility`);
+    }
+
+    verifyGameExists(gameId: string): Observable<void> {
         return this.http.head<void>(`${apiRoutes.games}/${gameId}`);
     }
 }

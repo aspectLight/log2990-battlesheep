@@ -1,7 +1,7 @@
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 
-export interface DisplayGame {
+export interface GameDisplay {
     readonly id: string;
     readonly name: string;
     readonly mode: GameMode;
@@ -9,5 +9,10 @@ export interface DisplayGame {
     readonly description: string;
     readonly mapImageUrl: string;
     readonly lastModified: Date;
-    readonly visibility: boolean;
+    visibility: boolean;
+}
+
+export interface GameVisibilityAction {
+    gameId: string;
+    currentVisibility: boolean;
 }

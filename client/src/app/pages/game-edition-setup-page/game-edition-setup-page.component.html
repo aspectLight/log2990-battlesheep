@@ -1,5 +1,5 @@
 <div class="setup-container">
-    <form (ngSubmit)="onSubmit()" class="setup-form">
+    <div class="setup-form">
         <h2>Configuration du jeu</h2>
 
         <div class="form-group">
@@ -20,6 +20,7 @@
             </select>
         </div>
 
-        <button type="submit">Créer la partie</button>
-    </form>
+        <button type="button" (click)="onSubmit()">Créer la partie</button>
+        <button type="button" (click)="returnToGames()">Retour à la liste des parties</button>
+    </div>
 </div>

@@ -1,9 +1,10 @@
+import { Avatar } from '@app/shared/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 
 type TileImage = string | { open: string; closed: string };
 
-export const TILE_IMAGES: Record<TileType, TileImage> = {
+export const TILE_IMAGES_PATHS: Record<TileType, TileImage> = {
     [TileType.Water]: '/assets/shared/tiles/water.png',
     [TileType.Wall]: '/assets/shared/tiles/wall.png',
     [TileType.Ice]: '/assets/shared/tiles/ice.png',
@@ -14,7 +15,7 @@ export const TILE_IMAGES: Record<TileType, TileImage> = {
     [TileType.Grass]: '/assets/shared/tiles/grass.png',
 } as const;
 
-export const ITEM_IMAGES: Record<ItemType, string> = {
+export const ITEM_IMAGES_PATHS: Record<ItemType, string> = {
     [ItemType.Potion]: '/assets/shared/items/potion.png',
     [ItemType.Trap]: '/assets/shared/items/trap.png',
     [ItemType.Switch]: '/assets/shared/items/switch.png',
@@ -24,4 +25,18 @@ export const ITEM_IMAGES: Record<ItemType, string> = {
     [ItemType.Bone]: '/assets/shared/items/bone.png',
     [ItemType.Earthquake]: '/assets/shared/items/earthquake.png',
     [ItemType.Flag]: '/assets/shared/items/flag.png',
+} as const;
+
+export const AVATAR_IMAGES_PATHS: Record<Avatar, string> = {
+    [Avatar.BlueArcher]: 'assets/shared/avatars/blue-archer.gif',
+    [Avatar.BluePawn]: 'assets/shared/avatars/blue-pawn.gif',
+    [Avatar.BlueWarrior]: 'assets/shared/avatars/blue-warrior.gif',
+    [Avatar.Dead]: 'assets/shared/avatars/dead.gif',
+    [Avatar.GoblinTnt]: 'assets/shared/avatars/goblin-tnt.gif',
+    [Avatar.GoblinTorch]: 'assets/shared/avatars/goblin-torch.gif',
+    [Avatar.RedPawn]: 'assets/shared/avatars/red-pawn.gif',
+    [Avatar.RedWarrior]: 'assets/shared/avatars/red-warrior.gif',
+    [Avatar.Sheep]: 'assets/shared/avatars/sheep.gif',
+    [Avatar.YellowPawn]: 'assets/shared/avatars/yellow-pawn.gif',
+    [Avatar.YellowWarrior]: 'assets/shared/avatars/yellow-warrior.gif',
 } as const;

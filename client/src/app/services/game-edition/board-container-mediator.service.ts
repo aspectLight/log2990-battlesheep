@@ -1,6 +1,6 @@
 import { inject, Injectable, Signal } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/shared/constants/validation';
+import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/shared/constants/validation/board.constants';
 import { BoardConfig } from '@app/shared/interfaces/board/board.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { ContainerConfig, ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';

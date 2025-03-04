@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GameEditionSetupComponent } from './game-edition-setup.component';
+import { MainPageComponent } from './main-page.component';
 
-describe('GameEditionSetupComponent', () => {
-    let component: GameEditionSetupComponent;
-    let fixture: ComponentFixture<GameEditionSetupComponent>;
+describe('MainPageComponent', () => {
+    let component: MainPageComponent;
+    let fixture: ComponentFixture<MainPageComponent>;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [GameEditionSetupComponent],
+            imports: [MainPageComponent],
         }).compileComponents();
 
-        fixture = TestBed.createComponent(GameEditionSetupComponent);
+        fixture = TestBed.createComponent(MainPageComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });

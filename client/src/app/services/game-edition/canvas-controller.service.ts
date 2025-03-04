@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { BoardContainerMediator } from '@app/services/game-edition/board-container-mediator.service';
-import { DEFAULT_TILE } from '@app/shared/constants/validation';
+import { DEFAULT_TILE } from '@app/shared/constants/validation/board.constants';
 import { MouseButton } from '@app/shared/enums/mouse-button.enum';
 import { isValidItemType } from '@app/shared/guards/item.guard';
 import { CanvasItem } from '@app/shared/interfaces/canvas/canvas.interface';
@@ -62,6 +62,11 @@ export class CanvasControllerService {
     }
 
     private handleRightClick(position: Position): void {
+        const gridSize = this.boardStateService.getGridSize();
+        if (!this.boardService.isWithinGrid(position, gridSize)) {
+            return;
+        }
+
         const item = this.boardStateService.findItemAtPosition(position);
         if (item) {
             this.gameMediator.removeItem(position);
@@ -71,6 +76,11 @@ export class CanvasControllerService {
     }
 
     private handleLeftClick(position: Position): void {
+        const gridSize = this.boardStateService.getGridSize();
+        if (!this.boardService.isWithinGrid(position, gridSize)) {
+            return;
+        }
+
         const tile = this.boardStateService.getTileAt(position);
         const selection = this.tileSelectionService.getSelectedTile()();
 
@@ -88,6 +98,11 @@ export class CanvasControllerService {
     }
 
     private handleRightDrag(position: Position): void {
+        const gridSize = this.boardStateService.getGridSize();
+        if (!this.boardService.isWithinGrid(position, gridSize)) {
+            return;
+        }
+
         const item = this.boardStateService.findItemAtPosition(position);
         if (item) {
             this.gameMediator.removeItem(position);
@@ -114,6 +129,11 @@ export class CanvasControllerService {
     }
 
     private handleTilePlacement(position: Position): void {
+        const gridSize = this.boardStateService.getGridSize();
+        if (!this.boardService.isWithinGrid(position, gridSize)) {
+            return;
+        }
+
         const tile = this.boardStateService.getTileAt(position);
         const selection = this.tileSelectionService.getSelectedTile()();
 
@@ -134,6 +154,11 @@ export class CanvasControllerService {
     }
 
     private placeTileIfSelected(position: Position): void {
+        const gridSize = this.boardStateService.getGridSize();
+        if (!this.boardService.isWithinGrid(position, gridSize)) {
+            return;
+        }
+
         const selection = this.tileSelectionService.getSelectedTile()();
         if (selection) {
             const item = this.boardStateService.findItemAtPosition(position);

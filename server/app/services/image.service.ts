@@ -40,8 +40,14 @@ export class ImageService {
 
         try {
             const filepath = path.join(this.uploadDir, imageId);
-            await fs.promises.unlink(filepath);
-            this.logger.log(`Image deleted successfully: ${imageId}`);
+
+            // Check if file exists before attempting to delete
+            if (fs.existsSync(filepath)) {
+                await fs.promises.unlink(filepath);
+                this.logger.log(`Image deleted successfully: ${imageId}`);
+            } else {
+                this.logger.warn(`Image file not found for deletion: ${imageId}`);
+            }
         } catch (error: unknown) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
             this.logger.error(`Failed to delete image: ${errorMessage}`);

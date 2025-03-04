@@ -1,0 +1,28 @@
+<div class="name-input-container">
+    <form [formGroup]="form" class="name-input-form">
+        <div class="form-group">
+            <label for="name">Character Name</label>
+            <div class="input-container">
+                <input
+                    type="text"
+                    id="name"
+                    [formControlName]="formControls.name"
+                    class="name-input"
+                    [class.invalid]="isFormControlInvalid()"
+                    [maxlength]="maxNameLength"
+                />
+                <span class="char-counter">{{ form.get(formControls.name)?.value?.length || 0 }}/{{ maxNameLength }}</span>
+            </div>
+
+            <div class="validation-errors-container">
+                @if (isFormControlInvalid()) {
+                <div class="validation-errors">
+                    @for (error of getNameErrors(); track error.type) {
+                    <p class="error-message">⚠️ {{ error.message }}</p>
+                    }
+                </div>
+                }
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/shared/constants/validation';
+import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/shared/constants/validation/board.constants';
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameMode } from '@common/enums/game-mode.enum';

@@ -1,1 +1,1 @@
-export const CANVAS_SIZE = 640;
+export const CANVAS_SIZE = 500;

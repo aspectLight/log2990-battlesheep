@@ -1,15 +1,15 @@
-@if (validationService.currentValidation(); as validationResult) {
+@if (validationService.currentValidation(); as validationResult) { @if (validationResult.isValid || validationResult.errors.length > 0) {
 <div class="validation-messages" [class.success]="validationResult.isValid">
     @if (validationResult.isValid) {
     <div class="success-message">
         <span class="icon">✓</span>
-        Toutes les validations ont été réussies !
+        Validations réussies
     </div>
     } @else {
     <div class="error-list">
         <div class="error-header">
             <span class="icon">⚠</span>
-            Veuillez corriger les problèmes suivants :
+            Corrections requises:
         </div>
         <ul>
             @for (error of validationResult.errors; track error) {
@@ -19,4 +19,4 @@
     </div>
     }
 </div>
-}
+} }

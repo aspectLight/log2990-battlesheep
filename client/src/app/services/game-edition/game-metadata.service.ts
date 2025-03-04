@@ -19,6 +19,8 @@ export class GameMetadataService {
     });
 
     initialize(initialMetadata?: Partial<GameMetadata>): void {
+        this.reset();
+
         if (initialMetadata?.name) {
             this.updateName(initialMetadata.name);
         }
@@ -26,6 +28,18 @@ export class GameMetadataService {
         if (initialMetadata?.description) {
             this.updateDescription(initialMetadata.description);
         }
+    }
+
+    reset(): void {
+        this.metadata.next({
+            name: '',
+            description: '',
+        });
+
+        this.validation.next({
+            name: { valid: false, errors: [] },
+            description: { valid: false, errors: [] },
+        });
     }
 
     getMetadata(): Observable<GameMetadata> {

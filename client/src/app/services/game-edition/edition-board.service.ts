@@ -117,6 +117,11 @@ export class EditionBoardService {
         const currentItem = this.boardState.findItemAtPosition(sourcePosition);
         if (!currentItem) return null;
 
+        const gridSize = this.boardState.getGridSize();
+        if (!this.isWithinGrid(targetPosition, gridSize)) {
+            return null;
+        }
+
         const tile = this.boardState.getTileAt(targetPosition);
         if (tile.type === TileType.Wall || tile.type === TileType.Door || this.boardState.findItemAtPosition(targetPosition)) {
             return this.findMovedItemPosition(currentItem, sourcePosition, targetPosition);

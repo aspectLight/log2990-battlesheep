@@ -1,22 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { HttpStatusCode } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DraggableItemListComponent } from '@app/components/draggable-item-list/draggable-item-list.component';
 import { EditionCanvasComponent } from '@app/components/edition-canvas/edition-canvas.component';
 import { GameEditionValidationComponent } from '@app/components/game-edition-validation/game-edition-validation.component';
 import { GameMetadataFormComponent } from '@app/components/game-metadata-form/game-metadata-form.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
-import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { GameManagerService } from '@app/services/communication/game-manager.service';
 import { EditionPageInitializerService } from '@app/services/game-edition/edition-page-initializer.service';
+import { GameCreationService } from '@app/services/game-edition/game-creation.service';
 import { GameMetadataService } from '@app/services/game-edition/game-metadata.service';
-import { GameValidationService } from '@app/services/game-edition/game-validation.service';
-import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.service';
+import { ROUTES } from '@app/shared/constants/routes.constants';
 import { GameEditionPageMode } from '@app/shared/enums/page-mode.enum';
-import { CreateGameDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { catchError, EMPTY, Observable, of, tap } from 'rxjs';
 
 @Component({
     selector: 'app-game-edition-page',
@@ -31,100 +29,102 @@ import { GameSize } from '@common/enums/game-size.enum';
     templateUrl: './game-edition-page.component.html',
     styleUrl: './game-edition-page.component.scss',
 })
-export class GameEditionPageComponent implements OnInit {
+export class GameEditionPageComponent implements OnInit, OnDestroy {
+    private readonly gameCreationService = inject(GameCreationService);
     private readonly editionPageInitializerService = inject(EditionPageInitializerService);
-    private readonly boardValidationService = inject(GameValidationService);
-    private readonly boardStateService = inject(BoardStateService);
-    private readonly gameMetadataService = inject(GameMetadataService);
     private readonly gameManagerService = inject(GameManagerService);
+    private readonly gameMetadataService = inject(GameMetadataService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
-    private readonly canvasRendererService = inject(CanvasRendererService);
+
+    private pageMode: GameEditionPageMode | null = null;
 
     ngOnInit(): void {
-        const navigation = this.router.getCurrentNavigation();
-        const pageMode = navigation?.extras?.state?.['pageMode'] as GameEditionPageMode;
+        this.pageMode = history.state.pageMode as GameEditionPageMode;
 
-        // !Remove this
-        this.editionPageInitializerService.setGameId('67c5c7f781b0d0e088f7d264');
-        this.editionPageInitializerService.reloadExistingGame();
-
-        if (!pageMode) {
-            this.router.navigate(['/']);
+        if (!this.pageMode) {
+            this.navigateToHome();
             return;
         }
 
-        this.initializeGame(pageMode);
+        this.initializeGame(this.pageMode);
+    }
+
+    ngOnDestroy(): void {
+        this.gameMetadataService.reset();
     }
 
     onResetGame(): void {
-        const navigation = this.router.getCurrentNavigation();
-        const pageMode = navigation?.extras?.state?.['pageMode'] as GameEditionPageMode;
-        this.initializeGame(pageMode);
+        if (!this.pageMode) {
+            this.pageMode = history.state.pageMode as GameEditionPageMode;
+        }
 
-        // !Remove this
-        this.editionPageInitializerService.setGameId('67c5c7f781b0d0e088f7d264');
-        this.editionPageInitializerService.reloadExistingGame();
+        if (this.pageMode) {
+            this.initializeGame(this.pageMode);
+        }
     }
 
     saveGame(): void {
-        this.boardValidationService.validate();
-        const validation = this.boardValidationService.currentValidation();
-
-        if (!validation?.isValid) {
-            return;
-        }
-
-        const boardState = this.boardStateService.getStateSnapshot();
-        const boardConfig = this.boardStateService.getConfigSnapshot();
-        const metadata = this.gameMetadataService.getCurrentMetadata();
-        this.canvasRendererService.captureCanvasAsImage().then((imageData: string) => {
-            const gameData: CreateGameDto = {
-                mode: boardConfig.gameMode,
-                size: boardConfig.gameSize,
-                name: metadata.name,
-                description: metadata.description,
-                tiles: boardState.tiles,
-                items: boardState.items,
-                image: imageData,
-            };
-            this.gameManagerService.createGame(gameData).subscribe({
-                next: () => {
-                    this.router.navigate(['/game-edition-page']);
-                },
-                error: (error) => {
-                    if (error.status === HttpStatusCode.Conflict) {
-                        this.boardValidationService.currentValidation.set({
-                            isValid: false,
-                            errors: ['A game with this name already exists'],
-                        });
-                    }
-                },
-            });
-        });
+        this.gameCreationService
+            .saveGame()
+            .pipe(
+                tap(() => this.gameCreationService.navigateToAdminGames()),
+                catchError(() => {
+                    return EMPTY;
+                }),
+            )
+            .subscribe();
     }
 
     private initializeGame(pageMode: GameEditionPageMode): void {
+        this.editionPageInitializerService.setEditionMode(pageMode);
+
         if (pageMode === GameEditionPageMode.Creating) {
-            const gameMode = this.route.snapshot.queryParams['gameMode'] as GameMode;
-            const gameSize = this.route.snapshot.queryParams['gameSize'] as GameSize;
-
-            if (!gameMode || !gameSize) {
-                this.router.navigate(['/']);
-                return;
-            }
-
-            this.editionPageInitializerService.initializeNewGame(gameMode, gameSize);
+            this.initializeNewGame();
         } else {
-            const gameId = this.route.snapshot.queryParams['id'];
-
-            if (!gameId) {
-                this.router.navigate(['/']);
-                return;
-            }
-
-            this.editionPageInitializerService.setGameId(gameId);
-            this.editionPageInitializerService.reloadExistingGame();
+            this.initializeExistingGame();
         }
+    }
+
+    private initializeNewGame(): void {
+        const gameMode = this.route.snapshot.queryParams['gameMode'] as GameMode;
+        const gameSize = this.route.snapshot.queryParams['gameSize'] as GameSize;
+
+        if (!this.validateNewGameParams(gameMode, gameSize)) {
+            this.navigateToHome();
+            return;
+        }
+
+        this.editionPageInitializerService.initializeNewGame(gameMode, gameSize);
+    }
+
+    private validateNewGameParams(gameMode: GameMode, gameSize: GameSize): boolean {
+        return !!gameMode && !!gameSize;
+    }
+
+    private initializeExistingGame(): void {
+        const gameId = this.route.snapshot.queryParams['id'];
+
+        if (!gameId) {
+            this.navigateToHome();
+            return;
+        }
+
+        this.editionPageInitializerService.setGameId(gameId);
+        this.verifyAndLoadGame(gameId).subscribe();
+    }
+
+    private verifyAndLoadGame(gameId: string): Observable<void> {
+        return this.gameManagerService.verifyGameExists(gameId).pipe(
+            tap(() => this.editionPageInitializerService.reloadExistingGame()),
+            catchError(() => {
+                this.navigateToHome();
+                return of(undefined);
+            }),
+        );
+    }
+
+    private navigateToHome(): void {
+        this.router.navigate([ROUTES.home]);
     }
 }

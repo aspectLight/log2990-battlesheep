@@ -1,0 +1,142 @@
+.character-creation-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem;
+    min-height: 100vh;
+    box-sizing: border-box;
+
+    .page-title {
+        margin-bottom: 2rem;
+        font-size: 2.5rem;
+        text-align: center;
+        color: #333;
+    }
+
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        width: 100%;
+        max-width: 1200px;
+        align-items: center;
+
+        @media (max-width: 992px) {
+            grid-template-columns: 1fr;
+            grid-template-rows: auto auto;
+        }
+
+        .character-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            padding: 2rem;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+            .actions {
+                display: flex;
+                justify-content: center;
+                margin-top: 1.5rem;
+
+                .action-button {
+                    padding: 0.875rem 1.75rem;
+                    font-size: 1.125rem;
+                    font-weight: 600;
+                    border: none;
+                    border-radius: 6px;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+
+                    &:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
+                    }
+
+                    &:not(:disabled):hover {
+                        transform: translateY(-3px);
+                        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+                    }
+
+                    &:not(:disabled):active {
+                        transform: translateY(-1px);
+                        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                    }
+                }
+
+                .create-button {
+                    background-color: #4caf50;
+                    color: white;
+
+                    &:not(:disabled):hover {
+                        background-color: #45a049;
+                    }
+                }
+            }
+        }
+
+        .avatar-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+
+            ::ng-deep {
+                .avatar-selection-container {
+                    width: 100%;
+
+                    .avatar-selection {
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        gap: 1rem;
+
+                        &__display {
+                            width: 250px;
+                            height: 250px;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            background-color: #f0f0f0;
+                            border-radius: 8px;
+                            overflow: hidden;
+                            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                        }
+
+                        &__image {
+                            max-width: 100%;
+                            max-height: 100%;
+                            object-fit: contain;
+                        }
+
+                        &__button {
+                            padding: 0.75rem 1.25rem;
+                            background-color: #6c757d;
+                            color: white;
+                            border: none;
+                            border-radius: 6px;
+                            cursor: pointer;
+                            transition: all 0.3s ease;
+
+                            &:disabled {
+                                opacity: 0.6;
+                                cursor: not-allowed;
+                            }
+
+                            &:not(:disabled):hover {
+                                background-color: #5a6268;
+                                transform: translateY(-2px);
+                            }
+
+                            &:not(:disabled):active {
+                                transform: translateY(0);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

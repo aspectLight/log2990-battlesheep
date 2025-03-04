@@ -94,6 +94,14 @@ export class GameController {
         await this.gameService.updateGame(id, updateGameDto);
     }
 
+    @Get(':id/visibility')
+    @ApiOperation(gameDocumentation.getGameVisibility)
+    @ApiResponse(gameDocumentation.getGameVisibility.responses.success)
+    @ApiResponse(gameDocumentation.getGameVisibility.responses.notFound)
+    async getGameVisibility(@Param('id') id: string): Promise<VisibilityDto> {
+        return this.gameService.getGameVisibility(id);
+    }
+
     @Patch(':id/visibility')
     @ApiOperation(gameDocumentation.toggleVisibility)
     @ApiResponse(gameDocumentation.toggleVisibility.responses.success)

@@ -39,3 +39,9 @@ export const VALIDATION_MESSAGES = {
     accessibility: 'Toutes les tuiles accessibles doivent être connectées',
     invalidMetadata: 'Veuillez compléter correctement le formulaire de métadonnées du jeu',
 } as const;
+
+export const PROJECT_METADATA = {
+    title: 'BattleSheep',
+    teamName: 'Equipe 111',
+    teamMembers: [{ name: 'Jamoussi Ilyes' }, { name: 'Luc Moulot' }, { name: 'Rime Laalaj' }, { name: 'Ahmed Sami Benabbou' }],
+} as const;

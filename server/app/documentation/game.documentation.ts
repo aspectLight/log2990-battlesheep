@@ -137,6 +137,27 @@ export const gameDocumentation = {
         },
     },
 
+    getGameVisibility: {
+        summary: 'Get game visibility status',
+        description: 'Retrieve the visibility status of a specific game',
+        responses: {
+            success: {
+                status: 200,
+                description: 'Game visibility retrieved successfully',
+                schema: {
+                    type: 'object',
+                    properties: {
+                        visibility: {
+                            type: 'boolean',
+                            description: 'Visibility status of the game',
+                        },
+                    },
+                },
+            },
+            notFound: { status: 404, description: 'Game not found' },
+        },
+    },
+
     createGame: {
         summary: 'Create a new game',
         description: 'Creates a new game with the provided configuration, including map layout and items placement.',

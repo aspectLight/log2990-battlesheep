@@ -1,9 +1,8 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { GameManagerService } from '@app/services/communication/game-manager.service';
+import { GameEditionPageMode } from '@app/shared/enums/page-mode.enum';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
-import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
 import { BoardContainerMediator } from './board-container-mediator.service';
 import { GameMetadataService } from './game-metadata.service';
 
@@ -12,25 +11,38 @@ import { GameMetadataService } from './game-metadata.service';
 })
 export class EditionPageInitializerService {
     private currentGameId: string | null = null;
+    private editionMode: GameEditionPageMode = GameEditionPageMode.Creating;
 
-    constructor(
-        private readonly gameMetadata: GameMetadataService,
-        private readonly gameManager: GameManagerService,
-        private readonly boardContainerMediator: BoardContainerMediator,
-    ) {}
+    private readonly boardContainerMediator = inject(BoardContainerMediator);
+    private readonly gameMetadata = inject(GameMetadataService);
+    private readonly gameManager = inject(GameManagerService);
 
     setGameId(id: string): void {
         this.currentGameId = id;
     }
 
+    getCurrentGameId(): string | null {
+        return this.currentGameId;
+    }
+
+    setEditionMode(mode: GameEditionPageMode): void {
+        this.editionMode = mode;
+    }
+
+    isEditingMode(): boolean {
+        return this.editionMode === GameEditionPageMode.Editing;
+    }
+
     initializeNewGame(gameMode: GameMode, gameSize: GameSize): void {
         this.currentGameId = null;
+        this.editionMode = GameEditionPageMode.Creating;
 
         this.boardContainerMediator.initialize({
             gameMode,
             gameSize,
         });
 
+        this.gameMetadata.reset();
         this.gameMetadata.initialize({
             name: '',
             description: '',
@@ -41,6 +53,8 @@ export class EditionPageInitializerService {
         if (!this.currentGameId) {
             throw new Error('No game ID set. Call setGameId first.');
         }
+        this.editionMode = GameEditionPageMode.Editing;
+
         this.gameManager.getGame(this.currentGameId).subscribe({
             next: (game) => {
                 this.currentGameId = game.id;
@@ -57,43 +71,6 @@ export class EditionPageInitializerService {
                     description: game.description,
                 });
             },
-        });
-    }
-
-    // !Remove this
-    /**
-     * Loads a test game with hardcoded data for development purposes
-     * Contains a mix of tiles and items to test game functionality
-     */
-    loadTestGame(): void {
-        const WALL_PATTERN_INTERVAL = 3; // !Remove this
-
-        const testTiles = Array.from({ length: 10 }, (_, row) =>
-            Array.from({ length: 10 }, (__, col) => ({
-                type: (row + col) % WALL_PATTERN_INTERVAL === 0 ? TileType.Wall : TileType.Grass,
-                position: { row, col },
-            })),
-        );
-
-        const testItems = [
-            { type: ItemType.SpawnPoint, position: { row: 0, col: 0 } },
-            { type: ItemType.SpawnPoint, position: { row: 9, col: 9 } },
-            { type: ItemType.Bone, position: { row: 4, col: 4 } },
-            { type: ItemType.Bone, position: { row: 5, col: 5 } },
-            { type: ItemType.Trap, position: { row: 2, col: 2 } },
-            { type: ItemType.Potion, position: { row: 7, col: 7 } },
-        ];
-
-        this.boardContainerMediator.initialize({
-            gameMode: GameMode.Classic,
-            gameSize: GameSize.Small,
-            tiles: testTiles,
-            items: testItems,
-        });
-
-        this.gameMetadata.initialize({
-            name: 'Test Game',
-            description: 'A test game with hardcoded data',
         });
     }
 }
