@@ -1,0 +1,16 @@
+<div class="inventory-panel">
+    <h2>Inventory</h2>
+
+    <div class="inventory-content">
+        <div class="inventory-items" *ngIf="inventory.length > 0">
+            <div class="inventory-item" *ngFor="let item of inventory">
+                <div class="item-icon">🎒</div>
+                <div class="item-name">{{ item }}</div>
+            </div>
+        </div>
+
+        <div class="empty-inventory" *ngIf="inventory.length === 0">
+            <p>Your inventory is empty</p>
+        </div>
+    </div>
+</div>

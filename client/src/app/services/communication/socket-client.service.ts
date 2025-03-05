@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { EventPayloadMap } from '@app/shared/events';
 import { io, Socket } from 'socket.io-client';
 import { environment } from 'src/environments/environment';
 
@@ -27,17 +28,21 @@ export class SocketClientService {
         this.socket = undefined;
     }
 
-    on<T>(event: string, action: (data: T) => void): void {
+    on<E extends keyof EventPayloadMap>(event: E, callback: (payload: EventPayloadMap[E]) => void): void {
         if (!this.socket) {
-            throw new Error('Socket not connected');
+            this.connect();
         }
-        this.socket.on(event, action);
+
+        this.socket?.on(event as string, (payload: EventPayloadMap[E]) => {
+            callback(payload);
+        });
     }
 
-    send<T>(event: string, data?: T): void {
+    send<E extends keyof EventPayloadMap>(event: E, payload?: EventPayloadMap[E]): void {
         if (!this.socket) {
-            throw new Error('Socket not connected');
+            this.connect();
         }
-        this.socket.emit(event, data);
+
+        this.socket?.emit(event as string, payload);
     }
 }

@@ -14,10 +14,11 @@ import { ImageService } from './services/image.service';
             isGlobal: true,
         }),
         ServeStaticModule.forRoot({
-            rootPath: join(__dirname, '..', 'uploads', 'images'),
+            rootPath: join(__dirname, '..', '..', 'uploads', 'images'),
             serveRoot: '/uploads/images',
             serveStaticOptions: {
                 index: false,
+                fallthrough: true,
             },
         }),
         MongooseModule.forRoot(process.env.DATABASE_CONNECTION_STRING),

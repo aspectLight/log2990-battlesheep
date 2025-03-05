@@ -11,4 +11,5 @@ export const ROUTES = {
     createCharacter: 'create-character',
     games: 'games',
     waitingRoom: 'waiting-room',
+    game: 'game',
 };

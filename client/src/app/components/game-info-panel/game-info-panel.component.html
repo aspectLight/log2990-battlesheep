@@ -1,0 +1,21 @@
+<div class="info-panel">
+    <h2>Informations sur la partie</h2>
+    @if(gameInfo()){
+    <div class="info-item">
+        <span class="label">Taille de la partie :</span>
+        <span class="value">{{ gameInfo().size }}</span>
+    </div>
+    <div class="info-item">
+        <span class="label">Nombre de joueurs :</span>
+        <span class="value">{{ gameInfo().numberOfPlayers }}</span>
+    </div>
+    <div class="info-item">
+        <span class="label">Joueur actif :</span>
+        <span class="value">{{ gameInfo().currentPlayerName }}</span>
+    </div>
+    } @else {
+    <div class="info-content">
+        <p>Aucune information de partie disponible</p>
+    </div>
+    }
+</div>
