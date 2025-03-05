@@ -1,0 +1,15 @@
+<div class="container">
+    <h1>Join a session!</h1>
+    <input
+        type="text"
+        [(ngModel)]="accessCode"
+        maxlength="4"
+        pattern="[0-9]{4}"
+        class="code-input"
+        placeholder="Enter 4-digit access code"
+        (keypress)="validateInput($event)"
+        (input)="checkLength()"
+        required
+    />
+    <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
+</div>

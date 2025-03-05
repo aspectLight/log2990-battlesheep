@@ -1,0 +1,36 @@
+.waiting-room {
+    margin-top: 2rem; /* décale la liste de 2rem du haut */
+    margin-left: 2rem; /* Décalage horizontal */
+    display: flex;
+    flex-direction: column; /* If you want them stacked vertically */
+    gap: 1rem; /* Space between cards */
+    /* or you could place margin on each .player-card instead */
+}
+
+.player-card {
+    width: 240px;
+    height: 80px;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+
+    /* Change the color here */
+    background-color: #3498db; /* Example: a shade of blue */
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.player-name {
+    font-weight: bold;
+    color: #fff; /* White text for contrast against blue background */
+    /* other font properties as needed */
+}

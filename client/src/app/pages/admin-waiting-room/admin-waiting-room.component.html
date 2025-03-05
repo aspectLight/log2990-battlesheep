@@ -1,0 +1,6 @@
+<div class="waiting-room">
+    <div class="player-card" *ngFor="let player of players">
+        <img class="avatar" [src]="player.avatar" [alt]="player.name" />
+        <div class="player-name">{{ player.name }}</div>
+    </div>
+</div>

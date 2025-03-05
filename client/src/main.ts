@@ -3,15 +3,12 @@ import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
-import { ROUTES } from '@app/constants/routes.constants';
-import { AdminGamesPageComponent } from '@app/pages/admin-games-page/admin-games-page.component';
+import { AdminWaitingRoomPageComponent } from '@app/pages/admin-waiting-room/admin-waiting-room.component';
 import { AppComponent } from '@app/pages/app/app.component';
-import { CharacterCreationPageComponent } from '@app/pages/character-creation-page/character-creation-page.component';
-import { EditionViewPageComponent } from '@app/pages/edition-view-page/edition-view-page.component';
-import { GameSetupPageComponent } from '@app/pages/game-setup-page/game-setup-page.component';
-import { GamesPageComponent } from '@app/pages/games-page/games-page.component';
-import { MainPageComponent } from '@app/pages/main-page/main-page.component';
-import { WaitingRoomPageComponent } from '@app/pages/waiting-room-page/waiting-room-page.component';
+import { CreatePageComponent } from '@app/pages/create-page/create-page.component';
+import { HomePageComponent } from '@app/pages/home-page/home-page.component';
+import { JoinPageComponent } from '@app/pages/join-page/join-page.component';
+import { UserWaitingRoomPageComponent } from '@app/pages/user-waiting-room/user-waiting-room.component';
 import { environment } from './environments/environment';
 
 if (environment.production) {
@@ -19,17 +16,14 @@ if (environment.production) {
 }
 
 const routes: Routes = [
-    { path: '', redirectTo: ROUTES.home, pathMatch: 'full' },
-    { path: 'game-setup', component: GameSetupPageComponent },
+    { path: '', redirectTo: '/home', pathMatch: 'full' },
+    { path: 'home', component: HomePageComponent },
+    { path: 'join', component: JoinPageComponent },
+    { path: 'create', component: CreatePageComponent },
+    { path: 'admin-waiting-room', component: AdminWaitingRoomPageComponent },
+    { path: 'user-waiting-room', component: UserWaitingRoomPageComponent },
 
-    { path: ROUTES.home, component: MainPageComponent },
-    { path: ROUTES.games, component: GamesPageComponent },
-    { path: ROUTES.createCharacter, component: CharacterCreationPageComponent },
-    { path: ROUTES.waitingRoom, component: WaitingRoomPageComponent },
-    { path: ROUTES.admin.games, component: AdminGamesPageComponent },
-    { path: ROUTES.admin.createGame, component: EditionViewPageComponent },
-    { path: ROUTES.admin.setupGame, component: GameSetupPageComponent },
-    { path: '**', redirectTo: ROUTES.home },
+    { path: '**', redirectTo: '/home' },
 ];
 
 bootstrapApplication(AppComponent, {

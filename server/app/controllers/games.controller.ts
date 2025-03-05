@@ -1,7 +1,7 @@
 import { GameDocument } from '@app/model/database/game.schema';
 import { ValidateIdFormatPipe } from '@app/pipes/validate-id-format.pipe';
 import { GamesService } from '@app/services/games.service';
-import { CreateGameDto, DisplayGameDto } from '@common/dto/game.dto';
+import { CreateGameDto, DisplayGameDto } from '@common/dtos/game.dto';
 import {
     Body,
     Controller,

@@ -1,6 +1,6 @@
 import { DATABASE_ERRORS } from '@app/enums/database/database-error.enum';
 import { Game, GameDocument } from '@app/model/database/game.schema';
-import { BaseUpdateGameDto, CreateGameDto, DisplayGameDto } from '@common/dto/game.dto';
+import { BaseUpdateGameDto, CreateGameDto, DisplayGameDto } from '@common/dtos/game.dto';
 import { GameVisibility } from '@common/enums/game';
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';

@@ -1,0 +1,30 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start; /* ✅ Aligns content to the top */
+    align-items: center;
+    height: 100vh;
+    text-align: center;
+    padding-top: 300px; /* ✅ Moves content higher */
+}
+
+.code-input {
+    width: 300px;
+    padding: 10px;
+    font-size: 16px;
+    text-align: center;
+    border: 2px solid #ccc;
+    border-radius: 5px;
+    outline: none;
+    margin-top: 10px;
+}
+
+.code-input:focus {
+    border-color: #007bff;
+}
+
+.error {
+    color: red;
+    font-size: 14px;
+    margin-top: 5px;
+}
