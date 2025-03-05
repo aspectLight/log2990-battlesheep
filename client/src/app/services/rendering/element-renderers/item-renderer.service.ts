@@ -91,6 +91,8 @@ export class ItemRendererService extends BaseRendererService implements OnDestro
                         const item = this.boardService.findItemAtPosition(region);
                         if (item) {
                             await this.updateItemView(item);
+                        } else {
+                            this.clearCellAtPosition(region);
                         }
                     }),
                 );
@@ -128,10 +130,10 @@ export class ItemRendererService extends BaseRendererService implements OnDestro
     private createBatchRenderObservable(positions: Position[]): Observable<void> {
         return new Observable<void>((observer) => {
             try {
-                const itemsToRender = this.collectItemsToRender(positions);
-                this.preloadItemImages(itemsToRender)
+                const { itemsWithImages, emptyPositions } = this.collectItemsToRender(positions);
+                this.preloadItemImages(itemsWithImages)
                     .then((itemImageMap) => {
-                        this.renderItemBatch(itemsToRender, itemImageMap);
+                        this.renderItemBatch(itemsWithImages, emptyPositions, itemImageMap);
                         observer.next();
                         observer.complete();
                     })
@@ -144,27 +146,33 @@ export class ItemRendererService extends BaseRendererService implements OnDestro
         });
     }
 
-    private collectItemsToRender(positions: Position[]): { position: Position; imageUrl: string }[] {
-        const itemsToRender: { position: Position; imageUrl: string }[] = [];
+    private collectItemsToRender(positions: Position[]): {
+        itemsWithImages: { position: Position; imageUrl: string }[];
+        emptyPositions: Position[];
+    } {
+        const itemsWithImages: { position: Position; imageUrl: string }[] = [];
+        const emptyPositions: Position[] = [];
 
         positions.forEach((position) => {
             const item = this.boardService.findItemAtPosition(position);
             if (item) {
                 const imageUrl = ITEM_IMAGES_PATHS[item.type];
                 if (imageUrl) {
-                    itemsToRender.push({ position, imageUrl });
+                    itemsWithImages.push({ position, imageUrl });
                 }
+            } else {
+                emptyPositions.push(position);
             }
         });
 
-        return itemsToRender;
+        return { itemsWithImages, emptyPositions };
     }
 
-    private async preloadItemImages(itemsToRender: { position: Position; imageUrl: string }[]): Promise<Map<string, HTMLImageElement>> {
+    private async preloadItemImages(itemsWithImages: { position: Position; imageUrl: string }[]): Promise<Map<string, HTMLImageElement>> {
         const itemImageMap = new Map<string, HTMLImageElement>();
         const uniqueImageUrls = new Set<string>();
 
-        itemsToRender.forEach(({ imageUrl }) => {
+        itemsWithImages.forEach(({ imageUrl }) => {
             uniqueImageUrls.add(imageUrl);
         });
 
@@ -172,10 +180,18 @@ export class ItemRendererService extends BaseRendererService implements OnDestro
         return itemImageMap;
     }
 
-    private renderItemBatch(itemsToRender: { position: Position; imageUrl: string }[], itemImageMap: Map<string, HTMLImageElement>): void {
+    private renderItemBatch(
+        itemsWithImages: { position: Position; imageUrl: string }[],
+        emptyPositions: Position[],
+        itemImageMap: Map<string, HTMLImageElement>,
+    ): void {
         if (!this.canvasContext) return;
 
-        itemsToRender.forEach(({ position, imageUrl }) => {
+        emptyPositions.forEach((position) => {
+            this.clearCellAtPosition(position);
+        });
+
+        itemsWithImages.forEach(({ position, imageUrl }) => {
             const img = itemImageMap.get(imageUrl) || this.imageCache[imageUrl];
             if (img) {
                 this.drawImageAtPosition(position, img);

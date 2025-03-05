@@ -34,23 +34,30 @@ export class BaseRendererService implements OnDestroy {
         canvas.width = CANVAS_SIZE;
         canvas.height = CANVAS_SIZE;
 
-        if (zIndex !== 0) {
-            canvas.style.position = 'absolute';
-            canvas.style.left = '0';
-            canvas.style.top = '0';
-            canvas.style.zIndex = zIndex.toString();
-            canvas.style.pointerEvents = pointerEvents;
-        }
+        canvas.style.zIndex = zIndex.toString();
+        canvas.style.pointerEvents = pointerEvents;
 
         this.isInitialized = true;
     }
 
-    getGridIndex(x: number, y: number): Position {
+    getGridIndex(clientX: number, clientY: number): Position {
         this.validateInitialization();
 
+        const rect = this.canvas?.getBoundingClientRect();
+        if (!rect) {
+            throw new Error('Canvas not available');
+        }
+
+        const canvasX = clientX - rect.left;
+        const canvasY = clientY - rect.top;
+
+        const normalizedX = canvasX / rect.width;
+        const normalizedY = canvasY / rect.height;
+
         const gridSize = GameSizeConverter.toNumber(this.boardService.gameSize());
-        const col = Math.min(Math.floor(x / this.cellSize), gridSize - 1);
-        const row = Math.min(Math.floor(y / this.cellSize), gridSize - 1);
+        const col = Math.max(0, Math.min(Math.floor(normalizedX * gridSize), gridSize - 1));
+        const row = Math.max(0, Math.min(Math.floor(normalizedY * gridSize), gridSize - 1));
+
         return { col, row };
     }
 
@@ -85,9 +92,37 @@ export class BaseRendererService implements OnDestroy {
     protected drawImageAtPosition(position: Position, img: HTMLImageElement): void {
         if (!this.canvasContext) return;
 
-        const x = position.col * this.cellSize;
-        const y = position.row * this.cellSize;
-        this.canvasContext.drawImage(img, x, y, this.cellSize, this.cellSize);
+        this.validatePosition(position);
+
+        const canvasWidth = this._canvas?.width ?? 0;
+        const canvasHeight = this._canvas?.height ?? 0;
+        const gridSize = GameSizeConverter.toNumber(this.boardService.gameSize());
+
+        const cellWidth = canvasWidth / gridSize;
+        const cellHeight = canvasHeight / gridSize;
+
+        const x = position.col * cellWidth;
+        const y = position.row * cellHeight;
+
+        this.canvasContext.drawImage(img, x, y, cellWidth, cellHeight);
+    }
+
+    protected clearCellAtPosition(position: Position): void {
+        if (!this.canvasContext) return;
+
+        this.validatePosition(position);
+
+        const canvasWidth = this._canvas?.width ?? 0;
+        const canvasHeight = this._canvas?.height ?? 0;
+        const gridSize = GameSizeConverter.toNumber(this.boardService.gameSize());
+
+        const cellWidth = canvasWidth / gridSize;
+        const cellHeight = canvasHeight / gridSize;
+
+        const x = position.col * cellWidth;
+        const y = position.row * cellHeight;
+
+        this.canvasContext.clearRect(x, y, cellWidth, cellHeight);
     }
 
     protected async loadUniqueImages(uniqueImageUrls: Set<string>, imageMap: Map<string, HTMLImageElement>): Promise<void> {

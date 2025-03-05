@@ -24,31 +24,19 @@ export class GameCanvasRendererService {
 
     async initializeAfterView(canvasRef: HTMLCanvasElement): Promise<void> {
         const tileCanvas = canvasRef;
-        this.tileRenderer.initializeCanvas(tileCanvas, ZIndex.TILE);
+        this.initializeTileCanvas(tileCanvas);
 
-        const highlightCanvas = document.createElement('canvas');
-        this.highlightRenderer.initializeCanvas(highlightCanvas, ZIndex.HIGHLIGHT, 'none');
-        canvasRef.parentNode?.insertBefore(highlightCanvas, canvasRef.nextSibling);
-
-        const pathCanvas = document.createElement('canvas');
-        this.pathRenderer.initializeCanvas(pathCanvas, ZIndex.PATH, 'none');
-        canvasRef.parentNode?.insertBefore(pathCanvas, highlightCanvas.nextSibling);
-
-        const itemCanvas = document.createElement('canvas');
-        this.itemRenderer.initializeCanvas(itemCanvas, ZIndex.ITEM, 'none');
-        canvasRef.parentNode?.insertBefore(itemCanvas, pathCanvas.nextSibling);
-
-        const avatarCanvas = document.createElement('canvas');
-        this.avatarRenderer.initializeCanvas(avatarCanvas, ZIndex.AVATAR, 'none');
-        canvasRef.parentNode?.insertBefore(avatarCanvas, itemCanvas.nextSibling);
+        const containerDiv = this.createCanvasContainer(tileCanvas);
+        this.setupTileCanvas(tileCanvas);
+        this.setupHighlightCanvas(containerDiv);
+        this.setupPathCanvas(containerDiv);
+        this.setupItemCanvas(containerDiv);
+        this.setupAvatarCanvas(containerDiv);
 
         this.isInitialized = true;
+        this.registerWithBoardService();
 
-        this.boardService.addObserver(this);
-
-        if (this.boardService.state() !== null) {
-            await this.boardService.initialRender();
-        }
+        await this.renderInitialState();
     }
 
     getGridIndex(x: number, y: number): Position {
@@ -128,6 +116,86 @@ export class GameCanvasRendererService {
     protected validateInitialization(): void {
         if (!this.isInitialized) {
             throw new Error('CanvasRenderer not initialized. Call initializeAfterView() first.');
+        }
+    }
+
+    protected initializeTileCanvas(tileCanvas: HTMLCanvasElement): void {
+        this.tileRenderer.initializeCanvas(tileCanvas, ZIndex.TILE);
+    }
+
+    protected createCanvasContainer(tileCanvas: HTMLCanvasElement): HTMLDivElement {
+        const containerDiv = document.createElement('div');
+        containerDiv.style.position = 'relative';
+        containerDiv.style.width = `${tileCanvas.width}px`;
+        containerDiv.style.height = `${tileCanvas.height}px`;
+
+        if (tileCanvas.parentNode) {
+            tileCanvas.parentNode.insertBefore(containerDiv, tileCanvas);
+            containerDiv.appendChild(tileCanvas);
+        } else {
+            throw new Error('Tile canvas has no parent node');
+        }
+
+        return containerDiv;
+    }
+
+    protected setupTileCanvas(tileCanvas: HTMLCanvasElement): void {
+        tileCanvas.style.position = 'absolute';
+        tileCanvas.style.top = '0';
+        tileCanvas.style.left = '0';
+    }
+
+    protected setupHighlightCanvas(containerDiv: HTMLDivElement): void {
+        const highlightCanvas = document.createElement('canvas');
+        this.highlightRenderer.initializeCanvas(highlightCanvas, ZIndex.HIGHLIGHT, 'none');
+
+        highlightCanvas.style.position = 'absolute';
+        highlightCanvas.style.top = '0';
+        highlightCanvas.style.left = '0';
+
+        containerDiv.appendChild(highlightCanvas);
+    }
+
+    protected setupPathCanvas(containerDiv: HTMLDivElement): void {
+        const pathCanvas = document.createElement('canvas');
+        this.pathRenderer.initializeCanvas(pathCanvas, ZIndex.PATH, 'none');
+
+        pathCanvas.style.position = 'absolute';
+        pathCanvas.style.top = '0';
+        pathCanvas.style.left = '0';
+
+        containerDiv.appendChild(pathCanvas);
+    }
+
+    protected setupItemCanvas(containerDiv: HTMLDivElement): void {
+        const itemCanvas = document.createElement('canvas');
+        this.itemRenderer.initializeCanvas(itemCanvas, ZIndex.ITEM, 'none');
+
+        itemCanvas.style.position = 'absolute';
+        itemCanvas.style.top = '0';
+        itemCanvas.style.left = '0';
+
+        containerDiv.appendChild(itemCanvas);
+    }
+
+    protected setupAvatarCanvas(containerDiv: HTMLDivElement): void {
+        const avatarCanvas = document.createElement('canvas');
+        this.avatarRenderer.initializeCanvas(avatarCanvas, ZIndex.AVATAR, 'none');
+
+        avatarCanvas.style.position = 'absolute';
+        avatarCanvas.style.top = '0';
+        avatarCanvas.style.left = '0';
+
+        containerDiv.appendChild(avatarCanvas);
+    }
+
+    protected registerWithBoardService(): void {
+        this.boardService.addObserver(this);
+    }
+
+    protected async renderInitialState(): Promise<void> {
+        if (this.boardService.state() !== null) {
+            await this.boardService.initialRender();
         }
     }
 }

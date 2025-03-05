@@ -17,7 +17,11 @@ export class EditionCanvasComponent implements AfterViewInit {
     @HostListener('mousedown', ['$event'])
     async onMouseDown(event: MouseEvent): Promise<void> {
         if (!this.isMouseOverCanvas(event)) return;
-        const position = this.editionRenderer.getGridIndex(event.offsetX, event.offsetY);
+
+        const x = event.clientX;
+        const y = event.clientY;
+
+        const position = this.editionRenderer.getGridIndex(x, y);
         await this.canvasControllerService.onMouseDown(event, position);
         event.preventDefault();
     }
@@ -25,7 +29,11 @@ export class EditionCanvasComponent implements AfterViewInit {
     @HostListener('mousemove', ['$event'])
     async onMouseMove(event: MouseEvent): Promise<void> {
         if (!this.isMouseOverCanvas(event)) return;
-        const position = this.editionRenderer.getGridIndex(event.offsetX, event.offsetY);
+
+        const x = event.clientX;
+        const y = event.clientY;
+
+        const position = this.editionRenderer.getGridIndex(x, y);
         await this.canvasControllerService.onMouseMove(event, position);
         event.preventDefault();
     }
@@ -44,7 +52,12 @@ export class EditionCanvasComponent implements AfterViewInit {
 
     @HostListener('drop', ['$event'])
     async onDrop(event: DragEvent): Promise<void> {
-        const position = this.editionRenderer.getGridIndex(event.offsetX, event.offsetY);
+        event.preventDefault();
+
+        const x = event.clientX;
+        const y = event.clientY;
+
+        const position = this.editionRenderer.getGridIndex(x, y);
         await this.canvasControllerService.onDrop(event, position);
     }
 
