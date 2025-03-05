@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
 import { CanvasControllerService } from '@app/services/game-edition/canvas-controller.service';
-import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.service';
+import { EditionCanvasRendererService } from '@app/services/rendering/edition-canvas-renderer.service';
 
 @Component({
     selector: 'app-edition-canvas',
@@ -12,21 +12,21 @@ export class EditionCanvasComponent implements AfterViewInit {
     @ViewChild('canvas') private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
 
     private readonly canvasControllerService = inject(CanvasControllerService);
-    private readonly canvasRendererService = inject(CanvasRendererService);
+    private readonly editionRenderer = inject(EditionCanvasRendererService);
 
     @HostListener('mousedown', ['$event'])
-    onMouseDown(event: MouseEvent): void {
+    async onMouseDown(event: MouseEvent): Promise<void> {
         if (!this.isMouseOverCanvas(event)) return;
-        const position = this.canvasRendererService.getGridIndex(event.offsetX, event.offsetY);
-        this.canvasControllerService.onMouseDown(event, position);
+        const position = this.editionRenderer.getGridIndex(event.offsetX, event.offsetY);
+        await this.canvasControllerService.onMouseDown(event, position);
         event.preventDefault();
     }
 
     @HostListener('mousemove', ['$event'])
-    onMouseMove(event: MouseEvent): void {
+    async onMouseMove(event: MouseEvent): Promise<void> {
         if (!this.isMouseOverCanvas(event)) return;
-        const position = this.canvasRendererService.getGridIndex(event.offsetX, event.offsetY);
-        this.canvasControllerService.onMouseMove(event, position);
+        const position = this.editionRenderer.getGridIndex(event.offsetX, event.offsetY);
+        await this.canvasControllerService.onMouseMove(event, position);
         event.preventDefault();
     }
 
@@ -43,9 +43,9 @@ export class EditionCanvasComponent implements AfterViewInit {
     }
 
     @HostListener('drop', ['$event'])
-    onDrop(event: DragEvent): void {
-        const position = this.canvasRendererService.getGridIndex(event.offsetX, event.offsetY);
-        this.canvasControllerService.onDrop(event, position);
+    async onDrop(event: DragEvent): Promise<void> {
+        const position = this.editionRenderer.getGridIndex(event.offsetX, event.offsetY);
+        await this.canvasControllerService.onDrop(event, position);
     }
 
     @HostListener('dragover', ['$event'])
@@ -55,7 +55,7 @@ export class EditionCanvasComponent implements AfterViewInit {
 
     ngAfterViewInit(): void {
         if (this.canvasRef) {
-            this.canvasRendererService.initializeAfterView(this.canvasRef.nativeElement);
+            this.editionRenderer.initializeAfterView(this.canvasRef.nativeElement);
         }
     }
 

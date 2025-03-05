@@ -4,7 +4,7 @@ import { CanvasItem, CanvasTile } from '@shared/interfaces/canvas/canvas.interfa
 import { Position } from '@shared/interfaces/common/position.interface';
 
 export interface BoardObserver {
-    update(dirtyRegions: Set<Position>): void;
+    update(dirtyRegions: Set<Position>): Promise<void>;
 }
 
 export interface BoardConfig {

@@ -32,11 +32,11 @@ export class BoardStateService {
     readonly config = signal<BoardConfig | null>(null);
     protected observer?: BoardObserver;
 
-    initialize(config: BoardConfig): void {
+    async initialize(config: BoardConfig): Promise<void> {
         this.config.set(config);
         const initialState = this.createInitialState(config);
         this.state.set(initialState);
-        this.initialRender();
+        await this.initialRender();
     }
 
     addObserver(observer: BoardObserver): void {
@@ -48,7 +48,7 @@ export class BoardStateService {
         return currentState.tiles[position.row][position.col];
     }
 
-    initialRender(): void {
+    async initialRender(): Promise<void> {
         const gridSize = this.getGridSize();
 
         const positions: Position[] = [];
@@ -59,7 +59,7 @@ export class BoardStateService {
             }
         }
 
-        this.markAreaDirty(positions);
+        await this.markAreaDirty(positions);
     }
 
     findItemAtPosition(position: Position): CanvasItem | undefined {
@@ -67,11 +67,11 @@ export class BoardStateService {
         return currentState.items.find((item) => item.position.row === position.row && item.position.col === position.col);
     }
 
-    markAreaDirty(positions: Position[]): void {
+    async markAreaDirty(positions: Position[]): Promise<void> {
         const currentState = this.getStateSnapshot();
         positions.forEach((position) => currentState.dirtyRegions.add(position));
         this.state.set({ ...currentState });
-        this.notifyObserver();
+        await this.notifyObserver();
     }
 
     clearDirtyRegions(): void {
@@ -101,10 +101,10 @@ export class BoardStateService {
         return GameSizeConverter.toNumber(currentConfig.gameSize);
     }
 
-    protected notifyObserver(): void {
+    protected async notifyObserver(): Promise<void> {
         if (!this.observer) return;
         const currentState = this.getStateSnapshot();
-        this.observer.update(currentState.dirtyRegions);
+        await this.observer.update(currentState.dirtyRegions);
         this.clearDirtyRegions();
     }
 

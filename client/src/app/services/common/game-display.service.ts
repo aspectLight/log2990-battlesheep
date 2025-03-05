@@ -1,10 +1,10 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
+import { GameManagerService } from '@app/services/communication/game-manager.service';
 import { GameError } from '@app/shared/enums/game-state.enum';
 import { GameDisplay } from '@app/shared/interfaces/game-edition/game.communication';
 import { Visibility } from '@common/enums/visibility.enum';
 import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
-import { GameManagerService } from './communication/game-manager.service';
 
 @Injectable({
     providedIn: 'root',

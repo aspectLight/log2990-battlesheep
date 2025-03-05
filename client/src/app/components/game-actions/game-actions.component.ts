@@ -15,10 +15,6 @@ export class GameActionsComponent {
         this.gameActions.endTurn();
     }
 
-    onPerformAction(): void {
-        this.gameActions.performAction();
-    }
-
     onAbandonGame(): void {
         this.gameActions.abandonGame();
     }

@@ -1,0 +1,185 @@
+import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { BoardStateService } from '@app/services/board-engine/board-state.service';
+import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
+import { ITEM_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
+import { BATCH_RENDER_THRESHOLD, DEFAULT_ITEM_RENDER_OPTIONS, ItemRenderOptions } from '@app/shared/constants/canvas-constants';
+import { CanvasItem } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Position } from '@app/shared/interfaces/common/position.interface';
+import { Observable, Subject, Subscription, merge } from 'rxjs';
+import { finalize, takeUntil } from 'rxjs/operators';
+
+@Injectable({
+    providedIn: 'root',
+})
+export class ItemRendererService extends BaseRendererService implements OnDestroy {
+    private readonly cancelOperation$ = new Subject<void>();
+    private operationSubscription?: Subscription;
+
+    constructor(
+        protected readonly boardService: BoardStateService,
+        private readonly ngZone: NgZone,
+    ) {
+        super(boardService);
+    }
+
+    override ngOnDestroy(): void {
+        this.cancelOperation$.next();
+        this.cancelOperation$.complete();
+
+        if (this.operationSubscription) {
+            this.operationSubscription.unsubscribe();
+        }
+
+        super.ngOnDestroy();
+    }
+
+    async updateItemView(item: CanvasItem): Promise<void> {
+        this.validateInitialization();
+
+        try {
+            const imageUrl = ITEM_IMAGES_PATHS[item.type];
+            if (!imageUrl) {
+                throw new Error(`No image found for item type: ${item.type}`);
+            }
+            await this.drawImage(item.position, imageUrl);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(`Failed to update item view: ${message}`);
+        }
+    }
+
+    async drawImage(position: Position, imageUrl: string, options: ItemRenderOptions = DEFAULT_ITEM_RENDER_OPTIONS): Promise<void> {
+        this.validateInitialization();
+
+        try {
+            this.validatePosition(position);
+
+            let img = this.imageCache[imageUrl];
+
+            if (!img) {
+                img = await this.loadImage(imageUrl);
+                this.imageCache[imageUrl] = img;
+            }
+
+            if (options.clearBeforeDraw) {
+                this.clearCanvas();
+            }
+
+            this.drawImageAtPosition(position, img);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(`Failed to draw image: ${message}`);
+        }
+    }
+
+    async update(dirtyRegions: Set<Position>): Promise<void> {
+        this.validateInitialization();
+
+        if (!dirtyRegions.size) return;
+
+        this.cancelOperation$.next();
+
+        try {
+            const regionsToProcess = Array.from(dirtyRegions);
+            const isLargeUpdate = regionsToProcess.length > BATCH_RENDER_THRESHOLD;
+
+            if (isLargeUpdate && this.canvasContext) {
+                await this.batchRenderItems(regionsToProcess);
+            } else {
+                await Promise.all(
+                    regionsToProcess.map(async (region) => {
+                        const item = this.boardService.findItemAtPosition(region);
+                        if (item) {
+                            await this.updateItemView(item);
+                        }
+                    }),
+                );
+            }
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(`Item update failed: ${message}`);
+        }
+    }
+
+    private async batchRenderItems(positions: Position[]): Promise<void> {
+        if (!this.canvasContext) return;
+
+        return new Promise<void>((resolve, reject) => {
+            if (this.operationSubscription) {
+                this.operationSubscription.unsubscribe();
+            }
+
+            this.ngZone.runOutsideAngular(() => {
+                this.operationSubscription = this.createBatchRenderObservable(positions)
+                    .pipe(
+                        takeUntil(merge(this.cancelOperation$, this.destroy$)),
+                        finalize(() => resolve()),
+                    )
+                    .subscribe({
+                        error: (err) => {
+                            const wrappedError = err instanceof Error ? err : new Error(String(err));
+                            reject(wrappedError);
+                        },
+                    });
+            });
+        });
+    }
+
+    private createBatchRenderObservable(positions: Position[]): Observable<void> {
+        return new Observable<void>((observer) => {
+            try {
+                const itemsToRender = this.collectItemsToRender(positions);
+                this.preloadItemImages(itemsToRender)
+                    .then((itemImageMap) => {
+                        this.renderItemBatch(itemsToRender, itemImageMap);
+                        observer.next();
+                        observer.complete();
+                    })
+                    .catch((error) => {
+                        observer.error(error);
+                    });
+            } catch (error) {
+                observer.error(error);
+            }
+        });
+    }
+
+    private collectItemsToRender(positions: Position[]): { position: Position; imageUrl: string }[] {
+        const itemsToRender: { position: Position; imageUrl: string }[] = [];
+
+        positions.forEach((position) => {
+            const item = this.boardService.findItemAtPosition(position);
+            if (item) {
+                const imageUrl = ITEM_IMAGES_PATHS[item.type];
+                if (imageUrl) {
+                    itemsToRender.push({ position, imageUrl });
+                }
+            }
+        });
+
+        return itemsToRender;
+    }
+
+    private async preloadItemImages(itemsToRender: { position: Position; imageUrl: string }[]): Promise<Map<string, HTMLImageElement>> {
+        const itemImageMap = new Map<string, HTMLImageElement>();
+        const uniqueImageUrls = new Set<string>();
+
+        itemsToRender.forEach(({ imageUrl }) => {
+            uniqueImageUrls.add(imageUrl);
+        });
+
+        await this.loadUniqueImages(uniqueImageUrls, itemImageMap);
+        return itemImageMap;
+    }
+
+    private renderItemBatch(itemsToRender: { position: Position; imageUrl: string }[], itemImageMap: Map<string, HTMLImageElement>): void {
+        if (!this.canvasContext) return;
+
+        itemsToRender.forEach(({ position, imageUrl }) => {
+            const img = itemImageMap.get(imageUrl) || this.imageCache[imageUrl];
+            if (img) {
+                this.drawImageAtPosition(position, img);
+            }
+        });
+    }
+}

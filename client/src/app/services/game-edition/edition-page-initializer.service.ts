@@ -33,11 +33,11 @@ export class EditionPageInitializerService {
         return this.editionMode === GameEditionPageMode.Editing;
     }
 
-    initializeNewGame(gameMode: GameMode, gameSize: GameSize): void {
+    async initializeNewGame(gameMode: GameMode, gameSize: GameSize): Promise<void> {
         this.currentGameId = null;
         this.editionMode = GameEditionPageMode.Creating;
 
-        this.boardContainerMediator.initialize({
+        await this.boardContainerMediator.initialize({
             gameMode,
             gameSize,
         });
@@ -56,10 +56,10 @@ export class EditionPageInitializerService {
         this.editionMode = GameEditionPageMode.Editing;
 
         this.gameManager.getGame(this.currentGameId).subscribe({
-            next: (game) => {
+            next: async (game) => {
                 this.currentGameId = game.id;
 
-                this.boardContainerMediator.initialize({
+                await this.boardContainerMediator.initialize({
                     gameMode: game.mode,
                     gameSize: game.size,
                     tiles: game.tiles,

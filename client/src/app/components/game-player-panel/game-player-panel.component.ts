@@ -14,7 +14,7 @@ import { Attribute } from '@shared/enums/attribute.enum';
 export class GamePlayerPanelComponent {
     readonly attributeEnum = Attribute;
     readonly gameInfoService = inject(GameInfoService);
-    readonly playerInfo = this.gameInfoService.getPlayerInfoDisplay();
+    readonly playerInfo = this.gameInfoService.playerInfoDisplay();
 
     getAvatarImagePath(avatar: Avatar): string {
         return AVATAR_IMAGES_PATHS[avatar];

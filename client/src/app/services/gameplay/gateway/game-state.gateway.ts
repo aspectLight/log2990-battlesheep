@@ -11,14 +11,14 @@ import {
 import { GameInfoDto } from '@app/shared/interfaces/game/game-info-dto.interface';
 import { GameStateDto } from '@app/shared/interfaces/game/game-state-dto.interface';
 import { PlayerInfoDto } from '@app/shared/interfaces/player/player-info-dto.interface';
-import { BehaviorSubject, Observable, Subscription, map } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, map } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
 })
 export class GameStateGateway implements OnDestroy {
     private readonly state = new BehaviorSubject<GameStateDto | undefined>(undefined);
-    private subscriptions: Subscription[] = [];
+    private readonly destroy$ = new Subject<void>();
 
     constructor(private readonly socketClient: SocketClientService) {
         this.setupSocketListeners();
@@ -45,6 +45,10 @@ export class GameStateGateway implements OnDestroy {
         );
     }
 
+    get adminId$(): Observable<string | undefined> {
+        return this.state.pipe(map((state) => state?.adminId));
+    }
+
     get timer$(): Observable<number> {
         return this.state.pipe(map((state) => state?.timer ?? 0));
     }
@@ -58,36 +62,55 @@ export class GameStateGateway implements OnDestroy {
     }
 
     cleanup(): void {
-        this.subscriptions.forEach((sub) => sub.unsubscribe());
-        this.subscriptions = [];
         this.resetState();
     }
 
     ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
         this.cleanup();
     }
 
     private setupSocketListeners(): void {
+        this.setupGameInfoListener();
+        this.setupPlayersListener();
+        this.setupCurrentPlayerListener();
+        this.setupTimerListener();
+        this.setupGameEndedListener();
+        this.setupActivePlayerCountListener();
+    }
+
+    private setupGameInfoListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.info, (payload: GameStateInfoPayload) => {
             this.updateState({ gameInfo: payload });
         });
+    }
 
+    private setupPlayersListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.players, (payload: GameStatePlayersPayload) => {
             this.updateState({ players: payload.players });
         });
+    }
 
+    private setupCurrentPlayerListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.currentPlayer, (payload: GameStateCurrentPlayerPayload) => {
             this.updateState({ currentPlayerId: payload.playerId });
         });
+    }
 
+    private setupTimerListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.turnTimer, (payload: GameStateTurnTimerPayload) => {
             this.updateState({ timer: payload.timeRemaining });
         });
+    }
 
+    private setupGameEndedListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.ended, () => {
             this.resetState();
         });
+    }
 
+    private setupActivePlayerCountListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.activePlayerCount, (payload: GameStateActivePlayerCountPayload) => {
             this.updateState({ activePlayerCount: payload.count });
         });
@@ -108,6 +131,7 @@ export class GameStateGateway implements OnDestroy {
             currentPlayerId: undefined,
             timer: 0,
             activePlayerCount: 0,
+            adminId: '',
         };
     }
 }

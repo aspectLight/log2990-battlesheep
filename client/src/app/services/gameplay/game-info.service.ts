@@ -2,29 +2,41 @@ import { Injectable, Signal, computed } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { GameInfoDto } from '@app/shared/interfaces/game/game-info-dto.interface';
 import { GameInfoDisplay, OpponentInfoDisplay, PlayerInfoDisplay, PlayerInfoDto } from '@app/shared/interfaces/player/player-info-dto.interface';
-import { GameStateGateway } from './game-state.gateway';
+import { GameStateGateway } from './gateway/game-state.gateway';
 
 @Injectable({
     providedIn: 'root',
 })
 export class GameInfoService {
     readonly gameInfo: Signal<GameInfoDto | undefined> = toSignal(this.gameStateGateway.gameInfo$);
-    readonly players: Signal<PlayerInfoDto[] | undefined> = toSignal(this.gameStateGateway.players$, { initialValue: [] });
+    readonly players: Signal<PlayerInfoDto[]> = toSignal(this.gameStateGateway.players$, { initialValue: [] });
     readonly currentPlayerId: Signal<string | undefined> = toSignal(this.gameStateGateway.currentPlayerId$);
-    readonly currentPlayer: Signal<PlayerInfoDto | undefined> = toSignal(this.gameStateGateway.currentPlayer$);
     readonly timer: Signal<number> = toSignal(this.gameStateGateway.timer$, { initialValue: 0 });
     readonly activePlayerCount: Signal<number> = toSignal(this.gameStateGateway.activePlayerCount$, { initialValue: 0 });
+    readonly adminId: Signal<string | undefined> = toSignal(this.gameStateGateway.adminId$, { initialValue: '' });
+
+    readonly currentPlayer: Signal<PlayerInfoDto | undefined> = computed(() => {
+        const id = this.currentPlayerId();
+        return id ? this.players().find((player) => player.id === id) : undefined;
+    });
+
+    readonly userPlayer: Signal<PlayerInfoDto | undefined> = computed(() => {
+        return this.players().find((player) => player.id === this.playerId);
+    });
 
     readonly playerId: string;
 
+    readonly playerInfoDisplay: Signal<PlayerInfoDisplay | undefined> = this.createPlayerInfoDisplay();
+    readonly opponentsInfoDisplay: Signal<OpponentInfoDisplay[]> = this.createOpponentsInfoDisplay();
+    readonly gameInfoDisplay: Signal<GameInfoDisplay | undefined> = this.createGameInfoDisplay();
+
     constructor(private readonly gameStateGateway: GameStateGateway) {}
 
-    getPlayerInfoDisplay(): Signal<PlayerInfoDisplay> {
+    private createPlayerInfoDisplay(): Signal<PlayerInfoDisplay | undefined> {
         return computed(() => {
-            const player = this.players().find((p) => p.id === this.playerId);
-
+            const player = this.userPlayer();
             if (!player) {
-                throw new Error(`Player with ID ${this.playerId} not found`);
+                return undefined;
             }
 
             return {
@@ -33,39 +45,36 @@ export class GameInfoService {
                 attributes: player.attributes,
                 maxAttributes: player.maxAttributes,
                 diceType: player.diceType,
-                isActive: player.isActive,
                 movementPoints: player.movementPoints,
                 actionPoints: player.actionPoints,
             };
         });
     }
 
-    getOpponentsInfoDisplay(): Signal<OpponentInfoDisplay[]> {
+    private createOpponentsInfoDisplay(): Signal<OpponentInfoDisplay[]> {
         return computed(() => {
             const targetId = this.playerId;
-
             if (!targetId) {
-                throw new Error('Target ID not found');
+                return [];
             }
 
             return this.players()
                 .filter((player) => player.id !== targetId)
                 .map((player) => ({
+                    id: player.id,
                     name: player.name,
                     combatsWon: player.combatsWon,
-                    isActive: player.isActive,
-                    isOrganizer: player.isOrganizer,
                     hasAbandoned: player.hasAbandoned,
                 }));
         });
     }
 
-    getGameInfoDisplay(): Signal<GameInfoDisplay | undefined> {
+    private createGameInfoDisplay(): Signal<GameInfoDisplay | undefined> {
         return computed(() => {
             const gameInfo = this.gameInfo();
             const currentPlayer = this.currentPlayer();
+            const userPlayer = this.userPlayer();
             const players = this.players();
-            const userPlayer = players.find((p) => p.id === this.playerId);
 
             if (!gameInfo || !currentPlayer || !userPlayer) {
                 return undefined;

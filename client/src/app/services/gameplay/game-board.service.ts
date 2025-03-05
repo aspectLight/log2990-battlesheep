@@ -9,7 +9,7 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
 export class GameBoardService {
     private readonly boardState = inject(BoardStateService);
 
-    setDoorState(position: Position, newState: DoorState): void {
+    async setDoorState(position: Position, newState: DoorState): Promise<void> {
         const currentState = this.boardState.getStateSnapshot();
         const tile = currentState.tiles[position.row][position.col];
 
@@ -26,6 +26,6 @@ export class GameBoardService {
 
         const newBoardState = { ...currentState, tiles: updatedTiles };
         this.boardState.state.set(newBoardState);
-        this.boardState.markAreaDirty([position]);
+        await this.boardState.markAreaDirty([position]);
     }
 }

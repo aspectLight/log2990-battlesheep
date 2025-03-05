@@ -16,7 +16,7 @@ export class GameInitializerService {
 
         const testTiles = Array.from({ length: 10 }, (_, row) =>
             Array.from({ length: 10 }, (__, col) => ({
-                type: (row + col) % WALL_PATTERN_INTERVAL === 0 ? TileType.Wall : TileType.Door,
+                type: (row + col) % WALL_PATTERN_INTERVAL === 0 ? TileType.Wall : TileType.Grass,
                 position: { row, col },
             })),
         );
@@ -25,9 +25,6 @@ export class GameInitializerService {
             { type: ItemType.SpawnPoint, position: { row: 0, col: 0 } },
             { type: ItemType.SpawnPoint, position: { row: 9, col: 9 } },
             { type: ItemType.Bone, position: { row: 4, col: 4 } },
-            { type: ItemType.Bone, position: { row: 5, col: 5 } },
-            { type: ItemType.Trap, position: { row: 2, col: 2 } },
-            { type: ItemType.Potion, position: { row: 7, col: 7 } },
         ];
 
         this.boardService.initialize({

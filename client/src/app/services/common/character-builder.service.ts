@@ -35,6 +35,7 @@ export class CharacterBuilderService {
     private readonly isVitalityAttributeSelectedSignal = signal<boolean>(false);
     private readonly isCombatAttributeSelectedSignal = signal<boolean>(false);
     private readonly defaultAttributeValue = 4;
+
     private readonly characterSignal = signal<CharacterCreation>(this.createDefaultCharacter());
 
     getCurrentCharacter(): CharacterCreation {

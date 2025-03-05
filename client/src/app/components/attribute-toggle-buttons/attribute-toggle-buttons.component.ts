@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/common/character-builder.service';
 import { ATTRIBUTE_BONUS } from '@app/shared/constants/avatars.constant';
 import { Attribute } from '@shared/enums/attribute.enum';
 

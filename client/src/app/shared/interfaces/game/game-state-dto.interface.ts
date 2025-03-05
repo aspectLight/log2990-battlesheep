@@ -7,4 +7,5 @@ export interface GameStateDto {
     currentPlayerId?: string;
     timer: number;
     activePlayerCount: number;
+    adminId: string;
 }

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, effect } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CharacterBuilderService } from '@app/services/common/character-builder.service';
 import { CharacterInputValidationError } from '@app/shared/interfaces/common/validation-error.interface';
 import {
     CHARACTER_NAME_INVALID_CHARS_ERROR,
@@ -65,39 +65,51 @@ export class CharacterMetadataInputComponent implements OnInit, OnDestroy {
     }
 
     getNameErrors(): CharacterInputValidationError[] {
-        const errors: CharacterInputValidationError[] = [];
         const nameControl = this.form.get(this.formControls.name);
-
         if (!nameControl?.errors) {
-            return errors;
+            return [];
         }
 
-        if (nameControl.errors['required']) {
+        const errors: CharacterInputValidationError[] = [];
+        this.addRequiredError(nameControl, errors);
+        this.addMinLengthError(nameControl, errors);
+        this.addMaxLengthError(nameControl, errors);
+        this.addPatternError(nameControl, errors);
+
+        return errors;
+    }
+
+    private addRequiredError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
+        if (nameControl.errors?.['required']) {
             errors.push({ type: 'required', message: 'Name is required' });
         }
+    }
 
-        if (nameControl.errors['minlength']) {
+    private addMinLengthError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
+        if (nameControl.errors?.['minlength']) {
             errors.push({
                 type: 'minlength',
                 message: CHARACTER_NAME_MIN_LENGTH_ERROR,
             });
         }
+    }
 
-        if (nameControl.errors['maxlength']) {
+    private addMaxLengthError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
+        if (nameControl.errors?.['maxlength']) {
             errors.push({
                 type: 'maxlength',
                 message: CHARACTER_NAME_MAX_LENGTH_ERROR,
             });
         }
+    }
 
-        if (nameControl.errors['pattern']) {
+    private addPatternError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
+        if (nameControl.errors?.['pattern']) {
             errors.push({
                 type: 'pattern',
                 message: CHARACTER_NAME_INVALID_CHARS_ERROR,
             });
         }
-
-        return errors;
     }
 
     private initializeForm(): void {

@@ -22,8 +22,6 @@ export interface PlayerStatusDto {
 }
 
 export interface PlayerStateDto {
-    isActive: boolean;
-    isOrganizer: boolean;
     hasAbandoned: boolean;
 }
 
@@ -35,16 +33,14 @@ export interface PlayerInfoDisplay {
     attributes: Record<Attribute, number>;
     maxAttributes: Record<Attribute, number>;
     diceType: DiceType;
-    isActive: boolean;
     movementPoints: number;
     actionPoints: number;
 }
 
 export interface OpponentInfoDisplay {
+    id: string;
     name: string;
     combatsWon: number;
-    isActive: boolean;
-    isOrganizer: boolean;
     hasAbandoned: boolean;
 }
 

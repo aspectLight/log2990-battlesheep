@@ -10,6 +10,5 @@ import { GameInfoService } from '@app/services/gameplay/game-info.service';
 })
 export class GameInfoPanelComponent {
     readonly gameInfoService = inject(GameInfoService);
-
-    readonly gameInfo = this.gameInfoService.getGameInfoDisplay();
+    readonly gameInfo = this.gameInfoService.gameInfoDisplay;
 }

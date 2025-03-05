@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { CharacterBuilderService } from './character-builder.service';
+import { CharacterBuilderService } from './common/character-builder.service';
 
 describe('CharacterBuilderService', () => {
     let service: CharacterBuilderService;

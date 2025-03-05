@@ -7,7 +7,7 @@ import { EditionBoardService } from '@app/services/game-edition/edition-board.se
 import { EditionPageInitializerService } from '@app/services/game-edition/edition-page-initializer.service';
 import { GameMetadataService } from '@app/services/game-edition/game-metadata.service';
 import { GameValidationService } from '@app/services/game-edition/game-validation.service';
-import { CanvasRendererService } from '@app/services/rendering/canvas-renderer.service';
+import { EditionCanvasRendererService } from '@app/services/rendering/edition-canvas-renderer.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { CreateGameDto, UpdateGameDto } from '@common/dto/game.dto';
 import { Observable, catchError, from, map, switchMap, take, throwError } from 'rxjs';
@@ -21,7 +21,7 @@ export class GameCreationService {
     private readonly editionBoardService = inject(EditionBoardService);
     private readonly gameMetadataService = inject(GameMetadataService);
     private readonly gameManagerService = inject(GameManagerService);
-    private readonly canvasRendererService = inject(CanvasRendererService);
+    private readonly editionRenderer = inject(EditionCanvasRendererService);
     private readonly editionPageInitializerService = inject(EditionPageInitializerService);
     private readonly router = inject(Router);
 
@@ -47,7 +47,7 @@ export class GameCreationService {
     }
 
     private captureAndCreateGame(): Observable<void> {
-        return from(this.canvasRendererService.captureCanvasAsImage()).pipe(switchMap((imageData: string) => this.prepareAndSendGameData(imageData)));
+        return from(this.editionRenderer.captureCanvasAsImage()).pipe(switchMap((imageData: string) => this.prepareAndSendGameData(imageData)));
     }
 
     private prepareAndSendGameData(imageData: string): Observable<void> {

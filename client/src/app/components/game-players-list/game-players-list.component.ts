@@ -1,14 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
-import { Player } from '@app/interfaces/player.interface';
+import { Component, inject } from '@angular/core';
+import { GamePlayerDisplayComponent } from '@app/components/game-player-display/game-player-display.component';
+import { GameInfoService } from '@app/services/gameplay/game-info.service';
 
 @Component({
     selector: 'app-game-players-list',
-    standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, GamePlayerDisplayComponent],
     templateUrl: './game-players-list.component.html',
     styleUrls: ['./game-players-list.component.scss'],
 })
 export class GamePlayersListComponent {
-    @Input() players: Player[] = [];
+    readonly gameInfoService = inject(GameInfoService);
+    readonly players = this.gameInfoService.opponentsInfoDisplay;
+    readonly currentPlayerId = this.gameInfoService.currentPlayerId;
+    readonly adminId = this.gameInfoService.adminId;
 }

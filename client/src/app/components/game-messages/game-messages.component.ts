@@ -1,10 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
-import { GameMessage } from '@app/interfaces/game-message.interface';
+
+interface GameMessage {
+    id: string;
+    content: string;
+    timestamp: Date;
+    type: string;
+}
 
 @Component({
     selector: 'app-game-messages',
-    standalone: true,
     imports: [CommonModule],
     templateUrl: './game-messages.component.html',
     styleUrls: ['./game-messages.component.scss'],

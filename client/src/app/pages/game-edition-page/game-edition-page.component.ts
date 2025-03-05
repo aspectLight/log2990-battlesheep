@@ -39,7 +39,7 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
 
     private pageMode: GameEditionPageMode | null = null;
 
-    ngOnInit(): void {
+    async ngOnInit(): Promise<void> {
         this.pageMode = history.state.pageMode as GameEditionPageMode;
 
         if (!this.pageMode) {
@@ -47,20 +47,20 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
             return;
         }
 
-        this.initializeGame(this.pageMode);
+        await this.initializeGame(this.pageMode);
     }
 
     ngOnDestroy(): void {
         this.gameMetadataService.reset();
     }
 
-    onResetGame(): void {
+    async onResetGame(): Promise<void> {
         if (!this.pageMode) {
             this.pageMode = history.state.pageMode as GameEditionPageMode;
         }
 
         if (this.pageMode) {
-            this.initializeGame(this.pageMode);
+            await this.initializeGame(this.pageMode);
         }
     }
 
@@ -76,17 +76,17 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
             .subscribe();
     }
 
-    private initializeGame(pageMode: GameEditionPageMode): void {
+    private async initializeGame(pageMode: GameEditionPageMode): Promise<void> {
         this.editionPageInitializerService.setEditionMode(pageMode);
 
         if (pageMode === GameEditionPageMode.Creating) {
-            this.initializeNewGame();
+            await this.initializeNewGame();
         } else {
             this.initializeExistingGame();
         }
     }
 
-    private initializeNewGame(): void {
+    private async initializeNewGame(): Promise<void> {
         const gameMode = this.route.snapshot.queryParams['gameMode'] as GameMode;
         const gameSize = this.route.snapshot.queryParams['gameSize'] as GameSize;
 
@@ -95,7 +95,7 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
             return;
         }
 
-        this.editionPageInitializerService.initializeNewGame(gameMode, gameSize);
+        await this.editionPageInitializerService.initializeNewGame(gameMode, gameSize);
     }
 
     private validateNewGameParams(gameMode: GameMode, gameSize: GameSize): boolean {

@@ -1,6 +1,6 @@
 import { Injectable, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { GameStateGateway } from './game-state.gateway';
+import { GameStateGateway } from './gateway/game-state.gateway';
 
 @Injectable({
     providedIn: 'root',

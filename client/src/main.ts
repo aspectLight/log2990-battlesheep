@@ -3,7 +3,7 @@ import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
-import { GameInfoPanelComponent } from '@app/components/game-info-panel/game-info-panel.component';
+import { GameCanvasComponent } from '@app/components/game-canvas/game-canvas.component';
 import { AdminGamesPageComponent } from '@app/pages/admin-games-page/admin-games-page.component';
 import { AppComponent } from '@app/pages/app/app.component';
 import { CharacterCreationPageComponent } from '@app/pages/character-creation-page/character-creation-page.component';
@@ -27,7 +27,7 @@ const routes: Routes = [
     { path: '', redirectTo: removeLeadingSlash(ROUTES.game), pathMatch: 'full' },
     {
         path: removeLeadingSlash(ROUTES.game),
-        component: GameInfoPanelComponent,
+        component: GameCanvasComponent,
     },
     {
         path: removeLeadingSlash(ROUTES.home),

@@ -38,17 +38,17 @@ export class EditionBoardService {
     private readonly boardState = inject(BoardStateService);
     private readonly verifierService = inject(BoardVerifierService);
 
-    addItemToBoard(item: CanvasItem): void {
+    async addItemToBoard(item: CanvasItem): Promise<void> {
         const currentState = this.boardState.getStateSnapshot();
         const newState = {
             ...currentState,
             items: [...currentState.items, item],
         };
         this.boardState.state.set(newState);
-        this.boardState.markAreaDirty([item.position]);
+        await this.boardState.markAreaDirty([item.position]);
     }
 
-    moveItem(item: CanvasItem, newPosition: Position): void {
+    async moveItem(item: CanvasItem, newPosition: Position): Promise<void> {
         const oldPosition = { ...item.position };
         const currentState = this.boardState.getStateSnapshot();
 
@@ -58,10 +58,10 @@ export class EditionBoardService {
         };
 
         this.boardState.state.set(newState);
-        this.boardState.markAreaDirty([oldPosition, newPosition]);
+        await this.boardState.markAreaDirty([oldPosition, newPosition]);
     }
 
-    removeItemAtPosition(position: Position): boolean {
+    async removeItemAtPosition(position: Position): Promise<boolean> {
         const currentState = this.boardState.getStateSnapshot();
         const itemIndex = currentState.items.findIndex((item) => item.position.row === position.row && item.position.col === position.col);
         if (itemIndex === -1) return false;
@@ -72,11 +72,11 @@ export class EditionBoardService {
         };
 
         this.boardState.state.set(newState);
-        this.boardState.markAreaDirty([position]);
+        await this.boardState.markAreaDirty([position]);
         return true;
     }
 
-    changeTileAt(position: Position, newBackgroundType: TileType): boolean {
+    async changeTileAt(position: Position, newBackgroundType: TileType): Promise<boolean> {
         const currentState = this.boardState.getStateSnapshot();
 
         const newTiles = currentState.tiles.map((row: CanvasTile[], r: number) =>
@@ -88,11 +88,11 @@ export class EditionBoardService {
             tiles: newTiles,
         };
         this.boardState.state.set(newState);
-        this.boardState.markAreaDirty([position]);
+        await this.boardState.markAreaDirty([position]);
         return this.isValid();
     }
 
-    toggleTileState(position: Position): boolean {
+    async toggleTileState(position: Position): Promise<boolean> {
         const currentState = this.boardState.getStateSnapshot();
         const tile = currentState.tiles[position.row][position.col];
 
@@ -109,11 +109,11 @@ export class EditionBoardService {
 
         const newState = { ...currentState, tiles: updatedTiles };
         this.boardState.state.set(newState);
-        this.boardState.markAreaDirty([position]);
+        await this.boardState.markAreaDirty([position]);
         return this.isValid();
     }
 
-    moveItemWithValidation(sourcePosition: Position, targetPosition: Position): Position | null {
+    async moveItemWithValidation(sourcePosition: Position, targetPosition: Position): Promise<Position | null> {
         const currentItem = this.boardState.findItemAtPosition(sourcePosition);
         if (!currentItem) return null;
 
@@ -127,10 +127,10 @@ export class EditionBoardService {
             return this.findMovedItemPosition(currentItem, sourcePosition, targetPosition);
         }
 
-        const removed = this.removeItemAtPosition(sourcePosition);
+        const removed = await this.removeItemAtPosition(sourcePosition);
         if (!removed) return null;
 
-        this.addItemToBoard({
+        await this.addItemToBoard({
             type: currentItem.type,
             position: targetPosition,
         });
@@ -161,6 +161,26 @@ export class EditionBoardService {
 
     isWithinGrid(position: Position, gridSize: number): boolean {
         return position.row >= 0 && position.row < gridSize && position.col >= 0 && position.col < gridSize;
+    }
+
+    findTilesByType(tileType: TileType): Position[] {
+        if (!this.isInitialized()) return [];
+
+        const currentState = this.boardState.getStateSnapshot();
+        const positions: Position[] = [];
+
+        const gridSize = this.boardState.getGridSize();
+        for (let row = 0; row < gridSize; row++) {
+            for (let col = 0; col < gridSize; col++) {
+                const position = { row, col };
+                const tile = currentState.tiles[row][col];
+                if (tile.type === tileType) {
+                    positions.push(position);
+                }
+            }
+        }
+
+        return positions;
     }
 
     private isInitialized(): boolean {

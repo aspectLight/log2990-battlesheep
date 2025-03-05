@@ -20,14 +20,14 @@ export class BoardContainerMediator {
     private readonly containerService = inject(ContainerService);
     private readonly boardStateService = inject(BoardStateService);
 
-    initialize(config: GameEditionConfig): void {
+    async initialize(config: GameEditionConfig): Promise<void> {
         const boardConfig: BoardConfig = {
             gameMode: config.gameMode,
             gameSize: config.gameSize,
             tiles: config.tiles,
             items: config.items,
         };
-        this.boardStateService.initialize(boardConfig);
+        await this.boardStateService.initialize(boardConfig);
         const containerConfig = this.createContainerConfig(boardConfig);
         this.containerService.initialize(containerConfig);
     }
@@ -36,32 +36,32 @@ export class BoardContainerMediator {
         return this.containerService.items;
     }
 
-    removeItem(position: Position): void {
+    async removeItem(position: Position): Promise<void> {
         const item = this.boardStateService.findItemAtPosition(position);
         if (!item) return;
 
-        const removalSuccess = this.boardService.removeItemAtPosition(position);
+        const removalSuccess = await this.boardService.removeItemAtPosition(position);
         if (removalSuccess) {
             this.containerService.addItem(item.type);
         }
     }
 
-    moveItem(sourcePosition: Position, targetPosition: Position): void {
+    async moveItem(sourcePosition: Position, targetPosition: Position): Promise<void> {
         const item = this.boardStateService.findItemAtPosition(sourcePosition);
         if (!item) return;
 
         const validTargetPos = this.findValidTargetPosition(targetPosition);
         if (!validTargetPos) return;
 
-        this.performItemMove(sourcePosition, validTargetPos);
+        await this.performItemMove(sourcePosition, validTargetPos);
     }
 
-    dropItem(type: ItemType, targetPosition: Position): void {
+    async dropItem(type: ItemType, targetPosition: Position): Promise<void> {
         const tile = this.boardStateService.getTileAt(targetPosition);
         if (tile.type === TileType.Wall || tile.type === TileType.Door) return;
         if (this.boardStateService.findItemAtPosition(targetPosition)) return;
 
-        this.boardService.addItemToBoard({
+        await this.boardService.addItemToBoard({
             type,
             position: targetPosition,
         });
@@ -150,14 +150,14 @@ export class BoardContainerMediator {
         return null;
     }
 
-    private performItemMove(from: Position, to: Position): void {
+    private async performItemMove(from: Position, to: Position): Promise<void> {
         const item = this.boardStateService.findItemAtPosition(from);
         if (!item) return;
 
-        const removed = this.boardService.removeItemAtPosition(from);
+        const removed = await this.boardService.removeItemAtPosition(from);
         if (!removed) return;
 
-        this.boardService.addItemToBoard({
+        await this.boardService.addItemToBoard({
             type: item.type,
             position: to,
         });
