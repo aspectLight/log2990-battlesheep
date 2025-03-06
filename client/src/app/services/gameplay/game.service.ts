@@ -141,7 +141,9 @@ export class GameService implements OnDestroy {
         });
 
         if (dirtyPositions.length > 0) {
-            this.boardStateService.markAreaDirty(dirtyPositions);
+            dirtyPositions.forEach((position) => {
+                this.boardStateService.markTileDirty(position);
+            });
         }
     }
 }

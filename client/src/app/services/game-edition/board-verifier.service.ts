@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/shared/constants/validation/board.constants';
+import { isDoor, isOpenDoor } from '@app/shared/guards/door.guard';
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { DoorState, TileType } from '@common/enums/tile.enum';
+import { TileType } from '@common/enums/tile.enum';
 
 @Injectable({
     providedIn: 'root',
@@ -31,9 +32,7 @@ export class BoardVerifierService {
     }
 
     verifyDoorRequirements(tiles: CanvasTile[][]): boolean {
-        return tiles.every((row, r) =>
-            row.every((tile, c) => !(tile.type === TileType.Door && 'doorState' in tile) || this.isDoorValid(tiles, r, c)),
-        );
+        return tiles.every((row, r) => row.every((tile, c) => !isDoor(tile) || this.isDoorValid(tiles, r, c)));
     }
 
     verifySurfaceRequirements(tiles: CanvasTile[][]): boolean {
@@ -87,7 +86,7 @@ export class BoardVerifierService {
         const gridSize = tiles.length;
         const tile = tiles[row][col];
 
-        if (!(tile.type === TileType.Door && 'doorState' in tile)) return true;
+        if (!isDoor(tile)) return true;
 
         const hasHorizontalWalls =
             col > 0 && col < gridSize - 1 && tiles[row][col - 1].type === TileType.Wall && tiles[row][col + 1].type === TileType.Wall;
@@ -100,11 +99,11 @@ export class BoardVerifierService {
 
     private isAccessibleTile(tile: CanvasTile): boolean {
         if (TILE_PROPERTIES[tile.type].isAccessible) return true;
-        return tile.type === TileType.Door && 'doorState' in tile && tile.doorState === DoorState.Open;
+        return isOpenDoor(tile);
     }
 
     private isSurfaceTile(tile: CanvasTile): boolean {
-        return TILE_PROPERTIES[tile.type].isAccessible || tile.type === TileType.Door;
+        return TILE_PROPERTIES[tile.type].isAccessible || isDoor(tile);
     }
 
     private exploreFromPosition(tiles: CanvasTile[][], start: Position, visited: boolean[][]): void {

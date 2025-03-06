@@ -1,4 +1,4 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { BoardValidationState } from '@app/shared/interfaces/board/board.interface';
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
@@ -9,7 +9,7 @@ import { BoardVerifierService } from './board-verifier.service';
 @Injectable({
     providedIn: 'root',
 })
-export class EditionBoardService {
+export class EditionBoardService implements OnDestroy {
     readonly gameMode = computed(() => {
         const currentConfig = this.boardState.getConfigSnapshot();
         return currentConfig.gameMode;
@@ -45,7 +45,7 @@ export class EditionBoardService {
             items: [...currentState.items, item],
         };
         this.boardState.state.set(newState);
-        await this.boardState.markAreaDirty([item.position]);
+        this.boardState.markItemDirty(item.position);
     }
 
     async moveItem(item: CanvasItem, newPosition: Position): Promise<void> {
@@ -58,7 +58,8 @@ export class EditionBoardService {
         };
 
         this.boardState.state.set(newState);
-        await this.boardState.markAreaDirty([oldPosition, newPosition]);
+        await this.boardState.markItemDirty(oldPosition);
+        await this.boardState.markItemDirty(newPosition);
     }
 
     async removeItemAtPosition(position: Position): Promise<boolean> {
@@ -72,7 +73,7 @@ export class EditionBoardService {
         };
 
         this.boardState.state.set(newState);
-        await this.boardState.markAreaDirty([position]);
+        await this.boardState.markItemDirty(position);
         return true;
     }
 
@@ -88,7 +89,7 @@ export class EditionBoardService {
             tiles: newTiles,
         };
         this.boardState.state.set(newState);
-        await this.boardState.markAreaDirty([position]);
+        await this.boardState.markTileDirty(position);
         return this.isValid();
     }
 
@@ -109,7 +110,7 @@ export class EditionBoardService {
 
         const newState = { ...currentState, tiles: updatedTiles };
         this.boardState.state.set(newState);
-        await this.boardState.markAreaDirty([position]);
+        await this.boardState.markTileDirty(position);
         return this.isValid();
     }
 
@@ -181,6 +182,15 @@ export class EditionBoardService {
         }
 
         return positions;
+    }
+
+    ngOnDestroy(): void {
+        this.resetBoard();
+    }
+
+    private resetBoard(): void {
+        this.boardState.state.set(null);
+        this.boardState.config.set(null);
     }
 
     private isInitialized(): boolean {

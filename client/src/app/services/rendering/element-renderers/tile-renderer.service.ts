@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
 import { TILE_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
@@ -8,20 +8,25 @@ import { CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Observable, Subject, Subscription, merge } from 'rxjs';
-import { finalize, takeUntil } from 'rxjs/operators';
+import { filter, finalize, takeUntil } from 'rxjs/operators';
 
 @Injectable({
     providedIn: 'root',
 })
 export class TileRendererService extends BaseRendererService implements OnDestroy {
+    protected readonly destroy$ = new Subject<void>();
+    protected readonly dirtyPositionsBuffer = new Set<Position>();
+    private readonly ngZone = inject(NgZone);
     private readonly cancelOperation$ = new Subject<void>();
     private operationSubscription?: Subscription;
 
-    constructor(
-        protected readonly boardService: BoardStateService,
-        private readonly ngZone: NgZone,
-    ) {
+    constructor(protected override readonly boardService: BoardStateService) {
         super(boardService);
+        this.setupTileSubscriptions();
+    }
+
+    getBoardState(): BoardStateService {
+        return this.boardService;
     }
 
     override ngOnDestroy(): void {
@@ -33,6 +38,10 @@ export class TileRendererService extends BaseRendererService implements OnDestro
         }
 
         super.ngOnDestroy();
+    }
+
+    override initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = 'auto'): void {
+        super.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
     async updateTileView(tile: CanvasTile): Promise<void> {
@@ -111,6 +120,27 @@ export class TileRendererService extends BaseRendererService implements OnDestro
             const message = error instanceof Error ? error.message : String(error);
             throw new Error(`Tile update failed: ${message}`);
         }
+    }
+
+    private setupTileSubscriptions(): void {
+        this.boardService
+            .getDirtyTiles()
+            .pipe(
+                takeUntil(this.destroy$),
+                filter(() => this.isInitialized),
+            )
+            .subscribe((positions: Set<Position>) => {
+                positions.forEach((position) => {
+                    this.dirtyPositionsBuffer.add(position);
+                });
+
+                setTimeout(() => {
+                    if (this.dirtyPositionsBuffer.size > 0) {
+                        void this.update(new Set(this.dirtyPositionsBuffer));
+                        this.dirtyPositionsBuffer.clear();
+                    }
+                }, 0);
+            });
     }
 
     private resolveImageUrl(position: Position, imageUrl: string | { open: string; closed: string }): string {

@@ -1,49 +1,16 @@
-import { Injectable, OnDestroy, effect, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/board-engine/board-state.service';
+import { Injectable, inject } from '@angular/core';
 import { ItemRendererService } from '@app/services/rendering/element-renderers/item-renderer.service';
 import { TileRendererService } from '@app/services/rendering/element-renderers/tile-renderer.service';
-import { ZIndex } from '@app/shared/constants/canvas-constants';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { DoorState } from '@common/enums/tile.enum';
-import { Subject, filter, takeUntil } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
 })
-export class EditionCanvasRendererService implements OnDestroy {
+export class EditionCanvasRendererService {
     protected isInitialized = false;
-    protected readonly boardService = inject(BoardStateService);
     protected readonly tileRenderer = inject(TileRendererService);
     protected readonly itemRenderer = inject(ItemRendererService);
-
-    private readonly dirtyPositionsSubject = new Subject<Set<Position>>();
-    private readonly destroy$ = new Subject<void>();
-
-    constructor() {
-        this.setupSubscriptions();
-
-        effect(() => {
-            const boardState = this.boardService.state();
-            if (this.isInitialized && boardState !== null) {
-                const gridSize = this.boardService.getGridSize();
-                const allPositions = new Set<Position>();
-
-                for (let row = 0; row < gridSize; row++) {
-                    for (let col = 0; col < gridSize; col++) {
-                        allPositions.add({ row, col });
-                    }
-                }
-
-                this.updateDirtyPositions(allPositions);
-            }
-        });
-    }
-
-    ngOnDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
-        this.dirtyPositionsSubject.complete();
-    }
 
     async initializeAfterView(canvasRef: HTMLCanvasElement): Promise<void> {
         const tileCanvas = canvasRef;
@@ -54,6 +21,7 @@ export class EditionCanvasRendererService implements OnDestroy {
         this.setupItemCanvas(containerDiv);
 
         this.isInitialized = true;
+        await this.handleInitializationComplete();
     }
 
     getGridIndex(clientX: number, clientY: number): Position {
@@ -64,23 +32,6 @@ export class EditionCanvasRendererService implements OnDestroy {
     async drawImage(position: Position, imageUrl: string | DoorState): Promise<void> {
         this.validateInitialization();
         return this.tileRenderer.drawImage(position, imageUrl);
-    }
-
-    updateDirtyPositions(dirtyPositions: Set<Position>): void {
-        if (dirtyPositions.size > 0) {
-            this.dirtyPositionsSubject.next(dirtyPositions);
-        }
-    }
-
-    async update(dirtyRegions: Set<Position>): Promise<void> {
-        if (dirtyRegions.size === 0) return Promise.resolve();
-
-        this.validateInitialization();
-
-        await this.tileRenderer.update(dirtyRegions);
-        await this.itemRenderer.update(dirtyRegions);
-
-        return Promise.resolve();
     }
 
     async captureCanvasAsImage(): Promise<string> {
@@ -99,7 +50,7 @@ export class EditionCanvasRendererService implements OnDestroy {
 
         const ctx = resultCanvas.getContext('2d');
         if (!ctx) {
-            throw new Error('Failed to get 2D context');
+            throw new Error('Could not get canvas context');
         }
 
         ctx.drawImage(tilesCanvas, 0, 0);
@@ -110,12 +61,12 @@ export class EditionCanvasRendererService implements OnDestroy {
 
     protected validateInitialization(): void {
         if (!this.isInitialized) {
-            throw new Error('EditionCanvasRenderer not initialized. Call initializeAfterView() first.');
+            throw new Error('Canvas has not been initialized');
         }
     }
 
     protected initializeTileCanvas(tileCanvas: HTMLCanvasElement): void {
-        this.tileRenderer.initializeCanvas(tileCanvas, ZIndex.TILE);
+        this.tileRenderer.initializeCanvas(tileCanvas, 0);
     }
 
     protected createCanvasContainer(tileCanvas: HTMLCanvasElement): HTMLDivElement {
@@ -142,7 +93,7 @@ export class EditionCanvasRendererService implements OnDestroy {
 
     protected setupItemCanvas(containerDiv: HTMLDivElement): void {
         const itemCanvas = document.createElement('canvas');
-        this.itemRenderer.initializeCanvas(itemCanvas, ZIndex.ITEM, 'none');
+        this.itemRenderer.initializeCanvas(itemCanvas, 1, 'none');
 
         itemCanvas.style.position = 'absolute';
         itemCanvas.style.top = '0';
@@ -151,27 +102,10 @@ export class EditionCanvasRendererService implements OnDestroy {
         containerDiv.appendChild(itemCanvas);
     }
 
-    private setupSubscriptions(): void {
-        this.boardService
-            .getDirtyPositions()
-            .pipe(
-                takeUntil(this.destroy$),
-                filter(() => this.isInitialized),
-            )
-            .subscribe((positions) => {
-                if (positions.length > 0) {
-                    const dirtySet = new Set<Position>(positions);
-                    void this.update(dirtySet);
-                }
-            });
-
-        this.dirtyPositionsSubject
-            .pipe(
-                takeUntil(this.destroy$),
-                filter(() => this.isInitialized),
-            )
-            .subscribe((dirtyPositions) => {
-                void this.update(dirtyPositions);
-            });
+    protected async handleInitializationComplete(): Promise<void> {
+        const boardState = this.tileRenderer.getBoardState();
+        if (boardState) {
+            await boardState.markAllPositionsDirty();
+        }
     }
 }

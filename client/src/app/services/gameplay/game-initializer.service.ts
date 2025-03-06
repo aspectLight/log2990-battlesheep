@@ -14,8 +14,8 @@ export class GameInitializerService {
     loadTestGame(): void {
         const WALL_PATTERN_INTERVAL = 3;
 
-        const testTiles = Array.from({ length: 10 }, (_, row) =>
-            Array.from({ length: 10 }, (__, col) => ({
+        const testTiles = Array.from({ length: 15 }, (_, row) =>
+            Array.from({ length: 15 }, (__, col) => ({
                 type: (row + col) % WALL_PATTERN_INTERVAL === 0 ? TileType.Wall : TileType.Grass,
                 position: { row, col },
             })),

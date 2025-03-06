@@ -5,6 +5,7 @@ import { GameInfoDisplay, OpponentInfoDisplay, PlayerDto, PlayerInfoDisplay } fr
 import { GameMapper } from '@app/shared/utils/game-mapper';
 import { PlayerMapper } from '@app/shared/utils/player-mapper';
 import { GameStateGateway } from './gateway/game-state.gateway';
+import { PlayerGateway } from './gateway/player.gateway';
 
 @Injectable({
     providedIn: 'root',
@@ -24,12 +25,15 @@ export class GameInfoService {
     private readonly userPlayer: Signal<PlayerDto | undefined>;
     private readonly activePlayer: Signal<PlayerDto | undefined>;
 
-    constructor(private readonly gameStateGateway: GameStateGateway) {
+    constructor(
+        private readonly gameStateGateway: GameStateGateway,
+        private readonly playerGateway: PlayerGateway,
+    ) {
         this.timer = toSignal(this.gameStateGateway.timer$, { initialValue: 0 });
         this.activePlayerCount = toSignal(this.gameStateGateway.activePlayerCount$, { initialValue: 0 });
         this.adminId = toSignal(this.gameStateGateway.adminId$);
         this.gameInfo = toSignal(this.gameStateGateway.gameInfo$);
-        this.players = toSignal(this.gameStateGateway.players$, { initialValue: [] });
+        this.players = toSignal(this.playerGateway.players$, { initialValue: [] });
         this.currentPlayerId = toSignal(this.gameStateGateway.currentPlayerId$);
 
         this.userPlayerIdSignal = signal('');

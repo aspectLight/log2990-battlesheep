@@ -1,158 +1,124 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
+import { GamePlayerService, Player } from '@app/services/gameplay/game-player.service';
 import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
 import { AVATAR_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
-import { AnimationState, AVATAR_MOVEMENT_DELAY, AvatarRenderOptions, DEFAULT_AVATAR_RENDER_OPTIONS } from '@app/shared/constants/canvas-constants';
 import { Avatar } from '@app/shared/enums/avatar.enum';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { animationFrameScheduler, BehaviorSubject, interval, merge, Observable, Subject, Subscription, throwError } from 'rxjs';
-import { finalize, map, takeUntil, takeWhile, tap } from 'rxjs/operators';
+import { filter, takeUntil } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
 })
 export class AvatarRendererService extends BaseRendererService implements OnDestroy {
-    private readonly animationState$ = new BehaviorSubject<AnimationState | null>(null);
-    private readonly cancelAnimation$ = new Subject<void>();
-    private animationSubscription?: Subscription;
+    private readonly playerService = inject(GamePlayerService);
+    private readonly dirtyPositionsBuffer = new Set<Position>();
 
-    constructor(
-        protected readonly boardService: BoardStateService,
-        private readonly ngZone: NgZone,
-    ) {
+    constructor(protected readonly boardService: BoardStateService) {
         super(boardService);
+        this.setupPlayerSubscriptions();
     }
 
     override ngOnDestroy(): void {
-        this.cancelAnimation$.next();
-        this.cancelAnimation$.complete();
-        this.animationState$.complete();
-
-        if (this.animationSubscription) {
-            this.animationSubscription.unsubscribe();
-        }
-
         super.ngOnDestroy();
     }
 
-    async animateAvatarMovement(positions: Position[], avatarType: Avatar): Promise<void> {
+    override initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = 'auto'): void {
+        super.initializeCanvas(canvas, zIndex, pointerEvents);
+    }
+
+    async update(dirtyRegions: Set<Position> | Position): Promise<void> {
         this.validateInitialization();
+        const positions = this.normalizePositions(dirtyRegions);
+        if (positions.size === 0) return;
+        await this.processPositions(positions);
+    }
 
-        if (positions.length === 0) {
-            return;
-        }
+    private normalizePositions(dirtyRegions: Set<Position> | Position): Set<Position> {
+        return dirtyRegions instanceof Set ? dirtyRegions : new Set([dirtyRegions]);
+    }
 
-        this.cancelAnimation$.next();
-
+    private async processPositions(positions: Set<Position>): Promise<void> {
         try {
-            positions.forEach((position) => this.validatePosition(position));
-
-            const imageUrl = AVATAR_IMAGES_PATHS[avatarType];
-            if (!imageUrl) {
-                throw new Error(`No image found for avatar type: ${avatarType}`);
-            }
-
-            let avatarImage = this.imageCache[imageUrl];
-            if (!avatarImage) {
-                avatarImage = await this.loadImage(imageUrl);
-                this.imageCache[imageUrl] = avatarImage;
-            }
-
-            const animationState: AnimationState = {
-                positions,
-                currentIndex: 0,
-                avatarType,
-                imageUrl,
-                image: avatarImage,
-            };
-
-            this.animationState$.next(animationState);
-
-            return this.runAnimation();
+            this.clearPositions(positions);
+            const players = await this.getAllPlayers();
+            await this.renderPlayers(players);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            throw new Error(`Failed to animate avatar movement: ${message}`);
+            this.handleRenderError(error);
         }
     }
 
-    async drawAvatar(position: Position, avatarType: Avatar, options: AvatarRenderOptions = DEFAULT_AVATAR_RENDER_OPTIONS): Promise<void> {
-        this.validateInitialization();
-        this.validatePosition(position);
-
-        try {
-            const imageUrl = AVATAR_IMAGES_PATHS[avatarType];
-            if (!imageUrl) {
-                throw new Error(`No image found for avatar type: ${avatarType}`);
-            }
-
-            let avatarImage = this.imageCache[imageUrl];
-            if (!avatarImage) {
-                avatarImage = await this.loadImage(imageUrl);
-                this.imageCache[imageUrl] = avatarImage;
-            }
-
-            if (options.clearBeforeDraw) {
-                this.clearCanvas();
-            }
-
-            this.drawImageAtPosition(position, avatarImage);
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            throw new Error(`Failed to draw avatar: ${message}`);
+    private clearPositions(positions: Set<Position>): void {
+        for (const position of positions) {
+            this.validatePosition(position);
+            this.clearCellAtPosition(position);
         }
     }
 
-    private async runAnimation(): Promise<void> {
-        return new Promise<void>((resolve, reject) => {
-            if (this.animationSubscription) {
-                this.animationSubscription.unsubscribe();
-            }
+    private async renderPlayers(players: Player[]): Promise<void> {
+        for (const player of players) {
+            this.validatePosition(player.position);
+            const avatarImage = await this.getAvatarImage(player.avatar);
+            this.drawImageAtPosition(player.position, avatarImage);
+        }
+    }
 
-            this.ngZone.runOutsideAngular(() => {
-                this.animationSubscription = this.createAnimationObservable()
-                    .pipe(
-                        takeUntil(merge(this.cancelAnimation$, this.destroy$)),
-                        finalize(() => resolve()),
-                    )
-                    .subscribe({
-                        error: (err) => {
-                            const wrappedError = err instanceof Error ? err : new Error(String(err));
-                            reject(wrappedError);
-                        },
-                    });
+    private async getAvatarImage(avatarType: Avatar): Promise<HTMLImageElement> {
+        const imageUrl = this.getAvatarImageUrl(avatarType);
+        return this.imageCache[imageUrl] ?? (await this.loadAndCacheImage(imageUrl));
+    }
+
+    private getAvatarImageUrl(avatarType: Avatar): string {
+        const imageUrl = AVATAR_IMAGES_PATHS[avatarType];
+        if (!imageUrl) {
+            throw new Error(`No image found for avatar type: ${avatarType}`);
+        }
+        return imageUrl;
+    }
+
+    private async loadAndCacheImage(imageUrl: string): Promise<HTMLImageElement> {
+        const image = await this.loadImage(imageUrl);
+        this.imageCache[imageUrl] = image;
+        return image;
+    }
+
+    private handleRenderError(error: unknown): never {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Failed to update avatars: ${message}`);
+    }
+
+    private async getAllPlayers(): Promise<Player[]> {
+        return new Promise<Player[]>((resolve) => {
+            this.playerService.getPlayers().subscribe({
+                next: (players) => resolve(players),
+                error: () => resolve([]),
             });
         });
     }
 
-    private createAnimationObservable(): Observable<void> {
-        const state = this.animationState$.getValue();
-        if (!state) {
-            return throwError(() => new Error('No animation state available'));
-        }
+    private setupPlayerSubscriptions(): void {
+        this.playerService
+            .getDirtyPositions()
+            .pipe(
+                takeUntil(this.destroy$),
+                filter(() => this.isInitialized),
+            )
+            .subscribe((position: Position) => {
+                this.addToDirtyBuffer(position);
+                this.scheduleBufferUpdate();
+            });
+    }
 
-        return interval(AVATAR_MOVEMENT_DELAY, animationFrameScheduler).pipe(
-            takeWhile(() => {
-                const currentState = this.animationState$.getValue();
-                return !!currentState && currentState.currentIndex < currentState.positions.length;
-            }),
-            map(() => {
-                const currentState = this.animationState$.getValue();
-                if (!currentState) {
-                    throw new Error('Animation state lost during animation');
-                }
-                return currentState;
-            }),
-            tap((currentState) => {
-                const position = currentState.positions[currentState.currentIndex];
-                this.clearCanvas();
-                this.drawImageAtPosition(position, currentState.image);
+    private addToDirtyBuffer(position: Position): void {
+        this.dirtyPositionsBuffer.add(position);
+    }
 
-                this.animationState$.next({
-                    ...currentState,
-                    currentIndex: currentState.currentIndex + 1,
-                });
-            }),
-            map(() => undefined),
-        );
+    private scheduleBufferUpdate(): void {
+        setTimeout(() => {
+            if (this.dirtyPositionsBuffer.size > 0) {
+                void this.update(new Set(this.dirtyPositionsBuffer));
+                this.dirtyPositionsBuffer.clear();
+            }
+        }, 0);
     }
 }

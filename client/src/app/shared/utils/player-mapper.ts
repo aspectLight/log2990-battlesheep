@@ -1,4 +1,4 @@
-import { Player } from '@app/services/gameplay/game.service';
+import { Player } from '@app/services/gameplay/game-player.service';
 import { GameInfoDto } from '@app/shared/interfaces/game/game-info-dto.interface';
 import { GameInfoDisplay, OpponentInfoDisplay, PlayerDto, PlayerInfoDisplay } from '@shared/interfaces/player/player-info-dto.interface';
 

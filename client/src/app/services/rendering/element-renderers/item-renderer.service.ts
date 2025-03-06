@@ -6,7 +6,7 @@ import { BATCH_RENDER_THRESHOLD, DEFAULT_ITEM_RENDER_OPTIONS, ItemRenderOptions 
 import { CanvasItem } from '@app/shared/interfaces/canvas/canvas.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { Observable, Subject, Subscription, merge } from 'rxjs';
-import { finalize, takeUntil } from 'rxjs/operators';
+import { filter, finalize, takeUntil } from 'rxjs/operators';
 
 @Injectable({
     providedIn: 'root',
@@ -14,12 +14,14 @@ import { finalize, takeUntil } from 'rxjs/operators';
 export class ItemRendererService extends BaseRendererService implements OnDestroy {
     private readonly cancelOperation$ = new Subject<void>();
     private operationSubscription?: Subscription;
+    private readonly dirtyPositionsBuffer = new Set<Position>();
 
     constructor(
         protected readonly boardService: BoardStateService,
         private readonly ngZone: NgZone,
     ) {
         super(boardService);
+        this.setupItemSubscriptions();
     }
 
     override ngOnDestroy(): void {
@@ -31,6 +33,10 @@ export class ItemRendererService extends BaseRendererService implements OnDestro
         }
 
         super.ngOnDestroy();
+    }
+
+    override initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = 'auto'): void {
+        super.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
     async updateItemView(item: CanvasItem): Promise<void> {
@@ -101,6 +107,27 @@ export class ItemRendererService extends BaseRendererService implements OnDestro
             const message = error instanceof Error ? error.message : String(error);
             throw new Error(`Item update failed: ${message}`);
         }
+    }
+
+    private setupItemSubscriptions(): void {
+        this.boardService
+            .getDirtyItems()
+            .pipe(
+                takeUntil(this.destroy$),
+                filter(() => this.isInitialized),
+            )
+            .subscribe((positions: Set<Position>) => {
+                positions.forEach((position) => {
+                    this.dirtyPositionsBuffer.add(position);
+                });
+
+                setTimeout(() => {
+                    if (this.dirtyPositionsBuffer.size > 0) {
+                        void this.update(new Set(this.dirtyPositionsBuffer));
+                        this.dirtyPositionsBuffer.clear();
+                    }
+                }, 0);
+            });
     }
 
     private async batchRenderItems(positions: Position[]): Promise<void> {
