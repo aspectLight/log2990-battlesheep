@@ -1,10 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { ChatGateway } from '@app/gateways/session/session.gateway';
 import { Logger } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
 import { SinonStubbedInstance, createStubInstance, match, stub } from 'sinon';
-import { Socket, Server, BroadcastOperator } from 'socket.io';
+import { BroadcastOperator, Server, Socket } from 'socket.io';
+import { DELAY_BEFORE_EMITTING_TIME, PRIVATE_ROOM_ID } from '../../shared/constants/session/session-gateway.constants';
 import { ChatEvents } from './session.gateway.events';
-import { DELAY_BEFORE_EMITTING_TIME, PRIVATE_ROOM_ID } from './session.gateway.constants';
 
 describe('ChatGateway', () => {
     let gateway: ChatGateway;

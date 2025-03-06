@@ -39,7 +39,7 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
 
     private pageMode: GameEditionPageMode | null = null;
 
-    async ngOnInit(): Promise<void> {
+    ngOnInit(): void {
         this.pageMode = history.state.pageMode as GameEditionPageMode;
 
         if (!this.pageMode) {
@@ -47,7 +47,7 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
             return;
         }
 
-        await this.initializeGame(this.pageMode);
+        this.initializeGame(this.pageMode).catch(() => this.navigateToHome());
     }
 
     ngOnDestroy(): void {

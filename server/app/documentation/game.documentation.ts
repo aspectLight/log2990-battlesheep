@@ -1,4 +1,4 @@
-import { MOCK_GAME_EXAMPLE } from '@app/shared/constants/game.constants';
+import { MOCK_GAME_EXAMPLE } from '@app/shared/constants/game/static/game-documentation.constants';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';

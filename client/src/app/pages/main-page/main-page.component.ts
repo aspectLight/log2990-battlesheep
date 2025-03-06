@@ -7,7 +7,6 @@ import { ROUTES } from '@app/shared/constants/routes.constants';
     selector: 'app-main-page',
     imports: [],
     templateUrl: './main-page.component.html',
-    styleUrl: './main-page.component.scss',
 })
 export class MainPageComponent {
     readonly projectMetadata = PROJECT_METADATA;
@@ -15,7 +14,7 @@ export class MainPageComponent {
     private readonly router = inject(Router);
 
     onJoinGame(): void {
-        this.router.navigate([ROUTES.joinGame]);
+        this.router.navigate([ROUTES.joinSession]);
     }
 
     onCreateSession(): void {

@@ -1,0 +1,29 @@
+<div class="container">
+    <h1>Rejoindre une session de jeu</h1>
+    <form [formGroup]="joinForm" (ngSubmit)="submitForm()">
+        <div class="input-container">
+            <input
+                type="text"
+                formControlName="accessCode"
+                class="code-input"
+                placeholder="Entrez le code d'accès à 4 chiffres"
+                aria-label="Code d'accès"
+                [class.invalid]="joinForm.get('accessCode')?.touched && joinForm.get('accessCode')?.errors?.['required']"
+                [class.loading]="isLoading$ | async"
+                (focus)="clearErrors()"
+                maxlength="4"
+            />
+            <div class="hint" role="tooltip">
+                <span class="hint-text">Appuyez sur</span>
+                <kbd> Entrée </kbd>
+                <span class="hint-text">pour rejoindre le jeu</span>
+            </div>
+        </div>
+
+        <div class="error-container" role="alert" aria-live="polite">
+            @if (error$ | async; as error) {
+            <p class="error">{{ error }}</p>
+            }
+        </div>
+    </form>
+</div>

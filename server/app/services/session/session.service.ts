@@ -1,9 +1,9 @@
-import { CreateSessionDto } from '@app/model/dtos/session/create-session.dto';
-import { JoinSessionDto } from '@app/model/dtos/session/join-session.dto';
+import { CreateSessionDto } from '@app/model/dto/session/create-session.dto';
+import { JoinSessionDto } from '@app/model/dto/session/join-session.dto';
+import { ACCESS_CODE_LENGTH, ACCESS_CODE_PADDING, ACCESS_CODE_RANGE } from '@app/shared/constants/session/session-service.constants';
 import { Injectable, Logger } from '@nestjs/common';
-import { ACCESS_CODE_LENGTH, ACCESS_CODE_PADDING, ACCESS_CODE_RANGE } from './session.service.constants';
 
-export interface Player {
+export interface WaitingRoomPlayer {
     id: string;
     name: string;
     avatar: string;
@@ -11,7 +11,7 @@ export interface Player {
 
 interface Session {
     adminId: string;
-    players: Player[];
+    players: WaitingRoomPlayer[];
 }
 
 @Injectable()
@@ -66,7 +66,7 @@ export class SessionService {
         return null;
     }
 
-    getPlayersSession(sessionId: string): Player[] {
+    getPlayersSession(sessionId: string): WaitingRoomPlayer[] {
         this.logger.log(`[getPlayersSession] sessionId: ${sessionId}`);
         return this.getSession(sessionId).players;
     }

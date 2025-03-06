@@ -11,8 +11,8 @@ import { SocketService } from '@app/services/socket.service';
 })
 export class CreatePageComponent {
     constructor(
-        private socketService: SocketService,
-        private router: Router,
+        private readonly socketService: SocketService,
+        private readonly router: Router,
     ) {}
 
     createSession() {

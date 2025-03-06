@@ -1,10 +1,10 @@
-import { CreateSessionDto } from '@app/model/dtos/session/create-session.dto';
-import { JoinSessionDto } from '@app/model/dtos/session/join-session.dto';
+import { CreateSessionDto } from '@app/model/dto/session/create-session.dto';
+import { JoinSessionDto } from '@app/model/dto/session/join-session.dto';
 import { SessionService } from '@app/services/session/session.service';
+import { MAX_PLAYERS, PRIVATE_ROOM_ID } from '@app/shared/constants/session/session-gateway.constants';
 import { Injectable, Logger, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { MAX_PLAYERS, PRIVATE_ROOM_ID } from './session.gateway.constants';
 import { SessionEvents } from './session.gateway.events';
 
 @UsePipes(new ValidationPipe({ transform: true }))
@@ -13,7 +13,7 @@ import { SessionEvents } from './session.gateway.events';
 })
 @Injectable()
 export class SessionGateway implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit {
-    @WebSocketServer() private server: Server;
+    @WebSocketServer() private readonly server: Server;
 
     private readonly room = PRIVATE_ROOM_ID;
     constructor(

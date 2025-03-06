@@ -7,7 +7,7 @@ export const ROUTES = {
         setupGame: 'game-setup',
     },
     characterCreation: 'character-creation',
-    joinGame: 'join-game',
+    joinSession: 'join-session',
     createCharacter: 'create-character',
     games: 'games',
     waitingRoom: 'waiting-room',

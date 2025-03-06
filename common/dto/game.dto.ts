@@ -4,29 +4,29 @@ import { ItemType } from '../enums/item.enum';
 import { DoorState, TileType } from '../enums/tile.enum';
 
 export interface PositionDto {
-    row: number;
-    col: number;
+    readonly row: number;
+    readonly col: number;
 }
 
 export interface TileDto {
-    position: PositionDto;
-    type: TileType;
-    doorState?: DoorState;
+    readonly position: PositionDto;
+    readonly type: TileType;
+    readonly doorState?: DoorState;
 }
 
 export interface ItemDto {
-    position: PositionDto;
-    type: ItemType;
+    readonly position: PositionDto;
+    readonly type: ItemType;
 }
 
 export interface GameDto {
-    id: string;
-    mode: GameMode;
-    size: GameSize;
-    name: string;
-    description: string;
-    tiles: TileDto[][];
-    items: ItemDto[];
+    readonly id: string;
+    readonly mode: GameMode;
+    readonly size: GameSize;
+    readonly name: string;
+    readonly description: string;
+    readonly tiles: TileDto[][];
+    readonly items: ItemDto[];
 }
 
 export interface CreateGameDto {
@@ -60,6 +60,6 @@ export interface DisplayGameDto {
     readonly visibility: boolean;
 }
 
-export interface VisibilityDto {
-    visibility: boolean;
+export interface UpdateGameVisibilityDto {
+    readonly visibility: boolean;
 }
