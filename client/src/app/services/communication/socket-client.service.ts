@@ -38,11 +38,15 @@ export class SocketClientService {
         });
     }
 
-    send<E extends keyof EventPayloadMap>(event: E, payload?: EventPayloadMap[E]): void {
+    send<E extends keyof EventPayloadMap, R = unknown>(event: E, payload?: EventPayloadMap[E], callback?: (response: R) => void): void {
         if (!this.socket) {
             this.connect();
         }
 
-        this.socket?.emit(event as string, payload);
+        if (callback) {
+            this.socket?.emit(event as string, payload, callback);
+        } else {
+            this.socket?.emit(event as string, payload);
+        }
     }
 }

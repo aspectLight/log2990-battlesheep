@@ -47,9 +47,7 @@ export class GameCanvasComponent implements AfterViewInit {
             { row: 5, col: 5 },
         ];
         this.gameRenderer.updatePath(testPath);
+        this.gameRenderer.updateDirtyPositions(new Set(testPath));
         // Start the animation with the specified avatar type
-        this.gameRenderer.animateAvatarMovement(testPath, avatarType).catch(() => {
-            // Handle animation errors silently or implement proper error handling
-        });
     }
 }

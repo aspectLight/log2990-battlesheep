@@ -1,15 +1,16 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { DEFAULT_TILE } from '@app/shared/constants/validation/board.constants';
-import { BoardConfig, BoardObserver, BoardState } from '@app/shared/interfaces/board/board.interface';
+import { BoardConfig, BoardState } from '@app/shared/interfaces/board/board.interface';
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
 })
-export class BoardStateService {
+export class BoardStateService implements OnDestroy {
     readonly tiles = computed(() => {
         const currentState = this.state();
         if (!currentState) throw new Error('Board state has not been initialized');
@@ -30,17 +31,22 @@ export class BoardStateService {
 
     readonly state = signal<BoardState | null>(null);
     readonly config = signal<BoardConfig | null>(null);
-    protected observer?: BoardObserver;
+
+    private readonly dirtyPositionsSubject = new BehaviorSubject<Position[]>([]);
+    private readonly destroy$ = new Subject<void>();
+
+    ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
+        this.dirtyPositionsSubject.complete();
+    }
 
     async initialize(config: BoardConfig): Promise<void> {
         this.config.set(config);
         const initialState = this.createInitialState(config);
         this.state.set(initialState);
-        await this.initialRender();
-    }
 
-    addObserver(observer: BoardObserver): void {
-        this.observer = observer;
+        await this.markAllPositionsDirty();
     }
 
     getTileAt(position: Position): CanvasTile {
@@ -48,18 +54,39 @@ export class BoardStateService {
         return currentState.tiles[position.row][position.col];
     }
 
-    async initialRender(): Promise<void> {
+    async markAllPositionsDirty(): Promise<void> {
         const gridSize = this.getGridSize();
+        const currentState = this.getStateSnapshot();
 
-        const positions: Position[] = [];
+        currentState.dirtyRegions.clear();
 
+        // Build a batch of all positions
+        const allPositions: Position[] = [];
+
+        // Generate all positions
         for (let row = 0; row < gridSize; row++) {
             for (let col = 0; col < gridSize; col++) {
-                positions.push({ row, col });
+                const pos = { row, col };
+                currentState.dirtyRegions.add(pos);
+                allPositions.push(pos);
             }
         }
 
-        await this.markAreaDirty(positions);
+        // Update state with a new reference
+        this.state.set({ ...currentState });
+
+        // Notify subscribers - we'll send smaller batches to prevent UI freezing
+        const BATCH_SIZE = 100;
+
+        for (let i = 0; i < allPositions.length; i += BATCH_SIZE) {
+            const batch = allPositions.slice(i, i + BATCH_SIZE);
+            this.dirtyPositionsSubject.next(batch);
+
+            // Give the UI thread a chance to breathe between batches
+            if (i + BATCH_SIZE < allPositions.length) {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            }
+        }
     }
 
     findItemAtPosition(position: Position): CanvasItem | undefined {
@@ -68,10 +95,45 @@ export class BoardStateService {
     }
 
     async markAreaDirty(positions: Position[]): Promise<void> {
+        if (!positions?.length) {
+            return;
+        }
+
         const currentState = this.getStateSnapshot();
-        positions.forEach((position) => currentState.dirtyRegions.add(position));
-        this.state.set({ ...currentState });
-        await this.notifyObserver();
+        let hasChanges = false;
+
+        const validNewPositions = positions.filter((position) => {
+            if (!position || position.row < 0 || position.col < 0) {
+                return false;
+            }
+
+            const gridSize = this.getGridSize();
+            if (position.row >= gridSize || position.col >= gridSize) {
+                return false;
+            }
+
+            for (const existingPos of currentState.dirtyRegions) {
+                if (existingPos.row === position.row && existingPos.col === position.col) {
+                    return false;
+                }
+            }
+
+            hasChanges = true;
+            currentState.dirtyRegions.add(position);
+            return true;
+        });
+
+        if (hasChanges) {
+            this.state.set({ ...currentState });
+
+            if (validNewPositions.length > 0) {
+                this.dirtyPositionsSubject.next(validNewPositions);
+            }
+        }
+    }
+
+    markPositionDirty(position: Position): void {
+        this.dirtyPositionsSubject.next([position]);
     }
 
     clearDirtyRegions(): void {
@@ -101,11 +163,8 @@ export class BoardStateService {
         return GameSizeConverter.toNumber(currentConfig.gameSize);
     }
 
-    protected async notifyObserver(): Promise<void> {
-        if (!this.observer) return;
-        const currentState = this.getStateSnapshot();
-        await this.observer.update(currentState.dirtyRegions);
-        this.clearDirtyRegions();
+    getDirtyPositions(): Observable<Position[]> {
+        return this.dirtyPositionsSubject.asObservable();
     }
 
     protected createInitialState(config: BoardConfig): BoardState {

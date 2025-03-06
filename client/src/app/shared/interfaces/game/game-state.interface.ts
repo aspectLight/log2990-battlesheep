@@ -1,4 +1,4 @@
-import { PlayerInfoDto } from '../player/player-info-dto.interface';
+import { PlayerDto } from '../player/player-info-dto.interface';
 import { GameInfoDto } from './game-info-dto.interface';
 
 /**
@@ -6,7 +6,7 @@ import { GameInfoDto } from './game-info-dto.interface';
  */
 export interface GameStateDto {
     gameInfo: GameInfoDto | null;
-    players: PlayerInfoDto[];
+    players: PlayerDto[];
     currentPlayerId: string | null;
     timer: number;
     activePlayerCount: number;

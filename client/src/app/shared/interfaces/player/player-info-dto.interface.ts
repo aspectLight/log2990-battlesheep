@@ -1,3 +1,4 @@
+import { PositionDto } from '@common/dto/game.dto';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Attribute } from '@shared/enums/attribute.enum';
 import { Avatar } from '@shared/enums/avatar.enum';
@@ -25,7 +26,9 @@ export interface PlayerStateDto {
     hasAbandoned: boolean;
 }
 
-export interface PlayerInfoDto extends PlayerIdentityDto, PlayerAttributesDto, PlayerStatusDto, PlayerStateDto {}
+export interface PlayerDto extends PlayerIdentityDto, PlayerAttributesDto, PlayerStatusDto, PlayerStateDto {
+    position: PositionDto;
+}
 
 export interface PlayerInfoDisplay {
     name: string;

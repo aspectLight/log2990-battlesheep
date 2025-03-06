@@ -1,4 +1,4 @@
-import { PlayerInfoDto } from '@app/shared/interfaces/player/player-info-dto.interface';
+import { PlayerDto } from '@app/shared/interfaces/player/player-info-dto.interface';
 import { GameSize } from '@common/enums/game-size.enum';
 
 export const GAME_STATE_EVENTS = {
@@ -19,7 +19,7 @@ export interface GameStateInfoPayload {
 }
 
 export interface GameStatePlayersPayload {
-    players: PlayerInfoDto[];
+    players: PlayerDto[];
 }
 
 export interface GameStateCurrentPlayerPayload {

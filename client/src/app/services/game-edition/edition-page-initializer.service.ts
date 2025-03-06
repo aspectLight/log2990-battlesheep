@@ -56,20 +56,22 @@ export class EditionPageInitializerService {
         this.editionMode = GameEditionPageMode.Editing;
 
         this.gameManager.getGame(this.currentGameId).subscribe({
-            next: async (game) => {
+            next: (game) => {
                 this.currentGameId = game.id;
 
-                await this.boardContainerMediator.initialize({
-                    gameMode: game.mode,
-                    gameSize: game.size,
-                    tiles: game.tiles,
-                    items: game.items,
-                });
-
-                this.gameMetadata.initialize({
-                    name: game.name,
-                    description: game.description,
-                });
+                this.boardContainerMediator
+                    .initialize({
+                        gameMode: game.mode,
+                        gameSize: game.size,
+                        tiles: game.tiles,
+                        items: game.items,
+                    })
+                    .then(() => {
+                        this.gameMetadata.initialize({
+                            name: game.name,
+                            description: game.description,
+                        });
+                    });
             },
         });
     }
