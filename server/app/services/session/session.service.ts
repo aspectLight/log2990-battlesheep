@@ -70,6 +70,7 @@ export class SessionService {
         this.logger.log(`[getPlayersSession] sessionId: ${sessionId}`);
         return this.getSession(sessionId).players;
     }
+
     getPlayersData(sessionId: string): { name: string; avatar: string }[] {
         return this.sessions.get(sessionId).players.map((player) => ({
             name: player.name,

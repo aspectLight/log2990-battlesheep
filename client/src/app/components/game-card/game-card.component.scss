@@ -1,0 +1,83 @@
+.game-card {
+    display: flex;
+    flex-direction: row;
+    width: 600px;
+    height: 200px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease,
+        height 0.3s ease;
+    background-color: #ffffff;
+    position: relative;
+
+    &:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+
+        .description {
+            opacity: 1;
+            max-height: 200px;
+            transition:
+                opacity 0.3s ease,
+                max-height 0.3s ease;
+        }
+    }
+
+    img {
+        width: 200px;
+        height: 200px;
+        object-fit: cover;
+        object-position: center;
+        border-right: 1px solid #eaeaea;
+    }
+
+    .info-container {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        padding: 16px;
+        overflow: hidden;
+    }
+
+    .title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+
+    .metadata {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 8px;
+
+        div {
+            font-size: 14px;
+            color: #666;
+            padding: 0;
+        }
+    }
+
+    .date {
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 12px;
+    }
+
+    .description {
+        font-size: 14px;
+        color: #333;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        opacity: 0;
+        max-height: 0;
+        transition:
+            opacity 0.3s ease,
+            max-height 0.3s ease;
+    }
+}

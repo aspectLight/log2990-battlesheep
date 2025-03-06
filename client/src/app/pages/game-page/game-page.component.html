@@ -1,0 +1,24 @@
+<div class="game-page">
+    <div class="game-header">
+        <app-game-info-panel [gameState]="gameState"></app-game-info-panel>
+        <app-game-timer [timer]="timer"></app-game-timer>
+    </div>
+
+    <div class="game-content">
+        <div class="left-panel">
+            <app-game-player-panel [player]="currentPlayer"></app-game-player-panel>
+            <app-game-inventory [inventory]="currentPlayer?.inventory || []"></app-game-inventory>
+            <app-game-players-list [players]="players"></app-game-players-list>
+        </div>
+
+        <div class="center-panel">
+            <app-game-grid></app-game-grid>
+        </div>
+
+        <div class="right-panel">
+            <app-game-combat-panel></app-game-combat-panel>
+            <app-game-messages [messages]="messages"></app-game-messages>
+            <app-game-actions></app-game-actions>
+        </div>
+    </div>
+</div>

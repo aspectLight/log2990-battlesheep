@@ -1,0 +1,16 @@
+@if (gameDisplay()) {
+<app-game-card [gameDisplay]="gameDisplay()"> </app-game-card>
+<div class="actions">
+    <button type="button" class="action-button" [disabled]="isButtonsDisabled()" (click)="onEditGame()">
+        <mat-icon>edit</mat-icon>
+    </button>
+    <button type="button" class="action-button" [disabled]="isButtonsDisabled()" (click)="onToggleVisibility()">
+        <mat-icon>{{ gameDisplay().visibility ? 'visibility' : 'visibility_off' }}</mat-icon>
+    </button>
+    <button type="button" class="action-button delete" [disabled]="isButtonsDisabled()" (click)="onDeleteGame()">
+        <mat-icon>delete</mat-icon>
+    </button>
+</div>
+@if (errorMessage()) {
+<app-error-message [message]="errorMessage()"></app-error-message>
+} }

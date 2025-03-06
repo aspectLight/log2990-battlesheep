@@ -1,0 +1,18 @@
+<div class="game-card">
+    <img [src]="gameDisplay().mapImageUrl" alt="Prévisualisation de {{ gameDisplay().name }}" />
+
+    <div class="info-container">
+        <div class="title">{{ gameDisplay().name }}</div>
+
+        <div class="metadata">
+            <div>Taille: {{ gameDisplay().size }}</div>
+            <div>Mode: {{ gameDisplay().mode }}</div>
+        </div>
+
+        @if(isAdmin()){
+        <div class="date">{{ gameDisplay().lastModified | date: 'dd MMM yyyy, HH:mm' }}</div>
+        }
+
+        <div class="description">{{ gameDisplay().description }}</div>
+    </div>
+</div>

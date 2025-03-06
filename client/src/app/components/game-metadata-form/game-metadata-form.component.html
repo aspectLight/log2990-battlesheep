@@ -1,0 +1,43 @@
+<form [formGroup]="form" class="metadata-form">
+    <div class="form-group">
+        <label for="name">Nom du jeu</label>
+        <div class="input-container">
+            <input
+                id="name"
+                type="text"
+                formControlName="name"
+                [class.invalid]="(validation$ | async)?.name?.valid === false"
+                [maxlength]="nameMaxLength"
+            />
+            <span class="char-counter">{{ form.get('name')?.value?.length || 0 }}/{{ nameMaxLength }}</span>
+        </div>
+        @if ((validation$ | async)?.name?.errors; as errors) {
+        <div class="validation-errors">
+            @for (error of errors; track error) {
+            <p class="error-message">{{ error }}</p>
+            }
+        </div>
+        }
+    </div>
+
+    <div class="form-group">
+        <label for="description">Description</label>
+        <div class="input-container">
+            <textarea
+                id="description"
+                formControlName="description"
+                [class.invalid]="(validation$ | async)?.description?.valid === false"
+                [maxlength]="descriptionMaxLength"
+                rows="1"
+            ></textarea>
+            <span class="char-counter">{{ form.get('description')?.value?.length || 0 }}/{{ descriptionMaxLength }}</span>
+        </div>
+        @if ((validation$ | async)?.description?.errors; as errors) {
+        <div class="validation-errors">
+            @for (error of errors; track error) {
+            <p class="error-message">{{ error }}</p>
+            }
+        </div>
+        }
+    </div>
+</form>

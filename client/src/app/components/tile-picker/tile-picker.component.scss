@@ -1,0 +1,98 @@
+.tile-picker {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: var(--surface-color);
+    border-radius: 0.25rem;
+}
+
+.tile-button {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 2px solid var(--border-color);
+    border-radius: 0.25rem;
+    background: var(--button-bg);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+
+    &:hover {
+        background: var(--button-hover-bg);
+        transform: translateY(-2px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    &:focus {
+        outline: 2px solid var(--focus-color);
+        outline-offset: 2px;
+    }
+
+    &.selected {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px var(--primary-color-light, rgba(8, 233, 8, 0.5));
+        background-color: rgba(8, 233, 8, 0.1);
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 2px solid var(--primary-color);
+            border-radius: 0.125rem;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 14px;
+            height: 14px;
+            background-color: var(--primary-color);
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+            z-index: 2;
+        }
+    }
+}
+
+.tile-image-container {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: auto;
+}
+
+.tile-image {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    background-color: rgba(255, 255, 255, 0.1);
+    image-rendering: pixelated;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

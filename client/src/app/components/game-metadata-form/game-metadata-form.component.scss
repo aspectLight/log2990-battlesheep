@@ -1,0 +1,85 @@
+.metadata-form {
+    background: white;
+    padding: 10px 12px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 700px;
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    .form-group {
+        margin-bottom: 8px;
+        flex: 1 1 300px;
+
+        label {
+            display: block;
+            margin-bottom: 2px;
+            font-weight: 500;
+            color: #333;
+            font-size: 13px;
+        }
+
+        .input-container {
+            position: relative;
+
+            .char-counter {
+                position: absolute;
+                right: 8px;
+                bottom: -16px;
+                font-size: 9px;
+                color: #777;
+            }
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            background-color: #f9f9f9;
+
+            &:focus {
+                outline: none;
+                border-color: #4a90e2;
+                box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1);
+                background-color: white;
+            }
+
+            &.invalid {
+                border-color: #dc3545;
+                background-color: #fff8f8;
+            }
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 40px;
+            max-height: 80px;
+        }
+    }
+}
+
+.validation-errors {
+    margin-top: 2px;
+
+    .error-message {
+        color: #dc3545;
+        font-size: 11px;
+        margin: 1px 0;
+        display: flex;
+        align-items: center;
+
+        &::before {
+            content: '•';
+            margin-right: 4px;
+            font-size: 12px;
+        }
+    }
+}

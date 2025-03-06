@@ -1,0 +1,14 @@
+<canvas #canvas></canvas>
+
+<div class="test-controls">
+    <h4>Avatar Movement Tests</h4>
+    <button class="test-movement-button" (click)="testAvatarMovement(avatarTypes.BlueWarrior)">Test Blue Warrior</button>
+    <button class="test-movement-button" (click)="testAvatarMovement(avatarTypes.RedWarrior)">Test Red Warrior</button>
+    <button class="test-movement-button" (click)="testAvatarMovement(avatarTypes.GoblinTorch)">Test Goblin</button>
+
+    <h4>Mock Player Tests</h4>
+    <button class="test-button" (click)="movePlayerByAvatar(avatarTypes.BlueWarrior, { row: 3, col: 3 })">Move Blue Warrior to (3,3)</button>
+    <button class="test-button" (click)="movePlayerByAvatar(avatarTypes.RedWarrior, { row: 7, col: 7 })">Move Red Warrior to (7,7)</button>
+    <button class="test-button" (click)="movePlayerByAvatar(avatarTypes.BlueArcher, { row: 5, col: 3 })">Move Blue Archer to (5,3)</button>
+    <button class="test-button" (click)="testEndTurn()">End Turn (Next Player)</button>
+</div>

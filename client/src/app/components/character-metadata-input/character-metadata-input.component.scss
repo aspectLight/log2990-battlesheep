@@ -1,0 +1,50 @@
+.name-input-container {
+    .name-input-form {
+        .form-group {
+            .input-container {
+                position: relative;
+
+                .name-input {
+                    width: 100%;
+                    padding: 8px;
+                    border: 1px solid #ccc;
+                    border-radius: 4px;
+
+                    &.invalid {
+                        border-color: #ff3333;
+                    }
+                }
+
+                .char-counter {
+                    position: absolute;
+                    right: 8px;
+                    bottom: 8px;
+                    font-size: 12px;
+                    color: #666;
+                }
+            }
+
+            .validation-errors-container {
+                min-height: 30px;
+                margin-top: 6px;
+                position: relative;
+            }
+
+            .validation-errors {
+                width: 100%;
+
+                .error-message {
+                    color: #ff3333;
+                    font-size: 14px;
+                    margin: 4px 0;
+                    display: flex;
+                    align-items: center;
+
+                    &::before {
+                        margin-right: 6px;
+                    }
+                }
+            }
+        }
+    }
+}

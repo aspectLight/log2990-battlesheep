@@ -1,0 +1,26 @@
+<div class="setup-container">
+    <div class="setup-form">
+        <h2>Configuration du jeu</h2>
+
+        <div class="form-group">
+            <label for="gameMode">Mode de jeu</label>
+            <select id="gameMode" [formControl]="gameMode">
+                @for (mode of gameModes; track mode) {
+                <option [value]="mode">{{ mode }}</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="gameSize">Taille du jeu</label>
+            <select id="gameSize" [formControl]="gameSize">
+                @for (size of gameSizes; track size) {
+                <option [value]="size">{{ size }}</option>
+                }
+            </select>
+        </div>
+
+        <button type="button" (click)="onSubmit()">Créer la partie</button>
+        <button type="button" (click)="returnToGames()">Retour à la liste des parties</button>
+    </div>
+</div>

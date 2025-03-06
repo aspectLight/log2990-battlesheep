@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { GamePageComponent } from './game-page.component';
+
 import { PlayerLobbyComponent } from './player-lobby.component';
 
 describe('SessionPlayersComponent', () => {
@@ -12,6 +14,7 @@ describe('SessionPlayersComponent', () => {
         }).compileComponents();
 
         fixture = TestBed.createComponent(PlayerLobbyComponent);
+        fixture = TestBed.createComponent(GamePageComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });

@@ -1,0 +1,16 @@
+<div class="players-list">
+    <h2>Joueurs</h2>
+    <div class="players-content">
+        @for (player of players(); track player.id) {
+        <app-game-player-display
+            [player]="player"
+            [isCurrentTurn]="currentPlayerId() === player.id"
+            [isAdmin]="player.id === adminId()"
+        ></app-game-player-display>
+        } @empty {
+        <div class="no-players">
+            <p>Aucun joueur dans la partie</p>
+        </div>
+        }
+    </div>
+</div>
