@@ -1,9 +1,11 @@
+import { ACCESS_CODE_LENGTH } from '@app/services/session/session.service.constants';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 
 export class JoinSessionDto {
     @ApiProperty()
     @IsString()
+    @Length(ACCESS_CODE_LENGTH, ACCESS_CODE_LENGTH, { message: `Le code de session doit contenir ${ACCESS_CODE_LENGTH} chiffres` })
     readonly sessionId: string;
 
     @ApiProperty()

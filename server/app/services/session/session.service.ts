@@ -43,6 +43,7 @@ export class SessionService {
     }
 
     leaveSession(sessionId: string, playerId: string): void {
+        this.logger.log(`✅ Joueur ${playerId} retiré de la session ${sessionId}`);
         const session = this.getSession(sessionId);
         session.players = session.players.filter((player) => player.id !== playerId);
     }
@@ -65,6 +66,10 @@ export class SessionService {
         return null;
     }
 
+    getPlayersSession(sessionId: string): Player[] {
+        this.logger.log(`[getPlayersSession] sessionId: ${sessionId}`);
+        return this.getSession(sessionId).players;
+    }
     getPlayersData(sessionId: string): { name: string; avatar: string }[] {
         return this.sessions.get(sessionId).players.map((player) => ({
             name: player.name,
@@ -78,8 +83,8 @@ export class SessionService {
             this.logger.log(`Session ID: ${sessionId}`);
             this.logger.log(`- Admin ID: ${session.adminId}`);
             this.logger.log(`- Number of players: ${session.players.length}`);
-            session.players.forEach((player, socketId) => {
-                this.logger.log(`   Player socket: ${socketId}, name: ${player.name}, avatar: ${player.avatar}`);
+            session.players.forEach((player) => {
+                this.logger.log(`   Player socket: ${player.id}, name: ${player.name}, avatar: ${player.avatar}`);
             });
         }
     }

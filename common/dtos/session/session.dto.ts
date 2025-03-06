@@ -1,23 +1,33 @@
+export interface Player {
+    id: number;
+    name: string;
+    avatar: string;
+}
+
 export interface CreateSessionDto {
     adminName: string;
     adminAvatar: string;
 }
 
 export interface SessionCreatedDto {
-    success: true;
     sessionId: string;
-    message?: string;
+    sessionPlayers: Player[];
 }
 
 export interface JoinSessionDto {
+    sessionId: string;
     playerName: string;
     playerAvatar: string;
+}
+
+export interface PlayerData {
+    name: string;
+    avatar: string;
 }
 
 export interface SessionJoinedDto {
     success: true;
-    playerName: string;
-    playerAvatar: string;
+    playersData: PlayerData[];
     message?: string;
 }
 
@@ -28,8 +38,7 @@ export interface LeaveSessionDto {
 
 export interface SessionLeftDto {
     success: true;
-    playerName: string;
-    playerAvatar: string;
+    playersData: PlayerData[];
     message?: string;
 }
 

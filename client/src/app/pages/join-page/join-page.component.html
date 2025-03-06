@@ -1,15 +1,18 @@
 <div class="container">
     <h1>Join a session!</h1>
-    <input
-        type="text"
-        [(ngModel)]="accessCode"
-        maxlength="4"
-        pattern="[0-9]{4}"
-        class="code-input"
-        placeholder="Enter 4-digit access code"
-        (keypress)="validateInput($event)"
-        (input)="checkLength()"
-        required
-    />
-    <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
+    <form [formGroup]="joinForm">
+        <input
+            type="text"
+            formControlName="accessCode"
+            class="code-input"
+            placeholder="Enter 4-digit access code"
+            (keyup.enter)="submitForm()"
+            (input)="resetSubmission()"
+        />
+    </form>
+
+    <p *ngIf="submitted && accessCode?.errors?.['required']" class="error">The access code is required.</p>
+
+    <p *ngIf="submitted && accessCode?.errors?.['pattern']" class="error">The access code must contain only digits.</p>
+    <p *ngIf="accessCode?.errors?.['errorJoiningSession']" class="error">{{ accessCode?.errors?.['errorJoiningSession'] }}</p>
 </div>

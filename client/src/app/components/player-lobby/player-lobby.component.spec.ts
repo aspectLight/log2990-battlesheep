@@ -1,18 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SidebarComponent } from '@app/components/sidebar/sidebar.component';
 
-describe('SidebarComponent', () => {
-    let component: SidebarComponent;
-    let fixture: ComponentFixture<SidebarComponent>;
+import { PlayerLobbyComponent } from './player-lobby.component';
+
+describe('SessionPlayersComponent', () => {
+    let component: PlayerLobbyComponent;
+    let fixture: ComponentFixture<PlayerLobbyComponent>;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [SidebarComponent],
+            imports: [PlayerLobbyComponent],
         }).compileComponents();
-    });
 
-    beforeEach(() => {
-        fixture = TestBed.createComponent(SidebarComponent);
+        fixture = TestBed.createComponent(PlayerLobbyComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });

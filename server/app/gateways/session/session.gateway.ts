@@ -29,58 +29,60 @@ export class SessionGateway implements OnGatewayConnection, OnGatewayDisconnect,
         socket.join(sessionId);
         this.logger.log(`[CreateSession] Session created successfully: ${sessionId}`);
         this.sessionService.debugSessions();
-        socket.emit(SessionEvents.SessionCreated, { success: true, sessionId });
+        const sessionPlayers = this.sessionService.getPlayersSession(sessionId);
+        socket.emit(SessionEvents.SessionCreated, { sessionId, sessionPlayers });
     }
 
     @SubscribeMessage(SessionEvents.JoinSession)
-    joinSession(socket: Socket, data: JoinSessionDto) {
+    async joinSession(socket: Socket, data: JoinSessionDto) {
         const existingRoom = this.getRoom(data.sessionId);
 
         if (!existingRoom) {
             this.logger.warn(`Attempted to join a non-existing room: ${data.sessionId}`);
-            socket.emit(SessionEvents.SessionJoined, { success: false, error: 'Session not found' });
+            socket.emit(SessionEvents.SessionJoined, { success: false, message: 'Session not found' });
             return;
         }
 
         if (existingRoom.size >= MAX_PLAYERS) {
             this.logger.warn(`Attempted to join a full room: ${data.sessionId}`);
-            socket.emit(SessionEvents.SessionJoined, { success: false, error: 'Session is full' });
+            socket.emit(SessionEvents.SessionJoined, { success: false, message: 'Session is full' });
             return;
         }
 
-        const playerId = socket.id;
-        this.sessionService.joinSession(playerId, data);
-
+        this.sessionService.joinSession(socket.id, data);
         socket.join(data.sessionId);
         this.logger.log(`Session joined successfully: ${data.sessionId}`);
-        const playersData = this.sessionService.getPlayersData(data.sessionId);
-        this.server.to(data.sessionId).emit(SessionEvents.SessionJoined, { success: true, playersData });
+
+        this.sessionService.debugSessions();
+        const sessionPlayers = this.sessionService.getPlayersSession(data.sessionId);
+        this.server.to(data.sessionId).emit(SessionEvents.SessionJoined, { success: true, sessionPlayers });
     }
 
     @SubscribeMessage(SessionEvents.LeaveSession)
     leaveSession(socket: Socket, sessionId: string) {
-        const session = this.sessionService.getSession(sessionId);
-        const isAdmin = socket.id === session.adminId;
+        this.logger.log(`[LEAVE] session: ${JSON.stringify(sessionId, null, 2)}`);
+        this.sessionService.debugSessions();
+        // const session = this.sessionService.getSession(sessionId);
+        // const isAdmin = socket.id === session.adminId;
 
-        if (isAdmin) {
-            this.logger.log(`[LEAVE] Admin ${socket.id} left. Session ${sessionId} ended.`);
+        // if (isAdmin) {
+        //     this.logger.log(`[LEAVE] Admin ${socket.id} left. Session ${sessionId} ended.`);
 
-            this.server.to(sessionId).emit(SessionEvents.SessionEnded, { succes: true, error: 'Admin left, session ended.' });
+        //     this.server.to(sessionId).emit(SessionEvents.SessionEnded, { success: true, message: 'Admin left, session ended.' });
 
-            for (const player of session.players) {
-                this.server.sockets.sockets.get(player.id).leave(sessionId);
-            }
+        //     for (const player of session.players) {
+        //         this.server.sockets.sockets.get(player.id).leave(sessionId);
+        //     }
 
-            this.sessionService.endSession(sessionId);
-            return;
-        }
+        //     this.sessionService.endSession(sessionId);
+        //     return;
+        // }
 
         socket.leave(sessionId);
         this.sessionService.leaveSession(sessionId, socket.id);
         this.logger.log(`[LEAVE] Player ${socket.id} left session: ${sessionId}`);
 
-        const playersData = this.sessionService.getPlayersData(sessionId);
-        this.server.to(data.sessionId).emit(SessionEvents.SessionLeft, { success: true, playersData });
+        this.server.to(sessionId).emit(SessionEvents.SessionLeft, { playerId: socket.id });
     }
 
     afterInit() {
@@ -88,16 +90,20 @@ export class SessionGateway implements OnGatewayConnection, OnGatewayDisconnect,
     }
 
     handleConnection(socket: Socket) {
-        this.logger.log(`Connexion par l'utilisateur avec id : ${socket.id}`);
-        // message initial
-        socket.emit(SessionEvents.Hello, 'Hello World!');
+        this.logger.log(`[CONNECTION]Player ${socket.id} connected`);
+        // socket.emit(SessionEvents.Hello, 'Hello World!');
     }
 
     handleDisconnect(socket: Socket) {
         this.logger.log(`[DISCONNECT] Player ${socket.id} disconnected.`);
-
         const sessionId = this.sessionService.getPlayerSessionId(socket.id);
+
+        if (!sessionId) {
+            return;
+        }
+
         this.leaveSession(socket, sessionId);
+        this.logger.log(`[LEAVE] Player ${socket.id} left session: ${sessionId}`);
     }
 
     private getRoom(accessCode: string): Set<string> | undefined {

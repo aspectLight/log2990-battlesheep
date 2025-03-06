@@ -8,6 +8,7 @@ import { AppComponent } from '@app/pages/app/app.component';
 import { CreatePageComponent } from '@app/pages/create-page/create-page.component';
 import { HomePageComponent } from '@app/pages/home-page/home-page.component';
 import { JoinPageComponent } from '@app/pages/join-page/join-page.component';
+import { PlayerWaitingRoomPageComponent } from '@app/pages/player-waiting-room/player-waiting-room.component';
 import { UserWaitingRoomPageComponent } from '@app/pages/user-waiting-room/user-waiting-room.component';
 import { environment } from './environments/environment';
 
@@ -20,7 +21,8 @@ const routes: Routes = [
     { path: 'home', component: HomePageComponent },
     { path: 'join', component: JoinPageComponent },
     { path: 'create', component: CreatePageComponent },
-    { path: 'admin-waiting-room', component: AdminWaitingRoomPageComponent },
+    { path: 'admin-waiting-room/:sessionId', component: AdminWaitingRoomPageComponent },
+    { path: 'player-waiting-room/:sessionId', component: PlayerWaitingRoomPageComponent },
     { path: 'user-waiting-room', component: UserWaitingRoomPageComponent },
 
     { path: '**', redirectTo: '/home' },
