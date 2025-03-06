@@ -1,20 +1,14 @@
-import { Injectable, OnDestroy, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MouseButton } from '@app/shared/enums/mouse-button.enum';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { Subject } from 'rxjs';
 import { GameService } from './game.service';
 
 @Injectable({
     providedIn: 'root',
 })
-export class GameplayCanvasControllerService implements OnDestroy {
+export class GameplayCanvasControllerService {
     private readonly gameService = inject(GameService);
-    private readonly destroy$ = new Subject<void>();
-
-    ngOnDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
-    }
+    // private readonly selectedTileService = inject(SelectedTileService);
 
     async onMouseDown(event: MouseEvent, position: Position): Promise<void> {
         if (event.button === MouseButton.Left) {
@@ -31,6 +25,7 @@ export class GameplayCanvasControllerService implements OnDestroy {
     }
 
     private async handleRightClick(): Promise<void> {
-        // Right-click handling will be implemented later
+        // this.selectedTileService.setSelectedPosition(position);
+        return void 0;
     }
 }

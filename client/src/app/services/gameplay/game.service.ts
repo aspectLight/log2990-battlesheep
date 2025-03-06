@@ -1,9 +1,7 @@
-import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { GameCanvasRendererService } from '@app/services/rendering/game-canvas-renderer.service';
 import { BoardState } from '@app/shared/interfaces/board/board.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { Subject, takeUntil } from 'rxjs';
 import { GamePlayerService, Player } from './game-player.service';
 
 export interface GameState {
@@ -20,14 +18,15 @@ export enum PlayerState {
 @Injectable({
     providedIn: 'root',
 })
-export class GameService implements OnDestroy {
+export class GameService {
     readonly gameState = signal<GameState>({
         players: [],
         currentPlayerId: undefined,
         board: undefined,
     });
-    readonly players = signal<Player[]>([]);
-    readonly currentPlayer = signal<Player | undefined>(undefined);
+
+    readonly players = computed(() => this.gamePlayerService.players());
+    readonly currentPlayer = computed(() => this.gamePlayerService.currentPlayer());
     readonly board = signal<BoardState | undefined>(undefined);
     readonly currentMovementPath = signal<Position[]>([]);
     readonly playerState = signal<PlayerState>(PlayerState.IDLE);
@@ -35,19 +34,10 @@ export class GameService implements OnDestroy {
 
     private readonly gamePlayerService = inject(GamePlayerService);
     private readonly boardStateService = inject(BoardStateService);
-    private readonly canvasRenderer = inject(GameCanvasRendererService);
-    private readonly destroy$ = new Subject<void>();
-
     private readonly playerPositions = new Map<string, Position>();
 
     constructor() {
-        this.initializeListeners();
-        this.setupBoardEffects();
-    }
-
-    ngOnDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
+        this.setupEffects();
     }
 
     getAllPlayerPositions(): Player[] {
@@ -61,6 +51,7 @@ export class GameService implements OnDestroy {
     }
 
     updatePlayerPosition(newPosition: Position): void {
+        console.log('updatePlayerPosition', newPosition);
         const currentPlayer = this.currentPlayer();
         if (!currentPlayer) return;
 
@@ -75,47 +66,30 @@ export class GameService implements OnDestroy {
         this.gamePlayerService.abandonGame();
     }
 
-    private setupBoardEffects(): void {
-        effect(() => {
-            const boardState = this.board();
-            if (boardState) {
-                this.ensureBoardRendered();
-            }
-        });
-    }
-
-    private async ensureBoardRendered(): Promise<void> {
-        await this.boardStateService.markAllPositionsDirty();
-    }
-
-    private initializeListeners(): void {
+    private setupEffects(): void {
         effect(() => {
             const boardState = this.boardStateService.state();
             if (boardState) {
                 this.board.set(boardState);
                 this.updateGameState({ board: boardState });
+                void this.ensureBoardRendered();
             }
         });
 
-        this.gamePlayerService
-            .getPlayers()
-            .pipe(takeUntil(this.destroy$))
-            .subscribe((players) => {
-                this.players.set(players);
-                this.updateGameState({ players });
-                this.trackPlayerPositionChanges(players);
-            });
+        effect(() => {
+            const players = this.gamePlayerService.players();
+            this.updateGameState({ players });
+            this.trackPlayerPositionChanges(players);
+        });
 
-        this.gamePlayerService
-            .getCurrentPlayerId()
-            .pipe(takeUntil(this.destroy$))
-            .subscribe((currentPlayerId) => {
-                this.updateGameState({ currentPlayerId });
+        effect(() => {
+            const currentPlayer = this.gamePlayerService.currentPlayer();
+            this.updateGameState({ currentPlayerId: currentPlayer?.id });
+        });
+    }
 
-                const players = this.players();
-                const currentPlayer = players.find((player) => player.id === currentPlayerId);
-                this.currentPlayer.set(currentPlayer);
-            });
+    private async ensureBoardRendered(): Promise<void> {
+        await this.boardStateService.markAllPositionsDirty();
     }
 
     private updateGameState(partialState: Partial<GameState>): void {
@@ -126,23 +100,23 @@ export class GameService implements OnDestroy {
     }
 
     private trackPlayerPositionChanges(players: Player[]): void {
-        const dirtyPositions: Position[] = [];
+        const dirtyPositions = new Set<Position>();
 
         players.forEach((player) => {
             const oldPosition = this.playerPositions.get(player.id);
             if (!oldPosition || oldPosition.row !== player.position.row || oldPosition.col !== player.position.col) {
                 if (oldPosition) {
-                    dirtyPositions.push(oldPosition);
+                    dirtyPositions.add(oldPosition);
                 }
-                dirtyPositions.push(player.position);
+                dirtyPositions.add(player.position);
 
                 this.playerPositions.set(player.id, { ...player.position });
             }
         });
 
-        if (dirtyPositions.length > 0) {
+        if (dirtyPositions.size > 0) {
             dirtyPositions.forEach((position) => {
-                this.boardStateService.markTileDirty(position);
+                void this.boardStateService.markPositionDirty(position);
             });
         }
     }

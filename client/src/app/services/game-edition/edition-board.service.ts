@@ -45,7 +45,7 @@ export class EditionBoardService implements OnDestroy {
             items: [...currentState.items, item],
         };
         this.boardState.state.set(newState);
-        this.boardState.markItemDirty(item.position);
+        await this.boardState.markPositionDirty(item.position);
     }
 
     async moveItem(item: CanvasItem, newPosition: Position): Promise<void> {
@@ -58,8 +58,8 @@ export class EditionBoardService implements OnDestroy {
         };
 
         this.boardState.state.set(newState);
-        await this.boardState.markItemDirty(oldPosition);
-        await this.boardState.markItemDirty(newPosition);
+        await this.boardState.markPositionDirty(oldPosition);
+        await this.boardState.markPositionDirty(newPosition);
     }
 
     async removeItemAtPosition(position: Position): Promise<boolean> {
@@ -73,7 +73,7 @@ export class EditionBoardService implements OnDestroy {
         };
 
         this.boardState.state.set(newState);
-        await this.boardState.markItemDirty(position);
+        await this.boardState.markPositionDirty(position);
         return true;
     }
 
@@ -89,7 +89,7 @@ export class EditionBoardService implements OnDestroy {
             tiles: newTiles,
         };
         this.boardState.state.set(newState);
-        await this.boardState.markTileDirty(position);
+        await this.boardState.markPositionDirty(position);
         return this.isValid();
     }
 
@@ -110,7 +110,7 @@ export class EditionBoardService implements OnDestroy {
 
         const newState = { ...currentState, tiles: updatedTiles };
         this.boardState.state.set(newState);
-        await this.boardState.markTileDirty(position);
+        await this.boardState.markPositionDirty(position);
         return this.isValid();
     }
 

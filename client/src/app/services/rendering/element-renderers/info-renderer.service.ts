@@ -1,137 +1,216 @@
-import { Injectable, OnDestroy, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { GamePlayerService, Player } from '@app/services/gameplay/game-player.service';
-import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
-import { isOpenDoor } from '@app/shared/guards/door.guard';
-import { CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
-import { Position } from '@app/shared/interfaces/common/position.interface';
-import { TileType } from '@common/enums/tile.enum';
-import { firstValueFrom } from 'rxjs';
+// import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
+// import { BoardStateService } from '@app/services/board-engine/board-state.service';
+// import { GamePlayerService, Player } from '@app/services/gameplay/game-player.service';
+// import { SelectedTileService } from '@app/services/gameplay/selected-tile.service';
+// import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
+// import { isOpenDoor } from '@app/shared/guards/door.guard';
+// import { CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
+// import { Position } from '@app/shared/interfaces/common/position.interface';
+// import { TileType } from '@common/enums/tile.enum';
+// import { Subject, Subscription } from 'rxjs';
 
-interface InfoDisplay {
-    position: Position;
-    timeoutId: number;
-}
+// interface InfoDisplay {
+//     position: Position;
+//     timeoutId: number;
+// }
 
-@Injectable({
-    providedIn: 'root',
-})
-export class InfoRendererService extends BaseRendererService implements OnDestroy {
-    private readonly playerService = inject(GamePlayerService);
-    private currentDisplay: InfoDisplay | null = null;
-    private readonly tileValues: Record<TileType, number> = {
-        [TileType.Ice]: 0,
-        [TileType.Grass]: 1,
-        [TileType.Door]: 1,
-        [TileType.Water]: 2,
-        [TileType.Wall]: -1,
-    };
+// const INFO_DISPLAY_TIMEOUT = 5000;
+// const CELL_CENTER_OFFSET = 0.5;
+// const CHECK_INTERVAL_MS = 100;
 
-    constructor(protected override readonly boardService: BoardStateService) {
-        super(boardService);
-    }
+// @Injectable({
+//     providedIn: 'root',
+// })
+// export class InfoRendererService extends BaseRendererService implements OnDestroy {
+//     private readonly playerService = inject(GamePlayerService);
+//     private readonly selectedTileService = inject(SelectedTileService);
+//     private readonly ngZone = inject(NgZone);
+//     private currentDisplay: InfoDisplay | null = null;
+//     private selectedPositionSubscription?: Subscription;
+//     private readonly cancelOperation$ = new Subject<void>();
+//     private readonly tileValues: Record<TileType, number> = {
+//         [TileType.Ice]: 0,
+//         [TileType.Grass]: 1,
+//         [TileType.Door]: 1,
+//         [TileType.Water]: 2,
+//         [TileType.Wall]: -1,
+//     };
 
-    override ngOnDestroy(): void {
-        this.clearCurrentDisplay();
-        super.ngOnDestroy();
-    }
+//     constructor(protected override readonly boardService: BoardStateService) {
+//         super(boardService);
+//     }
 
-    async showInfoAtPosition(position: Position): Promise<void> {
-        this.validateInitialization();
-        this.clearCurrentDisplay();
+//     override initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = 'auto'): void {
+//         super.initializeCanvas(canvas, zIndex, pointerEvents);
+//         this.setupSelectedTileListener();
+//     }
 
-        const tile = this.boardService.getTileAt(position);
-        const player = await this.findPlayerAtPosition(position);
+//     override ngOnDestroy(): void {
+//         this.cancelOperation$.next();
+//         this.cancelOperation$.complete();
+//         this.selectedPositionSubscription?.unsubscribe();
+//         this.clearCurrentDisplay();
+//         super.ngOnDestroy();
+//     }
 
-        if (!tile && !player) return;
+//     private setupSelectedTileListener(): void {
+//         // Unsubscribe from previous subscription if exists
+//         this.selectedPositionSubscription?.unsubscribe();
 
-        this.clearCanvas();
-        this.drawInfo(position, tile, player);
+//         // Create a new subscription
+//         this.selectedPositionSubscription = this.ngZone.runOutsideAngular(() => {
+//             // This is a workaround to turn the signal into a stream we can subscribe to
+//             const checkInterval = setInterval(() => {
+//                 const position = this.selectedTileService.getSelectedPosition()();
+//                 if (position && this.isInitialized) {
+//                     this.processInfoAtPosition(position);
+//                 } else if (!position && this.currentDisplay) {
+//                     this.ngZone.run(() => this.clearCurrentDisplay());
+//                 }
+//             }, CHECK_INTERVAL_MS);
 
-        const timeoutId = window.setTimeout(() => {
-            this.clearCurrentDisplay();
-        }, 5000);
+//             // Return a subscription that cleans up the interval when unsubscribed
+//             return new Subscription(() => {
+//                 clearInterval(checkInterval);
+//             });
+//         });
+//     }
 
-        this.currentDisplay = { position, timeoutId };
-    }
+//     private processInfoAtPosition(position: Position): void {
+//         if (!this.isInitialized || !this.canvasContext) return;
 
-    private drawInfo(position: Position, tile: CanvasTile | null, player: Player | null): void {
-        if (!this.canvasContext) return;
+//         this.ngZone.run(() => {
+//             void this.showInfoAtPosition(position);
+//         });
+//     }
 
-        const text = this.getDisplayText(tile, player);
-        if (!text) return;
+//     private async showInfoAtPosition(position: Position): Promise<void> {
+//         if (!this.isInitialized || !this.canvasContext) return;
 
-        const { x, y } = this.calculateTextPosition(position);
+//         try {
+//             this.clearCurrentDisplay();
 
-        this.canvasContext.save();
-        this.setupTextStyle();
-        this.drawTextBackground(x, y, text);
-        this.drawText(x, y, text);
-        this.canvasContext.restore();
-    }
+//             const tile = this.boardService.getTileAt(position);
+//             const player = await this.findPlayerAtPosition(position);
 
-    private getDisplayText(tile: CanvasTile | null, player: Player | null): string {
-        if (player) {
-            return player.name;
-        }
-        if (tile) {
-            const value = this.getTileValue(tile);
-            return value.toString();
-        }
-        return '';
-    }
+//             if (!tile && !player) return;
 
-    private getTileValue(tile: CanvasTile): number {
-        if (isOpenDoor(tile)) {
-            return this.tileValues[TileType.Door];
-        }
-        return this.tileValues[tile.type];
-    }
+//             this.clearCanvas();
+//             this.drawInfo(position, tile, player);
 
-    private calculateTextPosition(position: Position): { x: number; y: number } {
-        const cellSize = this.cellSize;
-        const x = (position.col + 0.5) * cellSize;
-        const y = (position.row + 0.5) * cellSize;
-        return { x, y };
-    }
+//             const timeoutId = window.setTimeout(() => {
+//                 this.clearCurrentDisplay();
+//                 this.selectedTileService.setSelectedPosition(null);
+//             }, INFO_DISPLAY_TIMEOUT);
 
-    private setupTextStyle(): void {
-        if (!this.canvasContext) return;
+//             this.currentDisplay = { position, timeoutId };
+//         } catch (error) {
+//             this.clearCurrentDisplay();
+//         }
+//     }
 
-        this.canvasContext.font = '16px Arial';
-        this.canvasContext.textAlign = 'center';
-        this.canvasContext.textBaseline = 'middle';
-    }
+//     private drawInfo(position: Position, tile: CanvasTile | null, player: Player | null): void {
+//         if (!this.canvasContext) return;
 
-    private drawTextBackground(x: number, y: number, text: string): void {
-        if (!this.canvasContext) return;
+//         this.setupTextStyle();
+//         const text = this.getDisplayText(tile, player);
+//         const { x, y } = this.calculateTextPosition(position);
 
-        const padding = 4;
-        const metrics = this.canvasContext.measureText(text);
-        const backgroundWidth = metrics.width + padding * 2;
-        const backgroundHeight = 24;
+//         this.drawTextBackground(x, y, text);
+//         this.drawText(x, y, text);
+//     }
 
-        this.canvasContext.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        this.canvasContext.fillRect(x - backgroundWidth / 2, y - backgroundHeight / 2, backgroundWidth, backgroundHeight);
-    }
+//     private getDisplayText(tile: CanvasTile | null, player: Player | null): string {
+//         const parts: string[] = [];
 
-    private drawText(x: number, y: number, text: string): void {
-        if (!this.canvasContext) return;
+//         if (tile) {
+//             const tileTypeKeys = Object.keys(TileType) as (keyof typeof TileType)[];
+//             const tileTypeName = tileTypeKeys.find((key) => TileType[key] === tile.type) || 'Unknown';
+//             parts.push(`Tile: ${tileTypeName}`);
+//             parts.push(`Value: ${this.getTileValue(tile)}`);
+//             if (isOpenDoor(tile)) {
+//                 parts.push('State: Open');
+//             }
+//         }
 
-        this.canvasContext.fillStyle = 'white';
-        this.canvasContext.fillText(text, x, y);
-    }
+//         if (player) {
+//             parts.push(`Player: ${player.name}`);
+//         }
 
-    private async findPlayerAtPosition(position: Position): Promise<Player | null> {
-        const players = await firstValueFrom(this.playerService.getPlayers());
-        return players.find((player) => player.position.row === position.row && player.position.col === position.col) ?? null;
-    }
+//         return parts.join('\n');
+//     }
 
-    private clearCurrentDisplay(): void {
-        if (this.currentDisplay) {
-            window.clearTimeout(this.currentDisplay.timeoutId);
-            this.clearCanvas();
-            this.currentDisplay = null;
-        }
-    }
-}
+//     private getTileValue(tile: CanvasTile): number {
+//         if (tile.type in this.tileValues) {
+//             return this.tileValues[tile.type];
+//         }
+//         return 0;
+//     }
+
+//     private calculateTextPosition(position: Position): { x: number; y: number } {
+//         const cellWidth = this.cellSize;
+//         const x = (position.col + CELL_CENTER_OFFSET) * cellWidth;
+//         const y = (position.row + CELL_CENTER_OFFSET) * cellWidth;
+//         return { x, y };
+//     }
+
+//     private setupTextStyle(): void {
+//         if (!this.canvasContext) return;
+
+//         this.canvasContext.font = '14px Arial';
+//         this.canvasContext.textAlign = 'center';
+//         this.canvasContext.textBaseline = 'middle';
+//         this.canvasContext.fillStyle = 'black';
+//         this.canvasContext.strokeStyle = 'white';
+//         this.canvasContext.lineWidth = 3;
+//     }
+
+//     private drawTextBackground(x: number, y: number, text: string): void {
+//         if (!this.canvasContext) return;
+
+//         const lines = text.split('\n');
+//         const lineHeight = 18;
+//         const padding = 10;
+//         const width =
+//             Math.max(
+//                 ...lines.map((line) => {
+//                     return this.canvasContext ? this.canvasContext.measureText(line).width : 0;
+//                 }),
+//             ) +
+//             padding * 2;
+//         const height = lineHeight * lines.length + padding * 2;
+
+//         this.canvasContext.fillStyle = 'rgba(255, 255, 255, 0.8)';
+//         this.canvasContext.fillRect(x - width / 2, y - height / 2, width, height);
+//         this.canvasContext.strokeRect(x - width / 2, y - height / 2, width, height);
+//         this.canvasContext.fillStyle = 'black';
+//     }
+
+//     private drawText(x: number, y: number, text: string): void {
+//         if (!this.canvasContext) return;
+
+//         const lines = text.split('\n');
+//         const lineHeight = 18;
+//         const startY = y - ((lines.length - 1) * lineHeight) / 2;
+
+//         lines.forEach((line, index) => {
+//             const lineY = startY + index * lineHeight;
+//             if (this.canvasContext) {
+//                 this.canvasContext.fillText(line, x, lineY);
+//             }
+//         });
+//     }
+
+//     private async findPlayerAtPosition(position: Position): Promise<Player | null> {
+//         const players = await firstValueFrom(this.playerService.getPlayers());
+//         return players.find((player) => player.position.row === position.row && player.position.col === position.col) || null;
+//     }
+
+//     private clearCurrentDisplay(): void {
+//         if (this.currentDisplay) {
+//             window.clearTimeout(this.currentDisplay.timeoutId);
+//             this.clearCanvas();
+//             this.currentDisplay = null;
+//         }
+//     }
+// }

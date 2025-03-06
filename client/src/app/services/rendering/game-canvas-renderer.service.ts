@@ -2,12 +2,12 @@ import { Injectable, OnDestroy, inject } from '@angular/core';
 import { BoardStateService } from '@app/services/board-engine/board-state.service';
 import { AvatarRendererService } from '@app/services/rendering/element-renderers/avatar-renderer.service';
 import { HighlightRendererService } from '@app/services/rendering/element-renderers/highlight-renderer.service';
+// import { InfoRendererService } from '@app/services/rendering/element-renderers/info-renderer.service';
 import { ItemRendererService } from '@app/services/rendering/element-renderers/item-renderer.service';
 import { TileRendererService } from '@app/services/rendering/element-renderers/tile-renderer.service';
-import { ZIndex } from '@app/shared/constants/canvas-constants';
-import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
+import { Z_INDEX } from '@app/shared/constants/canvas-constants';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { Subject, filter, takeUntil } from 'rxjs';
+import { Subject } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
@@ -19,13 +19,10 @@ export class GameCanvasRendererService implements OnDestroy {
     protected readonly highlightRenderer = inject(HighlightRendererService);
     protected readonly itemRenderer = inject(ItemRendererService);
     protected readonly avatarRenderer = inject(AvatarRendererService);
+    // protected readonly infoRenderer = inject(InfoRendererService);
 
     private readonly dirtyPositionsSubject = new Subject<Set<Position>>();
     private readonly destroy$ = new Subject<void>();
-
-    constructor() {
-        this.setupSubscriptions();
-    }
 
     async initializeAfterView(canvasRef: HTMLCanvasElement): Promise<void> {
         const tileCanvas = canvasRef;
@@ -36,9 +33,9 @@ export class GameCanvasRendererService implements OnDestroy {
         this.setupHighlightCanvas(containerDiv);
         this.setupItemCanvas(containerDiv);
         this.setupAvatarCanvas(containerDiv);
+        // this.setupInfoCanvas(containerDiv);
 
         this.isInitialized = true;
-        await this.handleInitializationComplete();
     }
 
     ngOnDestroy(): void {
@@ -47,24 +44,10 @@ export class GameCanvasRendererService implements OnDestroy {
         this.dirtyPositionsSubject.complete();
     }
 
-    getGridIndex(x: number, y: number): Position {
-        this.validateInitialization();
-        return this.tileRenderer.getGridIndex(x, y);
-    }
-
     updateDirtyPositions(dirtyPositions: Set<Position>): void {
         if (dirtyPositions.size > 0) {
             this.dirtyPositionsSubject.next(dirtyPositions);
         }
-    }
-
-    async update(dirtyRegions: Set<Position>): Promise<void> {
-        if (dirtyRegions.size === 0) return Promise.resolve();
-
-        this.validateInitialization();
-        await this.updateHighlights(dirtyRegions);
-
-        return Promise.resolve();
     }
 
     setHighlightedPositions(positions: Position[]): void {
@@ -79,14 +62,6 @@ export class GameCanvasRendererService implements OnDestroy {
         this.highlightRenderer.clearAllHighlights();
     }
 
-    async updateItemView(item: CanvasItem): Promise<void> {
-        return this.itemRenderer.updateItemView(item);
-    }
-
-    async updateTileView(tile: CanvasTile): Promise<void> {
-        return this.tileRenderer.updateTileView(tile);
-    }
-
     async updateHighlights(dirtyRegions: Set<Position>): Promise<void> {
         if (!dirtyRegions.size) return Promise.resolve();
         return this.highlightRenderer.update(dirtyRegions);
@@ -99,7 +74,7 @@ export class GameCanvasRendererService implements OnDestroy {
     }
 
     protected initializeTileCanvas(tileCanvas: HTMLCanvasElement): void {
-        this.tileRenderer.initializeCanvas(tileCanvas, ZIndex.TILE);
+        this.tileRenderer.initializeCanvas(tileCanvas, Z_INDEX.TILE);
     }
 
     protected createCanvasContainer(tileCanvas: HTMLCanvasElement): HTMLDivElement {
@@ -126,7 +101,7 @@ export class GameCanvasRendererService implements OnDestroy {
 
     protected setupHighlightCanvas(containerDiv: HTMLDivElement): void {
         const highlightCanvas = document.createElement('canvas');
-        this.highlightRenderer.initializeCanvas(highlightCanvas, ZIndex.HIGHLIGHT, 'none');
+        this.highlightRenderer.initializeCanvas(highlightCanvas, Z_INDEX.HIGHLIGHT, 'none');
 
         highlightCanvas.style.position = 'absolute';
         highlightCanvas.style.top = '0';
@@ -137,7 +112,7 @@ export class GameCanvasRendererService implements OnDestroy {
 
     protected setupItemCanvas(containerDiv: HTMLDivElement): void {
         const itemCanvas = document.createElement('canvas');
-        this.itemRenderer.initializeCanvas(itemCanvas, ZIndex.ITEM, 'none');
+        this.itemRenderer.initializeCanvas(itemCanvas, Z_INDEX.ITEM, 'none');
 
         itemCanvas.style.position = 'absolute';
         itemCanvas.style.top = '0';
@@ -148,7 +123,7 @@ export class GameCanvasRendererService implements OnDestroy {
 
     protected setupAvatarCanvas(containerDiv: HTMLDivElement): void {
         const avatarCanvas = document.createElement('canvas');
-        this.avatarRenderer.initializeCanvas(avatarCanvas, ZIndex.AVATAR, 'none');
+        this.avatarRenderer.initializeCanvas(avatarCanvas, Z_INDEX.AVATAR, 'none');
 
         avatarCanvas.style.position = 'absolute';
         avatarCanvas.style.top = '0';
@@ -157,28 +132,12 @@ export class GameCanvasRendererService implements OnDestroy {
         containerDiv.appendChild(avatarCanvas);
     }
 
-    protected async handleInitializationComplete(): Promise<void> {
-        const boardState = this.boardService.state();
-        if (boardState !== null) {
-            const gridSize = this.boardService.getGridSize();
-            const allPositions = new Set<Position>();
-            for (let row = 0; row < gridSize; row++) {
-                for (let col = 0; col < gridSize; col++) {
-                    allPositions.add({ row, col });
-                }
-            }
-            await this.update(allPositions);
-        }
-    }
-
-    private setupSubscriptions(): void {
-        this.dirtyPositionsSubject
-            .pipe(
-                takeUntil(this.destroy$),
-                filter(() => this.isInitialized),
-            )
-            .subscribe((dirtyPositions) => {
-                void this.updateHighlights(dirtyPositions);
-            });
-    }
+    // protected setupInfoCanvas(containerDiv: HTMLDivElement): void {
+    //     const infoCanvas = document.createElement('canvas');
+    //     this.infoRenderer.initializeCanvas(infoCanvas, Z_INDEX.INFO, 'none');
+    //     infoCanvas.style.position = 'absolute';
+    //     infoCanvas.style.top = '0';
+    //     infoCanvas.style.left = '0';
+    //     containerDiv.appendChild(infoCanvas);
+    // }
 }

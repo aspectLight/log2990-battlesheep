@@ -4,13 +4,13 @@ import { Position } from '@app/shared/interfaces';
 /**
  * Z-index constants for canvas layers
  */
-export const enum ZIndex {
-    TILE = 0,
-    HIGHLIGHT = 1,
-    PATH = 2,
-    ITEM = 3,
-    AVATAR = 4,
-}
+export const Z_INDEX = {
+    TILE: 1,
+    HIGHLIGHT: 2,
+    ITEM: 3,
+    AVATAR: 4,
+    INFO: 5,
+} as const;
 
 /**
  * General rendering constants

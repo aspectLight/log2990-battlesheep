@@ -5,7 +5,7 @@ import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.int
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
-import { Observable, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
@@ -31,23 +31,19 @@ export class BoardStateService implements OnDestroy {
 
     readonly state = signal<BoardState | null>(null);
     readonly config = signal<BoardConfig | null>(null);
+    readonly dirtyRegions = signal<Set<Position>>(new Set());
 
-    private readonly dirtyTilesSubject = new Subject<Set<Position>>();
-    private readonly dirtyItemsSubject = new Subject<Set<Position>>();
     private readonly destroy$ = new Subject<void>();
 
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
-        this.dirtyTilesSubject.complete();
-        this.dirtyItemsSubject.complete();
     }
 
     async initialize(config: BoardConfig): Promise<void> {
         this.config.set(config);
         const initialState = this.createInitialState(config);
         this.state.set(initialState);
-
         await this.markAllPositionsDirty();
     }
 
@@ -58,24 +54,15 @@ export class BoardStateService implements OnDestroy {
 
     async markAllPositionsDirty(): Promise<void> {
         const gridSize = this.getGridSize();
-        const currentState = this.getStateSnapshot();
-
-        currentState.dirtyRegions.clear();
-
-        const allPositions: Position[] = [];
+        const allPositions = new Set<Position>();
 
         for (let row = 0; row < gridSize; row++) {
             for (let col = 0; col < gridSize; col++) {
-                const pos = { row, col };
-                currentState.dirtyRegions.add(pos);
-                allPositions.push(pos);
+                allPositions.add({ row, col });
             }
         }
 
-        this.state.set({ ...currentState });
-        const allPositionsSet = new Set(allPositions);
-        this.dirtyTilesSubject.next(allPositionsSet);
-        this.dirtyItemsSubject.next(allPositionsSet);
+        this.dirtyRegions.set(allPositions);
     }
 
     findItemAtPosition(position: Position): CanvasItem | undefined {
@@ -83,14 +70,10 @@ export class BoardStateService implements OnDestroy {
         return currentState.items.find((item) => item.position.row === position.row && item.position.col === position.col);
     }
 
-    async markTileDirty(position: Position): Promise<void> {
-        const positionSet = new Set([position]);
-        this.dirtyTilesSubject.next(positionSet);
-    }
-
-    async markItemDirty(position: Position): Promise<void> {
-        const positionSet = new Set([position]);
-        this.dirtyItemsSubject.next(positionSet);
+    async markPositionDirty(position: Position): Promise<void> {
+        const currentDirtyRegions = this.dirtyRegions();
+        currentDirtyRegions.add(position);
+        this.dirtyRegions.set(new Set(currentDirtyRegions));
     }
 
     getStateSnapshot(): BoardState {
@@ -114,18 +97,8 @@ export class BoardStateService implements OnDestroy {
         return GameSizeConverter.toNumber(currentConfig.gameSize);
     }
 
-    getDirtyTiles(): Observable<Set<Position>> {
-        return this.dirtyTilesSubject.asObservable();
-    }
-
-    getDirtyItems(): Observable<Set<Position>> {
-        return this.dirtyItemsSubject.asObservable();
-    }
-
     protected clearDirtyRegions(): void {
-        const currentState = this.getStateSnapshot();
-        currentState.dirtyRegions.clear();
-        this.state.set({ ...currentState });
+        this.dirtyRegions.set(new Set());
     }
 
     protected createInitialState(config: BoardConfig): BoardState {

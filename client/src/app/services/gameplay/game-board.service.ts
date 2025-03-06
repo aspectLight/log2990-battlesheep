@@ -26,6 +26,6 @@ export class GameBoardService {
 
         const newBoardState = { ...currentState, tiles: updatedTiles };
         this.boardState.state.set(newBoardState);
-        await this.boardState.markTileDirty(position);
+        // await this.boardState.markTileDirty(position);
     }
 }
