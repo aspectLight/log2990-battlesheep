@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { GameActionsService } from '@app/services/gameplay/game-actions.service';
 
 @Component({
     selector: 'app-game-actions',

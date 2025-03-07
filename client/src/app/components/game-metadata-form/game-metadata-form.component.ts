@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { GameMetadataService } from '@app/services/game-edition/game-metadata.service';
+import { GameMetadataService } from '@app/services/editor/metadata/game-metadata.service';
 import { GAME_METADATA } from '@app/shared/constants/game-edition/metadata.constants';
 import { GameMetadata, GameMetadataValidation } from '@app/shared/interfaces/game-edition/game-metadata.interface';
 import { Observable, Subject, takeUntil } from 'rxjs';

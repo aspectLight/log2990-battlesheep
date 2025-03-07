@@ -1,7 +1,9 @@
 import { Game, GameDocument } from '@app/model/database/game.schema';
 import { ImageService } from '@app/services/image/image.service';
 import { getProjection } from '@app/shared/utils/database/mongo.utils';
+import { GAME_SIZE_TO_MAX_PLAYERS } from '@common/constants/game-size.constants';
 import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, UpdateGameVisibilityDto } from '@common/dto/game.dto';
+import { GameSize } from '@common/enums/game-size.enum';
 import { Visibility } from '@common/enums/visibility.enum';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -96,5 +98,14 @@ export class GameService {
         } catch (error) {
             return false;
         }
+    }
+
+    async getGameMaxPlayer(id: string): Promise<number> {
+        const game = await this.gameModel.findById(id, { size: 1 }).lean();
+        if (!game) {
+            throw new NotFoundException('Game not found');
+        }
+        const size = game.size as GameSize;
+        return GAME_SIZE_TO_MAX_PLAYERS[size];
     }
 }

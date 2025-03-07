@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, effect } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CharacterBuilderService } from '@app/services/common/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character/character-builder.service';
 import { CharacterInputValidationError } from '@app/shared/interfaces/common/validation-error.interface';
 import {
     CHARACTER_NAME_INVALID_CHARS_ERROR,

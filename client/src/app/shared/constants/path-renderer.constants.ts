@@ -23,3 +23,15 @@ export const PATH_RENDERER_CONFIG: PathRendererConfig = {
     innerDotRatio: 0.7,
     lineWidth: 1,
 };
+
+export interface CanvasCoordinate {
+    x: number;
+    y: number;
+}
+
+export interface LineParameters {
+    dx: number;
+    dy: number;
+    distance: number;
+    dotCount: number;
+}

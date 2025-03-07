@@ -1,4 +1,4 @@
-import { Avatar } from '@app/shared/enums/avatar.enum';
+import { Avatar } from '@common/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 

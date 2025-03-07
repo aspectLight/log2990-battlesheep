@@ -1,5 +1,5 @@
-import { GameInfoDto } from '@app/shared/interfaces/game/game-info-dto.interface';
-import { GameInfoDisplay, PlayerDto } from '@app/shared/interfaces/player/player-info-dto.interface';
+import { GameInfoDisplay } from '@app/shared/interfaces/sprint2';
+import { GameInfoDto, PlayerDto } from '@common/dto/events/game-state-events';
 
 export class GameMapper {
     static toGameInfoDisplay(gameInfoDto: GameInfoDto, currentPlayer: PlayerDto, playerCount: number): GameInfoDisplay {

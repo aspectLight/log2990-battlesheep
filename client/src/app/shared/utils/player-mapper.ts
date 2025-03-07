@@ -1,6 +1,5 @@
-import { Player } from '@app/services/gameplay/game-player.service';
-import { GameInfoDto } from '@app/shared/interfaces/game/game-info-dto.interface';
-import { GameInfoDisplay, OpponentInfoDisplay, PlayerDto, PlayerInfoDisplay } from '@shared/interfaces/player/player-info-dto.interface';
+import { GameInfo, GameInfoDisplay, OpponentInfoDisplay, Player, PlayerInfoDisplay } from '@app/shared/interfaces/sprint2';
+import { PlayerDto } from '@common/dto/events/game-state-events';
 
 export class PlayerMapper {
     static toPlayer(playerDto: PlayerDto): Player {
@@ -33,7 +32,7 @@ export class PlayerMapper {
         };
     }
 
-    static toGameInfoDisplay(gameInfoDto: GameInfoDto, currentPlayer: PlayerDto, playerCount: number): GameInfoDisplay {
+    static toGameInfoDisplay(gameInfoDto: GameInfo, currentPlayer: PlayerDto, playerCount: number): GameInfoDisplay {
         return {
             size: gameInfoDto.size,
             numberOfPlayers: playerCount,

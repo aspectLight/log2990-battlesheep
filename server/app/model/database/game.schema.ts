@@ -1,7 +1,8 @@
 // Disabling 'max-classes-per-file' because this file defines multiple classes
 // that are closely related to the game's structure and database storage, improving clarity and maintainability.
 // eslint-disable-next-line max-classes-per-file
-import { ItemDto, PositionDto, TileDto } from '@common/dto/game.dto';
+import { ItemDto, TileDto } from '@common/dto/game.dto';
+import { PositionDto } from '@common/dto/shared/position.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';

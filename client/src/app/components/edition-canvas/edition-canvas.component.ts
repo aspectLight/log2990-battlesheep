@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
-import { CanvasControllerService } from '@app/services/game-edition/canvas-controller.service';
-import { EditionCanvasRendererService } from '@app/services/rendering/edition-canvas-renderer.service';
+import { CanvasControllerService } from '@app/services/editor/ui-control/canvas-controller.service';
+import { EditionCanvasRendererService } from '@app/services/rendering/canvas/edition-canvas-renderer.service';
 
 @Component({
     selector: 'app-edition-canvas',
@@ -9,7 +9,9 @@ import { EditionCanvasRendererService } from '@app/services/rendering/edition-ca
     styleUrl: './edition-canvas.component.scss',
 })
 export class EditionCanvasComponent implements AfterViewInit {
-    @ViewChild('canvas') private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+    @ViewChild('tilesCanvas') private readonly tilesCanvasRef!: ElementRef<HTMLCanvasElement>;
+    @ViewChild('itemsCanvas') private readonly itemsCanvasRef!: ElementRef<HTMLCanvasElement>;
+    @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
     private readonly canvasControllerService = inject(CanvasControllerService);
     private readonly editionRenderer = inject(EditionCanvasRendererService);
@@ -67,12 +69,24 @@ export class EditionCanvasComponent implements AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        if (this.canvasRef) {
-            this.editionRenderer.initializeAfterView(this.canvasRef.nativeElement);
+        if (this.tilesCanvasRef && this.itemsCanvasRef && this.interactionCanvasRef) {
+            this.editionRenderer.initializeCanvasLayers(
+                this.tilesCanvasRef.nativeElement,
+                this.itemsCanvasRef.nativeElement,
+                this.interactionCanvasRef.nativeElement,
+            );
         }
     }
 
     private isMouseOverCanvas(event: MouseEvent): boolean {
-        return event.target === this.canvasRef.nativeElement;
+        const target = event.target as HTMLElement;
+        const containerElement = this.tilesCanvasRef?.nativeElement.parentElement;
+
+        return (
+            target === this.tilesCanvasRef?.nativeElement ||
+            target === this.itemsCanvasRef?.nativeElement ||
+            target === this.interactionCanvasRef?.nativeElement ||
+            (target instanceof HTMLCanvasElement && containerElement !== null && containerElement.contains(target))
+        );
     }
 }

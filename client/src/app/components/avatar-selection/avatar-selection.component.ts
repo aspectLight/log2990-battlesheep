@@ -1,8 +1,8 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { CharacterBuilderService } from '@app/services/common/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character/character-builder.service';
 import { AVATAR_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
 import { AVATARS } from '@app/shared/constants/avatars.constant';
-import { Avatar } from '@app/shared/enums/avatar.enum';
+import { Avatar } from '@common/enums/avatar.enum';
 
 @Component({
     selector: 'app-avatar-selection',

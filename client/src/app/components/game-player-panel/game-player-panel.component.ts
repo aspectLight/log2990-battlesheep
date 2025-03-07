@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { GameInfoService } from '@app/services/gameplay/game-info.service';
+import { GameInfoService } from '@app/services/game/state/game-info.service';
 import { AVATAR_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
-import { Avatar } from '@app/shared/enums/avatar.enum';
-import { Attribute } from '@shared/enums/attribute.enum';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
 
 @Component({
     selector: 'app-game-player-panel',

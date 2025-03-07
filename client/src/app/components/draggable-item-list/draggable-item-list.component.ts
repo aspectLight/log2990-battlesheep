@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Signal } from '@angular/core';
 import { DraggableItemComponent } from '@app/components/draggable-item/draggable-item.component';
-import { ContainerService } from '@app/services/game-edition/container.service';
+import { ContainerService } from '@app/services/editor/core/container.service';
 import { ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';
 
 @Component({

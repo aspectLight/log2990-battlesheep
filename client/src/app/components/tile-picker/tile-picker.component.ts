@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { TileSelectionService } from '@app/services/game-edition/tile-selection.service';
+import { TileSelectionService } from '@app/services/editor/ui-control/tile-selection.service';
 import { TILE_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
 import { TILE_BUTTON_LABELS, TILE_BUTTON_TITLES } from '@app/shared/constants/assets/labels.constants';
 import { TileType } from '@common/enums/tile.enum';

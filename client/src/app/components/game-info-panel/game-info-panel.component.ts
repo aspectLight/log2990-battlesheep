@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { GameInfoService } from '@app/services/gameplay/game-info.service';
+import { GameInfoService } from '@app/services/game/state/game-info.service';
 
 @Component({
     selector: 'app-game-info-panel',

@@ -1,82 +1,119 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
-import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
-import { DEFAULT_PATH_RENDER_OPTIONS, PathRenderOptions } from '@app/shared/constants/canvas-constants';
-import { PATH_RENDERER_CONFIG } from '@app/shared/constants/path-renderer.constants';
+import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
+import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
+import { DEFAULT_PATH_RENDER_OPTIONS, Direction, NONE_STYLE, PathRenderOptions } from '@app/shared/constants/canvas-constants';
+import { CanvasCoordinate, LineParameters, PATH_RENDERER_CONFIG, PathRendererConfig } from '@app/shared/constants/path-renderer.constants';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { BehaviorSubject, Observable, Subject, Subscription, merge } from 'rxjs';
+import { BehaviorSubject, merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
+import { BaseRenderer } from './base-renderer.service';
 
 @Injectable({
     providedIn: 'root',
 })
-export class PathRendererService extends BaseRendererService implements OnDestroy {
-    private readonly config = PATH_RENDERER_CONFIG;
-    private readonly pathState$ = new BehaviorSubject<Position[]>([]);
-    private readonly cancelOperation$ = new Subject<void>();
+export class PathRendererService implements OnDestroy {
+    private readonly config: PathRendererConfig;
+    private readonly pathState$: BehaviorSubject<Position[]>;
+    private readonly cancelOperation$: Subject<void>;
     private operationSubscription?: Subscription;
 
-    constructor(
-        protected readonly boardService: BoardStateService,
-        private readonly ngZone: NgZone,
-    ) {
-        super(boardService);
+    private readonly ngZone = inject(NgZone);
+    private readonly boardService = inject(BoardStateService);
+    private readonly baseRenderer: BaseRenderer;
+
+    constructor() {
+        this.config = PATH_RENDERER_CONFIG;
+        this.pathState$ = new BehaviorSubject<Position[]>([]);
+        this.cancelOperation$ = new Subject<void>();
+        this.operationSubscription = undefined;
+        this.baseRenderer = new BaseRenderer(this.boardService);
     }
 
-    override ngOnDestroy(): void {
-        this.cancelOperation$.next();
-        this.cancelOperation$.complete();
-        this.pathState$.complete();
+    get canvas(): HTMLCanvasElement | null {
+        return this.baseRenderer.canvas;
+    }
 
+    get cellSize(): number {
+        return this.baseRenderer.cellSize;
+    }
+
+    ngOnDestroy(): void {
         if (this.operationSubscription) {
             this.operationSubscription.unsubscribe();
         }
-
-        super.ngOnDestroy();
+        this.cancelOperation$.next();
+        this.cancelOperation$.complete();
+        this.pathState$.complete();
+        this.baseRenderer.destroy();
     }
 
-    override initializeCanvas(canvas: HTMLCanvasElement, zIndex: number, pointerEvents = 'auto'): void {
-        super.initializeCanvas(canvas, zIndex, pointerEvents);
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number, pointerEvents = NONE_STYLE): void {
+        this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
     async update(path: Position[], options: PathRenderOptions = DEFAULT_PATH_RENDER_OPTIONS): Promise<void> {
-        this.validateInitialization();
-
-        if (!this.canvasContext || !this.canvas) return;
-
-        this.cancelOperation$.next();
-        this.pathState$.next([...path]);
-
         try {
-            if (options.clearBeforeDraw) {
-                this.clearCanvas();
-            }
-
-            if (path.length < 2) return;
-
-            return new Promise<void>((resolve, reject) => {
-                if (this.operationSubscription) {
-                    this.operationSubscription.unsubscribe();
-                }
-
-                this.ngZone.runOutsideAngular(() => {
-                    this.operationSubscription = this.createPathRenderObservable(path)
-                        .pipe(
-                            takeUntil(merge(this.cancelOperation$, this.destroy$)),
-                            finalize(() => resolve()),
-                        )
-                        .subscribe({
-                            error: (err) => {
-                                const wrappedError = err instanceof Error ? err : new Error(String(err));
-                                reject(wrappedError);
-                            },
-                        });
-                });
-            });
+            await this.validateAndPrepare();
+            if (!this.isValidPath(path)) return;
+            await this.executePathUpdate(path, options);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            throw new Error(`Path update failed: ${message}`);
+            this.handleUpdateError(error);
         }
+    }
+
+    private async validateAndPrepare(): Promise<void> {
+        this.baseRenderer.validateInitialization();
+        if (!this.baseRenderer.getContext() || !this.canvas) {
+            throw new Error('Canvas context or canvas not available');
+        }
+    }
+
+    private isValidPath(path: Position[]): boolean {
+        return path.length >= 2;
+    }
+
+    private async executePathUpdate(path: Position[], options: PathRenderOptions): Promise<void> {
+        this.resetCurrentOperation();
+        await this.performPathRendering(path, options);
+    }
+
+    private resetCurrentOperation(): void {
+        this.cancelOperation$.next();
+        if (this.operationSubscription) {
+            this.operationSubscription.unsubscribe();
+        }
+    }
+
+    private async performPathRendering(path: Position[], options: PathRenderOptions): Promise<void> {
+        if (options.clearBeforeDraw) {
+            this.baseRenderer.clearCanvas();
+        }
+
+        this.pathState$.next([...path]);
+        return this.createRenderingPromise(path);
+    }
+
+    private async createRenderingPromise(path: Position[]): Promise<void> {
+        return new Promise<void>((resolve, reject) => {
+            this.ngZone.runOutsideAngular(() => {
+                this.operationSubscription = this.createPathRenderObservable(path)
+                    .pipe(
+                        takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
+                        finalize(() => resolve()),
+                    )
+                    .subscribe({
+                        error: (err) => reject(this.wrapError(err)),
+                    });
+            });
+        });
+    }
+
+    private wrapError(error: unknown): Error {
+        return error instanceof Error ? error : new Error(JSON.stringify(error, null, 2));
+    }
+
+    private handleUpdateError(error: unknown): never {
+        const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
+        throw new Error(`Path update failed: ${message}`);
     }
 
     private createPathRenderObservable(path: Position[]): Observable<void> {
@@ -92,80 +129,92 @@ export class PathRendererService extends BaseRendererService implements OnDestro
     }
 
     private drawDottedPath(path: Position[]): void {
-        if (!this.canvasContext || !this.canvas || path.length < 2) return;
+        if (!this.baseRenderer.getContext() || !this.canvas || path.length < 2) return;
 
         try {
             for (let i = 0; i < path.length - 1; i++) {
                 const current = path[i];
                 const next = path[i + 1];
                 const isTurn = this.isTurn(path, i);
-                const direction = current.col === next.col ? 'vertical' : 'horizontal';
+                const direction = current.col === next.col ? Direction.Vertical : Direction.Horizontal;
 
                 this.drawDottedLine(current, next, isTurn, direction);
             }
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
             throw new Error(`Failed to draw dotted path: ${message}`);
         }
     }
 
-    private drawDottedLine(from: Position, to: Position, isTurn: boolean, direction: 'horizontal' | 'vertical'): void {
-        if (!this.canvasContext || !this.canvas) return;
+    private calculateCoordinates(position: Position): CanvasCoordinate {
+        const tileSize = this.cellSize;
+        return {
+            x: (position.col + this.config.half) * tileSize,
+            y: (position.row + this.config.half) * tileSize,
+        };
+    }
 
-        try {
-            const tileSize = this.cellSize;
-            const startX = (from.col + this.config.half) * tileSize;
-            const startY = (from.row + this.config.half) * tileSize;
-            const endX = (to.col + this.config.half) * tileSize;
-            const endY = (to.row + this.config.half) * tileSize;
+    private calculateLineParameters(start: CanvasCoordinate, end: CanvasCoordinate): LineParameters {
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const dotCount = Math.floor(distance / this.config.dotSpacing);
+        return { dx, dy, distance, dotCount };
+    }
 
-            const dx = endX - startX;
-            const dy = endY - startY;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            const dotCount = Math.floor(distance / this.config.dotSpacing);
-            const dotRadius = isTurn ? this.config.turnDotRadius : this.config.dotRadius;
-
-            for (let i = 0; i <= dotCount; i++) {
-                const t = dotCount === 0 ? 0 : i / dotCount;
-                const x = startX + dx * t;
-                const y = startY + dy * t;
-
-                this.drawDot(x, y, dotRadius);
-
-                const isEndpoint = i === 0 || i === dotCount;
-                if (isEndpoint && direction === 'horizontal') {
-                    this.drawInnerDot(x, y, dotRadius);
-                }
+    private drawDotsAlongLine(start: CanvasCoordinate, params: LineParameters, dotRadius: number, direction: Direction): void {
+        for (let i = 0; i <= params.dotCount; i++) {
+            const t = params.dotCount === 0 ? 0 : i / params.dotCount;
+            const x = start.x + params.dx * t;
+            const y = start.y + params.dy * t;
+            this.drawDot(x, y, dotRadius);
+            const isEndpoint = i === 0 || i === params.dotCount;
+            if (isEndpoint && direction === Direction.Horizontal) {
+                this.drawInnerDot(x, y, dotRadius);
             }
+        }
+    }
+
+    private drawDottedLine(from: Position, to: Position, isTurn: boolean, direction: Direction): void {
+        const ctx = this.baseRenderer.getContext();
+        if (!ctx || !this.canvas) return;
+        try {
+            const start = this.calculateCoordinates(from);
+            const end = this.calculateCoordinates(to);
+            const lineParams = this.calculateLineParameters(start, end);
+            const dotRadius = isTurn ? this.config.turnDotRadius : this.config.dotRadius;
+            this.drawDotsAlongLine(start, lineParams, dotRadius, direction);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
             throw new Error(`Failed to draw dotted line: ${message}`);
         }
     }
 
     private drawDot(x: number, y: number, radius: number): void {
-        if (!this.canvasContext) return;
+        const ctx = this.baseRenderer.getContext();
+        if (!ctx) return;
 
-        this.canvasContext.beginPath();
-        this.canvasContext.arc(x, y, radius, 0, this.config.fullCircle);
-        this.canvasContext.fillStyle = this.config.fillColor;
-        this.canvasContext.fill();
-        this.canvasContext.lineWidth = this.config.lineWidth;
-        this.canvasContext.strokeStyle = this.config.strokeColor;
-        this.canvasContext.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, this.config.fullCircle);
+        ctx.fillStyle = this.config.fillColor;
+        ctx.fill();
+        ctx.lineWidth = this.config.lineWidth;
+        ctx.strokeStyle = this.config.strokeColor;
+        ctx.stroke();
     }
 
     private drawInnerDot(x: number, y: number, outerRadius: number): void {
-        if (!this.canvasContext) return;
+        const ctx = this.baseRenderer.getContext();
+        if (!ctx) return;
 
         const innerRadius = outerRadius * this.config.innerDotRatio;
-        this.canvasContext.beginPath();
-        this.canvasContext.arc(x, y, innerRadius, 0, this.config.fullCircle);
-        this.canvasContext.fillStyle = this.config.fillColor;
-        this.canvasContext.fill();
-        this.canvasContext.lineWidth = this.config.lineWidth;
-        this.canvasContext.strokeStyle = this.config.strokeColor;
-        this.canvasContext.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, innerRadius, 0, this.config.fullCircle);
+        ctx.fillStyle = this.config.fillColor;
+        ctx.fill();
+        ctx.lineWidth = this.config.lineWidth;
+        ctx.strokeStyle = this.config.strokeColor;
+        ctx.stroke();
     }
 
     private isTurn(path: Position[], index: number): boolean {

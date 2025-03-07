@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
-import { GameValidationService } from '@app/services/game-edition/game-validation.service';
+import { GameValidationService } from '@app/services/editor/validation/game-validation.service';
 
 @Component({
     selector: 'app-game-edition-validation',

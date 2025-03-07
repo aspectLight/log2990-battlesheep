@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, input } from '@angular/core';
-import { OpponentInfoDisplay } from '@app/shared/interfaces/player/player-info-dto.interface';
+import { OpponentInfoDisplay } from '@app/shared/interfaces/sprint2';
 
 @Component({
     selector: 'app-game-player-display',

@@ -2,11 +2,7 @@ import { GameMode } from '../enums/game-mode.enum';
 import { GameSize } from '../enums/game-size.enum';
 import { ItemType } from '../enums/item.enum';
 import { DoorState, TileType } from '../enums/tile.enum';
-
-export interface PositionDto {
-    readonly row: number;
-    readonly col: number;
-}
+import { PositionDto } from './shared/position.dto';
 
 export interface TileDto {
     readonly position: PositionDto;

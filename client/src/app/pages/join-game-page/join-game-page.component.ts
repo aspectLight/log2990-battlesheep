@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { GameSessionService } from '@app/services/common/game-session.service';
-import { FORM_CONTROL, JoinGameResponse, JoinGameService } from '@app/services/join-game.service';
+import { GameSessionService } from '@app/services/game/session/game-session.service';
+import { FORM_CONTROL, JoinGameResponse, JoinGameService } from '@app/services/waiting-room/join-game.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { BehaviorSubject, Observable, Subject, takeUntil } from 'rxjs';
 
@@ -73,6 +73,7 @@ export class JoinGamePageComponent implements OnDestroy {
     }
 
     private handleSuccessfulJoin(accessCode: string): void {
+        this.gameSessionService.connect();
         this.gameSessionService.setAccessCode(accessCode);
         this.router.navigate([ROUTES.characterCreation]);
     }

@@ -6,10 +6,10 @@ import { EditionCanvasComponent } from '@app/components/edition-canvas/edition-c
 import { GameEditionValidationComponent } from '@app/components/game-edition-validation/game-edition-validation.component';
 import { GameMetadataFormComponent } from '@app/components/game-metadata-form/game-metadata-form.component';
 import { TilePickerComponent } from '@app/components/tile-picker/tile-picker.component';
-import { GameManagerService } from '@app/services/communication/game-manager.service';
-import { EditionPageInitializerService } from '@app/services/game-edition/edition-page-initializer.service';
-import { GameCreationService } from '@app/services/game-edition/game-creation.service';
-import { GameMetadataService } from '@app/services/game-edition/game-metadata.service';
+import { GameCreationService } from '@app/services/editor/core/game-creation.service';
+import { GameMetadataService } from '@app/services/editor/metadata/game-metadata.service';
+import { EditionPageInitializerService } from '@app/services/editor/state/edition-page-initializer.service';
+import { GameManagerService } from '@app/services/game/management/game-manager.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { GameEditionPageMode } from '@app/shared/enums/page-mode.enum';
 import { GameMode } from '@common/enums/game-mode.enum';

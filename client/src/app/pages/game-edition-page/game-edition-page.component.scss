@@ -4,7 +4,7 @@
     align-items: center;
     padding: 16px;
     height: 100vh;
-    background-color: #f5f7fa;
+    background-color: #007aec;
     position: relative;
     box-sizing: border-box;
     overflow: hidden;
@@ -32,12 +32,30 @@ app-game-metadata-form {
     }
 
     app-edition-canvas {
-        flex: 0 0 auto;
-        background-color: white;
+        flex: 1 1 500px;
+        max-width: 500px;
+        max-height: 500px;
+        background-color: transparent;
         border-radius: 8px;
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-        min-height: 0; /* Allow to shrink */
-        margin: 0 auto; /* Center the canvas */
+        margin: 0 auto;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: visible;
+
+        ::ng-deep .canvas-container {
+            min-width: 500px;
+            min-height: 500px;
+            width: 500px;
+            height: 500px;
+            position: relative;
+            overflow: visible;
+        }
+
+        ::ng-deep canvas {
+            background-color: transparent !important;
+        }
     }
 
     app-draggable-item-list {

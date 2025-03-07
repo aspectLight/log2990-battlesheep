@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, Signal, computed, inject } from '@angular/core';
-import { GameInfoService } from '@app/services/gameplay/game-info.service';
+import { GameInfoService } from '@app/services/game/state/game-info.service';
 
 @Component({
     selector: 'app-game-timer',

@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { CharacterBuilderService } from '@app/services/common/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character/character-builder.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 
 export const waitingRoomAccessGuard: CanActivateFn = () => {

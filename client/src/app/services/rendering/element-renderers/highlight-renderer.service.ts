@@ -1,79 +1,59 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
-import { BoardStateService } from '@app/services/board-engine/board-state.service';
-import { BaseRendererService } from '@app/services/rendering/element-renderers/base-renderer.service';
-import { DEFAULT_HIGHLIGHT_RENDER_OPTIONS, HIGHLIGHT_COLOR, HighlightRenderOptions } from '@app/shared/constants/canvas-constants';
+import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
+import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
+import { HIGHLIGHT_COLOR, NONE_STYLE } from '@app/shared/constants/canvas-constants';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { BehaviorSubject, Observable, Subject, Subscription, merge } from 'rxjs';
+import { merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
+import { BaseRenderer } from './base-renderer.service';
 
 @Injectable({
     providedIn: 'root',
 })
-export class HighlightRendererService extends BaseRendererService implements OnDestroy {
-    private readonly highlightedPositions: Set<Position> = new Set();
-    private readonly highlightState$ = new BehaviorSubject<Set<Position>>(new Set());
-    private readonly cancelOperation$ = new Subject<void>();
+export class HighlightRendererService implements OnDestroy {
+    private readonly highlightedPositions: Set<Position>;
+    private readonly cancelOperation$: Subject<void>;
     private operationSubscription?: Subscription;
+    private readonly ngZone = inject(NgZone);
+    private readonly boardService = inject(BoardStateService);
+    private readonly baseRenderer: BaseRenderer;
 
-    constructor(
-        protected readonly boardService: BoardStateService,
-        private readonly ngZone: NgZone,
-    ) {
-        super(boardService);
+    constructor() {
+        this.highlightedPositions = new Set();
+        this.cancelOperation$ = new Subject<void>();
+        this.baseRenderer = new BaseRenderer(this.boardService);
     }
 
-    override ngOnDestroy(): void {
-        this.cancelOperation$.next();
-        this.cancelOperation$.complete();
-        this.highlightState$.complete();
+    get canvas(): HTMLCanvasElement | null {
+        return this.baseRenderer.canvas;
+    }
 
+    get cellSize(): number {
+        return this.baseRenderer.cellSize;
+    }
+
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+        this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
+    }
+
+    ngOnDestroy(): void {
         if (this.operationSubscription) {
             this.operationSubscription.unsubscribe();
         }
-
-        super.ngOnDestroy();
-    }
-
-    setHighlightedPositions(positions: Position[]): void {
         this.cancelOperation$.next();
-
-        this.highlightedPositions.clear();
-        positions.forEach((position) => this.highlightedPositions.add(position));
-
-        this.highlightState$.next(new Set(this.highlightedPositions));
-        this.redrawHighlights();
+        this.cancelOperation$.complete();
+        this.baseRenderer.destroy();
     }
 
-    addHighlightedPosition(position: Position, options: HighlightRenderOptions = DEFAULT_HIGHLIGHT_RENDER_OPTIONS): void {
-        try {
-            this.validatePosition(position);
-            this.highlightedPositions.add(position);
-            this.highlightState$.next(new Set(this.highlightedPositions));
-            this.drawHighlight(position, options);
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            throw new Error(`Failed to add highlighted position: ${message}`);
-        }
-    }
-
-    clearAllHighlights(): void {
-        this.cancelOperation$.next();
-        this.highlightedPositions.clear();
-        this.highlightState$.next(new Set());
-        this.clearCanvas();
-    }
-
-    async update(dirtyRegions: Set<Position>): Promise<void> {
-        this.validateInitialization();
-
-        if (!dirtyRegions.size) return;
-
+    async update(positions: Position[]): Promise<void> {
+        this.baseRenderer.validateInitialization();
         this.cancelOperation$.next();
 
         try {
-            const regionsToProcess = Array.from(dirtyRegions).filter((position) => this.highlightedPositions.has(position));
-
-            if (regionsToProcess.length === 0) return;
+            this.highlightedPositions.clear();
+            positions.forEach((position) => {
+                this.baseRenderer.validatePosition(position);
+                this.highlightedPositions.add(position);
+            });
 
             return new Promise<void>((resolve, reject) => {
                 if (this.operationSubscription) {
@@ -81,29 +61,30 @@ export class HighlightRendererService extends BaseRendererService implements OnD
                 }
 
                 this.ngZone.runOutsideAngular(() => {
-                    this.operationSubscription = this.createUpdateObservable(regionsToProcess)
+                    this.operationSubscription = this.createUpdateObservable()
                         .pipe(
-                            takeUntil(merge(this.cancelOperation$, this.destroy$)),
+                            takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
                             finalize(() => resolve()),
                         )
                         .subscribe({
                             error: (err) => {
-                                const wrappedError = err instanceof Error ? err : new Error(String(err));
+                                const wrappedError = err instanceof Error ? err : new Error(JSON.stringify(err, null, 2));
                                 reject(wrappedError);
                             },
                         });
                 });
             });
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
             throw new Error(`Highlight update failed: ${message}`);
         }
     }
 
-    private createUpdateObservable(positions: Position[]): Observable<void> {
+    private createUpdateObservable(): Observable<void> {
         return new Observable<void>((observer) => {
             try {
-                positions.forEach((position) => {
+                this.baseRenderer.clearCanvas();
+                this.highlightedPositions.forEach((position) => {
                     this.drawHighlight(position);
                 });
                 observer.next();
@@ -114,31 +95,18 @@ export class HighlightRendererService extends BaseRendererService implements OnD
         });
     }
 
-    private redrawHighlights(): void {
-        this.clearCanvas();
-        this.highlightedPositions.forEach((position) => {
-            this.drawHighlight(position);
-        });
-    }
-
-    private drawHighlight(position: Position, options: HighlightRenderOptions = DEFAULT_HIGHLIGHT_RENDER_OPTIONS): void {
-        this.validateInitialization();
-        if (!this.canvasContext) return;
+    private drawHighlight(position: Position): void {
+        const ctx = this.baseRenderer.getContext();
+        if (!ctx) return;
 
         try {
-            this.validatePosition(position);
-
-            if (options.clearBeforeDraw) {
-                this.clearCanvas();
-            }
-
-            const x = position.col * this.cellSize;
-            const y = position.row * this.cellSize;
-
-            this.canvasContext.fillStyle = HIGHLIGHT_COLOR;
-            this.canvasContext.fillRect(x, y, this.cellSize, this.cellSize);
+            const cellSize = this.baseRenderer.cellSize;
+            const x = position.col * cellSize;
+            const y = position.row * cellSize;
+            ctx.fillStyle = HIGHLIGHT_COLOR;
+            ctx.fillRect(x, y, cellSize, cellSize);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
             throw new Error(`Failed to draw highlight: ${message}`);
         }
     }
