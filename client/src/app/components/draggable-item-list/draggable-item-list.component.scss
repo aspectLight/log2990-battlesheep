@@ -1,3 +1,10 @@
+// Variables
+$item-grid-gap: 16px;
+$item-min-size: 70px;
+$container-padding: 20px;
+$container-border-radius: 12px;
+$container-bg-color: rgba(255, 255, 255, 0.95);
+
 .draggable-items-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
@@ -8,4 +15,19 @@
     height: 100%;
     width: 100%;
     align-content: start;
+    list-style-type: none;
+    margin: 0;
+}
+
+.item-wrapper {
+    padding: 0;
+    margin: 0;
+}
+
+.no-items-message {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #666;
+    font-style: italic;
+    padding: 20px 0;
 }

@@ -3,14 +3,14 @@
         <h3>Attributs de Vitalité</h3>
         <div class="button-group">
             <button
-                [class.selected]="selectedVitalityAttribute === attribute.Health"
+                [class.selected]="selectedVitalityAttribute() === attribute.Health"
                 (click)="toggleVitalityAttribute(attribute.Health)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
             >
                 Santé +2
             </button>
             <button
-                [class.selected]="selectedVitalityAttribute === attribute.Speed"
+                [class.selected]="selectedVitalityAttribute() === attribute.Speed"
                 (click)="toggleVitalityAttribute(attribute.Speed)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
             >
@@ -20,13 +20,13 @@
         <div class="attribute-values">
             <div class="attribute-value">
                 <span>Santé:</span>
-                <span class="value" [class.selected]="selectedVitalityAttribute === attribute.Health">
+                <span class="value" [class.selected]="selectedVitalityAttribute() === attribute.Health">
                     {{ characterBuilderService.healthAttribute() }}
                 </span>
             </div>
             <div class="attribute-value">
                 <span>Vitesse:</span>
-                <span class="value" [class.selected]="selectedVitalityAttribute === attribute.Speed">
+                <span class="value" [class.selected]="selectedVitalityAttribute() === attribute.Speed">
                     {{ characterBuilderService.speedAttribute() }}
                 </span>
             </div>
@@ -37,14 +37,14 @@
         <h3>Modificateur d'Attribut</h3>
         <div class="button-group">
             <button
-                [class.selected]="selectedCombatAttribute === attribute.Attack"
+                [class.selected]="selectedCombatAttribute() === attribute.Attack"
                 (click)="toggleCombatAttribute(attribute.Attack)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
             >
                 Modificateur d'Attaque
             </button>
             <button
-                [class.selected]="selectedCombatAttribute === attribute.Defense"
+                [class.selected]="selectedCombatAttribute() === attribute.Defense"
                 (click)="toggleCombatAttribute(attribute.Defense)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
             >
@@ -54,24 +54,16 @@
         <div class="attribute-values">
             <div class="attribute-value">
                 <span>Attaque:</span>
-                <span class="value" [class.selected]="selectedCombatAttribute === attribute.Attack">
-                    {{ characterBuilderService.attackAttribute() }}
-                    <span class="dice" [class.selected]="selectedCombatAttribute === attribute.Attack">
-                        {{
-                            selectedCombatAttribute === null ? '+ dé de ?' : selectedCombatAttribute === attribute.Attack ? '+ dé de 6' : '+ dé de 4'
-                        }}
-                    </span>
+                <span class="value" [class.selected]="selectedCombatAttribute() === attribute.Attack">
+                    {{ characterBuilderService.attackAttribute() }} <span class="plus">+</span>
+                    <span class="dice" [class]="attackDiceClass()"></span>
                 </span>
             </div>
             <div class="attribute-value">
                 <span>Défense:</span>
-                <span class="value" [class.selected]="selectedCombatAttribute === attribute.Defense">
-                    {{ characterBuilderService.defenseAttribute() }}
-                    <span class="dice" [class.selected]="selectedCombatAttribute === attribute.Defense">
-                        {{
-                            selectedCombatAttribute === null ? '+ dé de ?' : selectedCombatAttribute === attribute.Defense ? '+ dé de 6' : '+ dé de 4'
-                        }}
-                    </span>
+                <span class="value" [class.selected]="selectedCombatAttribute() === attribute.Defense">
+                    {{ characterBuilderService.defenseAttribute() }} <span class="plus">+</span>
+                    <span class="dice" [class]="defenseDiceClass()"></span>
                 </span>
             </div>
         </div>

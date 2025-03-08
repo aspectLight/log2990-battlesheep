@@ -14,11 +14,12 @@ import { GameDisplay, GameVisibilityAction } from '@app/shared/interfaces/game-e
     styleUrl: './game-card-admin.component.scss',
 })
 export class GameCardAdminComponent {
-    gameDisplay = input.required<GameDisplay>();
-    error = input<GameError>();
-    delete = output<string>();
-    edit = output<string>();
-    toggleVisibility = output<GameVisibilityAction>();
+    readonly gameDisplay = input.required<GameDisplay>();
+    readonly error = input<GameError>();
+
+    readonly delete = output<string>();
+    readonly edit = output<string>();
+    readonly toggleVisibility = output<GameVisibilityAction>();
 
     readonly errorMessages = GAME_CARD_ERROR_MESSAGES.admin;
 
@@ -29,6 +30,8 @@ export class GameCardAdminComponent {
     });
 
     readonly isButtonsDisabled = computed(() => Boolean(this.error()));
+    readonly isVisible = computed(() => this.gameDisplay().visibility);
+    readonly visibilityIcon = computed(() => (this.isVisible() ? 'visibility' : 'visibility_off'));
 
     onDeleteGame(): void {
         this.delete.emit(this.gameDisplay().id);

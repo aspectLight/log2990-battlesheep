@@ -1,17 +1,42 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, effect } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CharacterBuilderService } from '@app/services/character/character-builder.service';
-import { CharacterInputValidationError } from '@app/shared/interfaces/common/validation-error.interface';
-import {
-    CHARACTER_NAME_INVALID_CHARS_ERROR,
-    CHARACTER_NAME_MAX_LENGTH,
-    CHARACTER_NAME_MAX_LENGTH_ERROR,
-    CHARACTER_NAME_MIN_LENGTH,
-    CHARACTER_NAME_MIN_LENGTH_ERROR,
-    CHARACTER_NAME_PATTERN,
-} from '@shared/constants/validation/character-name.constants';
-import { Subject, takeUntil } from 'rxjs';
+
+const CHARACTER_NAME_MIN_LENGTH = 3;
+const CHARACTER_NAME_MAX_LENGTH = 10;
+const CHARACTER_NAME_PATTERN = /^[a-zA-Z0-9-]+$/;
+const NO_SPACES_PATTERN = /^\S*$/;
+
+enum ValidationErrorType {
+    Required = 'required',
+    MinLength = 'minlength',
+    MaxLength = 'maxlength',
+    Pattern = 'pattern',
+    ContainsSpace = 'containsSpace',
+}
+
+interface CharacterInputValidationError {
+    type: ValidationErrorType;
+    message: string;
+}
+
+interface NameForm {
+    name: FormControl<string>;
+}
+
+const ERROR_MESSAGES: Record<ValidationErrorType, string> = {
+    [ValidationErrorType.Required]: 'Name is required',
+    [ValidationErrorType.MinLength]: `Le nom doit comporter au moins ${CHARACTER_NAME_MIN_LENGTH} caractères`,
+    [ValidationErrorType.MaxLength]: `Le nom ne peut pas dépasser ${CHARACTER_NAME_MAX_LENGTH} caractères`,
+    [ValidationErrorType.Pattern]: 'Le nom ne peut contenir que des lettres, des chiffres et des tirets',
+    [ValidationErrorType.ContainsSpace]: "Le nom ne peut pas contenir d'espaces",
+};
+
+const FORM_CONTROLS = {
+    name: 'name',
+} as const;
 
 @Component({
     selector: 'app-character-metadata-input',
@@ -19,113 +44,103 @@ import { Subject, takeUntil } from 'rxjs';
     templateUrl: './character-metadata-input.component.html',
     styleUrl: './character-metadata-input.component.scss',
 })
-export class CharacterMetadataInputComponent implements OnInit, OnDestroy {
-    form!: FormGroup<{ name: FormControl<string> }>;
-
+export class CharacterMetadataInputComponent {
     readonly minNameLength = CHARACTER_NAME_MIN_LENGTH;
     readonly maxNameLength = CHARACTER_NAME_MAX_LENGTH;
     readonly namePattern = CHARACTER_NAME_PATTERN;
+    readonly formControls = FORM_CONTROLS;
+    readonly errorMessages = ERROR_MESSAGES;
+    readonly validationErrorType = ValidationErrorType;
 
-    readonly isNameDisabled = this.characterBuilderService.isCharacterLocked;
-    readonly isNameValid = this.characterBuilderService.isNameValid;
+    readonly errors = computed(() => this.errorsSignal());
+    readonly isInvalid = computed(() => this.isInvalidSignal());
+    readonly isNameDisabled = computed(() => this.characterBuilderService.isCharacterLocked());
+    readonly isNameValid = computed(() => this.characterBuilderService.isNameValid());
+    readonly nameLength = computed(() => this.nameLengthSignal());
 
-    readonly formControls = {
-        name: 'name',
-    } as const;
+    readonly form: FormGroup<NameForm>;
 
-    private readonly destroy$ = new Subject<void>();
+    private readonly characterBuilderService = inject(CharacterBuilderService);
+    private readonly fb = inject(FormBuilder);
+    private readonly destroyRef = inject(DestroyRef);
 
-    constructor(
-        private readonly characterBuilderService: CharacterBuilderService,
-        private readonly fb: FormBuilder,
-    ) {
-        effect(() => {
-            const isLocked = this.characterBuilderService.isCharacterLocked();
-            if (isLocked) {
-                this.form.disable();
-            } else {
-                this.form.enable();
-            }
-        });
-    }
+    private readonly errorsSignal: WritableSignal<CharacterInputValidationError[]> = signal([]);
+    private readonly isInvalidSignal: WritableSignal<boolean> = signal(false);
+    private readonly nameLengthSignal: WritableSignal<number> = signal(0);
 
-    ngOnInit(): void {
-        this.initializeForm();
+    constructor() {
+        this.form = this.initializeForm();
         this.setupFormSubscriptions();
-    }
-
-    ngOnDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
+        this.setupFormLocking();
+        this.updateNameLength();
     }
 
     isFormControlInvalid(): boolean {
         const nameControl = this.form.get(this.formControls.name);
-        return !!nameControl?.invalid && (!!nameControl?.touched || !!nameControl?.dirty);
+        const isInvalid = !!nameControl?.invalid && (!!nameControl?.touched || !!nameControl?.dirty);
+        this.isInvalidSignal.set(isInvalid);
+        return isInvalid;
     }
 
     getNameErrors(): CharacterInputValidationError[] {
         const nameControl = this.form.get(this.formControls.name);
         if (!nameControl?.errors) {
+            this.errorsSignal.set([]);
             return [];
         }
 
         const errors: CharacterInputValidationError[] = [];
-        this.addRequiredError(nameControl, errors);
-        this.addMinLengthError(nameControl, errors);
-        this.addMaxLengthError(nameControl, errors);
-        this.addPatternError(nameControl, errors);
-
+        this.collectValidationErrors(nameControl, errors);
+        this.errorsSignal.set(errors);
         return errors;
     }
 
-    private addRequiredError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
-        if (nameControl.errors?.['required']) {
-            errors.push({ type: 'required', message: 'Name is required' });
-        }
-    }
+    private collectValidationErrors(control: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
+        if (!control.errors) return;
 
-    private addMinLengthError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
-        if (nameControl.errors?.['minlength']) {
+        const controlErrors = control.errors;
+
+        if (control.value?.includes(' ')) {
             errors.push({
-                type: 'minlength',
-                message: CHARACTER_NAME_MIN_LENGTH_ERROR,
+                type: ValidationErrorType.ContainsSpace,
+                message: ERROR_MESSAGES[ValidationErrorType.ContainsSpace],
             });
+            return;
         }
+
+        Object.values(ValidationErrorType).forEach((errorType) => {
+            if (errorType in controlErrors) {
+                errors.push({
+                    type: errorType,
+                    message: ERROR_MESSAGES[errorType],
+                });
+            }
+        });
     }
 
-    private addMaxLengthError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
-        if (nameControl.errors?.['maxlength']) {
-            errors.push({
-                type: 'maxlength',
-                message: CHARACTER_NAME_MAX_LENGTH_ERROR,
-            });
-        }
+    private noSpacesValidator(control: AbstractControl): ValidationErrors | null {
+        if (!control.value) return null;
+        return control.value.includes(' ') ? { [ValidationErrorType.ContainsSpace]: true } : null;
     }
 
-    private addPatternError(nameControl: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
-        if (nameControl.errors?.['pattern']) {
-            errors.push({
-                type: 'pattern',
-                message: CHARACTER_NAME_INVALID_CHARS_ERROR,
-            });
-        }
-    }
-
-    private initializeForm(): void {
+    private initializeForm(): FormGroup<NameForm> {
         const currentName = this.characterBuilderService.name();
+        this.nameLengthSignal.set(currentName?.length || 0);
 
-        this.form = this.fb.group({
+        return this.fb.group({
             [this.formControls.name]: new FormControl(currentName, {
                 validators: [
                     Validators.required,
                     Validators.minLength(this.minNameLength),
                     Validators.maxLength(this.maxNameLength),
-                    Validators.pattern(this.namePattern),
+                    Validators.pattern(CHARACTER_NAME_PATTERN),
+                    Validators.pattern(NO_SPACES_PATTERN),
+                    this.noSpacesValidator.bind(this),
                 ],
                 nonNullable: true,
+                updateOn: 'change',
             }),
-        });
+        }) as FormGroup<NameForm>;
     }
 
     private setupFormSubscriptions(): void {
@@ -135,8 +150,31 @@ export class CharacterMetadataInputComponent implements OnInit, OnDestroy {
             throw new Error('Form control not properly initialized');
         }
 
-        nameControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => {
+        nameControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+            nameControl.markAsDirty();
+            nameControl.markAsTouched();
+
             this.characterBuilderService.updateName(value);
+            this.updateNameLength();
+            this.isFormControlInvalid();
+            this.getNameErrors();
+        });
+    }
+
+    private updateNameLength(): void {
+        const nameControl = this.form.get(this.formControls.name);
+        const length = nameControl?.value?.length || 0;
+        this.nameLengthSignal.set(length);
+    }
+
+    private setupFormLocking(): void {
+        effect(() => {
+            const isLocked = this.characterBuilderService.isCharacterLocked();
+            if (isLocked) {
+                this.form.disable();
+            } else {
+                this.form.enable();
+            }
         });
     }
 }

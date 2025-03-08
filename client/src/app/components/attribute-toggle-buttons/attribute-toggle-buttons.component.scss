@@ -73,15 +73,76 @@
                 color: white;
             }
 
-            .dice {
-                font-size: 0.8rem;
-                font-style: italic;
-                opacity: 0.8;
-                transition: all 0.2s ease;
+            .plus {
+                margin: 0 2px;
+                font-weight: bold;
+                font-size: 0.95rem;
+            }
 
-                &.selected {
-                    opacity: 1;
-                    font-weight: bold;
+            .dice {
+                margin-left: 2px;
+                width: 24px;
+                height: 24px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+                font-weight: bold;
+
+                &.d4 {
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        width: 0;
+                        height: 0;
+                        border-left: 12px solid transparent;
+                        border-right: 12px solid transparent;
+                        border-bottom: 20px solid rgba(0, 0, 0, 0.2);
+                    }
+
+                    &::after {
+                        content: '4';
+                        position: relative;
+                        z-index: 1;
+                        color: inherit;
+                    }
+                }
+
+                &.d6 {
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        width: 20px;
+                        height: 20px;
+                        background-color: rgba(0, 0, 0, 0.2);
+                        border-radius: 2px;
+                        transform: rotate(45deg);
+                    }
+
+                    &::after {
+                        content: '6';
+                        position: relative;
+                        z-index: 1;
+                        color: inherit;
+                    }
+                }
+
+                &.unknown {
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        width: 20px;
+                        height: 20px;
+                        border: 2px dashed rgba(0, 0, 0, 0.2);
+                        border-radius: 50%;
+                    }
+
+                    &::after {
+                        content: '?';
+                        position: relative;
+                        z-index: 1;
+                        color: inherit;
+                    }
                 }
             }
         }
@@ -107,6 +168,19 @@
             .value.selected {
                 background-color: #e67e22;
                 color: white;
+
+                .dice {
+                    &.d4::before,
+                    &.d6::before,
+                    &.unknown::before {
+                        background-color: rgba(255, 255, 255, 0.2);
+                        border-color: rgba(255, 255, 255, 0.3);
+                    }
+
+                    &.d4::before {
+                        border-bottom-color: rgba(255, 255, 255, 0.2);
+                    }
+                }
             }
         }
     }

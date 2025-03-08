@@ -1,6 +1,6 @@
 @if(hasError()) {
 <div class="access-code-container error">
-    <p>Erreur lors de la création de la salle. Veuillez réessayer.</p>
+    <p>{{ errorMessage() || 'Erreur lors de la création de la salle. Veuillez réessayer.' }}</p>
 </div>
 } @else if(accessCode()) {
 <div class="access-code-container">

@@ -1,11 +1,22 @@
-import { NgIf } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { CanvasControllerService } from '@app/services/editor/ui-control/canvas-controller.service';
 import { EditionCanvasRendererService } from '@app/services/rendering/canvas/edition-canvas-renderer.service';
 
+interface Position {
+    row: number;
+    col: number;
+}
+
+interface CanvasEvent {
+    clientX: number;
+    clientY: number;
+    target: EventTarget | null;
+    preventDefault: () => void;
+}
+
 @Component({
     selector: 'app-edition-canvas',
-    imports: [NgIf],
+    imports: [],
     templateUrl: './edition-canvas.component.html',
     styleUrl: './edition-canvas.component.scss',
 })
@@ -13,36 +24,36 @@ export class EditionCanvasComponent implements AfterViewInit {
     @ViewChild('tilesCanvas') private readonly tilesCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('itemsCanvas') private readonly itemsCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
+
     readonly editionRenderer = inject(EditionCanvasRendererService);
+    readonly isInitialized = computed(() => this.isInitializedSignal());
+    readonly isLoading = computed(() => !this.editionRenderer.isReady());
+
     private readonly canvasControllerService = inject(CanvasControllerService);
+    private readonly isInitializedSignal = signal<boolean>(false);
 
     @HostListener('mousedown', ['$event'])
     async onMouseDown(event: MouseEvent): Promise<void> {
-        if (!this.isMouseOverCanvas(event) || !this.editionRenderer.isReady()) return;
+        if (!this.canHandleEvent(event)) return;
 
-        const x = event.clientX;
-        const y = event.clientY;
-
-        const position = this.editionRenderer.getGridIndex(x, y);
+        const position = this.getGridPosition(event);
         await this.canvasControllerService.onMouseDown(event, position);
         event.preventDefault();
     }
 
     @HostListener('mousemove', ['$event'])
     async onMouseMove(event: MouseEvent): Promise<void> {
-        if (!this.isMouseOverCanvas(event) || !this.editionRenderer.isReady()) return;
+        if (!this.canHandleEvent(event)) return;
 
-        const x = event.clientX;
-        const y = event.clientY;
-
-        const position = this.editionRenderer.getGridIndex(x, y);
+        const position = this.getGridPosition(event);
         await this.canvasControllerService.onMouseMove(event, position);
         event.preventDefault();
     }
 
     @HostListener('window:mouseup', ['$event'])
     onMouseUp(event: MouseEvent): void {
-        if (!this.isMouseOverCanvas(event) || !this.editionRenderer.isReady()) return;
+        if (!this.canHandleEvent(event)) return;
+
         this.canvasControllerService.onMouseUp();
         event.preventDefault();
     }
@@ -54,14 +65,10 @@ export class EditionCanvasComponent implements AfterViewInit {
 
     @HostListener('drop', ['$event'])
     async onDrop(event: DragEvent): Promise<void> {
-        event.preventDefault();
-
         if (!this.editionRenderer.isReady()) return;
 
-        const x = event.clientX;
-        const y = event.clientY;
-
-        const position = this.editionRenderer.getGridIndex(x, y);
+        event.preventDefault();
+        const position = this.getGridPosition(event);
         await this.canvasControllerService.onDrop(event, position);
     }
 
@@ -71,24 +78,46 @@ export class EditionCanvasComponent implements AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        if (this.tilesCanvasRef && this.itemsCanvasRef && this.interactionCanvasRef) {
-            this.editionRenderer.initializeCanvasLayers(
-                this.tilesCanvasRef.nativeElement,
-                this.itemsCanvasRef.nativeElement,
-                this.interactionCanvasRef.nativeElement,
-            );
-        }
+        this.initializeCanvasLayers();
     }
 
-    private isMouseOverCanvas(event: MouseEvent): boolean {
-        const target = event.target as HTMLElement;
-        const containerElement = this.tilesCanvasRef?.nativeElement.parentElement;
+    private initializeCanvasLayers(): void {
+        if (!this.hasCanvasReferences()) return;
 
-        return (
+        this.editionRenderer.initializeCanvasLayers(
+            this.tilesCanvasRef.nativeElement,
+            this.itemsCanvasRef.nativeElement,
+            this.interactionCanvasRef.nativeElement,
+        );
+
+        this.isInitializedSignal.set(true);
+    }
+
+    private hasCanvasReferences(): boolean {
+        return this.tilesCanvasRef !== undefined && this.itemsCanvasRef !== undefined && this.interactionCanvasRef !== undefined;
+    }
+
+    private canHandleEvent(event: CanvasEvent): boolean {
+        return this.isMouseOverCanvas(event) && this.editionRenderer.isReady();
+    }
+
+    private getGridPosition(event: CanvasEvent): Position {
+        return this.editionRenderer.getGridIndex(event.clientX, event.clientY);
+    }
+
+    private isMouseOverCanvas(event: CanvasEvent): boolean {
+        const target = event.target as HTMLElement;
+
+        const isTargetOurCanvas =
             target === this.tilesCanvasRef?.nativeElement ||
             target === this.itemsCanvasRef?.nativeElement ||
-            target === this.interactionCanvasRef?.nativeElement ||
-            (target instanceof HTMLCanvasElement && containerElement !== null && containerElement.contains(target))
-        );
+            target === this.interactionCanvasRef?.nativeElement;
+
+        if (isTargetOurCanvas) return true;
+
+        const containerElement = this.tilesCanvasRef?.nativeElement.parentElement;
+        const isOtherCanvasInContainer = target instanceof HTMLCanvasElement && (containerElement?.contains(target) ?? false);
+
+        return isOtherCanvasInContainer;
     }
 }

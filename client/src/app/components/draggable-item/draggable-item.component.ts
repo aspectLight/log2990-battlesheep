@@ -1,9 +1,19 @@
 import { CommonModule } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { ITEM_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
 import { ITEM_LABELS } from '@app/shared/constants/assets/labels.constants';
 
 import { ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';
+
+interface DragDataTransfer {
+    dataType: string;
+    data: string;
+}
+
+const DRAG_DATA_CONFIG: DragDataTransfer = {
+    dataType: 'text/plain',
+    data: '',
+};
 
 @Component({
     selector: 'app-draggable-item',
@@ -12,21 +22,16 @@ import { ContainerItem } from '@app/shared/interfaces/game-edition/container.int
     styleUrl: './draggable-item.component.scss',
 })
 export class DraggableItemComponent {
-    item = input.required<ContainerItem>();
+    readonly item = input.required<ContainerItem>();
 
-    get itemImageUrl(): string {
-        return ITEM_IMAGES_PATHS[this.item().type];
-    }
-
-    get itemLabel(): string {
-        return ITEM_LABELS[this.item().type];
-    }
-
-    get isDisabled(): boolean {
-        return this.item().stock === 0;
-    }
+    readonly itemImageUrl = computed<string>(() => ITEM_IMAGES_PATHS[this.item().type]);
+    readonly itemLabel = computed<string>(() => ITEM_LABELS[this.item().type]);
+    readonly isDisabled = computed<boolean>(() => this.item().stock === 0);
 
     onDragStart(event: DragEvent): void {
-        event.dataTransfer?.setData('text/plain', this.item().type);
+        if (!event.dataTransfer || this.isDisabled()) return;
+
+        const dragData = { ...DRAG_DATA_CONFIG, data: this.item().type };
+        event.dataTransfer.setData(dragData.dataType, dragData.data);
     }
 }

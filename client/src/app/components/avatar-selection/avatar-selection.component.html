@@ -1,12 +1,12 @@
 <div class="avatar-selection-container">
     <div class="avatar-selection">
-        <button class="avatar-selection__button avatar-selection__button--back" (click)="moveBackward()" [disabled]="isDisabled">
+        <button class="avatar-selection__button avatar-selection__button--back" (click)="moveBackward()" [disabled]="isDisabled()">
             <span>Revenir</span>
         </button>
 
-        @if(currentAvatarImage) {
+        @if(currentAvatarImage()) {
         <div class="avatar-selection__display" [class.avatar-selection__display--locked]="isCurrentAvatarTaken()">
-            <img class="avatar-selection__image" [src]="currentAvatarImage" [alt]="currentAvatarType" />
+            <img class="avatar-selection__image" [src]="currentAvatarImage()" [alt]="currentAvatarType()" />
 
             @if(isCurrentAvatarTaken()) {
             <div class="avatar-selection__lock-overlay">
@@ -25,7 +25,7 @@
         </div>
         }
 
-        <button class="avatar-selection__button avatar-selection__button--next" (click)="moveForward()" [disabled]="isDisabled">
+        <button class="avatar-selection__button avatar-selection__button--next" (click)="moveForward()" [disabled]="isDisabled()">
             <span>Suivant</span>
         </button>
     </div>

@@ -1,23 +1,26 @@
 <div class="name-input-container">
     <form [formGroup]="form" class="name-input-form">
         <div class="form-group">
-            <label for="name">Character Name</label>
+            <label for="name">Nom du personnage</label>
             <div class="input-container">
                 <input
                     type="text"
                     id="name"
                     [formControlName]="formControls.name"
                     class="name-input"
-                    [class.invalid]="isFormControlInvalid()"
+                    [class.invalid]="isInvalid()"
                     [maxlength]="maxNameLength"
+                    [attr.aria-invalid]="isInvalid()"
+                    [attr.aria-describedby]="isInvalid() ? 'name-error' : null"
+                    (input)="isFormControlInvalid(); getNameErrors()"
                 />
-                <span class="char-counter">{{ form.get(formControls.name)?.value?.length || 0 }}/{{ maxNameLength }}</span>
+                <span class="char-counter">{{ nameLength() }}/{{ maxNameLength }}</span>
             </div>
 
             <div class="validation-errors-container">
-                @if (isFormControlInvalid()) {
-                <div class="validation-errors">
-                    @for (error of getNameErrors(); track error.type) {
+                @if (isInvalid()) {
+                <div id="name-error" class="validation-errors">
+                    @for (error of errors(); track error.type) {
                     <p class="error-message">⚠️ {{ error.message }}</p>
                     }
                 </div>

@@ -1,3 +1,10 @@
-<div class="draggable-item" [ngClass]="{ disabled: isDisabled }" [attr.draggable]="!isDisabled ? true : null" (dragstart)="onDragStart($event)">
-    <img [src]="itemImageUrl" [alt]="itemLabel" [title]="itemLabel" />
+<div
+    class="draggable-item"
+    [class.disabled]="isDisabled()"
+    [attr.draggable]="!isDisabled()"
+    [attr.aria-disabled]="isDisabled()"
+    (dragstart)="onDragStart($event)"
+    [attr.aria-label]="'Drag ' + itemLabel()"
+>
+    <img [src]="itemImageUrl()" [alt]="itemLabel()" [title]="itemLabel()" loading="lazy" />
 </div>

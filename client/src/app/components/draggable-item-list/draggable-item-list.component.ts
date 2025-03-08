@@ -1,8 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, Signal } from '@angular/core';
+import { Component, Signal, computed, inject } from '@angular/core';
 import { DraggableItemComponent } from '@app/components/draggable-item/draggable-item.component';
 import { ContainerService } from '@app/services/editor/core/container.service';
 import { ContainerItem } from '@app/shared/interfaces/game-edition/container.interface';
+
+interface ItemTrackingConfig {
+    trackBy: (item: ContainerItem) => string;
+}
+
+const ITEM_TRACKING: ItemTrackingConfig = {
+    trackBy: (item: ContainerItem) => item.type,
+};
 
 @Component({
     selector: 'app-draggable-item-list',
@@ -12,8 +20,13 @@ import { ContainerItem } from '@app/shared/interfaces/game-edition/container.int
 })
 export class DraggableItemListComponent {
     readonly items: Signal<ContainerItem[]>;
+    readonly itemTracking = computed(() => ITEM_TRACKING);
+    readonly itemCount = computed(() => this.items().length);
+    readonly hasItems = computed(() => this.itemCount() > 0);
 
-    constructor(private readonly containerService: ContainerService) {
+    private readonly containerService = inject(ContainerService);
+
+    constructor() {
         this.items = this.containerService.items;
     }
 }
