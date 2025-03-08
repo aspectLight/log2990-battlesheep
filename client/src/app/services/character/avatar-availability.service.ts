@@ -1,4 +1,4 @@
-import { Injectable, Signal, effect, inject, signal } from '@angular/core';
+import { Injectable, Signal, WritableSignal, effect, inject, signal } from '@angular/core';
 import { WaitingRoomPlayer, WaitingRoomService } from '@app/services/waiting-room/waiting-room.service';
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -6,12 +6,13 @@ import { Avatar } from '@common/enums/avatar.enum';
     providedIn: 'root',
 })
 export class AvatarAvailabilityService {
-    private readonly waitingRoomService = inject(WaitingRoomService);
-    private readonly takenAvatarsSignal = signal<Avatar[]>([]);
+    readonly takenAvatars: Signal<Avatar[]>;
 
-    readonly takenAvatars: Signal<Avatar[]> = this.takenAvatarsSignal.asReadonly();
+    private readonly takenAvatarsSignal: WritableSignal<Avatar[]> = signal<Avatar[]>([]);
+    private readonly waitingRoomService = inject(WaitingRoomService);
 
     constructor() {
+        this.takenAvatars = this.takenAvatarsSignal.asReadonly();
         this.trackTakenAvatars();
     }
 
@@ -26,12 +27,10 @@ export class AvatarAvailabilityService {
     }
 
     private trackTakenAvatars(): void {
-        // Use effect instead of computed since we're writing to a signal
         effect(() => {
             const players = this.waitingRoomService.players();
             const currentPlayerId = this.waitingRoomService.currentPlayerId();
 
-            // Track avatars taken by other players (not the current player)
             const takenAvatars = players
                 .filter((player) => player.id !== currentPlayerId)
                 .map((player) => player.avatar as Avatar)

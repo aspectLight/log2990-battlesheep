@@ -4,7 +4,7 @@ import {
     DESCRIPTION_MIN_LENGTH,
     DESCRIPTION_MIN_LENGTH_ERROR,
     DESCRIPTION_WHITESPACE_ERROR,
-} from '@shared/constants/validation/description.constants';
+} from '@app/shared/constants/validation/description.constants';
 import {
     NAME_INVALID_CHARS_ERROR,
     NAME_MAX_LENGTH,
@@ -12,7 +12,7 @@ import {
     NAME_MIN_LENGTH,
     NAME_MIN_LENGTH_ERROR,
     NAME_WHITESPACE_ERROR,
-} from '@shared/constants/validation/name.constants';
+} from '@app/shared/constants/validation/name.constants';
 
 export const NAME_PATTERN = /^[a-zA-Z0-9\s-]+$/;
 

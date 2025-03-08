@@ -1,0 +1,21 @@
+<div class="player-list-container">
+    <h2 class="player-list-title">Players</h2>
+
+    @if (players().length === 0) {
+    <div class="no-players-message">
+        <p>Waiting for players to join...</p>
+    </div>
+    } @else {
+    <div class="player-grid">
+        @for (player of players(); track player.id) {
+        <app-waiting-room-player-card
+            [playerData]="player"
+            [hostId]="hostId()"
+            [isMe]="isMe(player)"
+            [isAdmin]="isHost()"
+            (removePlayer)="handleRemovePlayer($event)"
+        />
+        }
+    </div>
+    }
+</div>

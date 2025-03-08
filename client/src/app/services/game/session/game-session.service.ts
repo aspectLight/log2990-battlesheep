@@ -131,6 +131,7 @@ export class GameSessionService implements OnDestroy {
     }
 
     handleSessionBasedOnRole(): Observable<SessionResult> {
+        console.log('handleSessionBasedOnRole', this.userRoleService.isCreator());
         if (this.userRoleService.isCreator()) {
             // eslint-disable-next-line no-console
             console.log('handleSessionCreation');

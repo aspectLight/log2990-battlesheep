@@ -1,0 +1,48 @@
+$spacing-small: 8px;
+$spacing-medium: 16px;
+$spacing-large: 24px;
+$spacing-xlarge: 32px;
+$container-max-width: 1200px;
+$card-max-width: 600px;
+
+.game-list-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: $spacing-large;
+}
+
+.game-list-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: $container-max-width;
+    gap: $spacing-xlarge;
+}
+
+.game-card {
+    width: 100%;
+    max-width: $card-max-width;
+}
+
+// Empty state message
+.no-games-message {
+    margin: $spacing-large 0;
+    font-size: 1.1rem;
+    color: #666;
+    text-align: center;
+}
+
+// Utility for screen readers
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}

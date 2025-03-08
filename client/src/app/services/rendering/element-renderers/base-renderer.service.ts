@@ -3,7 +3,7 @@ import { BoardStateService } from '@app/services/core/board-engine/board-state.s
 import { CANVAS_SIZE } from '@app/shared/constants/assets/canvas.constants';
 import { CANVAS_2D_CONTEXT, CellDimensions, NONE_STYLE } from '@app/shared/constants/canvas-constants';
 import { Position } from '@app/shared/interfaces/common/position.interface';
-import { GameSizeConverter } from '@shared/utils/game-size.converter';
+import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
 import { Subject } from 'rxjs';
 
 export class BaseRenderer {

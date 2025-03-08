@@ -1,9 +1,8 @@
 import { Injectable, OnDestroy, Signal, effect, inject, signal } from '@angular/core';
 import { GameSessionService } from '@app/services/game/session/game-session.service';
-import { WaitingRoomGateway } from '@app/services/gateway/waiting-room.gateway';
+import { WaitingRoomPlayer, WaitingRoomService } from '@app/services/waiting-room/waiting-room.service';
 import { Avatar } from '@common/enums/avatar.enum';
-import { BehaviorSubject, Observable, Subscription, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 
 export interface AvatarInUse {
     avatar: Avatar;
@@ -14,124 +13,109 @@ export interface AvatarInUse {
     providedIn: 'root',
 })
 export class AvatarWatchService implements OnDestroy {
-    private readonly gameSessionService = inject(GameSessionService);
-    private readonly waitingRoomGateway = inject(WaitingRoomGateway);
-    private readonly takenAvatarsSignal = signal<Avatar[]>([]);
-    private readonly avatarsInUseSubject = new BehaviorSubject<AvatarInUse[]>([]);
-    private eventSubscriptions = new Subscription();
-    private initialized = false;
+    readonly takenAvatars: Signal<Avatar[]>;
+    readonly isInitialized: Signal<boolean>;
 
-    readonly takenAvatars: Signal<Avatar[]> = this.takenAvatarsSignal.asReadonly();
+    private readonly gameSessionService = inject(GameSessionService);
+    private readonly waitingRoomService = inject(WaitingRoomService);
+    private readonly takenAvatarsSignal = signal<Avatar[]>([]);
+    private readonly isInitializedSignal = signal<boolean>(false);
+    private readonly avatarsInUseSubject = new BehaviorSubject<AvatarInUse[]>([]);
+    private readonly eventSubscriptions = new Subscription();
 
     constructor() {
-        effect(() => {
-            const accessCode = this.gameSessionService.getAccessCode();
-            if (accessCode && !this.initialized) {
-                this.initialized = true;
-                this.initializeAvatarTracking(accessCode);
-            }
-        });
+        this.takenAvatars = this.takenAvatarsSignal.asReadonly();
+        this.isInitialized = this.isInitializedSignal.asReadonly();
+        this.setupInitializationWatcher();
+
+        this.mapPlayerToAvatarInfo = this.mapPlayerToAvatarInfo.bind(this);
     }
 
-    // Check if an avatar is taken
     isAvatarTaken(avatar: Avatar): boolean {
         return this.takenAvatarsSignal().includes(avatar);
     }
 
-    // Get player name using an avatar (if any)
     getPlayerNameUsingAvatar(avatar: Avatar): string | null {
-        const avatarInfo = this.avatarsInUseSubject.value.find((info) => info.avatar === avatar || info.avatar === avatar.toString());
+        const avatarInfo = this.findAvatarInfo(avatar);
         return avatarInfo?.playerName || null;
     }
 
-    // Get list of avatars in use
     getAvatarsInUse(): Observable<AvatarInUse[]> {
         return this.avatarsInUseSubject.asObservable();
     }
 
     ngOnDestroy(): void {
-        this.eventSubscriptions.unsubscribe();
-        this.initialized = false;
+        this.cleanupSubscriptions();
+        this.isInitializedSignal.set(false);
     }
 
-    private initializeAvatarTracking(roomId: string): void {
-        // Initial load of players in the room
-        this.loadInitialPlayers(roomId);
+    private findAvatarInfo(avatar: Avatar): AvatarInUse | undefined {
+        return this.avatarsInUseSubject.value.find((info) => info.avatar === avatar || info.avatar === avatar.toString());
+    }
 
-        // Set up event listeners for player changes
+    private setupInitializationWatcher(): void {
+        effect(() => {
+            const accessCode = this.gameSessionService.getAccessCode();
+            if (accessCode && !this.isInitializedSignal()) {
+                this.initializeForRoom();
+            }
+        });
+    }
+
+    private initializeForRoom(): void {
+        this.isInitializedSignal.set(true);
+        this.initializeAvatarTracking();
+    }
+
+    private cleanupSubscriptions(): void {
+        this.eventSubscriptions.unsubscribe();
+    }
+
+    private initializeAvatarTracking(): void {
+        this.loadInitialPlayers();
         this.subscribeToPlayerEvents();
     }
 
-    private loadInitialPlayers(roomId: string): void {
-        this.waitingRoomGateway
-            .getRoomPlayers(roomId)
-            .pipe(
-                map((result) => {
-                    return result.players.map((player) => ({
-                        avatar: player.avatar as Avatar,
-                        playerName: player.name,
-                    }));
-                }),
-                catchError((err) => {
-                    // eslint-disable-next-line no-console
-                    console.warn('[AvatarWatchService] Error loading initial players:', err);
-                    return of([]);
-                }),
-            )
-            .subscribe((avatarsInUse) => {
-                this.updateAvatarInUse(avatarsInUse);
-            });
+    private loadInitialPlayers(): void {
+        const players = this.waitingRoomService.players();
+        if (players && players.length > 0) {
+            const avatarsInUse = this.extractAvatarInfoFromWaitingRoomPlayers(players);
+            this.updateAvatarInUse(avatarsInUse);
+        }
+    }
+
+    private extractAvatarInfoFromWaitingRoomPlayers(players: WaitingRoomPlayer[]): AvatarInUse[] {
+        return players.map(this.mapPlayerToAvatarInfo);
+    }
+
+    private mapPlayerToAvatarInfo(player: WaitingRoomPlayer): AvatarInUse {
+        return {
+            avatar: player.avatar,
+            playerName: player.name || '',
+        };
     }
 
     private subscribeToPlayerEvents(): void {
-        // Listen for player joined events
-        const joinedSub = this.waitingRoomGateway.roomJoined$.subscribe((result) => {
-            if (result.isJoined && result.players) {
-                const avatarsInUse = result.players.map((player) => ({
-                    avatar: player.avatar as Avatar,
-                    playerName: player.name,
-                }));
-                this.updateAvatarInUse(avatarsInUse);
-            }
-        });
-
-        // Listen for player left events
-        const leftSub = this.waitingRoomGateway.roomLeft$.subscribe((result) => {
-            const avatarsInUse = result.players.map((player) => ({
-                avatar: player.avatar as Avatar,
-                playerName: player.name,
-            }));
+        const playersSub = effect(() => {
+            const players = this.waitingRoomService.players();
+            const avatarsInUse = this.extractAvatarInfoFromWaitingRoomPlayers(players);
             this.updateAvatarInUse(avatarsInUse);
         });
 
-        // Listen for player removed events
-        const removedSub = this.waitingRoomGateway.playerRemoved$.subscribe((result) => {
-            if (result.success) {
-                const avatarsInUse = result.players.map((player) => ({
-                    avatar: player.avatar as Avatar,
-                    playerName: player.name,
-                }));
-                this.updateAvatarInUse(avatarsInUse);
-            }
-        });
-
-        // Add all subscriptions to our subscription container
-        this.eventSubscriptions.add(joinedSub);
-        this.eventSubscriptions.add(leftSub);
-        this.eventSubscriptions.add(removedSub);
+        this.eventSubscriptions.add({
+            unsubscribe: () => {
+                playersSub.destroy();
+            },
+        } as Subscription);
     }
 
     private updateAvatarInUse(avatarsInUse: AvatarInUse[]): void {
-        // Update the BehaviorSubject with new values
         this.avatarsInUseSubject.next(avatarsInUse);
+        this.updateTakenAvatarsSignal(avatarsInUse);
+    }
 
-        // Update the signal for taken avatars
+    private updateTakenAvatarsSignal(avatarsInUse: AvatarInUse[]): void {
         const takenAvatars = avatarsInUse.map((info) => info.avatar).filter((avatar) => !!avatar);
-
-        // eslint-disable-next-line no-console
-        console.log('[AvatarWatchService] Avatars in use updated:', takenAvatars);
-
-        // Update the signal
         this.takenAvatarsSignal.set(takenAvatars);
     }
 }

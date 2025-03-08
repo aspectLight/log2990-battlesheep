@@ -2,10 +2,9 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { SocketClientService } from '@app/services/core/socket/socket-client.service';
 import { GAME_STATE_EVENTS, GamePlayersResult, PlayerDto } from '@common/dto/events/game-state-events';
 import { PLAYER_ACTION_EVENTS, PlayerMoveRequest, PlayerMoveResult } from '@common/dto/events/player-action-events';
-import { Position } from '@shared/interfaces/common/position.interface';
-import { BehaviorSubject, Observable, Subject, catchError, combineLatest, distinctUntilChanged, map, of, shareReplay, takeUntil } from 'rxjs';
+import { PositionDto } from '@common/dto/shared/position.dto';
+import { BehaviorSubject, Observable, Subject, combineLatest, distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs';
 import { GameStateGateway } from './game-state.gateway';
-
 @Injectable({
     providedIn: 'root',
 })
@@ -67,47 +66,16 @@ export class PlayerGateway implements OnDestroy {
     }
 
     endTurn(): Observable<boolean> {
-        return new Observable<boolean>((observer) => {
-            this.socketClient.send(PLAYER_ACTION_EVENTS.endTurn, undefined, (result: boolean) => {
-                observer.next(result);
-                observer.complete();
-            });
-        }).pipe(
-            catchError((err) => {
-                this.logError('Error ending turn', err);
-                return of(false);
-            }),
-        );
+        return this.socketClient.sendObservable<string, undefined, boolean>(PLAYER_ACTION_EVENTS.endTurn, undefined);
     }
 
     abandonGame(): Observable<boolean> {
-        return new Observable<boolean>((observer) => {
-            this.socketClient.send(PLAYER_ACTION_EVENTS.abandon, undefined, (result: boolean) => {
-                observer.next(result);
-                observer.complete();
-            });
-        }).pipe(
-            catchError((err) => {
-                this.logError('Error abandoning game', err);
-                return of(false);
-            }),
-        );
+        return this.socketClient.sendObservable<string, undefined, boolean>(PLAYER_ACTION_EVENTS.abandon, undefined);
     }
 
-    move(newPosition: Position): Observable<PlayerMoveResult> {
+    move(newPosition: PositionDto): Observable<PlayerMoveResult> {
         const request: PlayerMoveRequest = { newPosition };
-
-        return new Observable<PlayerMoveResult>((observer) => {
-            this.socketClient.send(PLAYER_ACTION_EVENTS.move, request, (result: PlayerMoveResult) => {
-                observer.next(result);
-                observer.complete();
-            });
-        }).pipe(
-            catchError((err) => {
-                this.logError('Error moving player', err);
-                return of({ success: false });
-            }),
-        );
+        return this.socketClient.sendObservable<string, PlayerMoveRequest, PlayerMoveResult>(PLAYER_ACTION_EVENTS.move, request);
     }
 
     resetState(): void {
@@ -121,18 +89,21 @@ export class PlayerGateway implements OnDestroy {
 
     private setupPlayersListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.players, (result: GamePlayersResult) => {
-            this.players.next(result.players);
+            try {
+                this.players.next(result.players);
+            } catch (err) {
+                throw new Error(`Failed to process players update: ${err}`);
+            }
         });
     }
 
     private setupGameEndedListener(): void {
         this.socketClient.on(GAME_STATE_EVENTS.ended, () => {
-            this.resetState();
+            try {
+                this.resetState();
+            } catch (err) {
+                throw new Error(`Failed to process game ended event: ${err}`);
+            }
         });
-    }
-
-    private logError(message: string, error: unknown): void {
-        // eslint-disable-next-line no-console
-        console.error(message, error);
     }
 }

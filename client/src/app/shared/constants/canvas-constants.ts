@@ -1,5 +1,5 @@
+import { Position } from '@app/shared/interfaces/common/position.interface';
 import { Avatar } from '@common/enums/avatar.enum';
-import { Position } from '@shared/interfaces/common/position.interface';
 
 /**
  * Position interface for canvas coordinates
@@ -28,6 +28,36 @@ export interface ImageUrlConfig {
     readonly url: string;
     readonly position: CanvasPosition;
 }
+
+/**
+ * Info display interface and constants
+ */
+export interface InfoDisplay {
+    position: Position;
+    timeoutId: number;
+}
+
+export const INFO_DISPLAY_TIMEOUT = 5000;
+export const CELL_CENTER_OFFSET = 0.5;
+export const CHECK_INTERVAL_MS = 100;
+export const INFO_TEXT_FONT = '14px Arial';
+export const INFO_TEXT_PADDING = 10;
+export const INFO_TEXT_LINE_HEIGHT = 18;
+export const INFO_BACKGROUND_COLOR = 'rgba(255, 255, 255, 0.8)';
+export const INFO_TEXT_COLOR = 'black';
+export const INFO_STROKE_COLOR = 'white';
+export const INFO_STROKE_WIDTH = 3;
+
+/**
+ * Info text label constants
+ */
+export const INFO_TEXT_LABELS = {
+    tile: 'Tile',
+    value: 'Value',
+    stateOpen: 'State: Open',
+    player: 'Player',
+    unknown: 'Unknown',
+} as const;
 
 /**
  * HTML element constants
@@ -170,6 +200,18 @@ export type TileRenderOptions = BaseRenderOptions;
 
 export const DEFAULT_TILE_RENDER_OPTIONS: TileRenderOptions = {
     clearBeforeDraw: false,
+} as const;
+
+/**
+ * Info-specific render options and defaults
+ */
+export interface InfoRenderOptions extends BaseRenderOptions {
+    displayDuration?: number;
+}
+
+export const DEFAULT_INFO_RENDER_OPTIONS: InfoRenderOptions = {
+    clearBeforeDraw: true,
+    displayDuration: INFO_DISPLAY_TIMEOUT,
 } as const;
 
 export type CanvasRenderer = {

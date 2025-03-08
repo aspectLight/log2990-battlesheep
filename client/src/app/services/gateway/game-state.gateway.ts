@@ -11,6 +11,17 @@ import {
 } from '@common/dto/events/game-state-events';
 import { BehaviorSubject, Observable, Subject, distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs';
 
+const DEFAULT_TIMER = 0;
+const DEFAULT_ACTIVE_PLAYER_COUNT = 0;
+
+const EMPTY_GAME_STATE: GameStateDto = {
+    gameInfo: undefined,
+    timer: 0,
+    activePlayerCount: 0,
+    currentPlayerId: undefined,
+    adminId: '',
+};
+
 @Injectable({
     providedIn: 'root',
 })
@@ -25,48 +36,23 @@ export class GameStateGateway implements OnDestroy {
     }
 
     get gameInfo$(): Observable<GameInfo | undefined> {
-        return this.state.pipe(
-            map((state) => state?.gameInfo),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.gameInfo);
     }
 
     get timer$(): Observable<number> {
-        return this.state.pipe(
-            map((state) => state?.timer ?? 0),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.timer ?? DEFAULT_TIMER);
     }
 
     get activePlayerCount$(): Observable<number> {
-        return this.state.pipe(
-            map((state) => state?.activePlayerCount ?? 0),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.activePlayerCount ?? DEFAULT_ACTIVE_PLAYER_COUNT);
     }
 
     get currentPlayerId$(): Observable<string | undefined> {
-        return this.state.pipe(
-            map((state) => state?.currentPlayerId),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.currentPlayerId);
     }
 
     get adminId$(): Observable<string | undefined> {
-        return this.state.pipe(
-            map((state) => state?.adminId),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.adminId);
     }
 
     ngOnDestroy(): void {
@@ -87,7 +73,7 @@ export class GameStateGateway implements OnDestroy {
             this.setupGameEndedListener();
             this.setupActivePlayerCountListener();
         } catch (err) {
-            this.logError('Error setting up socket listeners', err);
+            throw new Error(`Failed to set up socket listeners: ${err}`);
         }
     }
 
@@ -96,7 +82,7 @@ export class GameStateGateway implements OnDestroy {
             try {
                 this.updateState({ gameInfo: result });
             } catch (err) {
-                this.logError('Error handling game info event', err);
+                throw new Error(`Failed to process game info event: ${err}`);
             }
         });
     }
@@ -106,7 +92,7 @@ export class GameStateGateway implements OnDestroy {
             try {
                 this.updateState({ currentPlayerId: result.playerId });
             } catch (err) {
-                this.logError('Error handling current player event', err);
+                throw new Error(`Failed to process current player event: ${err}`);
             }
         });
     }
@@ -116,7 +102,7 @@ export class GameStateGateway implements OnDestroy {
             try {
                 this.updateState({ timer: result.timeRemaining });
             } catch (err) {
-                this.logError('Error handling turn timer event', err);
+                throw new Error(`Failed to process turn timer event: ${err}`);
             }
         });
     }
@@ -126,7 +112,7 @@ export class GameStateGateway implements OnDestroy {
             try {
                 this.resetState();
             } catch (err) {
-                this.logError('Error handling game ended event', err);
+                throw new Error(`Failed to process game ended event: ${err}`);
             }
         });
     }
@@ -136,35 +122,20 @@ export class GameStateGateway implements OnDestroy {
             try {
                 this.updateState({ activePlayerCount: result.count });
             } catch (err) {
-                this.logError('Error handling active player count event', err);
+                throw new Error(`Failed to process active player count event: ${err}`);
             }
         });
     }
 
     private updateState(partialState: Partial<GameStateDto>): void {
-        try {
-            const currentState = this.state.value ?? this.createEmptyState();
-            this.state.next({
-                ...currentState,
-                ...partialState,
-            });
-        } catch (err) {
-            this.logError('Error updating state', err);
-        }
+        const currentState = this.state.value ?? EMPTY_GAME_STATE;
+        this.state.next({
+            ...currentState,
+            ...partialState,
+        });
     }
 
-    private createEmptyState(): GameStateDto {
-        return {
-            gameInfo: undefined,
-            timer: 0,
-            activePlayerCount: 0,
-            currentPlayerId: undefined,
-            adminId: '',
-        };
-    }
-
-    private logError(message: string, error: unknown): void {
-        // eslint-disable-next-line no-console
-        console.error(message, error);
+    private createStateObservable<T>(selector: (state: GameStateDto | undefined) => T): Observable<T> {
+        return this.state.pipe(map(selector), distinctUntilChanged(), shareReplay(1), takeUntil(this.destroy$));
     }
 }

@@ -21,7 +21,14 @@ import {
     WaitingRoomStateDto,
     WatchRoomRequest,
 } from '@common/dto/events/waiting-room-events';
-import { BehaviorSubject, catchError, distinctUntilChanged, from, map, Observable, shareReplay, Subject, takeUntil, throwError } from 'rxjs';
+import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, Subject, takeUntil } from 'rxjs';
+
+const EMPTY_WAITING_ROOM_STATE: WaitingRoomStateDto = {
+    roomId: undefined,
+    players: [],
+    isHost: false,
+    hostId: '',
+};
 
 @Injectable({
     providedIn: 'root',
@@ -43,39 +50,19 @@ export class WaitingRoomGateway implements OnDestroy {
     }
 
     get roomId$(): Observable<string | undefined> {
-        return this.state.pipe(
-            map((state) => state?.roomId),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.roomId);
     }
 
     get players$(): Observable<WaitingRoomPlayerDto[]> {
-        return this.state.pipe(
-            map((state) => state?.players ?? []),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.players ?? EMPTY_WAITING_ROOM_STATE.players);
     }
 
     get isHost$(): Observable<boolean> {
-        return this.state.pipe(
-            map((state) => state?.isHost ?? false),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.isHost ?? false);
     }
 
     get hostId$(): Observable<string | undefined> {
-        return this.state.pipe(
-            map((state) => state?.hostId),
-            distinctUntilChanged(),
-            shareReplay(1),
-            takeUntil(this.destroy$),
-        );
+        return this.createStateObservable((state) => state?.hostId);
     }
 
     get currentPlayerId$(): Observable<string | null> {
@@ -104,26 +91,29 @@ export class WaitingRoomGateway implements OnDestroy {
 
     verifyAccessCode(accessCode: string): Observable<AccessCodeVerifiedResult> {
         const request: VerifyAccessCodeRequest = { accessCode };
-        return this.sendSocketEvent<VerifyAccessCodeRequest, AccessCodeVerifiedResult>(WaitingRoomEvent.VerifyAccessCode, request);
+        return this.socketClient.sendObservable<WaitingRoomEvent, VerifyAccessCodeRequest, AccessCodeVerifiedResult>(
+            WaitingRoomEvent.VerifyAccessCode,
+            request,
+        );
     }
 
     createRoom(request: CreateRoomRequest): Observable<RoomCreatedResult> {
-        // eslint-disable-next-line no-console
-        console.log('createRoom', request);
-        return this.sendSocketEvent<CreateRoomRequest, RoomCreatedResult>(WaitingRoomEvent.CreateRoom, request, (result) => {
-            this.updateState({
-                roomId: result.roomId,
-                isHost: true,
-                players: [result.player],
-                hostId: result.player.id,
-            });
-        });
+        return this.socketClient.sendObservable<WaitingRoomEvent, CreateRoomRequest, RoomCreatedResult>(
+            WaitingRoomEvent.CreateRoom,
+            request,
+            (result) => {
+                this.updateState({
+                    roomId: result.roomId,
+                    isHost: true,
+                    players: [result.player],
+                    hostId: result.player.id,
+                });
+            },
+        );
     }
 
     joinRoom(request: JoinRoomRequest): Observable<RoomJoinedResult> {
-        // eslint-disable-next-line no-console
-        console.log('joinRoom', request);
-        return this.sendSocketEvent<JoinRoomRequest, RoomJoinedResult>(WaitingRoomEvent.JoinRoom, request, (result) => {
+        return this.socketClient.sendObservable<WaitingRoomEvent, JoinRoomRequest, RoomJoinedResult>(WaitingRoomEvent.JoinRoom, request, (result) => {
             if (result.isJoined && result.players) {
                 this.updateState({
                     roomId: request.roomId,
@@ -136,24 +126,27 @@ export class WaitingRoomGateway implements OnDestroy {
     }
 
     leaveRoom(request: LeaveRoomRequest): Observable<RoomLeftResult> {
-        return this.sendSocketEvent<LeaveRoomRequest, RoomLeftResult>(WaitingRoomEvent.LeaveRoom, request, () => {
+        return this.socketClient.sendObservable<WaitingRoomEvent, LeaveRoomRequest, RoomLeftResult>(WaitingRoomEvent.LeaveRoom, request, () => {
             this.resetState();
         });
     }
 
     removePlayer(roomId: string, playerId: string, adminId: string): Observable<PlayerRemovedResult> {
         const request: RemovePlayerRequest = { roomId, playerId, adminId };
-        return this.sendSocketEvent<RemovePlayerRequest, PlayerRemovedResult>(WaitingRoomEvent.RemovePlayer, request);
+        return this.socketClient.sendObservable<WaitingRoomEvent, RemovePlayerRequest, PlayerRemovedResult>(WaitingRoomEvent.RemovePlayer, request);
     }
 
     watchRoom(roomId: string): Observable<RoomStatusResult> {
         const request: WatchRoomRequest = { roomId };
-        return this.sendSocketEvent<WatchRoomRequest, RoomStatusResult>(WaitingRoomEvent.WatchRoom, request);
+        return this.socketClient.sendObservable<WaitingRoomEvent, WatchRoomRequest, RoomStatusResult>(WaitingRoomEvent.WatchRoom, request);
     }
 
     getRoomPlayers(roomId: string): Observable<RoomPlayersInfoResult> {
         const request: GetRoomPlayersRequest = { roomId };
-        return this.sendSocketEvent<GetRoomPlayersRequest, RoomPlayersInfoResult>(WaitingRoomEvent.GetRoomPlayers, request);
+        return this.socketClient.sendObservable<WaitingRoomEvent, GetRoomPlayersRequest, RoomPlayersInfoResult>(
+            WaitingRoomEvent.GetRoomPlayers,
+            request,
+        );
     }
 
     ngOnDestroy(): void {
@@ -187,32 +180,6 @@ export class WaitingRoomGateway implements OnDestroy {
         });
     }
 
-    private sendSocketEvent<TRequest, TResponse>(
-        event: WaitingRoomEvent,
-        request: TRequest,
-        onSuccess?: (response: TResponse) => void,
-        clientCallback?: (response: TResponse) => void,
-    ): Observable<TResponse> {
-        return from(
-            new Promise<TResponse>((resolve) => {
-                this.socketClient.send(event as string, request, (response: TResponse) => {
-                    if (onSuccess) {
-                        onSuccess(response);
-                    }
-                    if (clientCallback) {
-                        clientCallback(response);
-                    }
-                    resolve(response);
-                });
-            }),
-        ).pipe(
-            catchError((error) => {
-                this.logError(`Error in ${event}`, error);
-                return throwError(() => error);
-            }),
-        );
-    }
-
     private setupSocketListeners(): void {
         this.setupRoomJoinedListener();
         this.setupRoomLeftListener();
@@ -225,18 +192,11 @@ export class WaitingRoomGateway implements OnDestroy {
         this.socketClient.on(WaitingRoomEvent.RoomJoined, (result: RoomJoinedResult) => {
             try {
                 if (result.isJoined && result.players) {
-                    // eslint-disable-next-line no-console
-                    console.log('[WaitingRoomGateway] Room joined event received:', {
-                        playersCount: result.players.length,
-                        players: result.players.map((p) => p.name),
-                    });
                     this.updateState({ players: result.players });
-
-                    // Emit the event to subscribers
                     this._roomJoined$.next(result);
                 }
             } catch (err) {
-                this.logError('Error handling room joined event', err);
+                throw new Error(`Failed to process room joined event: ${err}`);
             }
         });
     }
@@ -244,17 +204,10 @@ export class WaitingRoomGateway implements OnDestroy {
     private setupRoomLeftListener(): void {
         this.socketClient.on(WaitingRoomEvent.RoomLeft, (result: RoomLeftResult) => {
             try {
-                // eslint-disable-next-line no-console
-                console.log('[WaitingRoomGateway] Room left event received:', {
-                    playersCount: result.players.length,
-                    players: result.players.map((p) => p.name),
-                });
                 this.updateState({ players: result.players });
-
-                // Emit the event to subscribers
                 this._roomLeft$.next(result);
             } catch (err) {
-                this.logError('Error handling room left event', err);
+                throw new Error(`Failed to process room left event: ${err}`);
             }
         });
     }
@@ -262,25 +215,12 @@ export class WaitingRoomGateway implements OnDestroy {
     private setupRoomEndedListener(): void {
         this.socketClient.on(WaitingRoomEvent.RoomEnded, (result: RoomEndedResult) => {
             try {
-                // eslint-disable-next-line no-console
-                console.log('[WaitingRoomGateway] Room ended event received:', {
-                    reason: result?.reason,
-                });
-
-                // Emit the reason to subscribers
                 if (result?.reason) {
-                    // If the player was removed by admin, log this specifically
-                    if (result.reason === RoomEndReason.PlayerRemoved) {
-                        // eslint-disable-next-line no-console
-                        console.log('[WaitingRoomGateway] Player was removed by admin');
-                    }
-
                     this._roomEnded$.next(result.reason);
                 }
-
                 this.resetState();
             } catch (err) {
-                this.logError('Error handling room ended event', err);
+                throw new Error(`Failed to process room ended event: ${err}`);
             }
         });
     }
@@ -288,22 +228,12 @@ export class WaitingRoomGateway implements OnDestroy {
     private setupRoomStatusUpdatedListener(): void {
         this.socketClient.on(WaitingRoomEvent.RoomStatusUpdated, (result: RoomStatusResult) => {
             try {
-                // eslint-disable-next-line no-console
-                console.log('[WaitingRoomGateway] Room status updated event received:', {
-                    isActive: result?.isActive,
-                    isFull: result?.isFull,
-                    reason: result?.reason,
-                });
-
-                // Emit the status update to subscribers
                 this._roomStatusUpdated$.next(result);
-
-                // If room is ended or disabled, also emit a room ended event
                 if (!result.isActive && result.reason) {
                     this._roomEnded$.next(result.reason);
                 }
             } catch (err) {
-                this.logError('Error handling room status updated event', err);
+                throw new Error(`Failed to process room status updated event: ${err}`);
             }
         });
     }
@@ -312,51 +242,29 @@ export class WaitingRoomGateway implements OnDestroy {
         this.socketClient.on(WaitingRoomEvent.PlayerRemoved, (result: PlayerRemovedResult) => {
             try {
                 if (result.success) {
-                    // eslint-disable-next-line no-console
-                    console.log('[WaitingRoomGateway] Player removed event received:', {
-                        playerId: result.playerId,
-                        playersCount: result.players.length,
-                        players: result.players.map((p) => p.name),
-                    });
                     this.updateState({ players: result.players });
-
-                    // Emit the event to subscribers
                     this._playerRemoved$.next(result);
-
-                    // If we are the removed player, reset our state and emit room ended
                     const currentPlayerId = this.currentPlayerId.getValue();
                     if (currentPlayerId === result.playerId) {
-                        // eslint-disable-next-line no-console
-                        console.log('[WaitingRoomGateway] Current player was removed by admin - resetting state');
                         this.resetState();
                         this._roomEnded$.next(RoomEndReason.PlayerRemoved);
                     }
                 }
             } catch (err) {
-                this.logError('Error handling player removed event', err);
+                throw new Error(`Failed to process player removed event: ${err}`);
             }
         });
     }
 
     private updateState(partialState: Partial<WaitingRoomStateDto>): void {
-        const currentState = this.state.value ?? this.createEmptyState();
+        const currentState = this.state.value ?? EMPTY_WAITING_ROOM_STATE;
         this.state.next({
             ...currentState,
             ...partialState,
         });
     }
 
-    private createEmptyState(): WaitingRoomStateDto {
-        return {
-            roomId: undefined,
-            players: [],
-            isHost: false,
-            hostId: '',
-        };
-    }
-
-    private logError(message: string, error: unknown): void {
-        // eslint-disable-next-line no-console
-        console.error(message, error);
+    private createStateObservable<T>(selector: (state: WaitingRoomStateDto | undefined) => T): Observable<T> {
+        return this.state.pipe(map(selector), distinctUntilChanged(), shareReplay(1), takeUntil(this.destroy$));
     }
 }

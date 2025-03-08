@@ -3,16 +3,15 @@ import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes, provideRouter, withHashLocation } from '@angular/router';
-import { WaitingRoomPageComponent } from '@app/components/waiting-room-page/waiting-room-page.component';
-import { gameEditionAccessGuard } from '@app/guards/game-edition-access.guard';
-import { AdminGamesPageComponent } from '@app/pages/admin-games-page/admin-games-page.component';
 import { AppComponent } from '@app/pages/app/app.component';
-import { CharacterCreationPageComponent } from '@app/pages/character-creation-page/character-creation-page.component';
-import { GameEditionPageComponent } from '@app/pages/game-edition-page/game-edition-page.component';
-import { GameEditionSetupPageComponent } from '@app/pages/game-edition-setup-page/game-edition-setup-page.component';
-import { JoinGamePageComponent } from '@app/pages/join-game-page/join-game-page.component';
+import { CharacterCreationPageComponent } from '@app/pages/common/character-creation-page/character-creation-page.component';
+import { WaitingRoomPageComponent } from '@app/pages/common/waiting-room-page/waiting-room-page.component';
+import { AdminGamesPageComponent } from '@app/pages/game-creation/admin-games-page/admin-games-page.component';
+import { GameEditionPageComponent } from '@app/pages/game-creation/game-edition-page/game-edition-page.component';
+import { GameEditionSetupPageComponent } from '@app/pages/game-creation/game-edition-setup-page/game-edition-setup-page.component';
 import { MainPageComponent } from '@app/pages/main-page/main-page.component';
-import { UserGameListComponent } from '@app/pages/user-game-list/user-game-list.component';
+import { UserGameListComponent } from '@app/pages/session-creation/user-game-list/user-game-list.component';
+import { JoinGamePageComponent } from '@app/pages/session-join/join-game-page/join-game-page.component';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { removeLeadingSlash } from './app/shared/utils/route.utils';
 import { environment } from './environments/environment';
@@ -26,15 +25,17 @@ const routes: Routes = [
     {
         path: removeLeadingSlash(ROUTES.joinSession),
         component: JoinGamePageComponent,
+        //canActivate: [joinGameRoleGuard, mainPageAccessGuard, refreshRedirectGuard],
     },
-
     {
         path: removeLeadingSlash(ROUTES.waitingRoom),
         component: WaitingRoomPageComponent,
+        //canActivate: [characterCreationAccessGuard],
     },
     {
         path: removeLeadingSlash(ROUTES.characterCreation),
         component: CharacterCreationPageComponent,
+        //canActivate: [characterCreationAccessGuard],
     },
     {
         path: removeLeadingSlash(ROUTES.home),
@@ -43,23 +44,27 @@ const routes: Routes = [
     {
         path: removeLeadingSlash(ROUTES.admin.games),
         component: AdminGamesPageComponent,
+        //canActivate: [adminRoleGuard, mainPageAccessGuard, refreshRedirectGuard, adminBranchGuard],
     },
     {
         path: removeLeadingSlash(ROUTES.games),
         component: UserGameListComponent,
+        //canActivate: [creatorRoleGuard, mainPageAccessGuard, refreshRedirectGuard],
     },
     {
         path: removeLeadingSlash(ROUTES.admin.setupGame),
         component: GameEditionSetupPageComponent,
+        //canActivate: [adminBranchGuard],
     },
     {
         path: removeLeadingSlash(ROUTES.admin.createGame),
         component: GameEditionPageComponent,
-        canActivate: [gameEditionAccessGuard],
+        //canActivate: [gameEditionAccessGuard, adminBranchGuard],
     },
     {
         path: removeLeadingSlash(ROUTES.admin.editGame),
         component: GameEditionPageComponent,
+        //canActivate: [adminBranchGuard],
     },
     { path: '**', redirectTo: removeLeadingSlash(ROUTES.home) },
 ];

@@ -1,0 +1,78 @@
+// Variables
+$card-width: 600px;
+$spacing-small: 8px;
+$spacing-medium: 16px;
+$spacing-large: 20px;
+$border-radius: 20px;
+
+// Colors
+$color-button: #4a90e2;
+$color-button-hover: #3a7bc8;
+$color-button-active: #2c6cb0;
+$color-button-disabled: rgba(204, 204, 204, 0.9);
+$color-text: white;
+
+// Shadows
+$shadow-default: 0 2px 4px rgba(0, 0, 0, 0.1);
+$shadow-hover: 0 4px 6px rgba(0, 0, 0, 0.15);
+$shadow-active: 0 1px 2px rgba(0, 0, 0, 0.1);
+
+// Transitions
+$transition-duration: 0.2s;
+
+// Layout
+.game-card-user {
+    display: flex;
+    flex-direction: column;
+    width: $card-width;
+    margin-bottom: $spacing-large;
+    position: relative;
+
+    // Button styles
+    .create-session-button {
+        position: absolute;
+        top: $spacing-small;
+        right: $spacing-small;
+        z-index: 10;
+        padding: $spacing-small $spacing-medium;
+        background-color: $color-button;
+        color: $color-text;
+        border: none;
+        border-radius: $border-radius;
+        font-weight: 500;
+        font-size: 14px;
+        cursor: pointer;
+        transition:
+            background-color $transition-duration ease,
+            transform $transition-duration ease,
+            box-shadow $transition-duration ease;
+        box-shadow: $shadow-default;
+        will-change: transform, box-shadow;
+
+        // Hover state
+        &:hover:not([disabled]) {
+            background-color: $color-button-hover;
+            transform: translateY(-2px);
+            box-shadow: $shadow-hover;
+        }
+
+        // Active state
+        &:active:not([disabled]) {
+            background-color: $color-button-active;
+            transform: translateY(0);
+            box-shadow: $shadow-active;
+        }
+
+        // Disabled state
+        &[disabled] {
+            background-color: $color-button-disabled;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+    }
+
+    // Error message
+    app-error-message {
+        margin-top: $spacing-small;
+    }
+}

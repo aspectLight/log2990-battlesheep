@@ -1,0 +1,29 @@
+@if (notificationService.notification(); as notification) {
+<dialog
+    class="notification-overlay"
+    [class.modal]="notification.modal"
+    (click)="notification.dismissable ? dismissNotification() : null"
+    (keydown)="notification.dismissable && $event.key === 'Escape' ? dismissNotification() : null"
+    aria-labelledby="notification-title"
+    [attr.open]="true"
+>
+    <div
+        class="notification-container"
+        [class]="'notification-type-' + notification.type"
+        (click)="$event.stopPropagation()"
+        (keydown)="$event.stopPropagation()"
+    >
+        <div class="notification-header">
+            <h3 id="notification-title">{{ notification.title }}</h3>
+        </div>
+        <div class="notification-body">
+            <p id="notification-content">{{ notification.message }}</p>
+        </div>
+        <div class="notification-footer">
+            @if (notification.dismissable) {
+            <button class="dismiss-button" (click)="dismissNotification()">Fermer</button>
+            }
+        </div>
+    </div>
+</dialog>
+}

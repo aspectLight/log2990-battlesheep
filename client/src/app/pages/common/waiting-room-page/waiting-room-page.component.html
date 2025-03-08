@@ -1,0 +1,17 @@
+<div class="waiting-room-container">
+    <h1 class="page-title">Salle d'attente</h1>
+
+    <div class="room-info-panel" *appHasRole="'creator'">
+        <app-access-code-display />
+    </div>
+
+    <div class="players-panel">
+        <app-waiting-room-player-list />
+    </div>
+
+    <div class="waiting-room-status">
+        <p>En attente de joueurs supplémentaires...</p>
+    </div>
+</div>
+
+<app-notification-dialog></app-notification-dialog>

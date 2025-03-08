@@ -114,7 +114,7 @@ export class GameService {
 
         if (dirtyPositions.size > 0) {
             dirtyPositions.forEach((position) => {
-                // this.boardStateService.markPositionDirty(position);
+                // this.boardStateService.markAllPositionsDirty();
             });
         }
     }

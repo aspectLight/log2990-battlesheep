@@ -12,28 +12,26 @@ import { Subject } from 'rxjs';
     providedIn: 'root',
 })
 export class BoardStateService implements OnDestroy {
+    readonly state = signal<BoardState | null>(null);
+    readonly config = signal<BoardConfig | null>(null);
+    readonly dirtyTiles = signal<Set<Position>>(new Set<Position>());
+    readonly dirtyItems = signal<Set<Position>>(new Set<Position>());
+
     readonly tiles = computed(() => {
         const currentState = this.state();
-        if (!currentState) return [];
-        return currentState.tiles;
+        return currentState?.tiles ?? [];
     });
 
     readonly items = computed(() => {
         const currentState = this.state();
-        if (!currentState) return [];
-        return currentState.items;
+        return currentState?.items ?? [];
     });
 
     readonly gameSize = computed(() => {
         const currentConfig = this.config();
-        if (!currentConfig) return GameSize.Small;
-        return currentConfig.gameSize;
+        return currentConfig?.gameSize ?? GameSize.Small;
     });
 
-    readonly state = signal<BoardState | null>(null);
-    readonly config = signal<BoardConfig | null>(null);
-    readonly dirtyTiles = signal<Set<Position>>(new Set());
-    readonly dirtyItems = signal<Set<Position>>(new Set());
     readonly isInitialized = computed(() => this.state() !== null && this.config() !== null);
 
     private readonly destroy$ = new Subject<void>();
@@ -52,14 +50,16 @@ export class BoardStateService implements OnDestroy {
 
     getTileAt(position: Position): CanvasTile {
         const currentState = this.getStateOrDefault();
-        if (!currentState.tiles[position.row] || !currentState.tiles[position.row][position.col]) {
+        if (!currentState.tiles[position.row]?.[position.col]) {
             return { type: DEFAULT_TILE, position };
         }
         return currentState.tiles[position.row][position.col];
     }
 
     async markAllPositionsDirty(): Promise<void> {
-        if (!this.isInitialized()) return;
+        if (!this.isInitialized()) {
+            return;
+        }
 
         const gridSize = this.getGridSize();
         const allPositions = new Set<Position>();
@@ -69,8 +69,8 @@ export class BoardStateService implements OnDestroy {
                 allPositions.add({ row, col });
             }
         }
-        this.dirtyTiles.set(new Set());
-        this.dirtyItems.set(new Set());
+
+        this.clearDirtyRegions();
 
         setTimeout(() => {
             this.dirtyTiles.set(allPositions);
@@ -84,7 +84,9 @@ export class BoardStateService implements OnDestroy {
     }
 
     async markTileDirty(position: Position): Promise<void> {
-        if (!this.isInitialized()) return;
+        if (!this.isInitialized()) {
+            return;
+        }
 
         const currentDirtyTiles = this.dirtyTiles();
         currentDirtyTiles.add(position);
@@ -92,7 +94,9 @@ export class BoardStateService implements OnDestroy {
     }
 
     async markItemDirty(position: Position): Promise<void> {
-        if (!this.isInitialized()) return;
+        if (!this.isInitialized()) {
+            return;
+        }
 
         const currentDirtyItems = this.dirtyItems();
         currentDirtyItems.add(position);
@@ -100,11 +104,7 @@ export class BoardStateService implements OnDestroy {
     }
 
     getStateOrDefault(): BoardState {
-        const currentState = this.state();
-        if (!currentState) {
-            return this.createBaseState();
-        }
-        return currentState;
+        return this.state() ?? this.createBaseState();
     }
 
     getStateSnapshot(): BoardState {
@@ -116,16 +116,14 @@ export class BoardStateService implements OnDestroy {
     }
 
     getConfigOrDefault(): BoardConfig {
-        const currentConfig = this.config();
-        if (!currentConfig) {
-            return {
+        return (
+            this.config() ?? {
                 gameSize: GameSize.Small,
                 gameMode: GameMode.Classic,
                 tiles: [],
                 items: [],
-            };
-        }
-        return currentConfig;
+            }
+        );
     }
 
     getConfigSnapshot(): BoardConfig {
@@ -142,8 +140,8 @@ export class BoardStateService implements OnDestroy {
     }
 
     protected clearDirtyRegions(): void {
-        this.dirtyTiles.set(new Set());
-        this.dirtyItems.set(new Set());
+        this.dirtyTiles.set(new Set<Position>());
+        this.dirtyItems.set(new Set<Position>());
     }
 
     protected createInitialState(config: BoardConfig): BoardState {
@@ -157,7 +155,7 @@ export class BoardStateService implements OnDestroy {
         return {
             tiles: [],
             items: [],
-            dirtyRegions: new Set(),
+            dirtyRegions: new Set<Position>(),
         };
     }
 
@@ -188,7 +186,10 @@ export class BoardStateService implements OnDestroy {
     }
 
     protected createItems(configItems?: CanvasItem[]): CanvasItem[] {
-        if (!configItems?.length) return [];
+        if (!configItems?.length) {
+            return [];
+        }
+
         return configItems.map((item: CanvasItem) => ({
             type: item.type,
             position: { ...item.position },

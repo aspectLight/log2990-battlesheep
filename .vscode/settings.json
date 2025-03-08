@@ -58,10 +58,9 @@
         "**/styles/**": true,
         "**/style/**": true,
         "**/e2e/**": true,
-        "**/.cursorrules": false,
         "**/*.spec.ts": true,
         "**/.angular": true,
-        "**/assets/**": false,
+        "**/assets/**": true,
         "**/out/**": true,
         "**/.hintrc": true
     },

@@ -1,6 +1,6 @@
 import { Position } from '@app/shared/interfaces/common/position.interface';
+import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
-import { GameSizeConverter } from '@shared/utils/game-size.converter';
 
 function getCanvasCoordinates(clientX: number, clientY: number, canvas: HTMLCanvasElement): { x: number; y: number } {
     const rect = canvas.getBoundingClientRect();

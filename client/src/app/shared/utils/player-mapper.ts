@@ -1,5 +1,7 @@
+import { WaitingRoomPlayer } from '@app/services/waiting-room/waiting-room.service';
 import { GameInfo, GameInfoDisplay, OpponentInfoDisplay, Player, PlayerInfoDisplay } from '@app/shared/interfaces/sprint2';
 import { PlayerDto } from '@common/dto/events/game-state-events';
+import { WaitingRoomPlayerDto } from '@common/dto/events/waiting-room-events';
 
 export class PlayerMapper {
     static toPlayer(playerDto: PlayerDto): Player {
@@ -37,6 +39,16 @@ export class PlayerMapper {
             size: gameInfoDto.size,
             numberOfPlayers: playerCount,
             currentPlayerName: currentPlayer.name,
+        };
+    }
+
+    static toWaitingRoomPlayer(playerDto: WaitingRoomPlayerDto): WaitingRoomPlayer {
+        return {
+            id: playerDto.id,
+            name: playerDto.name,
+            avatar: playerDto.avatar,
+            attributeModifier: playerDto.attributeModifier,
+            attributes: playerDto.attributes,
         };
     }
 }

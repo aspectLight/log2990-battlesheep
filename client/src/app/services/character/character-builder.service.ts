@@ -4,6 +4,15 @@ import { CharacterSessionBuilder } from '@app/shared/interfaces/sprint2';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
+const DEFAULT_ATTRIBUTE_VALUE = 4;
+
+interface AttributeMap {
+    [Attribute.Health]: number;
+    [Attribute.Speed]: number;
+    [Attribute.Attack]: number;
+    [Attribute.Defense]: number;
+}
+
 @Injectable({
     providedIn: 'root',
 })
@@ -28,8 +37,6 @@ export class CharacterBuilderService {
     private readonly isCharacterLockedSignal = signal<boolean>(false);
     private readonly isVitalityAttributeSelectedSignal = signal<boolean>(false);
     private readonly isCombatAttributeSelectedSignal = signal<boolean>(false);
-    private readonly defaultAttributeValue = 4;
-
     private readonly characterSignal = signal<CharacterSessionBuilder>(this.createDefaultCharacter());
 
     getCurrentCharacter(): CharacterSessionBuilder {
@@ -42,12 +49,7 @@ export class CharacterBuilderService {
         const character: CharacterSessionBuilder = {
             name,
             avatar,
-            attributes: {
-                [Attribute.Health]: this.defaultAttributeValue,
-                [Attribute.Speed]: this.defaultAttributeValue,
-                [Attribute.Attack]: this.defaultAttributeValue,
-                [Attribute.Defense]: this.defaultAttributeValue,
-            },
+            attributes: this.createDefaultAttributes(),
             attributeModifier: null,
         };
 
@@ -58,26 +60,22 @@ export class CharacterBuilderService {
     updateAttribute(attribute: Attribute, value: number): void {
         if (this.isCharacterLocked()) return;
 
-        this.characterSignal.update((currentCharacter) => {
-            return {
-                ...currentCharacter,
-                attributes: {
-                    ...currentCharacter.attributes,
-                    [attribute]: value,
-                },
-            };
-        });
+        this.characterSignal.update((currentCharacter) => ({
+            ...currentCharacter,
+            attributes: {
+                ...currentCharacter.attributes,
+                [attribute]: value,
+            },
+        }));
     }
 
     setAttributeModifier(attribute: Attribute | null): void {
         if (this.isCharacterLocked()) return;
 
-        this.characterSignal.update((currentCharacter) => {
-            return {
-                ...currentCharacter,
-                attributeModifier: attribute,
-            };
-        });
+        this.characterSignal.update((currentCharacter) => ({
+            ...currentCharacter,
+            attributeModifier: attribute,
+        }));
 
         this.isCombatAttributeSelectedSignal.set(attribute !== null);
     }
@@ -90,23 +88,19 @@ export class CharacterBuilderService {
     updateAvatar(avatar: Avatar): void {
         if (this.isCharacterLocked()) return;
 
-        this.characterSignal.update((currentCharacter) => {
-            return {
-                ...currentCharacter,
-                avatar,
-            };
-        });
+        this.characterSignal.update((currentCharacter) => ({
+            ...currentCharacter,
+            avatar,
+        }));
     }
 
     updateName(name: string): void {
         if (this.isCharacterLocked()) return;
 
-        this.characterSignal.update((currentCharacter) => {
-            return {
-                ...currentCharacter,
-                name,
-            };
-        });
+        this.characterSignal.update((currentCharacter) => ({
+            ...currentCharacter,
+            name,
+        }));
     }
 
     lockCharacter(): void {
@@ -129,16 +123,22 @@ export class CharacterBuilderService {
         return name.length >= NAME_VALIDATION.minLength && name.length <= NAME_VALIDATION.maxLength && NAME_VALIDATION.pattern.test(name);
     }
 
+    private createDefaultAttributes(): AttributeMap {
+        const attributes = {} as AttributeMap;
+        const attributeKeys = Object.values(Attribute);
+
+        attributeKeys.forEach((key) => {
+            attributes[key] = DEFAULT_ATTRIBUTE_VALUE;
+        });
+
+        return attributes;
+    }
+
     private createDefaultCharacter(): CharacterSessionBuilder {
         return {
             name: '',
             avatar: Avatar.BlueArcher,
-            attributes: {
-                [Attribute.Health]: this.defaultAttributeValue,
-                [Attribute.Speed]: this.defaultAttributeValue,
-                [Attribute.Attack]: this.defaultAttributeValue,
-                [Attribute.Defense]: this.defaultAttributeValue,
-            },
+            attributes: this.createDefaultAttributes(),
             attributeModifier: null,
         };
     }

@@ -1,0 +1,14 @@
+<main class="admin-games-container">
+    <header>
+        <h1>Gestion des jeux</h1>
+    </header>
+
+    <section class="games-list-section">
+        <app-game-display-list [isAdmin]="isAdmin"></app-game-display-list>
+    </section>
+
+    <footer class="button-container">
+        <button type="button" class="action-button return-button" (click)="onReturn()" aria-label="Retourner à la page d'accueil">Retour</button>
+        <button type="button" class="action-button create-button" (click)="createGame()" aria-label="Créer un nouveau jeu">Créer un jeu</button>
+    </footer>
+</main>

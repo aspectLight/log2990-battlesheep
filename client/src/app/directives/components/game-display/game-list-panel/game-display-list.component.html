@@ -1,0 +1,20 @@
+<section class="game-list-panel" aria-labelledby="game-list-heading">
+    <h2 id="game-list-heading" class="visually-hidden">Liste des jeux</h2>
+
+    <div class="game-list-container">
+        @if (hasGames()) { @for (game of gamesList(); track game.id) { @if (isAdmin()) {
+        <app-game-card-admin
+            class="game-card"
+            [gameDisplay]="game"
+            [error]="getGameError(game)"
+            (delete)="onDeleteGame($event)"
+            (edit)="onEditGame($event)"
+            (toggleVisibility)="onToggleVisibility($event)"
+        />
+        } @else {
+        <app-game-card-user class="game-card" [gameDisplay]="game" [error]="getGameError(game)" (createSession)="onCreateSession($event)" />
+        } } } @else {
+        <p class="no-games-message">Aucun jeu disponible</p>
+        }
+    </div>
+</section>

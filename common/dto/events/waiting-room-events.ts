@@ -42,7 +42,7 @@ export interface WaitingRoomPlayerDto {
 
 export interface CreateRoomRequest {
     readonly hostName: string;
-    readonly hostAvatar: string;
+    readonly hostAvatar: Avatar;
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
     readonly gameId: string;
@@ -56,7 +56,7 @@ export interface RoomCreatedResult {
 export interface JoinRoomRequest {
     readonly roomId: string;
     readonly playerName: string;
-    readonly playerAvatar: string;
+    readonly playerAvatar: Avatar;
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
 }

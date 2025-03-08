@@ -1,7 +1,8 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { SocketClientService } from '@app/services/core/socket/socket-client.service';
 import { WaitingRoomGateway } from '@app/services/gateway/waiting-room.gateway';
-import { RoomEndReason, WaitingRoomPlayerDto } from '@common/dto/events/waiting-room-events';
+import { PlayerMapper } from '@app/shared/utils/player-mapper';
+import { RoomEndReason } from '@common/dto/events/waiting-room-events';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Observable, catchError, map, of } from 'rxjs';
@@ -16,7 +17,7 @@ export interface WaitingRoomPlayer {
 
 export interface RoomCreationParams {
     hostName: string;
-    hostAvatar: string;
+    hostAvatar: Avatar;
     attributeModifier: Attribute;
     attributes: Record<Attribute, number>;
     gameId: string;
@@ -49,7 +50,6 @@ export class WaitingRoomService {
         this.checkConnectionStatus();
     }
 
-    // Expose signals directly
     get accessCode(): Signal<string | null> {
         return this.accessCodeSignal.asReadonly();
     }
@@ -97,8 +97,6 @@ export class WaitingRoomService {
                 this.isConnectedSignal.set(isConnected);
                 return isConnected;
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('Failed to connect to server:', error);
                 this.isConnectedSignal.set(false);
                 return false;
             }
@@ -127,14 +125,10 @@ export class WaitingRoomService {
                 this.hostIdSignal.set(result.player.id);
                 this.accessCodeSignal.set(result.roomId);
                 this.currentRoomIdSignal.set(result.roomId);
-                this.playersSignal.set([this.mapDtoToPlayer(result.player)]);
+                this.playersSignal.set([PlayerMapper.toWaitingRoomPlayer(result.player)]);
                 return true;
             }),
-            catchError((error) => {
-                // eslint-disable-next-line no-console
-                console.error('Error creating room:', error);
-                return of(false);
-            }),
+            catchError(() => of(false)),
         );
     }
 
@@ -156,11 +150,7 @@ export class WaitingRoomService {
                     this.resetRoom();
                     return true;
                 }),
-                catchError((error) => {
-                    // eslint-disable-next-line no-console
-                    console.error('Error leaving room:', error);
-                    return of(false);
-                }),
+                catchError(() => of(false)),
             );
     }
 
@@ -175,16 +165,12 @@ export class WaitingRoomService {
         return this.waitingRoomGateway.removePlayer(roomId, playerId, adminId).pipe(
             map((result) => {
                 if (result.success) {
-                    this.playersSignal.set(result.players.map((player) => this.mapDtoToPlayer(player)));
+                    this.playersSignal.set(result.players.map(PlayerMapper.toWaitingRoomPlayer));
                     return true;
                 }
                 return false;
             }),
-            catchError((error) => {
-                // eslint-disable-next-line no-console
-                console.error('Error removing player:', error);
-                return of(false);
-            }),
+            catchError(() => of(false)),
         );
     }
 
@@ -210,7 +196,7 @@ export class WaitingRoomService {
         });
 
         this.waitingRoomGateway.players$.subscribe((players) => {
-            this.playersSignal.set(players.map((player) => this.mapDtoToPlayer(player)));
+            this.playersSignal.set(players.map(PlayerMapper.toWaitingRoomPlayer));
         });
 
         this.waitingRoomGateway.isHost$.subscribe((isHost) => {
@@ -225,22 +211,9 @@ export class WaitingRoomService {
             this.currentPlayerIdSignal.set(playerId);
         });
 
-        // Subscribe to room ended events from the gateway
         this.waitingRoomGateway.roomEnded$.subscribe((reason) => {
-            // eslint-disable-next-line no-console
-            console.log('[WaitingRoomService] Room ended event received:', reason);
             this.roomEndedSignal.set(reason);
             this.resetRoom();
         });
-    }
-
-    private mapDtoToPlayer(dto: WaitingRoomPlayerDto): WaitingRoomPlayer {
-        return {
-            id: dto.id,
-            name: dto.name,
-            avatar: dto.avatar,
-            attributeModifier: dto.attributeModifier,
-            attributes: dto.attributes,
-        };
     }
 }

@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable, map } from 'rxjs';
 export enum UserRole {
     Creator = 'creator',
     Participant = 'participant',
+    Admin = 'admin',
 }
 
 @Injectable({
@@ -13,6 +14,7 @@ export class UserRoleService {
     readonly role$: Observable<UserRole>;
     readonly isCreator$: Observable<boolean>;
     readonly isParticipant$: Observable<boolean>;
+    readonly isAdmin$: Observable<boolean>;
 
     private readonly roleSubject: BehaviorSubject<UserRole>;
 
@@ -21,6 +23,7 @@ export class UserRoleService {
         this.role$ = this.roleSubject.asObservable();
         this.isCreator$ = this.role$.pipe(map((role) => role === UserRole.Creator));
         this.isParticipant$ = this.role$.pipe(map((role) => role === UserRole.Participant));
+        this.isAdmin$ = this.role$.pipe(map((role) => role === UserRole.Admin));
     }
 
     setCreator(): void {
@@ -31,12 +34,20 @@ export class UserRoleService {
         this.roleSubject.next(UserRole.Participant);
     }
 
+    setAdmin(): void {
+        this.roleSubject.next(UserRole.Admin);
+    }
+
     isCreator(): boolean {
         return this.roleSubject.value === UserRole.Creator;
     }
 
     isParticipant(): boolean {
         return this.roleSubject.value === UserRole.Participant;
+    }
+
+    isAdmin(): boolean {
+        return this.roleSubject.value === UserRole.Admin;
     }
 
     hasRole(role: UserRole): boolean {

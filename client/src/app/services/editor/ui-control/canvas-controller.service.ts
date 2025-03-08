@@ -10,28 +10,39 @@ import { Position } from '@app/shared/interfaces/common/position.interface';
 import { TileType } from '@common/enums/tile.enum';
 import { TileSelectionService } from './tile-selection.service';
 
+interface DragState {
+    isMouseDown: boolean;
+    lastPosition: Position | null;
+    selectedItem: CanvasItem | null;
+    button: MouseButton | null;
+}
+
 @Injectable({
     providedIn: 'root',
 })
 export class CanvasControllerService {
-    private dragState = {
-        isMouseDown: false,
-        lastPosition: null as Position | null,
-        selectedItem: null as CanvasItem | null,
-        button: null as MouseButton | null,
-    };
-
     private readonly boardService = inject(EditionBoardService);
     private readonly boardStateService = inject(BoardStateService);
     private readonly tileSelectionService = inject(TileSelectionService);
     private readonly gameMediator = inject(BoardContainerMediator);
 
+    private dragState: DragState = {
+        isMouseDown: false,
+        lastPosition: null,
+        selectedItem: null,
+        button: null,
+    };
+
     async onMouseDown(event: MouseEvent, position: Position): Promise<void> {
         this.dragState.isMouseDown = true;
         this.dragState.lastPosition = position;
         this.dragState.button = event.button;
-        if (event.button === MouseButton.Right) await this.handleRightClick(position);
-        if (event.button === MouseButton.Left) await this.handleLeftClick(position);
+
+        if (event.button === MouseButton.Right) {
+            await this.handleRightClick(position);
+        } else if (event.button === MouseButton.Left) {
+            await this.handleLeftClick(position);
+        }
     }
 
     async onMouseMove(event: MouseEvent, position: Position): Promise<void> {
@@ -40,11 +51,19 @@ export class CanvasControllerService {
             return;
         }
 
-        if (!this.dragState.isMouseDown) return;
-        if (this.dragState.lastPosition && this.boardService.isSamePosition(this.dragState.lastPosition, position)) return;
+        if (!this.dragState.isMouseDown) {
+            return;
+        }
 
-        if (this.dragState.button === MouseButton.Right) await this.handleRightDrag(position);
-        if (this.dragState.button === MouseButton.Left) await this.handleLeftDrag(position);
+        if (this.dragState.lastPosition && this.boardService.isSamePosition(this.dragState.lastPosition, position)) {
+            return;
+        }
+
+        if (this.dragState.button === MouseButton.Right) {
+            await this.handleRightDrag(position);
+        } else if (this.dragState.button === MouseButton.Left) {
+            await this.handleLeftDrag(position);
+        }
 
         this.dragState.lastPosition = position;
     }
@@ -56,14 +75,16 @@ export class CanvasControllerService {
     async onDrop(event: DragEvent, position: Position): Promise<void> {
         event.preventDefault();
         const itemType = event.dataTransfer?.getData('text/plain');
-        if (!isValidItemType(itemType)) return;
+
+        if (!isValidItemType(itemType)) {
+            return;
+        }
 
         await this.gameMediator.dropItem(itemType, position);
     }
 
     private async handleRightClick(position: Position): Promise<void> {
-        const gridSize = this.boardStateService.getGridSize();
-        if (!this.boardService.isWithinGrid(position, gridSize)) {
+        if (!this.isPositionValid(position)) {
             return;
         }
 
@@ -72,12 +93,12 @@ export class CanvasControllerService {
             await this.gameMediator.removeItem(position);
             return;
         }
+
         await this.boardService.changeTileAt(position, DEFAULT_TILE);
     }
 
     private async handleLeftClick(position: Position): Promise<void> {
-        const gridSize = this.boardStateService.getGridSize();
-        if (!this.boardService.isWithinGrid(position, gridSize)) {
+        if (!this.isPositionValid(position)) {
             return;
         }
 
@@ -86,12 +107,12 @@ export class CanvasControllerService {
             this.dragState.selectedItem = { type: item.type, position };
             return;
         }
+
         await this.placeTileIfSelected(position);
     }
 
     private async handleRightDrag(position: Position): Promise<void> {
-        const gridSize = this.boardStateService.getGridSize();
-        if (!this.boardService.isWithinGrid(position, gridSize)) {
+        if (!this.isPositionValid(position)) {
             return;
         }
 
@@ -100,6 +121,7 @@ export class CanvasControllerService {
             await this.gameMediator.removeItem(position);
             return;
         }
+
         await this.boardService.changeTileAt(position, TileType.Grass);
     }
 
@@ -123,8 +145,7 @@ export class CanvasControllerService {
     }
 
     private async handleTilePlacement(position: Position): Promise<void> {
-        const gridSize = this.boardStateService.getGridSize();
-        if (!this.boardService.isWithinGrid(position, gridSize)) {
+        if (!this.isPositionValid(position)) {
             return;
         }
 
@@ -144,23 +165,26 @@ export class CanvasControllerService {
             await this.handleItemDrag(position);
             return;
         }
+
         await this.handleTilePlacement(position);
     }
 
     private async placeTileIfSelected(position: Position): Promise<void> {
-        const gridSize = this.boardStateService.getGridSize();
-        if (!this.boardService.isWithinGrid(position, gridSize)) {
+        if (!this.isPositionValid(position)) {
             return;
         }
 
         const selection = this.tileSelectionService.getSelectedTile()();
-        if (selection) {
-            const item = this.boardStateService.findItemAtPosition(position);
-            if (item && (selection === TileType.Wall || selection === TileType.Door)) {
-                await this.gameMediator.removeItem(position);
-            }
-            await this.boardService.changeTileAt(position, selection);
+        if (!selection) {
+            return;
         }
+
+        const item = this.boardStateService.findItemAtPosition(position);
+        if (item && (selection === TileType.Wall || selection === TileType.Door)) {
+            await this.gameMediator.removeItem(position);
+        }
+
+        await this.boardService.changeTileAt(position, selection);
     }
 
     private resetDragState(): void {
@@ -170,5 +194,10 @@ export class CanvasControllerService {
             selectedItem: null,
             button: null,
         };
+    }
+
+    private isPositionValid(position: Position): boolean {
+        const gridSize = this.boardStateService.getGridSize();
+        return this.boardService.isWithinGrid(position, gridSize);
     }
 }

@@ -1,0 +1,176 @@
+// Variables
+$form-bg-color: rgba(255, 255, 255, 0.95);
+$form-border-radius: 8px;
+$form-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+$form-max-width: 1200px;
+
+$input-bg-color: #f9f9f9;
+$input-border-color: #e0e0e0;
+$input-border-radius: 4px;
+$input-focus-border-color: #2563eb;
+$input-focus-shadow-color: rgba(37, 99, 235, 0.2);
+
+$error-color: #dc3545;
+$error-bg-color: #fff8f8;
+$error-shadow-color: rgba(220, 53, 69, 0.1);
+
+$label-color: #333;
+$counter-color: #777;
+
+$spacing-xxs: 2px;
+$spacing-xs: 4px;
+$spacing-sm: 5px;
+$spacing-md: 8px;
+$spacing-lg: 10px;
+
+$font-size-xs: 9px;
+$font-size-sm: 10px;
+$font-size-md: 12px;
+
+$breakpoint-tablet: 768px;
+
+// Form layout
+.metadata-form {
+    background: $form-bg-color;
+    padding: $spacing-lg;
+    border-radius: $form-border-radius;
+    box-shadow: $form-shadow;
+    width: 100%;
+    max-width: $form-max-width;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+
+    // Form group
+    .form-group {
+        margin-bottom: $spacing-sm;
+        width: 100%;
+        flex: 1;
+        min-width: 250px;
+
+        // Labels
+        label {
+            display: inline-block;
+            margin-bottom: $spacing-xxs;
+            margin-right: $spacing-sm;
+            font-weight: 600;
+            color: $label-color;
+            font-size: $font-size-md;
+        }
+
+        // Input container with character counter
+        .input-container {
+            position: relative;
+            width: 100%;
+
+            .char-counter {
+                position: absolute;
+                right: $spacing-sm;
+                bottom: -$font-size-md;
+                font-size: $font-size-xs;
+                color: $counter-color;
+            }
+        }
+
+        // Input and textarea styles
+        input,
+        textarea {
+            width: 100%;
+            padding: $spacing-xs $spacing-md;
+            border: 1px solid $input-border-color;
+            border-radius: $input-border-radius;
+            font-size: $font-size-md;
+            transition: all 0.3s ease;
+            background-color: $input-bg-color;
+            box-sizing: border-box;
+
+            &:focus {
+                outline: none;
+                border-color: $input-focus-border-color;
+                box-shadow: 0 0 0 2px $input-focus-shadow-color;
+                background-color: white;
+            }
+
+            &.invalid {
+                border-color: $error-color;
+                background-color: $error-bg-color;
+                box-shadow: 0 0 0 2px $error-shadow-color;
+            }
+        }
+
+        // Textarea specific styles
+        textarea {
+            resize: vertical;
+            min-height: 20px;
+            max-height: 60px;
+            overflow-y: auto;
+            word-wrap: break-word;
+        }
+    }
+}
+
+// Media query for tablet and desktop
+@media (min-width: $breakpoint-tablet) {
+    .metadata-form {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-gap: $spacing-sm;
+
+        .form-group:nth-child(2) {
+            grid-column: 1 / -1;
+            margin-top: -$spacing-sm;
+        }
+    }
+}
+
+// Validation error styles
+.validation-errors {
+    margin-top: $spacing-xxs;
+
+    .error-message {
+        color: $error-color;
+        font-size: $font-size-sm;
+        margin: 0;
+        display: flex;
+        align-items: center;
+
+        &::before {
+            content: '•';
+            margin-right: $spacing-xs;
+            font-size: $font-size-md;
+            color: $error-color;
+        }
+    }
+}
+
+.form-error-container {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+
+    .form-error-message {
+        display: flex;
+        align-items: center;
+        padding: 16px;
+        background-color: #fff8f8;
+        border: 1px solid #ffcdd2;
+        border-radius: 4px;
+        color: #d32f2f;
+        font-size: 14px;
+
+        svg {
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        span {
+            flex: 1;
+        }
+    }
+}
