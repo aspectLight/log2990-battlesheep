@@ -41,9 +41,18 @@ export class SessionService {
         this.sessions.delete(sessionId);
     }
 
-    joinSession(playerId: string, data: JoinRoomRequest): void {
+    joinSession(playerId: string, data: JoinRoomRequest): boolean {
         const session = this.getSession(data.roomId);
-        if (!session) return;
+        if (!session) {
+            this.logger.warn(`Attempted to join non-existing session: ${data.roomId}`);
+            return false;
+        }
+
+        // Check if player already exists in the session
+        if (session.players.some((player) => player.id === playerId)) {
+            this.logger.warn(`Player ${playerId} already exists in session ${data.roomId}`);
+            return true; // Return true since player is technically in the session
+        }
 
         const newPlayer: WaitingRoomPlayerDto = {
             id: playerId,
@@ -58,10 +67,12 @@ export class SessionService {
             ...session,
             players: updatedPlayers,
         });
+
+        this.logger.log(`Player ${playerId} joined session ${data.roomId}`);
+        return true;
     }
 
     leaveSession(sessionId: string, playerId: string): void {
-        this.logger.log(`✅ Player ${playerId} removed from session ${sessionId}`);
         const session = this.getSession(sessionId);
         if (!session) return;
 
@@ -70,6 +81,39 @@ export class SessionService {
             ...session,
             players: updatedPlayers,
         });
+    }
+
+    removePlayerFromSession(sessionId: string, playerId: string, adminId: string): boolean {
+        const session = this.getSession(sessionId);
+        if (!session) {
+            this.logger.warn(`Attempted to remove player from non-existing session: ${sessionId}`);
+            return false;
+        }
+
+        if (session.adminId !== adminId) {
+            this.logger.warn(`Non-admin user ${adminId} attempted to remove player ${playerId} from session ${sessionId}`);
+            return false;
+        }
+
+        if (playerId === adminId) {
+            this.logger.warn(`Admin ${adminId} attempted to remove themselves from session ${sessionId}`);
+            return false;
+        }
+
+        const playerExists = session.players.some((player) => player.id === playerId);
+        if (!playerExists) {
+            this.logger.warn(`Player ${playerId} does not exist in session ${sessionId}`);
+            return false;
+        }
+
+        const updatedPlayers = session.players.filter((player) => player.id !== playerId);
+        this.sessions.set(sessionId, {
+            ...session,
+            players: updatedPlayers,
+        });
+
+        this.logger.log(`Admin ${adminId} removed player ${playerId} from session ${sessionId}`);
+        return true;
     }
 
     getSession(id: string): WaitingRoom | undefined {
@@ -105,23 +149,8 @@ export class SessionService {
             roomId: sessionId,
             players: session.players,
             isHost: session.hostId === playerId,
+            hostId: session.hostId,
         };
-    }
-
-    debugSessions(): void {
-        this.logger.log('Current sessions content:');
-        for (const [sessionId, session] of this.sessions.entries()) {
-            this.logger.log(`Session ID: ${sessionId}`);
-            this.logger.log(`- Host ID: ${session.hostId}`);
-            this.logger.log(`- Admin ID: ${session.adminId}`);
-            this.logger.log(`- Number of players: ${session.players.length}`);
-            session.players.forEach((player) => {
-                this.logger.log(
-                    `   Player socket: ${player.id}, name: ${player.name}, avatar: ${player.avatar}, ` +
-                        `modifier: ${player.attributeModifier}, attributes: ${JSON.stringify(player.attributes)}`,
-                );
-            });
-        }
     }
 
     private getUniqueAccessCode(): string {

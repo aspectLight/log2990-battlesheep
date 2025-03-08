@@ -13,7 +13,7 @@ export class SocketClientService {
     }
 
     connect(): void {
-        if (this.socket?.connected) {
+        if (this.socket) {
             return;
         }
         this.socket = io('http://localhost:3000', {
@@ -47,5 +47,9 @@ export class SocketClientService {
         } else {
             this.socket?.emit(event as string, payload);
         }
+    }
+
+    getSocketId(): string | undefined {
+        return this.socket?.id;
     }
 }

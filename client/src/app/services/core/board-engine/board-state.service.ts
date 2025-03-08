@@ -4,6 +4,7 @@ import { BoardConfig, BoardState } from '@app/shared/interfaces/board/board.inte
 import { CanvasItem, CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
+import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Subject } from 'rxjs';
 
@@ -13,19 +14,19 @@ import { Subject } from 'rxjs';
 export class BoardStateService implements OnDestroy {
     readonly tiles = computed(() => {
         const currentState = this.state();
-        if (!currentState) throw new Error('Board state has not been initialized');
+        if (!currentState) return [];
         return currentState.tiles;
     });
 
     readonly items = computed(() => {
         const currentState = this.state();
-        if (!currentState) throw new Error('Board state has not been initialized');
+        if (!currentState) return [];
         return currentState.items;
     });
 
     readonly gameSize = computed(() => {
         const currentConfig = this.config();
-        if (!currentConfig) throw new Error('Board config has not been initialized');
+        if (!currentConfig) return GameSize.Small;
         return currentConfig.gameSize;
     });
 
@@ -33,6 +34,7 @@ export class BoardStateService implements OnDestroy {
     readonly config = signal<BoardConfig | null>(null);
     readonly dirtyTiles = signal<Set<Position>>(new Set());
     readonly dirtyItems = signal<Set<Position>>(new Set());
+    readonly isInitialized = computed(() => this.state() !== null && this.config() !== null);
 
     private readonly destroy$ = new Subject<void>();
 
@@ -49,11 +51,16 @@ export class BoardStateService implements OnDestroy {
     }
 
     getTileAt(position: Position): CanvasTile {
-        const currentState = this.getStateSnapshot();
+        const currentState = this.getStateOrDefault();
+        if (!currentState.tiles[position.row] || !currentState.tiles[position.row][position.col]) {
+            return { type: DEFAULT_TILE, position };
+        }
         return currentState.tiles[position.row][position.col];
     }
 
     async markAllPositionsDirty(): Promise<void> {
+        if (!this.isInitialized()) return;
+
         const gridSize = this.getGridSize();
         const allPositions = new Set<Position>();
 
@@ -72,20 +79,32 @@ export class BoardStateService implements OnDestroy {
     }
 
     findItemAtPosition(position: Position): CanvasItem | undefined {
-        const currentState = this.getStateSnapshot();
+        const currentState = this.getStateOrDefault();
         return currentState.items.find((item) => item.position.row === position.row && item.position.col === position.col);
     }
 
     async markTileDirty(position: Position): Promise<void> {
+        if (!this.isInitialized()) return;
+
         const currentDirtyTiles = this.dirtyTiles();
         currentDirtyTiles.add(position);
         this.dirtyTiles.set(new Set(currentDirtyTiles));
     }
 
     async markItemDirty(position: Position): Promise<void> {
+        if (!this.isInitialized()) return;
+
         const currentDirtyItems = this.dirtyItems();
         currentDirtyItems.add(position);
         this.dirtyItems.set(new Set(currentDirtyItems));
+    }
+
+    getStateOrDefault(): BoardState {
+        const currentState = this.state();
+        if (!currentState) {
+            return this.createBaseState();
+        }
+        return currentState;
     }
 
     getStateSnapshot(): BoardState {
@@ -94,6 +113,19 @@ export class BoardStateService implements OnDestroy {
             throw new Error('Board state has not been initialized');
         }
         return currentState;
+    }
+
+    getConfigOrDefault(): BoardConfig {
+        const currentConfig = this.config();
+        if (!currentConfig) {
+            return {
+                gameSize: GameSize.Small,
+                gameMode: GameMode.Classic,
+                tiles: [],
+                items: [],
+            };
+        }
+        return currentConfig;
     }
 
     getConfigSnapshot(): BoardConfig {
@@ -105,7 +137,7 @@ export class BoardStateService implements OnDestroy {
     }
 
     getGridSize(): number {
-        const currentConfig = this.getConfigSnapshot();
+        const currentConfig = this.isInitialized() ? this.getConfigSnapshot() : this.getConfigOrDefault();
         return GameSizeConverter.toNumber(currentConfig.gameSize);
     }
 

@@ -7,4 +7,7 @@ export const ACCESS_CODE_VALIDATION_ERRORS = {
 export const JOIN_SESSION_ERRORS = {
     unexpected: 'An unexpected error occurred. Please try again',
     defaultFailure: 'Failed to join session. Please try again',
+    roomFull: 'The session is full. Please try another session.',
+    roomEnded: 'This session has been ended by the host.',
+    roomDisabled: 'This session is no longer available.',
 } as const;

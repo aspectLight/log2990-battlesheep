@@ -140,3 +140,14 @@
         }
     }
 }
+
+.error-message {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 4px;
+    background-color: rgba(255, 0, 0, 0.1);
+    color: #d32f2f;
+    font-size: 14px;
+    text-align: center;
+    border: 1px solid rgba(255, 0, 0, 0.3);
+}

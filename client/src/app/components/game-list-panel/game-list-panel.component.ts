@@ -5,6 +5,7 @@ import { GameCardAdminComponent } from '@app/components/game-card-admin/game-car
 import { GameCardUserComponent } from '@app/components/game-card-user/game-card-user.component';
 import { GameDisplayService } from '@app/services/game/management/game-display.service';
 import { GameSessionService } from '@app/services/game/session/game-session.service';
+import { UserRoleService } from '@app/services/user/user-role.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { GameError } from '@app/shared/enums/game-state.enum';
 import { GameEditionPageMode } from '@app/shared/enums/page-mode.enum';
@@ -23,6 +24,7 @@ export class GameListPanelComponent implements OnInit {
     private readonly gameDisplayService = inject(GameDisplayService);
     private readonly router = inject(Router);
     private readonly gameSessionService = inject(GameSessionService);
+    private readonly userRoleService = inject(UserRoleService);
     private readonly gameErrors = signal<Map<string, GameError>>(new Map());
 
     get games() {
@@ -37,6 +39,7 @@ export class GameListPanelComponent implements OnInit {
         this.gameDisplayService.getGameVisibility(gameId).subscribe({
             next: () => {
                 this.gameSessionService.setGameId(gameId);
+                this.userRoleService.setCreator();
                 this.router.navigate([ROUTES.characterCreation]);
             },
             error: (error: GameError) => this.setGameError(gameId, error),

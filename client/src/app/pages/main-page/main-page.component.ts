@@ -1,11 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { NotificationModalComponent } from '@app/components/notification-modal/notification-modal.component';
 import { PROJECT_METADATA } from '@app/shared/constants/assets/labels.constants';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 
 @Component({
     selector: 'app-main-page',
-    imports: [],
+    imports: [NotificationModalComponent],
     templateUrl: './main-page.component.html',
 })
 export class MainPageComponent {

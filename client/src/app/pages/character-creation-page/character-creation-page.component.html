@@ -10,13 +10,17 @@
                 <button
                     class="action-button create-button"
                     (click)="createCharacter()"
-                    [disabled]="!isCharacterValid()"
-                    [title]="
-                        !isCharacterValid() ? 'Veuillez fournir un nom valide et sélectionner un modificateur d’attribut' : 'Créer le personnage'
-                    "
+                    [disabled]="!canCreateCharacter()"
+                    [attr.title]="getButtonTitle()"
                 >
-                    Créer le Personnage
+                    <span *ngIf="!isLoading() && userRole() === 'creator'">{{ validCreatorCharacterTitle }}</span>
+                    <span *ngIf="!isLoading() && userRole() === 'participant'">{{ validParticipantCharacterTitle }}</span>
+                    <span *ngIf="isLoading()">Chargement...</span>
                 </button>
+            </div>
+
+            <div *ngIf="errorMessage()" class="error-message">
+                {{ errorMessage() }}
             </div>
         </div>
 
@@ -24,5 +28,10 @@
             <app-avatar-selection></app-avatar-selection>
         </div>
     </div>
-    <button type="button" class="return-button" (click)="onReturn()">Retourner à la liste des jeux</button>
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">
+        {{ userRole() === 'creator' ? 'Retourner à la liste des jeux' : 'Retourner à la page de connexion' }}
+    </button>
 </div>
+
+<!-- Notification Modal Component -->
+<app-notification-modal></app-notification-modal>

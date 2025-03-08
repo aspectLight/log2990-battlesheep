@@ -27,6 +27,6 @@ import { ImageService } from './services/image/image.service';
         MongooseModule.forFeature([{ name: Game.name, schema: gameSchema }]),
     ],
     controllers: [GameController],
-    providers: [Logger, GameService, ImageService, SessionService, SessionGateway, Logger],
+    providers: [Logger, GameService, ImageService, SessionService, SessionGateway],
 })
 export class AppModule {}

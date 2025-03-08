@@ -1,41 +1,44 @@
 .validation-messages {
     margin-top: 0.25rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background-color: rgba(248, 215, 218, 0.95);
+    border: 2px solid #f5c6cb;
     color: #721c24;
-    font-size: 13px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    font-size: 14px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
     animation: fadeIn 0.3s ease;
     display: inline-block;
     max-width: 500px;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
 
     &.success {
-        background-color: #d4edda;
+        background-color: rgba(212, 237, 218, 0.95);
         border-color: #c3e6cb;
         color: #155724;
-        padding: 0.4rem 0.6rem;
+        padding: 10px 16px;
     }
 }
 
 .error-header {
-    font-weight: 500;
-    margin-bottom: 0.25rem;
+    font-weight: 600;
+    margin-bottom: 6px;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
 }
 
 .success-message {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 13px;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
 }
 
 .icon {
-    font-size: 1.1em;
+    font-size: 16px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -43,19 +46,21 @@
 
 ul {
     margin: 0;
-    padding-left: 1.25rem;
+    padding-left: 16px;
 
     li {
-        margin: 0.15rem 0;
-        line-height: 1.2;
+        margin: 4px 0;
+        line-height: 1.4;
     }
 }
 
 @keyframes fadeIn {
     0% {
         opacity: 0;
+        transform: translateY(5px);
     }
     100% {
         opacity: 1;
+        transform: translateY(0);
     }
 }

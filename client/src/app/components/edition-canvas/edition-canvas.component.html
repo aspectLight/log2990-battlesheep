@@ -2,4 +2,9 @@
     <canvas #interactionCanvas class="canvas-layer" id="interaction-layer"></canvas>
     <canvas #tilesCanvas class="canvas-layer" id="tiles-layer"></canvas>
     <canvas #itemsCanvas class="canvas-layer" id="items-layer"></canvas>
+
+    <div *ngIf="!editionRenderer.isReady()" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Loading game board...</p>
+    </div>
 </div>

@@ -6,6 +6,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 
 @Component({
     selector: 'app-attribute-toggle-buttons',
+    standalone: true,
     imports: [CommonModule],
     templateUrl: './attribute-toggle-buttons.component.html',
     styleUrl: './attribute-toggle-buttons.component.scss',

@@ -1,7 +1,0 @@
-<div class="players-container">
-    <div *ngFor="let player of players()" class="player-card">
-        <button class="remove-btn" (click)="handleButtonClick()">✖</button>
-        <img [src]="player.avatar" alt="Avatar" class="player-avatar" />
-        <span class="player-name">{{ player.name }}</span>
-    </div>
-</div>

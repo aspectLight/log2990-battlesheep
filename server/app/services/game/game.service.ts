@@ -5,7 +5,7 @@ import { GAME_SIZE_TO_MAX_PLAYERS } from '@common/constants/game-size.constants'
 import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, UpdateGameVisibilityDto } from '@common/dto/game.dto';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Visibility } from '@common/enums/visibility.enum';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
@@ -101,6 +101,10 @@ export class GameService {
     }
 
     async getGameMaxPlayer(id: string): Promise<number> {
+        if (!id || !Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('Invalid game ID');
+        }
+
         const game = await this.gameModel.findById(id, { size: 1 }).lean();
         if (!game) {
             throw new NotFoundException('Game not found');

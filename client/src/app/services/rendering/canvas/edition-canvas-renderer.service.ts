@@ -1,4 +1,4 @@
-import { Injectable, Injector, WritableSignal, effect, inject, runInInjectionContext, signal } from '@angular/core';
+import { Injectable, Injector, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
 import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
 import { ItemRendererService } from '@app/services/rendering/element-renderers/item-renderer.service';
 import { TileRendererService } from '@app/services/rendering/element-renderers/tile-renderer.service';
@@ -10,16 +10,23 @@ import { calculateGridIndex } from '@app/shared/utils/grid-utils';
     providedIn: 'root',
 })
 export class EditionCanvasRendererService {
+    // Public read-only signal to check if both the board and canvas are ready
+    readonly isReady: Signal<boolean>;
+
     private readonly tileRenderer = inject(TileRendererService);
     private readonly itemRenderer = inject(ItemRendererService);
     private readonly boardService = inject(BoardStateService);
     private readonly injector = inject(Injector);
     private readonly isInitialized: WritableSignal<boolean>;
+    private readonly boardReady: WritableSignal<boolean>;
     private interactionCanvas: HTMLCanvasElement | null;
 
     constructor() {
         this.interactionCanvas = null;
         this.isInitialized = signal(false);
+        this.boardReady = signal(false);
+        this.isReady = computed(() => this.isInitialized() && this.boardReady());
+        this.monitorBoardState();
     }
 
     async initializeCanvasLayers(
@@ -41,34 +48,40 @@ export class EditionCanvasRendererService {
     }
 
     cleanup(): void {
-        this.validateInitialization();
-        this.interactionCanvas = null;
         this.isInitialized.set(false);
+        this.boardReady.set(false);
+        this.interactionCanvas = null;
     }
 
     async captureCanvasAsImage(): Promise<string> {
-        this.validateInitialization();
+        if (!this.isReady()) {
+            throw new Error('Canvas is not ready for capture');
+        }
 
         const tilesCanvas = this.tileRenderer.canvas;
         const itemsCanvas = this.itemRenderer.canvas;
-
-        if (!tilesCanvas || !itemsCanvas) {
+        if (!tilesCanvas || !itemsCanvas || !this.interactionCanvas) {
             throw new Error('Canvases not initialized');
         }
-
         const resultCanvas = document.createElement(HTML_ELEMENT.canvas);
         resultCanvas.width = tilesCanvas.width;
         resultCanvas.height = tilesCanvas.height;
-
         const ctx = resultCanvas.getContext(CANVAS_2D_CONTEXT);
         if (!ctx) {
             throw new Error('Could not get canvas context');
         }
-
         ctx.drawImage(tilesCanvas, 0, 0);
         ctx.drawImage(itemsCanvas, 0, 0);
-
         return resultCanvas.toDataURL(IMAGE_TYPE);
+    }
+
+    // Force a redraw of the canvas layers when board initialization is complete
+    async redrawCanvas(): Promise<void> {
+        if (!this.isReady()) {
+            throw new Error('Cannot redraw canvas - not fully initialized');
+        }
+
+        await this.boardService.markAllPositionsDirty();
     }
 
     private initializeBaseCanvasLayers(tilesCanvas: HTMLCanvasElement, itemsCanvas: HTMLCanvasElement): void {
@@ -88,12 +101,6 @@ export class EditionCanvasRendererService {
         this.interactionCanvas = interactionCanvas;
     }
 
-    private validateInitialization(): void {
-        if (!this.isInitialized()) {
-            throw new Error('Canvas has not been initialized');
-        }
-    }
-
     private async handleInitializationComplete(): Promise<void> {
         return new Promise<void>((resolve) => {
             runInInjectionContext(this.injector, () => {
@@ -105,6 +112,20 @@ export class EditionCanvasRendererService {
                         resolve();
                     }
                 });
+            });
+        });
+    }
+
+    private monitorBoardState(): void {
+        runInInjectionContext(this.injector, () => {
+            effect(() => {
+                this.boardReady.set(this.boardService.isInitialized());
+
+                if (this.isInitialized() && this.boardReady()) {
+                    this.redrawCanvas().catch(() => {
+                        // Error is thrown and handled upstream
+                    });
+                }
             });
         });
     }
