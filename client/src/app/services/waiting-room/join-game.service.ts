@@ -194,10 +194,6 @@ export class JoinGameService implements OnDestroy {
         this.initializeSocketConnection();
     }
 
-    resetJoiningState(): void {
-        this.clearError();
-    }
-
     private initializeSocketConnection(): void {
         if (!this.socketClient.isSocketAlive()) {
             try {

@@ -10,7 +10,6 @@ import { ParticipantSessionService } from '@app/services/game/participant-sessio
 import { GameSessionService } from '@app/services/game/session/game-session.service';
 import { NotificationNavigationService } from '@app/services/notification/notification.service';
 import { UserRoleService } from '@app/services/user/user-role.service';
-import { RoomStatusMonitorService } from '@app/services/waiting-room/room-status-monitor.service';
 import { WaitingRoomService } from '@app/services/waiting-room/waiting-room.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { RoomEndReason, StartGameFailureReason } from '@common/dto/events/waiting-room-events';
@@ -73,12 +72,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         }
 
         this.handlePageInitialization();
-        this.setupGameStartingSubscription();
-
-        // Ensure any room status monitoring from character creation is stopped
-        const roomMonitorService = inject(RoomStatusMonitorService);
-        roomMonitorService.stopMonitoring();
-        roomMonitorService.setTransitioningToWaitingRoom(false);
     }
 
     ngOnDestroy(): void {

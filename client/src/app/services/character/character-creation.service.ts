@@ -3,7 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CharacterBuilderService } from '@app/services/character/character-builder.service';
 import { GameSessionService, SessionResult } from '@app/services/game/session/game-session.service';
 import { UserRole, UserRoleService } from '@app/services/user/user-role.service';
-import { JoinGameService } from '@app/services/waiting-room/join-game.service';
 import { RoomStatusMonitorService } from '@app/services/waiting-room/room-status-monitor.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { catchError, Observable, Subject } from 'rxjs';
@@ -105,7 +104,6 @@ export class CharacterCreationService {
     private readonly roomStatusMonitorService = inject(RoomStatusMonitorService);
     private readonly userRoleService = inject(UserRoleService);
     private readonly avatarWatchService = inject(AvatarWatchService);
-    private readonly joinGameService = inject(JoinGameService);
 
     private readonly navigationRequest = new Subject<NavigationRequest>();
 
@@ -161,9 +159,7 @@ export class CharacterCreationService {
     cleanup(): void {
         if (this.userRoleService.isParticipant()) {
             this.roomStatusMonitorService.stopMonitoring();
-            this.roomStatusMonitorService.setTransitioningToWaitingRoom(false);
         }
-        this.joinGameService.resetJoiningState();
         this.characterBuilderService.resetCharacter();
     }
 
@@ -180,7 +176,6 @@ export class CharacterCreationService {
     private handleSessionResult(result: SessionResult): void {
         this.isLoadingSignal.set(false);
         if (result.success) {
-            this.roomStatusMonitorService.setTransitioningToWaitingRoom(true);
             this.navigationRequest.next({ route: ROUTES.waitingRoom });
         } else if (result.error) {
             this.processSessionError(result.error);
