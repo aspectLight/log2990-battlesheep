@@ -22,6 +22,10 @@ if (environment.production) {
 
 const routes: Routes = [
     { path: '', redirectTo: removeLeadingSlash(ROUTES.home), pathMatch: 'full' },
+    // {
+    //     path: removeLeadingSlash(ROUTES.game),
+    //     component: GamePageComponent,
+    // },
     {
         path: removeLeadingSlash(ROUTES.joinSession),
         component: JoinGamePageComponent,

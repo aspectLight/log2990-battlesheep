@@ -163,7 +163,7 @@ export class CharacterMetadataInputComponent {
 
     private updateNameLength(): void {
         const nameControl = this.form.get(this.formControls.name);
-        const length = nameControl?.value?.length || 0;
+        const length = nameControl?.value?.length ?? 0;
         this.nameLengthSignal.set(length);
     }
 

@@ -84,11 +84,11 @@ export class EditionCanvasComponent implements AfterViewInit {
     private initializeCanvasLayers(): void {
         if (!this.hasCanvasReferences()) return;
 
-        this.editionRenderer.initializeCanvasLayers(
-            this.tilesCanvasRef.nativeElement,
-            this.itemsCanvasRef.nativeElement,
-            this.interactionCanvasRef.nativeElement,
-        );
+        this.editionRenderer.initializeCanvasLayers({
+            tilesCanvas: this.tilesCanvasRef.nativeElement,
+            itemsCanvas: this.itemsCanvasRef.nativeElement,
+            interactionCanvas: this.interactionCanvasRef.nativeElement,
+        });
 
         this.isInitializedSignal.set(true);
     }

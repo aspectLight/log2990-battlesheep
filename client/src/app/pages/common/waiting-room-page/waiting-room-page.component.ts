@@ -10,9 +10,10 @@ import { ParticipantSessionService } from '@app/services/game/participant-sessio
 import { GameSessionService } from '@app/services/game/session/game-session.service';
 import { NotificationNavigationService } from '@app/services/notification/notification.service';
 import { UserRoleService } from '@app/services/user/user-role.service';
+import { RoomStatusMonitorService } from '@app/services/waiting-room/room-status-monitor.service';
 import { WaitingRoomService } from '@app/services/waiting-room/waiting-room.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
-import { RoomEndReason } from '@common/dto/events/waiting-room-events';
+import { RoomEndReason, StartGameFailureReason } from '@common/dto/events/waiting-room-events';
 import { catchError, firstValueFrom, Observable, of } from 'rxjs';
 
 const STORAGE_KEYS = {
@@ -26,7 +27,11 @@ const STORAGE_VALUES = {
 const ERROR_MESSAGES = {
     title: 'Erreur de connexion',
     message: "Erreur lors de la déconnexion de la salle d'attente. Vous allez être redirigé.",
+    accessCodeMissing: "Code d'accès manquant. Veuillez rejoindre à nouveau la salle d'attente.",
+    startGameFailed: 'Échec du démarrage',
 } as const;
+
+const NAVIGATION_DELAY_MS = 1500;
 
 @Component({
     selector: 'app-waiting-room-page',
@@ -37,8 +42,13 @@ const ERROR_MESSAGES = {
     standalone: true,
 })
 export class WaitingRoomPageComponent implements OnInit, OnDestroy {
+    // Public signals for reactive UI
     readonly isCreator: Signal<boolean>;
+    readonly isStartingGame: Signal<boolean>;
+    readonly gameStartError: Signal<string | null>;
+    readonly isLoading: Signal<boolean>;
 
+    // Private dependencies
     private readonly waitingRoomService = inject(WaitingRoomService);
     private readonly notificationService = inject(NotificationNavigationService);
     private readonly userRoleService = inject(UserRoleService);
@@ -50,7 +60,11 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
 
     constructor() {
         this.isCreator = computed(() => this.userRoleService.isCreator());
+        this.isStartingGame = this.waitingRoomService.isStartingGame;
+        this.gameStartError = this.waitingRoomService.gameStartError;
+        this.isLoading = this.waitingRoomService.isLoading;
         this.roomEndedEffect = this.createRoomEndedEffect();
+        this.setupGameStartingSubscription();
     }
 
     ngOnInit(): void {
@@ -59,10 +73,43 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         }
 
         this.handlePageInitialization();
+        this.setupGameStartingSubscription();
+
+        // Ensure any room status monitoring from character creation is stopped
+        const roomMonitorService = inject(RoomStatusMonitorService);
+        roomMonitorService.stopMonitoring();
+        roomMonitorService.setTransitioningToWaitingRoom(false);
     }
 
     ngOnDestroy(): void {
         this.roomEndedEffect.destroy();
+    }
+
+    async startGame(): Promise<void> {
+        const roomId = this.waitingRoomService.accessCode();
+        if (!roomId) {
+            this.notificationService.showErrorAndNavigate(ERROR_MESSAGES.title, ERROR_MESSAGES.accessCodeMissing, ROUTES.home);
+            return;
+        }
+
+        const result = await this.waitingRoomService.startGame(roomId);
+
+        if (!result.success && result.reason === StartGameFailureReason.GameCreationFailed) {
+            this.notificationService.showErrorAndNavigate(
+                ERROR_MESSAGES.startGameFailed,
+                'Une erreur est survenue lors de la création de la partie. Veuillez réessayer.',
+                ROUTES.home,
+            );
+        }
+    }
+
+    private setupGameStartingSubscription(): void {
+        this.waitingRoomService.gameStartingSignal.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+            // Navigate to the game page after a short delay to give the server time to set up
+            setTimeout(() => {
+                this.router.navigate([ROUTES.game]);
+            }, NAVIGATION_DELAY_MS);
+        });
     }
 
     private createRoomEndedEffect() {

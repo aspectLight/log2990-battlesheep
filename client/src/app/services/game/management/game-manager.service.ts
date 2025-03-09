@@ -16,8 +16,8 @@ export class GameManagerService {
     constructor(private readonly http: HttpClient) {}
 
     getGamesDisplay(visibility?: Visibility): Observable<DisplayGameDto[]> {
-        const params = visibility ? new HttpParams().set(API_PATHS.games.queryParams.visibility, visibility) : undefined;
-        return this.http.get<DisplayGameDto[]>(this.gamesEndpoint, { params });
+        const headers = visibility ? { visibility: visibility.toString() } : undefined;
+        return this.http.get<DisplayGameDto[]>(`${this.gamesEndpoint}/displays`, { headers });
     }
 
     getGame(gameId: string): Observable<GameDto> {

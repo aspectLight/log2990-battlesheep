@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, Signal, effect, inject, signal } from '@angular/core';
+import { Injectable, Injector, OnDestroy, Signal, effect, inject, runInInjectionContext, signal } from '@angular/core';
 import { GameSessionService } from '@app/services/game/session/game-session.service';
 import { WaitingRoomPlayer, WaitingRoomService } from '@app/services/waiting-room/waiting-room.service';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -16,6 +16,7 @@ export class AvatarWatchService implements OnDestroy {
     readonly takenAvatars: Signal<Avatar[]>;
     readonly isInitialized: Signal<boolean>;
 
+    private readonly injector = inject(Injector);
     private readonly gameSessionService = inject(GameSessionService);
     private readonly waitingRoomService = inject(WaitingRoomService);
     private readonly takenAvatarsSignal = signal<Avatar[]>([]);
@@ -37,7 +38,7 @@ export class AvatarWatchService implements OnDestroy {
 
     getPlayerNameUsingAvatar(avatar: Avatar): string | null {
         const avatarInfo = this.findAvatarInfo(avatar);
-        return avatarInfo?.playerName || null;
+        return avatarInfo?.playerName ?? null;
     }
 
     getAvatarsInUse(): Observable<AvatarInUse[]> {
@@ -73,7 +74,7 @@ export class AvatarWatchService implements OnDestroy {
 
     private initializeAvatarTracking(): void {
         this.loadInitialPlayers();
-        this.subscribeToPlayerEvents();
+        this.setupPlayerWatcher();
     }
 
     private loadInitialPlayers(): void {
@@ -95,18 +96,22 @@ export class AvatarWatchService implements OnDestroy {
         };
     }
 
-    private subscribeToPlayerEvents(): void {
-        const playersSub = effect(() => {
-            const players = this.waitingRoomService.players();
-            const avatarsInUse = this.extractAvatarInfoFromWaitingRoomPlayers(players);
-            this.updateAvatarInUse(avatarsInUse);
-        });
+    private setupPlayerWatcher(): void {
+        queueMicrotask(() => {
+            runInInjectionContext(this.injector, () => {
+                const playerWatcher = effect(() => {
+                    const players = this.waitingRoomService.players();
+                    const avatarsInUse = this.extractAvatarInfoFromWaitingRoomPlayers(players);
+                    this.updateAvatarInUse(avatarsInUse);
+                });
 
-        this.eventSubscriptions.add({
-            unsubscribe: () => {
-                playersSub.destroy();
-            },
-        } as Subscription);
+                this.eventSubscriptions.add({
+                    unsubscribe: () => {
+                        playerWatcher.destroy();
+                    },
+                } as Subscription);
+            });
+        });
     }
 
     private updateAvatarInUse(avatarsInUse: AvatarInUse[]): void {

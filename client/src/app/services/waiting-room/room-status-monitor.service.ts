@@ -24,6 +24,7 @@ export class RoomStatusMonitorService {
     private readonly joinGameService = inject(JoinGameService);
     private readonly notificationNavigationService = inject(NotificationNavigationService);
     private readonly userRoleService = inject(UserRoleService);
+    private isTransitioningToWaitingRoom = false;
 
     startMonitoring(accessCode: string | null, onMissingAccessCode: () => void): Observable<RoomWatchStatus> {
         if (!accessCode) {
@@ -43,12 +44,17 @@ export class RoomStatusMonitorService {
         this.joinGameService.stopWatching();
     }
 
+    setTransitioningToWaitingRoom(isTransitioning: boolean): void {
+        this.isTransitioningToWaitingRoom = isTransitioning;
+    }
+
     private handleRoomStatusUpdate(status: RoomWatchStatus): void {
         const targetRoute = this.getTargetRoute();
 
         if (!status.isActive) {
             this.handleInactiveRoom(status.reason, targetRoute);
-        } else if (status.isFull) {
+        } else if (status.isFull && !this.isTransitioningToWaitingRoom) {
+            // Only handle the full room notification if not actively transitioning to waiting room
             this.handleFullRoom(targetRoute);
         }
     }

@@ -11,6 +11,19 @@
 
     <div class="waiting-room-status">
         <p>En attente de joueurs supplémentaires...</p>
+
+        <!-- Only visible to admins (creators) -->
+        <div class="admin-controls" *appHasRole="'creator'">
+            <button class="start-game-button" (click)="startGame()" [disabled]="isStartingGame() || isLoading()">
+                <span *ngIf="!isStartingGame() && !isLoading()">Démarrer la partie</span>
+                <span *ngIf="isStartingGame()">Démarrage en cours...</span>
+                <span *ngIf="isLoading() && !isStartingGame()">Chargement...</span>
+            </button>
+
+            <p class="error-message" *ngIf="gameStartError()">
+                {{ gameStartError() }}
+            </p>
+        </div>
     </div>
 </div>
 

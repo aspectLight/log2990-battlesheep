@@ -16,11 +16,12 @@ export class GameInfoService {
     readonly adminId: Signal<string | undefined>;
     readonly playerInfoDisplay: Signal<PlayerInfoDisplay | undefined>;
     readonly opponentsInfoDisplay: Signal<OpponentInfoDisplay[]>;
+    readonly currentPlayerId: Signal<string | undefined>;
     readonly gameInfoDisplay: Signal<GameInfoDisplay | undefined>;
 
     private readonly gameInfo: Signal<GameInfo | undefined>;
     private readonly players: Signal<PlayerDto[]>;
-    private readonly currentPlayerId: Signal<string | undefined>;
+
     private readonly userPlayerIdSignal: WritableSignal<string>;
     private readonly userPlayer: Signal<PlayerDto | undefined>;
     private readonly activePlayer: Signal<PlayerDto | undefined>;

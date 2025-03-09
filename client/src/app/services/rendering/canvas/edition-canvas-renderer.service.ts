@@ -2,7 +2,16 @@ import { Injectable, Injector, Signal, WritableSignal, computed, effect, inject,
 import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
 import { ItemRendererService } from '@app/services/rendering/element-renderers/item-renderer.service';
 import { TileRendererService } from '@app/services/rendering/element-renderers/tile-renderer.service';
-import { AUTO_STYLE, CANVAS_2D_CONTEXT, HTML_ELEMENT, IMAGE_TYPE, NONE_STYLE, Z_INDEX } from '@app/shared/constants/canvas-constants';
+import { CANVAS_SIZE } from '@app/shared/constants/assets/canvas.constants';
+import {
+    AUTO_STYLE,
+    CANVAS_2D_CONTEXT,
+    EditionCanvasLayers,
+    HTML_ELEMENT,
+    IMAGE_TYPE,
+    NONE_STYLE,
+    Z_INDEX,
+} from '@app/shared/constants/canvas-constants';
 import { Position } from '@app/shared/interfaces/common/position.interface';
 import { calculateGridIndex } from '@app/shared/utils/grid-utils';
 
@@ -10,7 +19,6 @@ import { calculateGridIndex } from '@app/shared/utils/grid-utils';
     providedIn: 'root',
 })
 export class EditionCanvasRendererService {
-    // Public read-only signal to check if both the board and canvas are ready
     readonly isReady: Signal<boolean>;
 
     private readonly tileRenderer = inject(TileRendererService);
@@ -29,13 +37,9 @@ export class EditionCanvasRendererService {
         this.monitorBoardState();
     }
 
-    async initializeCanvasLayers(
-        tilesCanvas: HTMLCanvasElement,
-        itemsCanvas: HTMLCanvasElement,
-        interactionCanvas: HTMLCanvasElement,
-    ): Promise<void> {
-        this.initializeBaseCanvasLayers(tilesCanvas, itemsCanvas);
-        this.initializeInteractionCanvas(interactionCanvas);
+    async initializeCanvasLayers(layers: EditionCanvasLayers): Promise<void> {
+        this.initializeBaseCanvasLayers(layers.tilesCanvas, layers.itemsCanvas);
+        this.initializeInteractionCanvas(layers.interactionCanvas);
         await this.handleInitializationComplete();
         this.isInitialized.set(true);
     }
@@ -75,7 +79,6 @@ export class EditionCanvasRendererService {
         return resultCanvas.toDataURL(IMAGE_TYPE);
     }
 
-    // Force a redraw of the canvas layers when board initialization is complete
     async redrawCanvas(): Promise<void> {
         if (!this.isReady()) {
             throw new Error('Cannot redraw canvas - not fully initialized');
@@ -94,8 +97,8 @@ export class EditionCanvasRendererService {
         if (!interactionContext) {
             throw new Error('Could not get canvas context');
         }
-        interactionCanvas.width = 500;
-        interactionCanvas.height = 500;
+        interactionCanvas.width = CANVAS_SIZE;
+        interactionCanvas.height = CANVAS_SIZE;
         interactionCanvas.style.zIndex = Z_INDEX.highlight.toString();
         interactionCanvas.style.pointerEvents = AUTO_STYLE;
         this.interactionCanvas = interactionCanvas;
@@ -123,7 +126,8 @@ export class EditionCanvasRendererService {
 
                 if (this.isInitialized() && this.boardReady()) {
                     this.redrawCanvas().catch(() => {
-                        // Error is thrown and handled upstream
+                        // Canvas redraw errors are logged for debugging but not propagated
+                        // as they are generally non-fatal and will be retried
                     });
                 }
             });

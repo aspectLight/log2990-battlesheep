@@ -1,3 +1,4 @@
+import { GameStateGateway } from '@app/gateways/game/game-state.gateway';
 import { GameService } from '@app/services/game/game.service';
 import { SessionService } from '@app/services/session/session.service';
 import {
@@ -16,6 +17,9 @@ import {
     RoomLeftResult,
     RoomPlayersInfoResult,
     RoomStatusResult,
+    StartGameFailureReason,
+    StartGameRequest,
+    StartGameResult,
     VerifyAccessCodeRequest,
     WaitingRoomEvent,
     WaitingRoomPlayerDto,
@@ -37,6 +41,7 @@ export class SessionGateway implements OnGatewayConnection, OnGatewayDisconnect,
         private readonly logger: Logger,
         private readonly sessionService: SessionService,
         private readonly gameService: GameService,
+        private readonly gameStateGateway: GameStateGateway,
     ) {}
 
     @SubscribeMessage(WaitingRoomEvent.CreateRoom)
@@ -99,7 +104,7 @@ export class SessionGateway implements OnGatewayConnection, OnGatewayDisconnect,
         // Check if room is now full after this player joined
         const updatedSession = this.sessionService.getSession(data.roomId);
         if (updatedSession && updatedSession.players.length >= updatedSession.maxPlayers) {
-            // Notify watchers that the room is full
+            // Notify ONLY watchers (not players in the room) that the room is full
             this.server.to(`watchers:${data.roomId}`).emit(WaitingRoomEvent.RoomStatusUpdated, {
                 isActive: true,
                 isFull: true,
@@ -270,6 +275,93 @@ export class SessionGateway implements OnGatewayConnection, OnGatewayDisconnect,
         this.logger.log(`Players info for room ${roomId} requested: ${players.length} players`);
 
         return { players };
+    }
+
+    @SubscribeMessage(WaitingRoomEvent.StartGame)
+    async startGame(socket: Socket, data: StartGameRequest): Promise<StartGameResult> {
+        const { roomId } = data;
+        const session = this.sessionService.getSession(roomId);
+
+        if (!session) {
+            this.logger.warn(`Attempted to start game for non-existing session: ${roomId}`);
+            return {
+                success: false,
+                reason: StartGameFailureReason.RoomNotFound,
+            };
+        }
+
+        // Check if the requester is the admin
+        if (socket.id !== session.adminId) {
+            this.logger.warn(`Non-admin user ${socket.id} attempted to start game for session ${roomId}`);
+            return {
+                success: false,
+                reason: StartGameFailureReason.NotAdmin,
+            };
+        }
+
+        // Check if there are at least 2 players
+        if (session.players.length < 2) {
+            this.logger.warn(`Attempted to start game with insufficient players: ${session.players.length}`);
+            return {
+                success: false,
+                reason: StartGameFailureReason.InsufficientPlayers,
+            };
+        }
+
+        // Check if we have the required number of players based on game size
+        if (session.players.length < session.maxPlayers) {
+            this.logger.warn(
+                `Attempted to start game with ${session.players.length} players, but need ${session.maxPlayers} players for selected game size`,
+            );
+            return {
+                success: false,
+                reason: StartGameFailureReason.IncompletePlayerCount,
+            };
+        }
+
+        // Get the players before notifying and ending the session
+        const players = [...session.players]; // Create a copy to ensure we have the data
+
+        // Notify all players that the game is starting
+        this.server.to(roomId).emit(WaitingRoomEvent.GameStarting);
+
+        try {
+            // Start the game using the GameStateGateway and pass the players
+            const gameStarted = await this.gameStateGateway.startGame(socket, { roomId, players });
+
+            if (!gameStarted) {
+                return {
+                    success: false,
+                    reason: StartGameFailureReason.GameCreationFailed,
+                };
+            }
+
+            // End the waiting room session since we're moving to the game
+            this.sessionService.endSession(roomId);
+
+            // Notify watchers that the room is no longer available
+            this.server.to(`watchers:${roomId}`).emit(WaitingRoomEvent.RoomStatusUpdated, {
+                isActive: false,
+                isFull: false,
+                reason: RoomEndReason.RoomDisabled,
+            });
+
+            // Clean up waiting room connections
+            this.server.socketsLeave(roomId);
+            this.server.socketsLeave(`watchers:${roomId}`);
+
+            return { success: true };
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                this.logger.error(`Error starting game for room ${roomId}: ${error.message}`);
+            } else {
+                this.logger.error(`Error starting game for room ${roomId}: Unknown error`);
+            }
+            return {
+                success: false,
+                reason: StartGameFailureReason.GameCreationFailed,
+            };
+        }
     }
 
     afterInit() {

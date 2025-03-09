@@ -1,9 +1,11 @@
 <div class="player-panel">
     <h2>Votre Personnage</h2>
 
-    @if (playerInfo(); as player) {
+    @if (isMyTurn()) {
+    <div class="turn-indicator">C'est votre tour !</div>
+    } @if (playerInfo(); as player) {
     <div class="player-content">
-        <div class="player-avatar">
+        <div class="player-avatar" [class.active-turn]="isMyTurn()">
             <img [src]="getAvatarImagePath(player.avatar)" [alt]="player.name" />
         </div>
         <div class="player-name">{{ player.name }}</div>

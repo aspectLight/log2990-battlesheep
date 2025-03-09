@@ -2,10 +2,10 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { SocketClientService } from '@app/services/core/socket/socket-client.service';
 import { WaitingRoomGateway } from '@app/services/gateway/waiting-room.gateway';
 import { PlayerMapper } from '@app/shared/utils/player-mapper';
-import { RoomEndReason } from '@common/dto/events/waiting-room-events';
+import { RoomEndReason, StartGameFailureReason, StartGameResult } from '@common/dto/events/waiting-room-events';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, Subject, catchError, lastValueFrom, map, of } from 'rxjs';
 
 export interface WaitingRoomPlayer {
     id: string;
@@ -33,9 +33,17 @@ export interface RoomCreationResult {
     providedIn: 'root',
 })
 export class WaitingRoomService {
+    // Public signals for reactive state
+    readonly isStartingGame = signal<boolean>(false);
+    readonly gameStartError = signal<string | null>(null);
+    readonly isLoading = signal<boolean>(false);
+    readonly gameStartingSignal = new Subject<void>();
+
+    // Private dependencies
     private readonly waitingRoomGateway = inject(WaitingRoomGateway);
     private readonly socketClient = inject(SocketClientService);
 
+    // Private state signals
     private readonly accessCodeSignal = signal<string | null>(null);
     private readonly currentRoomIdSignal = signal<string | null>(null);
     private readonly playersSignal = signal<WaitingRoomPlayer[]>([]);
@@ -48,6 +56,11 @@ export class WaitingRoomService {
     constructor() {
         this.setupGatewaySubscriptions();
         this.checkConnectionStatus();
+
+        // Listen for game starting event
+        this.waitingRoomGateway.gameStarting$.subscribe(() => {
+            this.handleGameStarting();
+        });
     }
 
     get accessCode(): Signal<string | null> {
@@ -184,6 +197,34 @@ export class WaitingRoomService {
         this.waitingRoomGateway.resetState();
     }
 
+    async startGame(roomId: string): Promise<StartGameResult> {
+        this.isStartingGame.set(true);
+        this.gameStartError.set(null);
+        this.isLoading.set(true);
+
+        try {
+            const result = await lastValueFrom(this.startGameRequest(roomId));
+
+            if (!result.success) {
+                this.handleStartGameError(result);
+                return result;
+            }
+
+            // Success is handled by the gameStarting$ event
+            return result;
+        } catch (error) {
+            const errorMessage = 'An unexpected error occurred. Please try again.';
+            this.gameStartError.set(errorMessage);
+            return {
+                success: false,
+                reason: StartGameFailureReason.GameCreationFailed,
+            };
+        } finally {
+            this.isLoading.set(false);
+            this.isStartingGame.set(false);
+        }
+    }
+
     private setupGatewaySubscriptions(): void {
         this.waitingRoomGateway.roomId$.subscribe((roomId) => {
             if (roomId) {
@@ -215,5 +256,38 @@ export class WaitingRoomService {
             this.roomEndedSignal.set(reason);
             this.resetRoom();
         });
+    }
+
+    private handleGameStarting(): void {
+        this.isLoading.set(true);
+        this.gameStartingSignal.next();
+    }
+
+    private handleStartGameError(result: StartGameResult): void {
+        let errorMessage = 'Failed to start game. Please try again.';
+
+        switch (result.reason) {
+            case StartGameFailureReason.RoomNotFound:
+                errorMessage = 'Room not found.';
+                break;
+            case StartGameFailureReason.NotAdmin:
+                errorMessage = 'Only the admin can start the game.';
+                break;
+            case StartGameFailureReason.InsufficientPlayers:
+                errorMessage = 'At least 2 players are required to start a game.';
+                break;
+            case StartGameFailureReason.IncompletePlayerCount:
+                errorMessage = 'Not enough players for the selected game. Please wait for more players to join.';
+                break;
+            case StartGameFailureReason.GameCreationFailed:
+                errorMessage = 'Failed to create game. Please try again later.';
+                break;
+        }
+
+        this.gameStartError.set(errorMessage);
+    }
+
+    private startGameRequest(roomId: string): Observable<StartGameResult> {
+        return this.waitingRoomGateway.startGame(roomId);
     }
 }

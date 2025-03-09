@@ -11,6 +11,11 @@ export const GAME_STATE_EVENTS = {
     turnTimer: 'game:turnTimer',
     ended: 'game:ended',
     activePlayerCount: 'game:activePlayerCount',
+    availablePositions: 'game:availablePositions',
+} as const;
+
+export const GAME_ACTION_EVENTS = {
+    startGame: 'game:start',
 } as const;
 
 export interface GameInfoDto {
@@ -54,6 +59,7 @@ export interface PlayerDto extends PlayerIdentityDto, PlayerAttributesDto, Playe
 }
 
 export type GameStateEvent = (typeof GAME_STATE_EVENTS)[keyof typeof GAME_STATE_EVENTS];
+export type GameActionEvent = (typeof GAME_ACTION_EVENTS)[keyof typeof GAME_ACTION_EVENTS];
 
 export interface GameInfoResult {
     readonly size: GameSize;
@@ -77,6 +83,10 @@ export interface GameActivePlayerCountResult {
     readonly count: number;
 }
 
+export interface GameAvailablePositionsResult {
+    readonly positions: PositionDto[];
+}
+
 export interface GameResultMap {
     [GAME_STATE_EVENTS.info]: GameInfoResult;
     [GAME_STATE_EVENTS.players]: GamePlayersResult;
@@ -84,4 +94,5 @@ export interface GameResultMap {
     [GAME_STATE_EVENTS.turnTimer]: GameTurnTimerResult;
     [GAME_STATE_EVENTS.ended]: void;
     [GAME_STATE_EVENTS.activePlayerCount]: GameActivePlayerCountResult;
+    [GAME_STATE_EVENTS.availablePositions]: GameAvailablePositionsResult;
 }

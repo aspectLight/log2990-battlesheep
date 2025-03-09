@@ -1,12 +1,32 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import { SocketClientService } from '@app/services/core/socket/socket-client.service';
+import { PlayerGateway } from '@app/services/gateway/player.gateway';
 import { WaitingRoomGateway } from '@app/services/gateway/waiting-room.gateway';
 import { UserRoleService } from '@app/services/user/user-role.service';
 import { DEFAULT_CHARACTER } from '@app/shared/constants/avatars.constant';
 import { CharacterSessionBuilder, GameSessionBuilder } from '@app/shared/interfaces/sprint2';
-import { JoinRoomRequest, RoomCreatedResult, RoomFailureReason, RoomJoinedResult } from '@common/dto/events/waiting-room-events';
+import { CreateRoomRequest, JoinRoomRequest, RoomCreatedResult, RoomFailureReason, RoomJoinedResult } from '@common/dto/events/waiting-room-events';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
+
+const errorMessages = {
+    roomCreationInProgress: 'Room creation already in progress',
+    missingAttributeModifier: 'Attribute modifier must be selected before creating a room',
+    noRoomId: 'Failed to create room: No room ID returned',
+    unknownError: 'Unknown error',
+    noValidRole: 'No valid user role assigned',
+    noAccessCode: 'No access code provided for joining a session',
+    connectionError: 'Connection error',
+    joinFailure: 'Failed to join session',
+    roomNotFound: 'Room not found. Please check the access code.',
+    roomFull: 'Room is full. Please try another session.',
+};
+
+const SESSION_PROPS = {
+    gameId: 'gameId',
+    accessCode: 'accessCode',
+    characterCreation: 'characterCreation',
+} as const;
 
 export interface SessionResult {
     success: boolean;
@@ -36,6 +56,7 @@ export class GameSessionService implements OnDestroy {
         private readonly socketClient: SocketClientService,
         private readonly waitingRoomGateway: WaitingRoomGateway,
         private readonly userRoleService: UserRoleService,
+        private readonly playerGateway: PlayerGateway,
     ) {}
 
     connect(): void {
@@ -59,23 +80,19 @@ export class GameSessionService implements OnDestroy {
     }
 
     setGameId(gameId: string): void {
-        const currentSession = this.gameSessionSignal();
-        this.gameSessionSignal.set({ ...currentSession, gameId });
+        this.updateSessionProperty(SESSION_PROPS.gameId, gameId);
     }
 
     setAccessCode(accessCode: string): void {
-        const currentSession = this.gameSessionSignal();
-        this.gameSessionSignal.set({ ...currentSession, accessCode });
+        this.updateSessionProperty(SESSION_PROPS.accessCode, accessCode);
     }
 
     setCharacterCreation(characterCreation: CharacterSessionBuilder): void {
-        const currentSession = this.gameSessionSignal();
-        this.gameSessionSignal.set({ ...currentSession, characterCreation });
+        this.updateSessionProperty(SESSION_PROPS.characterCreation, characterCreation);
     }
 
     resetCharacterCreation(): void {
-        const currentSession = this.gameSessionSignal();
-        this.gameSessionSignal.set({ ...currentSession, characterCreation: DEFAULT_CHARACTER });
+        this.updateSessionProperty(SESSION_PROPS.characterCreation, DEFAULT_CHARACTER);
     }
 
     resetSession(): void {
@@ -84,134 +101,157 @@ export class GameSessionService implements OnDestroy {
     }
 
     createRoom(): Observable<RoomCreatedResult> {
-        // Prevent multiple simultaneous room creation attempts
         if (this.isRoomCreationInProgress) {
-            // eslint-disable-next-line no-console
-            console.log('[GameSessionService] Room creation already in progress, skipping duplicate request');
-            return throwError(() => new Error('Room creation already in progress'));
+            return throwError(() => new Error(errorMessages.roomCreationInProgress));
         }
 
         this.isRoomCreationInProgress = true;
 
-        const gameId = this.getGameId();
         const characterCreation = this.gameSessionSignal().characterCreation;
 
-        if (!characterCreation.attributeModifier) {
+        if (!this.validateAttributeModifier(characterCreation)) {
             this.isRoomCreationInProgress = false;
-            return throwError(() => new Error('Attribute modifier must be selected before creating a room'));
+            return throwError(() => new Error(errorMessages.missingAttributeModifier));
         }
 
-        // eslint-disable-next-line no-console
-        console.log('[GameSessionService] Creating room with game ID:', gameId);
+        const createRoomPayload = this.buildCreateRoomRequest(characterCreation);
 
-        return this.waitingRoomGateway
-            .createRoom({
-                gameId,
-                hostName: characterCreation.name,
-                hostAvatar: characterCreation.avatar,
-                attributeModifier: characterCreation.attributeModifier,
-                attributes: characterCreation.attributes,
-            })
-            .pipe(
-                tap((result) => {
-                    // Set access code directly here, not in the component
-                    this.setAccessCode(result.roomId);
-                    // eslint-disable-next-line no-console
-                    console.log('[GameSessionService] Room created, access code set:', result.roomId);
-                }),
-                map((result) => {
-                    this.isRoomCreationInProgress = false;
-                    return result;
-                }),
-                catchError((error) => {
-                    this.isRoomCreationInProgress = false;
-                    return throwError(() => error);
-                }),
-            );
+        return this.executeRoomCreation(createRoomPayload);
     }
 
     handleSessionBasedOnRole(): Observable<SessionResult> {
-        console.log('handleSessionBasedOnRole', this.userRoleService.isCreator());
         if (this.userRoleService.isCreator()) {
-            // eslint-disable-next-line no-console
-            console.log('handleSessionCreation');
             return this.handleSessionCreation();
         } else if (this.userRoleService.isParticipant()) {
-            // eslint-disable-next-line no-console
-            console.log('handleSessionJoining');
             return this.handleSessionJoining();
         }
-        return of({ success: false, error: 'No valid user role assigned' });
+        return of({ success: false, error: errorMessages.noValidRole });
     }
 
     ngOnDestroy(): void {
         this.disconnect();
     }
 
-    private handleSessionCreation(): Observable<SessionResult> {
-        return this.createRoom().pipe(
-            map((result: RoomCreatedResult) => {
+    private validateAttributeModifier(character: CharacterSessionBuilder): boolean {
+        return !!character.attributeModifier;
+    }
+
+    private buildCreateRoomRequest(character: CharacterSessionBuilder): CreateRoomRequest {
+        return {
+            gameId: this.getGameId(),
+            hostName: character.name,
+            hostAvatar: character.avatar,
+            attributeModifier: character.attributeModifier as Attribute,
+            attributes: character.attributes,
+        };
+    }
+
+    private executeRoomCreation(payload: CreateRoomRequest): Observable<RoomCreatedResult> {
+        return this.waitingRoomGateway.createRoom(payload).pipe(
+            tap((result) => {
                 if (result.roomId) {
-                    this.setAccessCode(result.roomId);
-                    return { success: true, roomId: result.roomId };
+                    this.updateSessionProperty('gameId', result.roomId);
+                    this.playerGateway.setUserId(result.player.id);
                 }
-                return { success: false, error: 'Failed to create room: No room ID returned' };
             }),
-            catchError((error) => {
-                return of({
-                    success: false,
-                    error: `Failed to create room: ${error.message || 'Unknown error'}`,
-                });
+            map((result) => {
+                this.setAccessCode(result.roomId);
+                return result;
+            }),
+            finalize(() => {
+                this.isRoomCreationInProgress = false;
             }),
         );
+    }
+
+    private updateSessionProperty<K extends keyof GameSessionBuilder>(key: K, value: GameSessionBuilder[K]): void {
+        const currentSession = this.gameSessionSignal();
+        this.gameSessionSignal.set({ ...currentSession, [key]: value });
+    }
+
+    private handleSessionCreation(): Observable<SessionResult> {
+        return this.createRoom().pipe(map(this.processRoomCreationResult), catchError(this.handleRoomCreationError));
+    }
+
+    private processRoomCreationResult(result: RoomCreatedResult): SessionResult {
+        if (result.roomId) {
+            return { success: true, roomId: result.roomId };
+        }
+        return { success: false, error: errorMessages.noRoomId };
+    }
+
+    private handleRoomCreationError(error: Error): Observable<SessionResult> {
+        return of({
+            success: false,
+            error: `Failed to create room: ${error.message || errorMessages.unknownError}`,
+        });
     }
 
     private handleSessionJoining(): Observable<SessionResult> {
         const accessCode = this.getAccessCode();
         if (!accessCode) {
-            return of({ success: false, error: 'No access code provided for joining a session' });
+            return of({ success: false, error: errorMessages.noAccessCode });
         }
 
-        const characterCreation = this.gameSessionSignal().characterCreation;
-        const attributeModifier = characterCreation.attributeModifier as Attribute;
+        const joinRoomPayload = this.buildJoinRoomRequest(accessCode);
 
-        const request: JoinRoomRequest = {
+        return this.executeRoomJoining(joinRoomPayload);
+    }
+
+    private buildJoinRoomRequest(accessCode: string): JoinRoomRequest {
+        const characterCreation = this.gameSessionSignal().characterCreation;
+
+        return {
             roomId: accessCode,
             playerName: characterCreation.name,
             playerAvatar: characterCreation.avatar,
-            attributeModifier,
+            attributeModifier: characterCreation.attributeModifier as Attribute,
             attributes: characterCreation.attributes,
         };
+    }
 
-        // eslint-disable-next-line no-console
-        console.log('[GameSessionService] Attempting to join room with access code:', accessCode);
-
-        return this.waitingRoomGateway.joinRoom(request).pipe(
-            map((result: RoomJoinedResult) => {
-                // eslint-disable-next-line no-console
-                console.log('[GameSessionService] Room join result:', result);
-
-                if (result.isJoined) {
-                    return { success: true, roomId: accessCode };
+    private executeRoomJoining(payload: JoinRoomRequest): Observable<SessionResult> {
+        return this.waitingRoomGateway.joinRoom(payload).pipe(
+            map((result) => {
+                if (result.isJoined && result.players && result.players.length > 0) {
+                    const myPlayer = result.players.find((p) => p.name === payload.playerName);
+                    if (myPlayer) {
+                        this.playerGateway.setUserId(myPlayer.id);
+                    }
                 }
-
-                let errorMessage = 'Failed to join session';
-                if (result.reason === RoomFailureReason.RoomNotFound) {
-                    errorMessage = 'Room not found. Please check the access code.';
-                } else if (result.reason === RoomFailureReason.RoomFull) {
-                    errorMessage = 'Room is full. Please try another session.';
-                }
-
-                return { success: false, error: errorMessage };
+                return this.processJoinRoomResult(result, payload.roomId);
             }),
-            catchError((error) => {
-                // eslint-disable-next-line no-console
-                console.error('[GameSessionService] Error joining room:', error);
-                return of({
-                    success: false,
-                    error: `Failed to join room: ${error.message || 'Connection error'}`,
-                });
-            }),
+            catchError(this.handleJoinRoomError),
         );
+    }
+
+    private processJoinRoomResult(result: RoomJoinedResult, roomId: string): SessionResult {
+        if (result.isJoined) {
+            return { success: true, roomId };
+        }
+
+        return {
+            success: false,
+            error: this.getJoinFailureMessage(result.reason),
+        };
+    }
+
+    private getJoinFailureMessage(reason?: RoomFailureReason): string {
+        if (reason === RoomFailureReason.RoomNotFound) {
+            return errorMessages.roomNotFound;
+        }
+
+        if (reason === RoomFailureReason.RoomFull) {
+            return errorMessages.roomFull;
+        }
+
+        return errorMessages.joinFailure;
+    }
+
+    private handleJoinRoomError(error: Error): Observable<SessionResult> {
+        return of({
+            success: false,
+            error: `Failed to join room: ${error.message || errorMessages.connectionError}`,
+        });
     }
 }

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { GamePlayerDisplayComponent } from '@app/components/game/game-player-display/game-player-display.component';
+import { GamePlayerDisplayComponent } from '@app/directives/components/game/game-player-display/game-player-display.component';
 import { GameInfoService } from '@app/services/game/state/game-info.service';
 
 @Component({

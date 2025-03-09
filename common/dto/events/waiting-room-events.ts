@@ -16,6 +16,8 @@ export enum WaitingRoomEvent {
     PlayerRemoved = 'waiting-room:player-removed',
     GetRoomPlayers = 'waiting-room:get-players',
     RoomPlayersInfo = 'waiting-room:players-info',
+    StartGame = 'waiting-room:start-game',
+    GameStarting = 'waiting-room:game-starting',
 }
 
 export interface WaitingRoom {
@@ -134,6 +136,23 @@ export interface RoomPlayersInfoResult {
     readonly players: WaitingRoomPlayerDto[];
 }
 
+export enum StartGameFailureReason {
+    RoomNotFound = 'ROOM_NOT_FOUND',
+    NotAdmin = 'NOT_ADMIN',
+    InsufficientPlayers = 'INSUFFICIENT_PLAYERS',
+    IncompletePlayerCount = 'INCOMPLETE_PLAYER_COUNT',
+    GameCreationFailed = 'GAME_CREATION_FAILED',
+}
+
+export interface StartGameRequest {
+    readonly roomId: string;
+}
+
+export interface StartGameResult {
+    readonly success: boolean;
+    readonly reason?: StartGameFailureReason;
+}
+
 export interface WaitingRoomRequestMap {
     [WaitingRoomEvent.CreateRoom]: CreateRoomRequest;
     [WaitingRoomEvent.JoinRoom]: JoinRoomRequest;
@@ -142,6 +161,7 @@ export interface WaitingRoomRequestMap {
     [WaitingRoomEvent.WatchRoom]: WatchRoomRequest;
     [WaitingRoomEvent.RemovePlayer]: RemovePlayerRequest;
     [WaitingRoomEvent.GetRoomPlayers]: GetRoomPlayersRequest;
+    [WaitingRoomEvent.StartGame]: StartGameRequest;
 }
 
 export interface WaitingRoomResultMap {
@@ -153,4 +173,5 @@ export interface WaitingRoomResultMap {
     [WaitingRoomEvent.RoomStatusUpdated]: RoomStatusResult;
     [WaitingRoomEvent.PlayerRemoved]: PlayerRemovedResult;
     [WaitingRoomEvent.RoomPlayersInfo]: RoomPlayersInfoResult;
+    [WaitingRoomEvent.StartGame]: StartGameResult;
 }

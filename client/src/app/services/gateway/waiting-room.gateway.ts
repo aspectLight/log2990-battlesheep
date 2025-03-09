@@ -15,6 +15,8 @@ import {
     RoomLeftResult,
     RoomPlayersInfoResult,
     RoomStatusResult,
+    StartGameRequest,
+    StartGameResult,
     VerifyAccessCodeRequest,
     WaitingRoomEvent,
     WaitingRoomPlayerDto,
@@ -42,6 +44,7 @@ export class WaitingRoomGateway implements OnDestroy {
     private readonly _roomJoined$ = new Subject<RoomJoinedResult>();
     private readonly _roomLeft$ = new Subject<RoomLeftResult>();
     private readonly _playerRemoved$ = new Subject<PlayerRemovedResult>();
+    private readonly _gameStarting$ = new Subject<void>();
 
     constructor(private readonly socketClient: SocketClientService) {
         this.state = new BehaviorSubject<WaitingRoomStateDto | undefined>(undefined);
@@ -87,6 +90,10 @@ export class WaitingRoomGateway implements OnDestroy {
 
     get playerRemoved$(): Observable<PlayerRemovedResult> {
         return this._playerRemoved$.asObservable();
+    }
+
+    get gameStarting$(): Observable<void> {
+        return this._gameStarting$.asObservable();
     }
 
     verifyAccessCode(accessCode: string): Observable<AccessCodeVerifiedResult> {
@@ -149,6 +156,11 @@ export class WaitingRoomGateway implements OnDestroy {
         );
     }
 
+    startGame(roomId: string): Observable<StartGameResult> {
+        const request = { roomId };
+        return this.socketClient.sendObservable<WaitingRoomEvent, StartGameRequest, StartGameResult>(WaitingRoomEvent.StartGame, request);
+    }
+
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
@@ -159,6 +171,7 @@ export class WaitingRoomGateway implements OnDestroy {
         this._roomJoined$.complete();
         this._roomLeft$.complete();
         this._playerRemoved$.complete();
+        this._gameStarting$.complete();
     }
 
     resetState(): void {
@@ -186,6 +199,7 @@ export class WaitingRoomGateway implements OnDestroy {
         this.setupRoomEndedListener();
         this.setupRoomStatusUpdatedListener();
         this.setupPlayerRemovedListener();
+        this.setupGameStartingListener();
     }
 
     private setupRoomJoinedListener(): void {
@@ -252,6 +266,16 @@ export class WaitingRoomGateway implements OnDestroy {
                 }
             } catch (err) {
                 throw new Error(`Failed to process player removed event: ${err}`);
+            }
+        });
+    }
+
+    private setupGameStartingListener(): void {
+        this.socketClient.on(WaitingRoomEvent.GameStarting, () => {
+            try {
+                this._gameStarting$.next();
+            } catch (err) {
+                throw new Error(`Failed to process game starting event: ${err}`);
             }
         });
     }

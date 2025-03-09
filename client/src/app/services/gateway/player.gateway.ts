@@ -1,16 +1,25 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { SocketClientService } from '@app/services/core/socket/socket-client.service';
 import { GAME_STATE_EVENTS, GamePlayersResult, PlayerDto } from '@common/dto/events/game-state-events';
-import { PLAYER_ACTION_EVENTS, PlayerMoveRequest, PlayerMoveResult } from '@common/dto/events/player-action-events';
+import {
+    AvailablePositionsRequest,
+    AvailablePositionsResult,
+    PLAYER_ACTION_EVENTS,
+    PlayerMoveRequest,
+    PlayerMoveResult,
+} from '@common/dto/events/player-action-events';
 import { PositionDto } from '@common/dto/shared/position.dto';
-import { BehaviorSubject, Observable, Subject, combineLatest, distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, combineLatest, distinctUntilChanged, map, of, shareReplay, takeUntil } from 'rxjs';
 import { GameStateGateway } from './game-state.gateway';
+
 @Injectable({
     providedIn: 'root',
 })
 export class PlayerGateway implements OnDestroy {
     private readonly players: BehaviorSubject<PlayerDto[]>;
     private readonly destroy$: Subject<void>;
+    private readonly userId: BehaviorSubject<string | undefined>;
+    private isMyTurnCache = false;
 
     constructor(
         private readonly socketClient: SocketClientService,
@@ -19,6 +28,7 @@ export class PlayerGateway implements OnDestroy {
         this.setupSocketListeners();
         this.destroy$ = new Subject<void>();
         this.players = new BehaviorSubject<PlayerDto[]>([]);
+        this.userId = new BehaviorSubject<string | undefined>(undefined);
     }
 
     get players$(): Observable<PlayerDto[]> {
@@ -59,10 +69,40 @@ export class PlayerGateway implements OnDestroy {
         );
     }
 
+    get isMyTurn$(): Observable<boolean> {
+        return combineLatest({
+            currentPlayerId: this.gameStateGateway.currentPlayerId$,
+            userId: this.userId.asObservable(),
+        }).pipe(
+            map(({ currentPlayerId, userId }) => {
+                if (!currentPlayerId || !userId) return false;
+                return currentPlayerId === userId;
+            }),
+            distinctUntilChanged(),
+            shareReplay(1),
+            takeUntil(this.destroy$),
+        );
+    }
+
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
         this.players.complete();
+    }
+
+    setUserId(id: string): void {
+        this.userId.next(id);
+        this.isMyTurn$.subscribe((isMyTurn) => {
+            this.isMyTurnCache = isMyTurn;
+        });
+    }
+
+    getUserId(): string | undefined {
+        return this.userId.value;
+    }
+
+    isMyTurn(): boolean {
+        return this.isMyTurnCache;
     }
 
     endTurn(): Observable<boolean> {
@@ -74,8 +114,23 @@ export class PlayerGateway implements OnDestroy {
     }
 
     move(newPosition: PositionDto): Observable<PlayerMoveResult> {
+        if (!this.isMyTurnCache) {
+            return of({ success: false, path: [], availablePositions: [] });
+        }
+
         const request: PlayerMoveRequest = { newPosition };
         return this.socketClient.sendObservable<string, PlayerMoveRequest, PlayerMoveResult>(PLAYER_ACTION_EVENTS.move, request);
+    }
+
+    getAvailablePositions(currentPosition: PositionDto): Observable<PositionDto[]> {
+        if (!this.isMyTurnCache) {
+            return of([]);
+        }
+
+        const request: AvailablePositionsRequest = { currentPosition };
+        return this.socketClient
+            .sendObservable<string, AvailablePositionsRequest, AvailablePositionsResult>(PLAYER_ACTION_EVENTS.getAvailablePositions, request)
+            .pipe(map((result) => result.availablePositions));
     }
 
     resetState(): void {

@@ -47,6 +47,8 @@ export const INFO_BACKGROUND_COLOR = 'rgba(255, 255, 255, 0.8)';
 export const INFO_TEXT_COLOR = 'black';
 export const INFO_STROKE_COLOR = 'white';
 export const INFO_STROKE_WIDTH = 3;
+export const INFO_TEXT_ALIGN = 'center';
+export const INFO_TEXT_BASELINE = 'middle';
 
 /**
  * Info text label constants
@@ -83,7 +85,8 @@ export const Z_INDEX = {
     highlight: 2,
     item: 3,
     avatar: 4,
-    info: 5,
+    path: 5,
+    info: 6,
 } as const;
 
 /**
@@ -217,3 +220,18 @@ export const DEFAULT_INFO_RENDER_OPTIONS: InfoRenderOptions = {
 export type CanvasRenderer = {
     initializeCanvas: (canvas: HTMLCanvasElement, zIndex: number, pointerEvents: string) => void;
 };
+
+export interface GameCanvasLayers {
+    tilesCanvas: HTMLCanvasElement;
+    itemsCanvas: HTMLCanvasElement;
+    highlightCanvas: HTMLCanvasElement;
+    infoCanvas: HTMLCanvasElement;
+    pathCanvas: HTMLCanvasElement;
+    avatarCanvas: HTMLCanvasElement;
+    interactionCanvas: HTMLCanvasElement;
+}
+export interface EditionCanvasLayers {
+    tilesCanvas: HTMLCanvasElement;
+    itemsCanvas: HTMLCanvasElement;
+    interactionCanvas: HTMLCanvasElement;
+}

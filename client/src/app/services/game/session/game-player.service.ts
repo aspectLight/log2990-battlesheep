@@ -7,28 +7,31 @@ import { PlayerDto } from '@common/dto/events/game-state-events';
 import { PlayerMoveResult } from '@common/dto/events/player-action-events';
 import { catchError, Observable, of, Subject, takeUntil } from 'rxjs';
 
+// Define constants for state management
+const INITIAL_STATE = {
+    players: [] as Player[],
+    currentPlayer: undefined as Player | undefined,
+    dirtyPositions: new Set<Position>(),
+};
+
 @Injectable({
     providedIn: 'root',
 })
 export class GamePlayerService implements OnDestroy {
-    readonly dirtyPositions: WritableSignal<Set<Position>>;
+    readonly dirtyPositions: WritableSignal<Set<Position>> = signal<Set<Position>>(INITIAL_STATE.dirtyPositions);
+    readonly isMyTurn: WritableSignal<boolean> = signal<boolean>(false);
 
-    private readonly currentPlayer: WritableSignal<Player | undefined>;
-    private readonly players: WritableSignal<Player[]>;
-    private readonly destroy$: Subject<void>;
+    private readonly currentPlayer = signal<Player | undefined>(INITIAL_STATE.currentPlayer);
+    private readonly players = signal<Player[]>(INITIAL_STATE.players);
+    private readonly destroy$ = new Subject<void>();
     private readonly playerGateway = inject(PlayerGateway);
 
     constructor() {
-        this.dirtyPositions = signal<Set<Position>>(new Set());
-        this.currentPlayer = signal<Player | undefined>(undefined);
-        this.players = signal<Player[]>([]);
-        this.destroy$ = new Subject<void>();
-
-        try {
-            this.initializePlayerSubscriptions();
-        } catch (err) {
-            this.logError('Error initializing game player service', err);
-        }
+        this.initializePlayerSubscriptions();
+        // Set up a subscription to track if it's the player's turn
+        this.playerGateway.isMyTurn$.pipe(takeUntil(this.destroy$)).subscribe((isMyTurn) => {
+            this.isMyTurn.set(isMyTurn);
+        });
     }
 
     ngOnDestroy(): void {
@@ -37,50 +40,46 @@ export class GamePlayerService implements OnDestroy {
     }
 
     updatePosition(player: Player, newPosition: Position): Observable<PlayerMoveResult> {
-        if (!player) {
+        if (!player || !this.isMyTurn()) {
             return of({ success: false });
         }
 
-        try {
-            this.markPositionAsDirty(player.position);
-            return this.playerGateway.move(newPosition).pipe(
-                catchError((err) => {
-                    this.logError('Error updating player position', err);
-                    return of({ success: false });
-                }),
-            );
-        } catch (err) {
-            this.logError('Error in updatePosition', err);
-            return of({ success: false });
-        }
+        this.markPositionAsDirty(player.position);
+
+        return this.playerGateway.move(newPosition).pipe(catchError(() => of({ success: false })));
+    }
+
+    /**
+     * Updates player position locally without making server requests
+     * Used for position animation during movement
+     */
+    updateLocalPosition(newPosition: Position): void {
+        const currentPlayer = this.getCurrentPlayer();
+        if (!currentPlayer) return;
+
+        this.markPositionAsDirty(currentPlayer.position);
+
+        // Clone the players array and update the current player's position
+        const updatedPlayers = this.players().map((player) => {
+            if (player.id === currentPlayer.id) {
+                return { ...player, position: { ...newPosition } };
+            }
+            return player;
+        });
+
+        // Update the players signal with the new array
+        this.players.set(updatedPlayers);
+
+        // Update the current player with the new position
+        this.currentPlayer.set({ ...currentPlayer, position: { ...newPosition } });
     }
 
     endTurn(): Observable<boolean> {
-        try {
-            return this.playerGateway.endTurn().pipe(
-                catchError((err) => {
-                    this.logError('Error ending turn', err);
-                    return of(false);
-                }),
-            );
-        } catch (err) {
-            this.logError('Error in endTurn', err);
-            return of(false);
-        }
+        return this.playerGateway.endTurn().pipe(catchError(() => of(false)));
     }
 
     abandonGame(): Observable<boolean> {
-        try {
-            return this.playerGateway.abandonGame().pipe(
-                catchError((err) => {
-                    this.logError('Error abandoning game', err);
-                    return of(false);
-                }),
-            );
-        } catch (err) {
-            this.logError('Error in abandonGame', err);
-            return of(false);
-        }
+        return this.playerGateway.abandonGame().pipe(catchError(() => of(false)));
     }
 
     getPlayers(): Player[] {
@@ -96,45 +95,38 @@ export class GamePlayerService implements OnDestroy {
     }
 
     getPlayerAtPosition(position: Position): Player | undefined {
-        return this.players().find((player) => player.position.row === position.row && player.position.col === position.col);
+        return this.players().find((player) => this.isSamePosition(player.position, position));
+    }
+
+    isCurrentPlayersTurn(): boolean {
+        return this.isMyTurn();
+    }
+
+    private isSamePosition(position1: Position, position2: Position): boolean {
+        return position1.row === position2.row && position1.col === position2.col;
     }
 
     private markPositionAsDirty(position: Position): void {
-        try {
-            this.dirtyPositions.update((currentPositions) => {
-                const newPositions = new Set(currentPositions);
-                newPositions.add(position);
-                return newPositions;
-            });
-        } catch (err) {
-            this.logError('Error marking position as dirty', err);
-        }
+        this.dirtyPositions.update((currentPositions) => {
+            const newPositions = new Set(currentPositions);
+            newPositions.add(position);
+            return newPositions;
+        });
     }
 
     private initializePlayerSubscriptions(): void {
-        try {
-            this.setupPlayersSubscription();
-            this.setupCurrentPlayerSubscription();
-        } catch (err) {
-            this.logError('Error initializing player subscriptions', err);
-        }
+        this.setupPlayersSubscription();
+        this.setupCurrentPlayerSubscription();
     }
 
     private setupPlayersSubscription(): void {
         this.playerGateway.players$
             .pipe(
                 takeUntil(this.destroy$),
-                catchError((err) => {
-                    this.logError('Error in players subscription', err);
-                    return of([]);
-                }),
+                catchError(() => of([])),
             )
             .subscribe((playerDtos: PlayerDto[]) => {
-                try {
-                    this.updatePlayersFromDtos(playerDtos);
-                } catch (err) {
-                    this.logError('Error setting players from DTOs', err);
-                }
+                this.updatePlayersFromDtos(playerDtos);
             });
     }
 
@@ -142,17 +134,10 @@ export class GamePlayerService implements OnDestroy {
         this.playerGateway.currentPlayer$
             .pipe(
                 takeUntil(this.destroy$),
-                catchError((err) => {
-                    this.logError('Error in current player subscription', err);
-                    return of(undefined);
-                }),
+                catchError(() => of(undefined)),
             )
             .subscribe((playerDto: PlayerDto | undefined) => {
-                try {
-                    this.updateCurrentPlayerFromDto(playerDto);
-                } catch (err) {
-                    this.logError('Error setting current player from DTO', err);
-                }
+                this.updateCurrentPlayerFromDto(playerDto);
             });
     }
 
@@ -162,10 +147,5 @@ export class GamePlayerService implements OnDestroy {
 
     private updateCurrentPlayerFromDto(playerDto: PlayerDto | undefined): void {
         this.currentPlayer.set(playerDto ? PlayerMapper.toPlayer(playerDto) : undefined);
-    }
-
-    private logError(message: string, error: unknown): void {
-        // eslint-disable-next-line no-console
-        console.error(message, error);
     }
 }

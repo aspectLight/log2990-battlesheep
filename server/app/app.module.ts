@@ -5,8 +5,11 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { GameController } from './controllers/game/game.controller';
+import { GameStateGateway } from './gateways/game/game-state.gateway';
+import { PlayerGateway } from './gateways/game/player.gateway';
 import { SessionGateway } from './gateways/session/session.gateway';
 import { Game, gameSchema } from './model/database/game.schema';
+import { GameStateService } from './services/game/game-state.service';
 import { GameService } from './services/game/game.service';
 import { ImageService } from './services/image/image.service';
 
@@ -27,6 +30,6 @@ import { ImageService } from './services/image/image.service';
         MongooseModule.forFeature([{ name: Game.name, schema: gameSchema }]),
     ],
     controllers: [GameController],
-    providers: [Logger, GameService, ImageService, SessionService, SessionGateway],
+    providers: [Logger, GameService, GameStateService, ImageService, SessionService, SessionGateway, GameStateGateway, PlayerGateway],
 })
 export class AppModule {}

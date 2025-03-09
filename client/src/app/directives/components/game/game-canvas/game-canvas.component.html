@@ -1,0 +1,16 @@
+<div class="canvas-container" role="application" aria-label="Canvas de jeu">
+    <canvas #interactionCanvas class="canvas-layer" id="interaction-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #tilesCanvas class="canvas-layer" id="tiles-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #itemsCanvas class="canvas-layer" id="items-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #highlightCanvas class="canvas-layer" id="highlight-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #infoCanvas class="canvas-layer" id="info-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #pathCanvas class="canvas-layer" id="path-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #avatarCanvas class="canvas-layer" id="avatar-layer" aria-hidden="true" tabindex="-1"></canvas>
+
+    @if (isLoading()) {
+    <output class="loading-overlay" aria-live="polite">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p class="loading-text">Chargement du jeu...</p>
+    </output>
+    }
+</div>

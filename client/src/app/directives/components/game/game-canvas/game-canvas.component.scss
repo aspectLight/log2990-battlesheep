@@ -1,0 +1,104 @@
+$canvas-size: 500px;
+$canvas-z-index-base: 1;
+$loading-spinner-size: 50px;
+$loading-spinner-border-size: 5px;
+$loading-spinner-color: #3498db;
+$loading-bg-color: rgba(0, 0, 0, 0.5);
+
+.canvas-container {
+    position: relative;
+    width: $canvas-size;
+    height: $canvas-size;
+    display: block;
+    background-color: transparent;
+    margin: 0 auto;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+.canvas-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    background-color: transparent !important;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+#tiles-layer {
+    z-index: $canvas-z-index-base;
+    background-color: transparent !important;
+}
+
+#items-layer {
+    z-index: $canvas-z-index-base + 1;
+    background-color: transparent !important;
+}
+
+#highlight-layer {
+    z-index: $canvas-z-index-base + 2;
+    background-color: transparent !important;
+}
+
+#info-layer {
+    z-index: $canvas-z-index-base + 3;
+    background-color: transparent !important;
+}
+
+#path-layer {
+    z-index: $canvas-z-index-base + 4;
+    background-color: transparent !important;
+}
+
+#avatar-layer {
+    z-index: $canvas-z-index-base + 5;
+    background-color: transparent !important;
+}
+
+#interaction-layer {
+    z-index: $canvas-z-index-base + 6;
+    pointer-events: auto;
+    background-color: transparent !important;
+    cursor: context-menu;
+}
+
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: $loading-bg-color;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.loading-spinner {
+    width: $loading-spinner-size;
+    height: $loading-spinner-size;
+    border: $loading-spinner-border-size solid #f3f3f3;
+    border-top: $loading-spinner-border-size solid $loading-spinner-color;
+    border-radius: 50%;
+    animation: spin 2s linear infinite;
+    margin-bottom: 10px;
+}
+
+.loading-text {
+    color: white;
+    font-size: 16px;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}

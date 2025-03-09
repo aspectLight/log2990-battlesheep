@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GameSessionService } from '@app/services/game/session/game-session.service';
+import { UserRoleService } from '@app/services/user/user-role.service';
 import { ConnectionStatus, JoinGameResponse, JoinGameService, RoomWatchStatus } from '@app/services/waiting-room/join-game.service';
 import { ROUTES } from '@app/shared/constants/routes.constants';
 import { Observable, Subject, takeUntil } from 'rxjs';
@@ -40,6 +41,7 @@ export class JoinGamePageComponent implements OnInit, OnDestroy {
     private readonly joinGameService = inject(JoinGameService);
     private readonly gameSessionService = inject(GameSessionService);
     private readonly router = inject(Router);
+    private readonly userRoleService = inject(UserRoleService);
     private readonly destroy$ = new Subject<void>();
     private readonly watchedAccessCode = signal<string | null>(null);
 
@@ -62,6 +64,7 @@ export class JoinGamePageComponent implements OnInit, OnDestroy {
         }
 
         const accessCode = this.getAccessCode();
+        console.log('accessCode', accessCode);
         this.processJoinGame(accessCode);
     }
 
@@ -174,6 +177,7 @@ export class JoinGamePageComponent implements OnInit, OnDestroy {
     }
 
     private handleSuccessfulJoin(accessCode: string): void {
+        this.userRoleService.setParticipant();
         this.gameSessionService.setAccessCode(accessCode);
         this.router.navigate([ROUTES.characterCreation]);
     }
