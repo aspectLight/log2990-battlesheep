@@ -33,7 +33,7 @@ export class AvatarWatchService implements OnDestroy {
     }
 
     isAvatarTaken(avatar: Avatar): boolean {
-        return this.takenAvatarsSignal().includes(avatar);
+        return this.takenAvatarsSignal().some((takenAvatar) => takenAvatar === avatar);
     }
 
     getPlayerNameUsingAvatar(avatar: Avatar): string | null {
@@ -51,7 +51,7 @@ export class AvatarWatchService implements OnDestroy {
     }
 
     private findAvatarInfo(avatar: Avatar): AvatarInUse | undefined {
-        return this.avatarsInUseSubject.value.find((info) => info.avatar === avatar || info.avatar === avatar.toString());
+        return this.avatarsInUseSubject.value.find((info) => info.avatar === avatar);
     }
 
     private setupInitializationWatcher(): void {

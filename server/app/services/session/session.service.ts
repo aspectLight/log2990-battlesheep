@@ -1,5 +1,6 @@
 import { ACCESS_CODE_LENGTH, ACCESS_CODE_PADDING, ACCESS_CODE_RANGE } from '@app/shared/constants/session/session-service.constants';
 import { CreateRoomRequest, JoinRoomRequest, WaitingRoomPlayerDto, WaitingRoomStateDto } from '@common/dto/events/waiting-room-events';
+import { Avatar } from '@common/enums/avatar.enum';
 import { Injectable, Logger } from '@nestjs/common';
 
 interface WaitingRoom {
@@ -8,7 +9,11 @@ interface WaitingRoom {
     maxPlayers: number;
     players: WaitingRoomPlayerDto[];
     gameId: string;
+    usedNames: Record<string, number>;
+    usedAvatars: Set<Avatar>;
 }
+
+const INITIAL_NAME_COUNT = 1;
 
 @Injectable()
 export class SessionService {
@@ -18,12 +23,18 @@ export class SessionService {
 
     createSession(hostId: string, data: CreateRoomRequest, maxPlayers: number): string {
         const sessionId = this.getUniqueAccessCode();
+        const usedNames: Record<string, number> = {
+            [data.hostName]: INITIAL_NAME_COUNT,
+        };
+        const usedAvatars = new Set<Avatar>([data.hostAvatar]);
 
         this.sessions.set(sessionId, {
             hostId,
             adminId: hostId,
             maxPlayers,
             gameId: data.gameId,
+            usedNames,
+            usedAvatars,
             players: [
                 {
                     id: hostId,
@@ -48,33 +59,46 @@ export class SessionService {
             return false;
         }
 
-        // Check if player already exists in the session
+        if (session.usedAvatars.has(data.playerAvatar)) {
+            this.logger.warn(`Avatar ${data.playerAvatar} is already taken in session ${data.roomId}`);
+            return false;
+        }
+
         if (session.players.some((player) => player.id === playerId)) {
             this.logger.warn(`Player ${playerId} already exists in session ${data.roomId}`);
-            return true; // Return true since player is technically in the session
+            return true;
         }
+
+        const uniqueName = this.generateUniqueName(session, data.playerName);
+        session.usedAvatars.add(data.playerAvatar);
 
         const newPlayer: WaitingRoomPlayerDto = {
             id: playerId,
-            name: data.playerName,
+            name: uniqueName,
             avatar: data.playerAvatar,
             attributeModifier: data.attributeModifier,
             attributes: data.attributes,
         };
 
+        session.usedAvatars.add(data.playerAvatar);
         const updatedPlayers = [...session.players, newPlayer];
         this.sessions.set(data.roomId, {
             ...session,
             players: updatedPlayers,
         });
 
-        this.logger.log(`Player ${playerId} joined session ${data.roomId}`);
+        this.logger.log(`Player ${uniqueName} with id:${playerId} joined session ${data.roomId}`);
         return true;
     }
 
     leaveSession(sessionId: string, playerId: string): void {
         const session = this.getSession(sessionId);
         if (!session) return;
+
+        const leavingPlayer = session.players.find((p) => p.id === playerId);
+        if (leavingPlayer) {
+            session.usedAvatars.delete(leavingPlayer.avatar);
+        }
 
         const updatedPlayers = session.players.filter((player) => player.id !== playerId);
         this.sessions.set(sessionId, {
@@ -169,5 +193,24 @@ export class SessionService {
 
     private isSessionIdInUse(sessionId: string): boolean {
         return this.sessions.has(sessionId);
+    }
+
+    private isNameInUse(session: WaitingRoom, baseName: string): boolean {
+        return session.usedNames[baseName] !== undefined;
+    }
+
+    private generateUniqueName(session: WaitingRoom, baseName: string): string {
+        if (!this.isNameInUse(session, baseName)) {
+            session.usedNames[baseName] = INITIAL_NAME_COUNT;
+            return baseName;
+        }
+
+        const currentCount = session.usedNames[baseName];
+        const newCount = currentCount + INITIAL_NAME_COUNT;
+        session.usedNames[baseName] = newCount;
+
+        const newName = `${baseName}-${newCount}`;
+        session.usedNames[newName] = INITIAL_NAME_COUNT;
+        return newName;
     }
 }

@@ -7,7 +7,7 @@ import { DEFAULT_CHARACTER } from '@app/shared/constants/avatars.constant';
 import { CharacterSessionBuilder, GameSessionBuilder } from '@app/shared/interfaces/sprint2';
 import { CreateRoomRequest, JoinRoomRequest, RoomCreatedResult, RoomFailureReason, RoomJoinedResult } from '@common/dto/events/waiting-room-events';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
 
 const errorMessages = {
     roomCreationInProgress: 'Room creation already in progress',
@@ -20,6 +20,7 @@ const errorMessages = {
     joinFailure: 'Failed to join session',
     roomNotFound: 'Room not found. Please check the access code.',
     roomFull: 'Room is full. Please try another session.',
+    avatarTaken: 'Cet avatar est déjà utilisé par un autre joueur',
 };
 
 const SESSION_PROPS = {
@@ -211,15 +212,51 @@ export class GameSessionService implements OnDestroy {
     }
 
     private executeRoomJoining(payload: JoinRoomRequest): Observable<SessionResult> {
-        return this.waitingRoomGateway.joinRoom(payload).pipe(
-            map((result) => {
-                if (result.isJoined && result.players && result.players.length > 0) {
-                    const myPlayer = result.players.find((p) => p.name === payload.playerName);
-                    if (myPlayer) {
-                        this.playerGateway.setUserId(myPlayer.id);
-                    }
+        return this.waitingRoomGateway.verifyAccessCode(payload.roomId).pipe(
+            switchMap((verifyResult) => {
+                if (!verifyResult.isValid) {
+                    return of({
+                        success: false,
+                        error: this.getJoinFailureMessage(verifyResult.reason),
+                    });
                 }
-                return this.processJoinRoomResult(result, payload.roomId);
+
+                return this.waitingRoomGateway.getRoomPlayers(payload.roomId).pipe(
+                    switchMap((playersInfo) => {
+                        if (!playersInfo || !playersInfo.players) {
+                            return of({
+                                success: false,
+                                error: errorMessages.roomNotFound,
+                            });
+                        }
+
+                        const avatarTaken = playersInfo.players.some((player) => player.avatar === payload.playerAvatar);
+                        if (avatarTaken) {
+                            return of({
+                                success: false,
+                                error: errorMessages.avatarTaken,
+                            });
+                        }
+
+                        return this.waitingRoomGateway.joinRoom(payload).pipe(
+                            map((result) => {
+                                if (result.isJoined && result.players && result.players.length > 0) {
+                                    const myPlayer = result.players.find((p) => p.name === payload.playerName);
+                                    if (myPlayer) {
+                                        this.playerGateway.setUserId(myPlayer.id);
+                                    }
+                                }
+                                return this.processJoinRoomResult(result, payload.roomId);
+                            }),
+                        );
+                    }),
+                    catchError(() =>
+                        of({
+                            success: false,
+                            error: errorMessages.roomNotFound,
+                        }),
+                    ),
+                );
             }),
             catchError(this.handleJoinRoomError),
         );

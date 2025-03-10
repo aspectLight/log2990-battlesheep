@@ -153,6 +153,16 @@ export class WaitingRoomGateway implements OnDestroy {
         return this.socketClient.sendObservable<WaitingRoomEvent, GetRoomPlayersRequest, RoomPlayersInfoResult>(
             WaitingRoomEvent.GetRoomPlayers,
             request,
+            (result) => {
+                if (result.players) {
+                    this.updateState({
+                        roomId,
+                        players: result.players,
+                        isHost: this.state.value?.isHost ?? false,
+                        hostId: this.state.value?.hostId ?? '',
+                    });
+                }
+            },
         );
     }
 
