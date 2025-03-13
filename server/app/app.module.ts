@@ -1,23 +1,22 @@
-import { SessionService } from '@app/services/session/session.service';
 import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
-import { GameController } from './controllers/game/game.controller';
-import { GameStateGateway } from './gateways/game/game-state.gateway';
-import { PlayerGateway } from './gateways/game/player.gateway';
-import { SessionGateway } from './gateways/session/session.gateway';
-import { Game, gameSchema } from './model/database/game.schema';
-import { GameStateService } from './services/game/game-state.service';
-import { GameService } from './services/game/game.service';
-import { ImageService } from './services/image/image.service';
+import { GameModule } from './modules/game/game.module';
+import { LiveSessionModule } from './modules/live-session/live-session.module';
 
+/**
+ * Main application module
+ * Configures global settings and imports feature modules
+ */
 @Module({
     imports: [
         ConfigModule.forRoot({
             isGlobal: true,
         }),
+        EventEmitterModule.forRoot(),
         ServeStaticModule.forRoot({
             rootPath: join(__dirname, '..', '..', 'uploads', 'images'),
             serveRoot: '/uploads/images',
@@ -27,9 +26,9 @@ import { ImageService } from './services/image/image.service';
             },
         }),
         MongooseModule.forRoot(process.env.DATABASE_CONNECTION_STRING),
-        MongooseModule.forFeature([{ name: Game.name, schema: gameSchema }]),
+        GameModule,
+        LiveSessionModule,
     ],
-    controllers: [GameController],
-    providers: [Logger, GameService, GameStateService, ImageService, SessionService, SessionGateway, GameStateGateway, PlayerGateway],
+    providers: [Logger],
 })
 export class AppModule {}

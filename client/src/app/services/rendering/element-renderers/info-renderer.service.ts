@@ -1,7 +1,4 @@
 import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { GamePlayerService } from '@app/services/game/session/game-player.service';
-import { SelectedTileService } from '@app/services/game/ui-control/selected-tile.service';
 import {
     CELL_CENTER_OFFSET,
     INFO_BACKGROUND_COLOR,
@@ -15,11 +12,14 @@ import {
     INFO_TEXT_PADDING,
     InfoDisplay,
     NONE_STYLE,
-} from '@app/shared/constants/canvas-constants';
-import { isOpenDoor } from '@app/shared/guards/door.guard';
-import { CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
-import { Position } from '@app/shared/interfaces/common/position.interface';
-import { Player } from '@app/shared/interfaces/sprint2';
+} from '@app/constants/canvas-constants';
+import { isOpenDoor } from '@app/guards/door.guard';
+import { CanvasTile } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/position.interface';
+import { Player } from '@app/interfaces/sprint2';
+import { BoardStateService } from '@app/services/services/board-state.service';
+import { GamePlayerService } from '@app/services/services/game-player.service';
+import { SelectedTileService } from '@app/services/services/selected-tile.service';
 import { TileType } from '@common/enums/tile.enum';
 import { Subject, Subscription } from 'rxjs';
 import { BaseRenderer } from './base-renderer.service';

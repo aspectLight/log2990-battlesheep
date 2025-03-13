@@ -1,0 +1,25 @@
+<!-- <div class="game-actions-container">
+    <div class="turn-status" [class.my-turn]="isMyTurn()">
+        <div class="status-indicator">
+            <mat-icon *ngIf="isMyTurn()">arrow_forward</mat-icon>
+            <mat-icon *ngIf="!isMyTurn()">hourglass_empty</mat-icon>
+            <span class="status-text">
+                {{ isMyTurn() ? 'Your Turn' : 'Waiting' }}
+            </span>
+        </div>
+        <div class="player-info" *ngIf="!isMyTurn()">Current player: {{ currentPlayerName() }}</div>
+    </div>
+
+    <button
+        mat-raised-button
+        color="primary"
+        class="forward-turn-button"
+        [disabled]="forwardTurnDisabled()"
+        (click)="forwardTurn()"
+        [matTooltip]="turnTooltip()"
+        matTooltipPosition="above"
+    >
+        <mat-icon>skip_next</mat-icon>
+        <span class="button-text">End Turn</span>
+    </button>
+</div> -->

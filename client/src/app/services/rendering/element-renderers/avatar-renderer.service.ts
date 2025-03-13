@@ -1,10 +1,10 @@
 import { Injectable, NgZone, OnDestroy, effect, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { GamePlayerService } from '@app/services/game/session/game-player.service';
+import { NONE_STYLE } from '@app/constants/canvas-constants';
+import { Position } from '@app/interfaces/position.interface';
+import { Player } from '@app/interfaces/sprint2';
+import { BoardStateService } from '@app/services/services/board-state.service';
+import { GamePlayerService } from '@app/services/services/game-player.service';
 import { AVATAR_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
-import { NONE_STYLE } from '@app/shared/constants/canvas-constants';
-import { Position } from '@app/shared/interfaces/common/position.interface';
-import { Player } from '@app/shared/interfaces/sprint2';
 import { Avatar } from '@common/enums/avatar.enum';
 import { BaseRenderer } from './base-renderer.service';
 

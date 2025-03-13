@@ -1,0 +1,46 @@
+<div class="character-creation-container">
+    <h1 class="page-title">Création de Personnage</h1>
+
+    <div class="content-grid">
+        <div class="character-form">
+            <app-character-metadata-input></app-character-metadata-input>
+            <app-attribute-toggle-buttons></app-attribute-toggle-buttons>
+
+            <div class="actions">
+                <button
+                    class="action-button create-button"
+                    (click)="createCharacter()"
+                    [disabled]="!canCreateCharacter()"
+                    [attr.title]="getButtonTitle()"
+                >
+                    @if (!isLoading() && userRole() === 'creator') {
+                    <span>{{ validCreatorCharacterTitle }}</span>
+                    } @if (!isLoading() && userRole() === 'participant') {
+                    <span>{{ validParticipantCharacterTitle }}</span>
+                    } @if (isLoading()) {
+                    <span>{{ characterCreationTitles.loadingText }}</span>
+                    }
+                </button>
+            </div>
+
+            @if (errorMessage()) {
+            <div class="error-message">
+                {{ errorMessage() }}
+            </div>
+            }
+        </div>
+
+        <div class="avatar-section">
+            <app-avatar-selection></app-avatar-selection>
+        </div>
+    </div>
+    @if (userRole() === 'creator') {
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">
+        {{ characterCreationTitles.returnButtonText.creator }}
+    </button>
+    } @else {
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">
+        {{ characterCreationTitles.returnButtonText.participant }}
+    </button>
+    }
+</div>

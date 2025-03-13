@@ -1,7 +1,7 @@
 import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { HIGHLIGHT_COLOR, NONE_STYLE } from '@app/shared/constants/canvas-constants';
-import { Position } from '@app/shared/interfaces/common/position.interface';
+import { HIGHLIGHT_COLOR, NONE_STYLE } from '@app/constants/canvas-constants';
+import { Position } from '@app/interfaces/position.interface';
+import { BoardStateService } from '@app/services/services/board-state.service';
 import { merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { BaseRenderer } from './base-renderer.service';

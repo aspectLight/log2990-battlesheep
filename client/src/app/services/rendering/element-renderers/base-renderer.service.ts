@@ -1,9 +1,9 @@
 import { signal, WritableSignal } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { CANVAS_SIZE } from '@app/shared/constants/assets/canvas.constants';
-import { CANVAS_2D_CONTEXT, CellDimensions, NONE_STYLE } from '@app/shared/constants/canvas-constants';
-import { Position } from '@app/shared/interfaces/common/position.interface';
-import { GameSizeConverter } from '@app/shared/utils/game-size.converter';
+import { CANVAS_2D_CONTEXT, CANVAS_SIZE, CellDimensions, NONE_STYLE } from '@app/constants/canvas-constants';
+import { Position } from '@app/interfaces/position.interface';
+import { BoardStateService } from '@app/services/board-state.service';
+
+import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { Subject } from 'rxjs';
 
 export class BaseRenderer {

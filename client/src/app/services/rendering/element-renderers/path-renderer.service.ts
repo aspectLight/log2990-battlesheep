@@ -1,8 +1,8 @@
 import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { DEFAULT_PATH_RENDER_OPTIONS, Direction, NONE_STYLE, PathRenderOptions } from '@app/shared/constants/canvas-constants';
-import { CanvasCoordinate, LineParameters, PATH_RENDERER_CONFIG, PathRendererConfig } from '@app/shared/constants/path-renderer.constants';
-import { Position } from '@app/shared/interfaces/common/position.interface';
+import { DEFAULT_PATH_RENDER_OPTIONS, Direction, NONE_STYLE, PathRenderOptions } from '@app/constants/canvas-constants';
+import { CanvasCoordinate, LineParameters, PATH_RENDERER_CONFIG, PathRendererConfig } from '@app/constants/path-renderer.constants';
+import { Position } from '@app/interfaces/position.interface';
+import { BoardStateService } from '@app/services/services/board-state.service';
 import { BehaviorSubject, merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { BaseRenderer } from './base-renderer.service';

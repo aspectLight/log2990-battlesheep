@@ -1,9 +1,10 @@
 import { Injectable, NgZone, effect, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { ITEM_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
-import { BATCH_RENDER_THRESHOLD, NONE_STYLE } from '@app/shared/constants/canvas-constants';
-import { CanvasItem } from '@app/shared/interfaces/canvas/canvas.interface';
-import { Position } from '@app/shared/interfaces/common/position.interface';
+import { BATCH_RENDER_THRESHOLD, NONE_STYLE } from '@app/constants/canvas-constants';
+import { CanvasItem } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/position.interface';
+
+import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
+import { BoardStateService } from '@app/services/board-state.service';
 import { BaseRenderer } from './base-renderer.service';
 
 @Injectable({

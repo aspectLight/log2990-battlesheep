@@ -1,5 +1,5 @@
 import { Directive, Input, OnDestroy, OnInit, TemplateRef, ViewContainerRef, inject } from '@angular/core';
-import { UserRole, UserRoleService } from '@app/services/user/user-role.service';
+import { UserRole, UserRoleService } from '@app/services/user-role.service';
 import { Subscription } from 'rxjs';
 
 @Directive({

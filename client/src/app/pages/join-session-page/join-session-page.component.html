@@ -1,0 +1,48 @@
+<div class="container">
+    <h1>Rejoindre une session de jeu</h1>
+
+    @if (isConnecting()) {
+    <div class="connecting-message">
+        <div>Connexion au serveur en cours...</div>
+    </div>
+    } @if (!isConnected() && !isConnecting()) {
+    <div class="connection-error-message">
+        <div>Impossible de se connecter au serveur. Veuillez réessayer plus tard.</div>
+        <button class="reconnect-button" (click)="tryReconnect()">Réessayer la connexion</button>
+    </div>
+    }
+
+    <form [formGroup]="joinForm" (ngSubmit)="submitForm()">
+        <div class="input-container">
+            <input
+                type="text"
+                formControlName="accessCode"
+                class="code-input"
+                placeholder="Entrez le code d'accès à 4 chiffres"
+                aria-label="Code d'accès"
+                [class.invalid]="joinForm.get('accessCode')?.touched && joinForm.get('accessCode')?.invalid"
+                [class.loading]="isLoading()"
+                [class.disabled]="!isConnected()"
+                (focus)="clearErrors()"
+                maxlength="4"
+            />
+            <div class="hint" role="tooltip">
+                @if (isConnected()) {
+                <span class="hint-text">Appuyez sur</span>
+                <kbd> Entrée </kbd>
+                <span class="hint-text">pour rejoindre le jeu</span>
+                } @else if (isConnecting()) {
+                <span class="hint-text connecting">Connexion en cours...</span>
+                } @else {
+                <span class="hint-text connection-error">Serveur non disponible</span>
+                }
+            </div>
+        </div>
+
+        <div class="error-container" role="alert" aria-live="polite">
+            @if (error$ | async; as error) {
+            <p class="error">{{ error }}</p>
+            }
+        </div>
+    </form>
+</div>

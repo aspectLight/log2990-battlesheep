@@ -1,10 +1,10 @@
 import { Injectable, NgZone, OnDestroy, effect, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { TILE_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
-import { BATCH_RENDER_THRESHOLD, DEFAULT_TILE_RENDER_OPTIONS, NONE_STYLE, TileRenderOptions } from '@app/shared/constants/canvas-constants';
-import { isDoor, isOpenDoor } from '@app/shared/guards/door.guard';
-import { CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
-import { Position } from '@app/shared/interfaces/common/position.interface';
+import { BATCH_RENDER_THRESHOLD, DEFAULT_TILE_RENDER_OPTIONS, NONE_STYLE, TileRenderOptions } from '@app/constants/canvas-constants';
+import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
+import { isDoor, isOpenDoor } from '@app/guards/door.guard';
+import { CanvasTile } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/position.interface';
+import { BoardStateService } from '@app/services/board-state.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { BaseRenderer } from './base-renderer.service';
 
