@@ -6,7 +6,7 @@ import { AccessCodeDisplayComponent } from './access-code-display.component';
 describe('AccessCodeDisplayComponent', () => {
     let component: AccessCodeDisplayComponent;
     let fixture: ComponentFixture<AccessCodeDisplayComponent>;
-    let onDestroyFn: Function | null = null;
+    let destroyCallback: Function | null = null;
 
     beforeEach(() => {
         const lobbyFacadeMock = {
@@ -22,7 +22,7 @@ describe('AccessCodeDisplayComponent', () => {
                     provide: DestroyRef, 
                     useValue: {
                         onDestroy: (fn: Function) => {
-                            onDestroyFn = fn;
+                            destroyCallback = fn;
                         }
                     } 
                 }
@@ -64,6 +64,9 @@ describe('AccessCodeDisplayComponent', () => {
     });
 
     it('should clear timeout on destroy', () => {
+        // Vérifier que le callback de destruction a été enregistré
+        expect(destroyCallback).toBeDefined();
+        
         const clearTimeoutSpy = spyOn(window, 'clearTimeout');
         
         // Set a timeout ID
@@ -71,13 +74,16 @@ describe('AccessCodeDisplayComponent', () => {
         (component as any).copyFeedbackTimeoutIdSignal.set(123);
         
         // Call the destroy callback
-        if (onDestroyFn) {
-            onDestroyFn();
+        if (destroyCallback) {
+            destroyCallback();
             expect(clearTimeoutSpy).toHaveBeenCalledWith(123);
         }
     });
 
     it('should not clear timeout on destroy if no timeout is set', () => {
+        // Vérifier que le callback de destruction a été enregistré
+        expect(destroyCallback).toBeDefined();
+        
         const clearTimeoutSpy = spyOn(window, 'clearTimeout');
         
         // Ensure no timeout ID is set
@@ -85,8 +91,8 @@ describe('AccessCodeDisplayComponent', () => {
         (component as any).copyFeedbackTimeoutIdSignal.set(null);
         
         // Call the destroy callback
-        if (onDestroyFn) {
-            onDestroyFn();
+        if (destroyCallback) {
+            destroyCallback();
             expect(clearTimeoutSpy).not.toHaveBeenCalled();
         }
     });
