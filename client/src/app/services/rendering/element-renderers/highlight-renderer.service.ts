@@ -53,7 +53,6 @@ export class HighlightRendererService implements OnDestroy {
     }
 
     async update(positions: Position[]): Promise<void> {
-        console.log('update', positions);
         this.baseRenderer.validateInitialization();
         this.cancelOperation$.next();
 

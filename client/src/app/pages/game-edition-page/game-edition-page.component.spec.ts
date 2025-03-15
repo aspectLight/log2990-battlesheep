@@ -1,7 +1,6 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { Router, provideRouter } from '@angular/router';
 import { GameEditionPageMode } from '@app/enums/game.enum';
 import { GameEditionPageComponent } from './game-edition-page.component';
 
@@ -14,13 +13,10 @@ describe('GameEditionPageComponent', () => {
         // Mock history.state
         const mockState = { pageMode: GameEditionPageMode.Creating };
         spyOnProperty(history, 'state').and.returnValue(mockState);
-        
+
         await TestBed.configureTestingModule({
-            imports: [
-                GameEditionPageComponent,
-                HttpClientTestingModule,
-                RouterTestingModule
-            ],
+            imports: [GameEditionPageComponent],
+            providers: [provideHttpClientTesting(), provideRouter([])],
         }).compileComponents();
 
         router = TestBed.inject(Router);

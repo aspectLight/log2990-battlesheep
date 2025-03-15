@@ -6,14 +6,14 @@ import { DraggableItemComponent } from './draggable-item.component';
 
 // Créer un composant hôte pour tester le composant avec les inputs requis
 @Component({
-    template: `<app-draggable-item [item]="item"></app-draggable-item>`,
+    template: '<app-draggable-item [item]="item"></app-draggable-item>',
     imports: [DraggableItemComponent],
-    standalone: true
+    standalone: true,
 })
 class TestHostComponent {
     item: ContainerItem = {
         stock: 5,
-        type: ItemType.Potion
+        type: ItemType.Potion,
     };
 }
 

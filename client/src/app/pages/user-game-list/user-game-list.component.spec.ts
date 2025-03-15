@@ -1,6 +1,6 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { UserGameListComponent } from './user-game-list.component';
 
 describe('UserGameListComponent', () => {
@@ -9,11 +9,8 @@ describe('UserGameListComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [
-                UserGameListComponent,
-                HttpClientTestingModule,
-                RouterTestingModule
-            ],
+            imports: [UserGameListComponent],
+            providers: [provideHttpClientTesting(), provideRouter([])],
         }).compileComponents();
 
         fixture = TestBed.createComponent(UserGameListComponent);

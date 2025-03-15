@@ -7,9 +7,9 @@ import { GameCardUserComponent } from './game-card-user.component';
 
 // Créer un composant hôte pour tester le composant avec les inputs requis
 @Component({
-    template: `<app-game-card-user [gameDisplay]="gameDisplay"></app-game-card-user>`,
+    template: '<app-game-card-user [gameDisplay]="gameDisplay"></app-game-card-user>',
     imports: [GameCardUserComponent],
-    standalone: true
+    standalone: true,
 })
 class TestHostComponent {
     gameDisplay: GameDisplay = {
@@ -20,7 +20,7 @@ class TestHostComponent {
         description: 'Test description',
         mapImageUrl: 'test-url',
         lastModified: new Date(),
-        visibility: true
+        visibility: true,
     };
 }
 

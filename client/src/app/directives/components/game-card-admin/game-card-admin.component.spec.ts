@@ -1,4 +1,4 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameDisplay } from '@app/interfaces/game.interface';
@@ -8,9 +8,9 @@ import { GameCardAdminComponent } from './game-card-admin.component';
 
 // Créer un composant hôte pour tester le composant avec les inputs requis
 @Component({
-    template: `<app-game-card-admin [gameDisplay]="gameDisplay"></app-game-card-admin>`,
+    template: '<app-game-card-admin [gameDisplay]="gameDisplay"></app-game-card-admin>',
     imports: [GameCardAdminComponent],
-    standalone: true
+    standalone: true,
 })
 class TestHostComponent {
     gameDisplay: GameDisplay = {
@@ -21,7 +21,7 @@ class TestHostComponent {
         description: 'Test description',
         mapImageUrl: 'test-url',
         lastModified: new Date(),
-        visibility: true
+        visibility: true,
     };
 }
 
@@ -31,7 +31,8 @@ describe('GameCardAdminComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TestHostComponent, HttpClientTestingModule],
+            imports: [TestHostComponent],
+            providers: [provideHttpClientTesting()],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TestHostComponent);
