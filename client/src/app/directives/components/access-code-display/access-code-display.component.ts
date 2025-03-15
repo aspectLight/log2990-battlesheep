@@ -1,16 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { WaitingRoomStateManagerService } from '@app/services/waiting-room-state-manager.service';
+import { GAME_ACCESS_CODE_CONFIG } from '@app/constants/game-session.constants';
+import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
 
-const FEEDBACK_DURATION_MS = 2000;
-
-/**
- * Component for displaying the access code to a waiting room
- *
- * This component uses WaitingRoomStateManagerService to access the room ID
- * and provides copy-to-clipboard functionality with visual feedback.
- * The access code is only visible to the host.
- */
 @Component({
     selector: 'app-access-code-display',
     imports: [CommonModule],
@@ -18,14 +10,14 @@ const FEEDBACK_DURATION_MS = 2000;
     styleUrl: './access-code-display.component.scss',
 })
 export class AccessCodeDisplayComponent {
-    readonly accessCode = computed(() => this.waitingRoomService.roomId());
+    readonly accessCode = computed(() => this.lobbyFacade.roomId());
     readonly isCopied = computed(() => this.isCopiedSignal());
     readonly hasError = computed(() => this.errorMessageSignal() !== null);
     readonly errorMessage = computed(() => this.errorMessageSignal());
-    readonly isHost = computed(() => this.waitingRoomService.isHost());
+    readonly isHost = computed(() => this.lobbyFacade.isHost());
 
     private readonly destroyRef = inject(DestroyRef);
-    private readonly waitingRoomService = inject(WaitingRoomStateManagerService);
+    private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly isCopiedSignal = signal(false);
     private readonly errorMessageSignal = signal<string | null>(null);
     private readonly copyFeedbackTimeoutIdSignal = signal<number | null>(null);
@@ -62,7 +54,7 @@ export class AccessCodeDisplayComponent {
         const newTimeoutId = window.setTimeout(() => {
             this.isCopiedSignal.set(false);
             this.copyFeedbackTimeoutIdSignal.set(null);
-        }, FEEDBACK_DURATION_MS);
+        }, GAME_ACCESS_CODE_CONFIG.feedbackDurationMs);
 
         this.copyFeedbackTimeoutIdSignal.set(newTimeoutId);
     }

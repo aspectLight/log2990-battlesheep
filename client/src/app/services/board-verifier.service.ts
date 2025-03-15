@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/constants/board.constants';
+import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE, TILE_PROPERTIES } from '@app/constants/game-board-editor.constants';
 import { isDoor, isOpenDoor } from '@app/guards/door.guard';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/position.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';

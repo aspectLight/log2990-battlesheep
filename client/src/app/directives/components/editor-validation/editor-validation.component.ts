@@ -1,10 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { VALIDATION_TIMING } from '@app/constants/network-socket.constants';
 import { GameValidationService } from '@app/services/game-validation.service';
 import { debounceTime, Subject } from 'rxjs';
-
-const DEBOUNCE_TIME_MS = 100;
 
 @Component({
     selector: 'app-editor-validation',
@@ -21,7 +20,7 @@ export class EditorValidationComponent implements OnInit {
     ngOnInit(): void {
         this.validationService.validate();
 
-        this.validationUpdates.pipe(debounceTime(DEBOUNCE_TIME_MS), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.validationUpdates.pipe(debounceTime(VALIDATION_TIMING.debounceTimeMs), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.validationService.validate();
         });
     }

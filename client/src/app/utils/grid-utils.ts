@@ -1,4 +1,4 @@
-import { Position } from '@app/interfaces/position.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
 

@@ -1,13 +1,13 @@
-import { Injectable } from '@angular/core';
-import { GAME_METADATA } from '@app/constants/metadata.constants';
-import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game-metadata.interface';
+import { Injectable, OnDestroy } from '@angular/core';
+import { GAME_METADATA } from '@app/constants/game-validation-messages.constants';
+import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game.interface';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 @Injectable({
     providedIn: 'root',
 })
-export class GameMetadataService {
+export class GameMetadataService implements OnDestroy {
     private readonly metadata: BehaviorSubject<GameMetadata>;
     private readonly validation: BehaviorSubject<GameMetadataValidation>;
 
@@ -21,6 +21,11 @@ export class GameMetadataService {
             name: { valid: false, errors: [] },
             description: { valid: false, errors: [] },
         });
+    }
+
+    ngOnDestroy(): void {
+        this.metadata.complete();
+        this.validation.complete();
     }
 
     initialize(initialMetadata?: Partial<GameMetadata>): void {

@@ -1,7 +1,6 @@
 import { Injectable, OnDestroy, computed, inject } from '@angular/core';
-import { BoardValidationState } from '@app/interfaces/board.interface';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/position.interface';
+import { BoardValidationState, Position } from '@app/interfaces/game.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { BoardStateService } from './board-state.service';
 import { BoardVerifierService } from './board-verifier.service';

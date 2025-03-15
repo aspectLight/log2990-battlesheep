@@ -12,7 +12,6 @@ import {
     SessionState,
 } from '@app/modules/live-session/models/session.model';
 import { WorldMap, WorldObject } from '@app/modules/live-session/models/world-map.model';
-import { Attribute } from '@common/enums/attribute.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { Injectable, Logger } from '@nestjs/common';
@@ -229,7 +228,6 @@ export class LiveSessionFactory {
     private createParticipant(initialState: ParticipantInitialState, spawnPoint: GridCoordinate): SessionParticipant {
         const { id, name, avatar, attributeModifier, attributes } = initialState;
 
-        const movementPoints = this.calculateMovementPoints(initialState);
         const maxAttributes = { ...attributes };
 
         return {
@@ -240,21 +238,9 @@ export class LiveSessionFactory {
             attributeModifier,
             attributes,
             maxAttributes,
-            movementPoints,
             position: spawnPoint,
             combatsWon: GAME_SESSION_CONSTANTS.initialCombatsWon,
             hasAbandoned: false,
         };
-    }
-
-    /**
-     * Calculates movement points based on player's speed attribute
-     * Movement points are directly determined by the speed attribute
-     *
-     * @param initialState Initial state for participant
-     * @returns Speed attribute value as movement points
-     */
-    private calculateMovementPoints(initialState: ParticipantInitialState): number {
-        return initialState.attributes[Attribute.Speed];
     }
 }

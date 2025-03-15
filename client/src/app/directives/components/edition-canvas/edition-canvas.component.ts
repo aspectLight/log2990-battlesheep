@@ -1,18 +1,8 @@
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { CanvasEvent } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { CanvasControllerService } from '@app/services/canvas-controller.service';
 import { EditionCanvasRendererService } from '@app/services/edition-canvas-renderer.service';
-
-interface Position {
-    row: number;
-    col: number;
-}
-
-interface CanvasEvent {
-    clientX: number;
-    clientY: number;
-    target: EventTarget | null;
-    preventDefault: () => void;
-}
 
 @Component({
     selector: 'app-edition-canvas',

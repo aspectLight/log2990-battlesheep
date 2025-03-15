@@ -180,7 +180,7 @@ export class TimerService implements OnModuleDestroy, OnModuleInit {
         };
         this.eventBus.emit(TimerEventType.TimerUpdated, timerUpdatedPayload);
 
-        this.logger.debug(`Timer tick for channel ${channelId}: ${updatedTime}s`);
+        // this.logger.debug(`Timer tick for channel ${channelId}: ${updatedTime}s`);
 
         if (updatedTime <= 0) {
             this.eventBus.emit(TimerEventType.TimerExpired, {

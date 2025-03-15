@@ -7,18 +7,13 @@
             <app-attribute-toggle-buttons></app-attribute-toggle-buttons>
 
             <div class="actions">
-                <button
-                    class="action-button create-button"
-                    (click)="createCharacter()"
-                    [disabled]="!canCreateCharacter()"
-                    [attr.title]="getButtonTitle()"
-                >
+                <button class="action-button create-button" (click)="createCharacter()" [disabled]="!canCreateCharacter()">
                     @if (!isLoading() && userRole() === 'creator') {
-                    <span>{{ validCreatorCharacterTitle }}</span>
+                    <span>Créer la partie</span>
                     } @if (!isLoading() && userRole() === 'participant') {
-                    <span>{{ validParticipantCharacterTitle }}</span>
+                    <span>Rejoindre la partie</span>
                     } @if (isLoading()) {
-                    <span>{{ characterCreationTitles.loadingText }}</span>
+                    <span>Chargement...</span>
                     }
                 </button>
             </div>
@@ -35,12 +30,8 @@
         </div>
     </div>
     @if (userRole() === 'creator') {
-    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">
-        {{ characterCreationTitles.returnButtonText.creator }}
-    </button>
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la création de partie</button>
     } @else {
-    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">
-        {{ characterCreationTitles.returnButtonText.participant }}
-    </button>
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la sélection de partie</button>
     }
 </div>

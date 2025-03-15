@@ -1,14 +1,8 @@
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
-import { Position } from '@app/interfaces/position.interface';
-import { CanvasLayers, GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
-import { GameplayCanvasControllerService } from '@app/services/gameplay-canvas-controller.service';
-
-interface CanvasEvent {
-    clientX: number;
-    clientY: number;
-    target: EventTarget | null;
-    preventDefault: () => void;
-}
+import { CanvasLayers } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
+import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
 
 @Component({
     selector: 'app-game-canvas',
@@ -26,24 +20,23 @@ export class GameCanvasComponent implements AfterViewInit {
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
     readonly gameRenderer = inject(GameCanvasRendererService);
+    readonly gameCanvasController = inject(GameCanvasControllerService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
 
-    private readonly gameplayControllerService = inject(GameplayCanvasControllerService);
     private readonly isInitializedSignal = signal<boolean>(false);
 
     @HostListener('mousedown', ['$event'])
     async onMouseDown(event: MouseEvent): Promise<void> {
-        // if (!this.canHandleEvent(event)) return;
+        if (!this.canHandleEvent(event)) return;
 
         const position = this.getGridPosition(event);
-        await this.gameplayControllerService.onMouseDown(event, position);
+        this.gameCanvasController.onMouseDown(event, position);
         event.preventDefault();
     }
 
     @HostListener('contextmenu', ['$event'])
     onContextMenu(event: MouseEvent): boolean {
-        // Prevent the browser's context menu from appearing
         event.preventDefault();
         return false;
     }
@@ -82,15 +75,33 @@ export class GameCanvasComponent implements AfterViewInit {
         );
     }
 
-    // private canHandleEvent(event: CanvasEvent): boolean {
-    //     return this.isInitialized() && this.isMouseOverCanvas(event);
-    // }
+    private canHandleEvent(event: MouseEvent): boolean {
+        return this.isInitialized() && this.isMouseOverCanvas(event);
+    }
 
-    private getGridPosition(event: CanvasEvent): Position {
+    private getGridPosition(event: MouseEvent): Position {
         return this.gameRenderer.getGridIndex(event.clientX, event.clientY);
     }
 
-    // private isMouseOverCanvas(event: CanvasEvent): boolean {
-    //     return event.target === this.interactionCanvasRef?.nativeElement;
-    // }
+    private isMouseOverCanvas(event: MouseEvent): boolean {
+        const isTargetCanvas =
+            this.isEventTargetOnCanvas(event, this.interactionCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.tilesCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.itemsCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.highlightCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.infoCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.pathCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.avatarCanvasRef);
+
+        return isTargetCanvas;
+    }
+
+    private isEventTargetOnCanvas(event: MouseEvent, canvasRef: ElementRef<HTMLCanvasElement> | null): boolean {
+        if (!canvasRef?.nativeElement) return false;
+
+        const canvas = canvasRef.nativeElement;
+        const rect = canvas.getBoundingClientRect();
+
+        return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    }
 }

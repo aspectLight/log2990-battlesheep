@@ -23,6 +23,11 @@ export interface AvailableCharacterEventDto {
  */
 export interface CompleteLobbyParticipantDto {
     /**
+     * @property Unique ID of the participant (socket ID)
+     */
+    readonly playerId: string;
+
+    /**
      * @property Display name of the participant
      */
     readonly name: string;

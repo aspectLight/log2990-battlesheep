@@ -1,6 +1,9 @@
+import { WorldGridEventType } from '@app/modules/live-session/events/types/board.event-type';
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/types/player.event-type';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
+import { BoardChangeOperation } from '@common/dto/live-session/events/world-grid.event.dto';
+import { ItemType } from '@common/enums/item.enum';
 import { Injectable, Logger } from '@nestjs/common';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { PlayerManager } from './player-manager.service';
@@ -118,6 +121,8 @@ export class PlayerAbandonmentService {
         if (!session) return false;
 
         const isCurrentTurnPlayer = session.state.currentTurnPlayerId === playerId;
+        const player = session.participants.find((p) => p.id === playerId);
+        if (!player) return false;
 
         const updated = this.playerManager.markPlayerAbandoned(channelId, playerId);
         if (!updated) {
@@ -131,7 +136,32 @@ export class PlayerAbandonmentService {
             isCurrentTurnPlayer,
         });
 
+        this.emitBoardChangeForPlayerAbandonment(channelId, player);
+
         this.logger.log(`Player ${playerId} has been marked as abandoned in session ${channelId}`);
         return true;
+    }
+
+    /**
+     * Emits a board change event to remove the spawn point associated with an abandoned player
+     * @param channelId The channel ID of the session
+     * @param player The player that abandoned
+     * @private
+     */
+    private emitBoardChangeForPlayerAbandonment(channelId: string, player: SessionParticipant): void {
+        const boardChangeEvent = {
+            channelId,
+            operationType: BoardChangeOperation.Removed,
+            targetElement: {
+                position: {
+                    row: player.position.row,
+                    col: player.position.col,
+                },
+                itemType: ItemType.SpawnPoint,
+            },
+        };
+
+        this.eventBus.emit(WorldGridEventType.BoardChanged, boardChangeEvent);
+        this.logger.log(`Emitted board change event to remove spawn point for player ${player.id}`);
     }
 }

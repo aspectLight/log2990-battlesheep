@@ -31,7 +31,6 @@ export interface SessionParticipantDto {
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
     readonly maxAttributes: Record<Attribute, number>;
-    readonly movementPoints: number;
     readonly combatsWon: number;
     readonly hasAbandoned: boolean;
 }
@@ -99,4 +98,10 @@ export interface GameInitializationResponseDto {
      * Unique identifier for the created game session
      */
     readonly sessionId: string;
+
+    /**
+     * Complete live session data if initialization was successful
+     * Will be undefined if initialization failed
+     */
+    readonly liveSession?: LiveSessionDto;
 }

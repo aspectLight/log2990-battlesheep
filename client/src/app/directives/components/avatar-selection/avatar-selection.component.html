@@ -5,10 +5,10 @@
         </button>
 
         @if(currentAvatarImage()) {
-        <div class="avatar-selection__display" [class.avatar-selection__display--locked]="isCurrentAvatarTaken()">
+        <div class="avatar-selection__display" [class.avatar-selection__display--locked]="!isCurrentAvatarAvailable()">
             <img class="avatar-selection__image" [src]="currentAvatarImage()" [alt]="currentAvatarType()" />
 
-            @if(isCurrentAvatarTaken()) {
+            @if(!isCurrentAvatarAvailable()) {
             <div class="avatar-selection__lock-overlay">
                 <div class="avatar-selection__lock-icon">🔒</div>
                 <div class="avatar-selection__lock-message">

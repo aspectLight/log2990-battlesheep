@@ -3,7 +3,7 @@
 
     @if (isMyTurn()) {
     <div class="turn-indicator">C'est votre tour !</div>
-    } @if (playerInfo(); as player) {
+    } @if (myPlayer(); as player) {
     <div class="player-content">
         <div class="player-avatar" [class.active-turn]="isMyTurn()">
             <img [src]="getAvatarImagePath(player.avatar)" [alt]="player.name" />
@@ -31,18 +31,18 @@
         </div>
 
         <div class="stat-container">
-            <div class="stat-label">Points d'Action</div>
-            <div class="stat-value">{{ player.actionPoints }}</div>
+            <div class="stat-label">Points de Mouvement</div>
+            <div class="stat-value">{{ player.attributes[attributeEnum.Speed] }}</div>
         </div>
 
         <div class="stat-container">
-            <div class="stat-label">Points de Mouvement</div>
-            <div class="stat-value">{{ player.movementPoints }}</div>
+            <div class="stat-label">Combats Gagnés</div>
+            <div class="stat-value">{{ player.combatsWon }}</div>
         </div>
 
-        <div class="stat-container dice-type">
-            <div class="stat-label">Type de Dé</div>
-            <div class="stat-value">{{ player.diceType }}</div>
+        <div class="stat-container">
+            <div class="stat-label">Position</div>
+            <div class="stat-value">{{ player.position.row }}, {{ player.position.col }}</div>
         </div>
     </div>
     } @else {

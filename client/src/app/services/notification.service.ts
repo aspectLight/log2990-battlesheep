@@ -1,58 +1,15 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import {
+    ERROR_NOTIFICATION_CONFIG,
+    NOTIFICATION_TEXT,
+    NOTIFICATION_TIMING,
+    ROOM_ENDED_MESSAGES,
+    ROOM_ENDED_NOTIFICATION_CONFIG,
+    WARNING_NOTIFICATION_CONFIG,
+} from '@app/constants/notification.constants';
+import { NotificationMessage } from '@app/interfaces/session.interface';
 import { RoomEndReason, RoomFailureReason } from '@common/dto';
-
-export enum NotificationType {
-    Info = 'info',
-    Success = 'success',
-    Warning = 'warning',
-    Error = 'error',
-}
-
-const NOTIFICATION_DISPLAY_DELAY_MS = 100;
-const SAFETY_TIMEOUT_MS = 10000;
-const FORCED_NAVIGATION_DELAY_MS = 3000;
-
-const ROOM_ENDED_TITLE = 'Session terminée';
-const REMOVED_BY_ADMIN_TEXT = "Vous avez été retiré de la salle d'attente par l'administrateur.";
-
-type RoomEndMessages = {
-    [key in RoomEndReason | RoomFailureReason | 'default']?: string;
-};
-
-const ROOM_ENDED_MESSAGES: RoomEndMessages = {
-    [RoomEndReason.HostLeft]: "La session a été fermée car l'administrateur a quitté la salle d'attente.",
-    [RoomFailureReason.RoomFull]: "La salle d'attente est complète. Vous ne pouvez pas y accéder.",
-    default: "Cette session n'est plus disponible.",
-};
-
-const DEFAULT_NOTIFICATION_CONFIG = {
-    dismissable: true,
-    modal: true,
-};
-
-const ERROR_NOTIFICATION_CONFIG = {
-    ...DEFAULT_NOTIFICATION_CONFIG,
-    type: NotificationType.Error,
-};
-
-const WARNING_NOTIFICATION_CONFIG = {
-    ...DEFAULT_NOTIFICATION_CONFIG,
-    type: NotificationType.Warning,
-};
-
-const ROOM_ENDED_NOTIFICATION_CONFIG = {
-    ...WARNING_NOTIFICATION_CONFIG,
-    title: ROOM_ENDED_TITLE,
-};
-
-export interface NotificationMessage {
-    type: NotificationType;
-    title: string;
-    message: string;
-    dismissable: boolean;
-    modal?: boolean;
-}
 
 @Injectable({
     providedIn: 'root',
@@ -121,12 +78,12 @@ export class NotificationNavigationService {
 
     private showNotificationAndNavigate(notification: NotificationMessage, targetRoute: string): void {
         this.notificationService.showNotification(notification);
-        const isCriticalNotification = notification.message.includes(REMOVED_BY_ADMIN_TEXT);
+        const isCriticalNotification = notification.message.includes(NOTIFICATION_TEXT.removedByAdmin);
 
         if (isCriticalNotification) {
             setTimeout(() => {
                 this.router.navigate([targetRoute]);
-            }, FORCED_NAVIGATION_DELAY_MS);
+            }, NOTIFICATION_TIMING.forcedNavigationDelay);
         }
 
         this.setupNavigationAfterNotificationDismiss(targetRoute);
@@ -141,9 +98,9 @@ export class NotificationNavigationService {
                     clearInterval(intervalId);
                     this.router.navigate([targetRoute]);
                 }
-            }, NOTIFICATION_DISPLAY_DELAY_MS);
+            }, NOTIFICATION_TIMING.displayDelay);
 
-            setTimeout(() => clearInterval(intervalId), SAFETY_TIMEOUT_MS);
-        }, NOTIFICATION_DISPLAY_DELAY_MS);
+            setTimeout(() => clearInterval(intervalId), NOTIFICATION_TIMING.safetyTimeout);
+        }, NOTIFICATION_TIMING.displayDelay);
     }
 }

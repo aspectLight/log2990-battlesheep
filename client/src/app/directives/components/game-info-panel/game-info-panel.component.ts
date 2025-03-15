@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { GameInfoService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-info.service';
 
 @Component({
     selector: 'app-game-info-panel',
@@ -9,24 +9,10 @@ import { GameInfoService } from '@app/services/game-info.service';
     styleUrls: ['./game-info-panel.component.scss'],
 })
 export class GameInfoPanelComponent {
-    readonly hasGameInfo = computed(() => Boolean(this.gameInfoBase()));
+    readonly hasGameInfo = computed(() => Boolean(this.gameStateService.currentPlayerId()));
+    readonly gameSize = computed(() => '—');
+    readonly playerCount = computed(() => this.gameStateService.playerCount());
+    readonly currentPlayer = computed(() => this.gameStateService.currentPlayerName());
 
-    readonly gameSize = computed(() => {
-        const info = this.gameInfoBase();
-        return info?.size ?? '—';
-    });
-
-    readonly playerCount = computed(() => {
-        const info = this.gameInfoBase();
-        return info?.numberOfPlayers ?? 0;
-    });
-
-    readonly currentPlayer = computed(() => {
-        const info = this.gameInfoBase();
-        return info?.currentPlayerName ?? '—';
-    });
-
-    private readonly gameInfoService = inject(GameInfoService);
-
-    private readonly gameInfoBase = this.gameInfoService.gameInfoDisplay;
+    private readonly gameStateService = inject(GameStateService);
 }

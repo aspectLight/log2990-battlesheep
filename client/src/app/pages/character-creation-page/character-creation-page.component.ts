@@ -1,29 +1,25 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, Signal, computed, effect, inject } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, Signal, computed, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { AttributeToggleButtonsComponent } from '@app/directives/components/attribute-toggle-buttons/attribute-toggle-buttons.component';
 import { AvatarSelectionComponent } from '@app/directives/components/avatar-selection/avatar-selection.component';
 import { CharacterMetadataInputComponent } from '@app/directives/components/character-metadata-input/character-metadata-input.component';
-import { CHARACTER_CREATION_TITLES, CharacterCreationService, NavigationRequest } from '@app/services/character-creation.service';
-import { CharacterSessionService } from '@app/services/character-session.service';
+import { NotificationType, UserRole } from '@app/enums/connection.enum';
+import { NavigationRequest } from '@app/interfaces/player.interface';
+import { CharacterCreationService } from '@app/services/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
-import { NotificationNavigationService } from '@app/services/notification.service';
-import { UserRole } from '@app/services/user-role.service';
+import { NotificationService } from '@app/services/notification.service';
 
 @Component({
     selector: 'app-character-creation-page',
     imports: [CommonModule, AvatarSelectionComponent, CharacterMetadataInputComponent, AttributeToggleButtonsComponent],
     templateUrl: './character-creation-page.component.html',
     styleUrl: './character-creation-page.component.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CharacterCreationPageComponent implements OnInit, OnDestroy {
-    readonly characterCreationTitles = CHARACTER_CREATION_TITLES;
-    readonly validCreatorCharacterTitle = CHARACTER_CREATION_TITLES.creator;
-    readonly validParticipantCharacterTitle = CHARACTER_CREATION_TITLES.participant;
-
     readonly isCharacterLocked: Signal<boolean>;
     readonly isCharacterValid: Signal<boolean>;
     readonly errorMessage: Signal<string | null>;
@@ -38,10 +34,9 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
 
     private readonly destroyRef = inject(DestroyRef);
     private readonly characterCreationService = inject(CharacterCreationService);
-    private readonly characterSessionService = inject(CharacterSessionService);
     private readonly gameSelectionService = inject(GameSelectionService);
     private readonly router = inject(Router);
-    private readonly notificationService = inject(NotificationNavigationService);
+    private readonly notificationService = inject(NotificationService);
 
     constructor() {
         this.isCharacterLocked = this.characterCreationService.isCharacterLocked;
@@ -51,9 +46,9 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.userRole = this.characterCreationService.userRole;
         this.isAvatarTaken = this.characterCreationService.isAvatarTaken;
         this.canCreateCharacter = this.characterCreationService.canCreateCharacter;
-        this.sessionErrorMessage = this.characterSessionService.errorMessage;
-        this.sessionLoading = this.characterSessionService.isLoading;
-        this.hasRoom = this.characterSessionService.hasRoom;
+        this.sessionErrorMessage = this.characterCreationService.sessionErrorMessage;
+        this.sessionLoading = this.characterCreationService.sessionLoading;
+        this.hasRoom = this.characterCreationService.hasRoom;
         this.hasSelectedGame = computed(() => this.gameSelectionService.selectedGameId() !== null);
 
         this.monitorSessionErrors();
@@ -68,10 +63,6 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
             });
     }
 
-    getButtonTitle(): string {
-        return this.characterCreationService.getButtonTitle();
-    }
-
     onReturn(): void {
         this.gameSelectionService.clearSelection();
 
@@ -80,26 +71,27 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     }
 
     createCharacter(): void {
-        this.characterSessionService
-            .createRoomWithCharacter()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-                next: () => {
-                    this.router.navigate([ROUTES.waitingRoom]);
-                },
-                error: (error) => {
-                    this.handleSessionError(error);
-                },
-            });
+        try {
+            this.characterCreationService
+                .handleCharacterCreation()
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe({
+                    next: () => {
+                        this.router.navigate([ROUTES.waitingRoom]);
+                    },
+                    error: (error) => {
+                        this.handleSessionError(error);
+                    },
+                });
+        } catch (error) {
+            this.handleSessionError(error as Error);
+        }
     }
 
     ngOnDestroy(): void {
         this.characterCreationService.cleanup();
-        this.characterSessionService.cleanup();
     }
-    /**
-     * Monitors session service errors and handles them with notifications
-     */
+
     private monitorSessionErrors(): void {
         effect(() => {
             const errorMsg = this.sessionErrorMessage();
@@ -109,22 +101,25 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         });
     }
 
-    /**
-     * Handles session errors by showing notifications and navigating back
-     * @param error The error that occurred
-     */
     private handleSessionError(error: Error): void {
-        const errorMessage = error?.message || 'An unknown error occurred';
+        const errorMessage = error?.message;
         const targetRoute = this.characterCreationService.getReturnRoute();
 
-        this.notificationService.showErrorAndNavigate('Error Creating Session', errorMessage, targetRoute);
+        this.notificationService.showNotification(CHARACTER_SESSION_NOTIFICATIONS.sessionError(errorMessage));
+        this.router.navigate([targetRoute]);
 
         this.gameSelectionService.clearSelection();
     }
 
     private handleNavigationRequest(request: NavigationRequest): void {
         if (request.error) {
-            this.notificationService.showErrorAndNavigate(request.error.title, request.error.message, request.route);
+            this.notificationService.showNotification({
+                type: NotificationType.Error,
+                title: request.error.title,
+                message: request.error.message,
+                dismissable: true,
+            });
+            this.router.navigate([request.route]);
         } else {
             this.router.navigate([request.route]);
         }

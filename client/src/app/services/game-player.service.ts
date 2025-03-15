@@ -1,148 +1,189 @@
-// import { inject, Injectable, OnDestroy, signal, WritableSignal } from '@angular/core';
-// import { Position } from '@app/interfaces/position.interface';
-// import { Player } from '@app/interfaces/sprint2';
+import { Injectable, OnDestroy, signal } from '@angular/core';
+import { Position } from '@app/interfaces/game.interface';
+import { Player } from '@app/interfaces/player.interface';
+import { PlayerMapper } from '@app/services/mappers/player.mapper';
+import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
+import { PlayerSocketService } from '@app/services/websockets/player-socket.service';
+import { SocketClientService } from '@app/services/websockets/socket-client.service';
+import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dto/live-session/events/player.event.dto';
+import { SessionParticipantDto } from '@common/dto/live-session/responses/game-init.response.dto';
+import { Observable, Subject, takeUntil } from 'rxjs';
 
-// import { catchError, Observable, of, Subject, takeUntil } from 'rxjs';
+@Injectable({
+    providedIn: 'root',
+})
+export class GamePlayerService implements OnDestroy {
+    readonly players = signal<Player[]>([]);
 
-// // Define constants for state management
-// const INITIAL_STATE = {
-//     players: [] as Player[],
-//     currentPlayer: undefined as Player | undefined,
-//     dirtyPositions: new Set<Position>(),
-// };
+    private readonly dirtyPositions = signal<Set<Position>>(new Set());
+    private readonly destroy$ = new Subject<void>();
+    private channelId: string | undefined;
+    private playerId: string | null = null;
 
-// @Injectable({
-//     providedIn: 'root',
-// })
-// export class GamePlayerService implements OnDestroy {
-//     readonly dirtyPositions: WritableSignal<Set<Position>> = signal<Set<Position>>(INITIAL_STATE.dirtyPositions);
-//     readonly isMyTurn: WritableSignal<boolean> = signal<boolean>(false);
+    constructor(
+        private readonly playerSocket: PlayerSocketService,
+        private readonly playerMapper: PlayerMapper,
+        private readonly socketClient: SocketClientService,
+        private readonly gameInitSocket: GameInitializationSocketService,
+    ) {
+        this.setupPositionUpdates();
+        this.setupAbandonmentUpdates();
+        this.setupAttributeUpdates();
+        this.setupPlayerIdSubscription();
+        this.setupChannelIdSubscription();
+    }
 
-//     private readonly currentPlayer = signal<Player | undefined>(INITIAL_STATE.currentPlayer);
-//     private readonly players = signal<Player[]>(INITIAL_STATE.players);
-//     private readonly destroy$ = new Subject<void>();
-//     private readonly playerGateway = inject(PlayerGateway);
+    ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
 
-//     constructor() {
-//         this.initializePlayerSubscriptions();
-//         // Set up a subscription to track if it's the player's turn
-//         this.playerGateway.isMyTurn$.pipe(takeUntil(this.destroy$)).subscribe((isMyTurn) => {
-//             this.isMyTurn.set(isMyTurn);
-//         });
-//     }
+    getPlayers(): Player[] {
+        return this.players();
+    }
 
-//     ngOnDestroy(): void {
-//         this.destroy$.next();
-//         this.destroy$.complete();
-//     }
+    getDirtyPositions(): Set<Position> {
+        return this.dirtyPositions();
+    }
 
-//     updatePosition(player: Player, newPosition: Position): Observable<PlayerMoveResultDto> {
-//         if (!player || !this.isMyTurn()) {
-//             return of({ success: false });
-//         }
+    clearDirtyPositions(): void {
+        this.dirtyPositions.set(new Set());
+    }
 
-//         this.markPositionAsDirty(player.position);
+    markAllPlayerPositionsDirty(): void {
+        const positions = new Set<Position>();
+        this.players().forEach((player) => positions.add(player.position));
+        this.dirtyPositions.set(positions);
+    }
 
-//         return this.playerGateway.move(newPosition).pipe(catchError(() => of({ success: false })));
-//     }
+    initializePlayers(participants: SessionParticipantDto[]): void {
+        const mappedPlayers = participants.map((participant) => this.playerMapper.mapParticipantToPlayer(participant));
+        this.players.set(mappedPlayers);
 
-//     /**
-//      * Updates player position locally without making server requests
-//      * Used for position animation during movement
-//      */
-//     updateLocalPosition(newPosition: Position): void {
-//         const currentPlayer = this.getCurrentPlayer();
-//         if (!currentPlayer) return;
+        const initialPositions = new Set<Position>();
+        mappedPlayers.forEach((player) => initialPositions.add(player.position));
+        this.dirtyPositions.set(initialPositions);
+    }
 
-//         this.markPositionAsDirty(currentPlayer.position);
+    abandonGame(): Observable<unknown> {
+        if (!this.channelId || !this.playerId) {
+            throw new Error('Cannot abandon game: Channel ID or Player ID not initialized');
+        }
 
-//         // Clone the players array and update the current player's position
-//         const updatedPlayers = this.players().map((player) => {
-//             if (player.id === currentPlayer.id) {
-//                 return { ...player, position: { ...newPosition } };
-//             }
-//             return player;
-//         });
+        return this.playerSocket.abandonGame(this.channelId, this.playerId);
+    }
 
-//         // Update the players signal with the new array
-//         this.players.set(updatedPlayers);
+    endTurn(): Observable<unknown> {
+        if (!this.channelId || !this.playerId) {
+            throw new Error('Cannot end turn: Channel ID or Player ID not initialized');
+        }
 
-//         // Update the current player with the new position
-//         this.currentPlayer.set({ ...currentPlayer, position: { ...newPosition } });
-//     }
+        return this.playerSocket.endTurn(this.channelId, this.playerId);
+    }
 
-//     endTurn(): Observable<boolean> {
-//         return this.playerGateway.endTurn().pipe(catchError(() => of(false)));
-//     }
+    private setupPositionUpdates(): void {
+        this.playerSocket
+            .onPlayerPositionUpdated()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((event: PlayerPositionEventDto) => {
+                this.handlePositionUpdate(event);
+            });
+    }
 
-//     abandonGame(): Observable<boolean> {
-//         return this.playerGateway.abandonGame().pipe(catchError(() => of(false)));
-//     }
+    private setupAbandonmentUpdates(): void {
+        this.playerSocket
+            .onPlayerAbandonmentUpdated()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((event: PlayerAbandonmentEventDto) => {
+                this.handlePlayerAbandonment(event);
+            });
+    }
 
-//     getPlayers(): Player[] {
-//         return this.players();
-//     }
+    private setupAttributeUpdates(): void {
+        this.playerSocket
+            .onPlayerAttributeUpdated()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((event: PlayerAttributeUpdatedEventDto) => {
+                this.handleAttributeUpdate(event);
+            });
+    }
 
-//     getCurrentPlayer(): Player | undefined {
-//         return this.currentPlayer();
-//     }
+    private setupPlayerIdSubscription(): void {
+        this.socketClient
+            .getSocketId$()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((id) => {
+                this.playerId = id;
+            });
+    }
 
-//     getCurrentPlayerId(): string | undefined {
-//         return this.currentPlayer()?.id;
-//     }
+    private setupChannelIdSubscription(): void {
+        this.gameInitSocket
+            .onGameInitialized()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((data) => {
+                if (data.success) {
+                    this.channelId = data.sessionId;
+                }
+            });
+    }
 
-//     getPlayerAtPosition(position: Position): Player | undefined {
-//         return this.players().find((player) => this.isSamePosition(player.position, position));
-//     }
+    private handlePositionUpdate(event: PlayerPositionEventDto): void {
+        const currentPlayers = this.players();
+        const player = currentPlayers.find((p) => p.id === event.playerId);
 
-//     isCurrentPlayersTurn(): boolean {
-//         return this.isMyTurn();
-//     }
+        if (!player) return;
 
-//     private isSamePosition(position1: Position, position2: Position): boolean {
-//         return position1.row === position2.row && position1.col === position2.col;
-//     }
+        const oldPosition = player.position;
+        const newPosition = this.playerMapper.mapPositionEventToPosition(event);
 
-//     private markPositionAsDirty(position: Position): void {
-//         this.dirtyPositions.update((currentPositions) => {
-//             const newPositions = new Set(currentPositions);
-//             newPositions.add(position);
-//             return newPositions;
-//         });
-//     }
+        const updatedPlayers = currentPlayers.map((p) => (p.id === event.playerId ? { ...p, position: newPosition } : p));
+        this.players.set(updatedPlayers);
 
-//     private initializePlayerSubscriptions(): void {
-//         this.setupPlayersSubscription();
-//         this.setupCurrentPlayerSubscription();
-//     }
+        const currentDirtyPositions = new Set(this.dirtyPositions());
+        currentDirtyPositions.add(oldPosition);
+        currentDirtyPositions.add(newPosition);
+        this.dirtyPositions.set(currentDirtyPositions);
+    }
 
-//     private setupPlayersSubscription(): void {
-//         this.playerGateway.players$
-//             .pipe(
-//                 takeUntil(this.destroy$),
-//                 catchError(() => of([])),
-//             )
-//             .subscribe((playerDtos: PlayerDto[]) => {
-//                 this.updatePlayersFromDtos(playerDtos);
-//             });
-//     }
+    private handlePlayerAbandonment(event: PlayerAbandonmentEventDto): void {
+        const currentPlayers = this.players();
+        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
 
-//     private setupCurrentPlayerSubscription(): void {
-//         this.playerGateway.currentPlayer$
-//             .pipe(
-//                 takeUntil(this.destroy$),
-//                 catchError(() => of(undefined)),
-//             )
-//             .subscribe((playerDto: PlayerDto | undefined) => {
-//                 this.updateCurrentPlayerFromDto(playerDto);
-//             });
-//     }
+        if (playerIndex === -1) return;
 
-//     private updatePlayersFromDtos(playerDtos: PlayerDto[]): void {
-//         this.players.set(playerDtos.map(PlayerMapper.toPlayer));
-//     }
+        const playerPosition = currentPlayers[playerIndex].position;
 
-//     private updateCurrentPlayerFromDto(playerDto: PlayerDto | undefined): void {
-//         this.currentPlayer.set(playerDto ? PlayerMapper.toPlayer(playerDto) : undefined);
-//     }
-// }
+        const updatedPlayers = [...currentPlayers];
+        updatedPlayers[playerIndex] = {
+            ...updatedPlayers[playerIndex],
+            hasAbandoned: true,
+        };
+
+        this.players.set(updatedPlayers);
+
+        const currentDirtyPositions = new Set(this.dirtyPositions());
+        currentDirtyPositions.add(playerPosition);
+        this.dirtyPositions.set(currentDirtyPositions);
+    }
+
+    private handleAttributeUpdate(event: PlayerAttributeUpdatedEventDto): void {
+        const currentPlayers = this.players();
+        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
+
+        if (playerIndex === -1) return;
+
+        const updatedPlayers = [...currentPlayers];
+        const player = updatedPlayers[playerIndex];
+
+        updatedPlayers[playerIndex] = {
+            ...player,
+            attributes: {
+                ...player.attributes,
+                [event.attributeType]: event.newValue,
+            },
+        };
+
+        this.players.set(updatedPlayers);
+    }
+}

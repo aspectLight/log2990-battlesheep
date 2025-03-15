@@ -1,12 +1,11 @@
-import { BoardUpdatedEventDto } from '@app/modules/live-session/dto/events/world-grid.event.dto';
-import { WorldGridEvent } from '@app/modules/live-session/dto/world.event-type';
 import { BoardChangedEvent } from '@app/modules/live-session/events/payloads/board.event-payload';
 import { WorldGridEventType } from '@app/modules/live-session/events/types/board.event-type';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
+import { BoardUpdatedEventDto } from '@common/dto/live-session/events/world-grid.event.dto';
+import { WorldGridEvent } from '@common/dto/live-session/world.event-type';
 import { Injectable, Logger } from '@nestjs/common';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
-
 @Injectable()
 @WebSocketGateway({
     cors: true,

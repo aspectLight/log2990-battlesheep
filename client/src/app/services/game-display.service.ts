@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
-import { GameError } from '@app/enums/game-state.enum';
-import { GameDisplay } from '@app/interfaces/game.communication';
+import { GameError } from '@app/enums/game.enum';
+import { GameDisplay } from '@app/interfaces/game.interface';
 import { Visibility } from '@common/enums/visibility.enum';
 import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { GameManagerService } from './game-manager.service';

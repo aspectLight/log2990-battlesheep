@@ -77,10 +77,6 @@ export class CombatSocketService implements OnDestroy {
             this.socketClient.on(CombatSocketEvent.Completed, (data: CombatCompletedEventDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -98,10 +94,6 @@ export class CombatSocketService implements OnDestroy {
             this.socketClient.on(CombatSocketEvent.Response, (data: CombatInitializeResponseDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 

@@ -1,11 +1,3 @@
-import {
-    CurrentPlayerChangedEventDto,
-    GameEndedEventDto,
-    GameEndReason,
-    NextPlayerChangedEventDto,
-} from '@app/modules/live-session/dto/events/game-state.event.dto';
-
-import { GameSocketEvent } from '@app/modules/live-session/dto/game.event-type';
 import { CurrentPlayerChangedEvent, NextPlayerChangedEvent } from '@app/modules/live-session/events/payloads/game-turn.event-payload';
 import { PlayerAbandonedEvent } from '@app/modules/live-session/events/payloads/player.event-payload';
 import { GameStateEventType } from '@app/modules/live-session/events/types/game-state.event-type';
@@ -13,6 +5,13 @@ import { GameTurnEventType } from '@app/modules/live-session/events/types/game-t
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/types/player.event-type';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
+import {
+    CurrentPlayerChangedEventDto,
+    GameEndedEventDto,
+    GameEndReason,
+    NextPlayerChangedEventDto,
+} from '@common/dto/live-session/events/game-state.event.dto';
+import { GameSocketEvent } from '@common/dto/live-session/game.event-type';
 import { Injectable, Logger, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
@@ -67,10 +66,8 @@ export class GameStateGateway implements OnGatewayInit, OnGatewayConnection, OnG
     handleGameEndByCombat(channelId: string, winnerId: string): void {
         this.logger.log(`Game ending by combat domination - player ${winnerId} won in session ${channelId}`);
 
-        // Emit game ended event with combat domination reason
         this.emitGameEnded(channelId, winnerId, GameEndReason.CombatDomination);
 
-        // Emit to the internal event bus as well
         this.eventBus.emit(GameStateEventType.GameEnded, {
             channelId,
         });
@@ -88,17 +85,14 @@ export class GameStateGateway implements OnGatewayInit, OnGatewayConnection, OnG
             return;
         }
 
-        // Count active (non-abandoned) players
         const activePlayers = session.participants.filter((player) => !player.hasAbandoned);
 
         if (activePlayers.length === 1) {
-            // Only one player remains - they win by default
             const winner = activePlayers[0];
             this.logger.log(`Game ended - player ${winner.id} wins by default (last player standing) in session ${channelId}`);
 
             this.emitGameEnded(channelId, winner.id, GameEndReason.DefaultWin);
 
-            // Optionally emit to the internal event bus as well
             this.eventBus.emit(GameStateEventType.GameEnded, {
                 channelId,
             });

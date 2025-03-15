@@ -1,5 +1,5 @@
 import { Injectable, signal, Signal, WritableSignal } from '@angular/core';
-import { NO_SELECTION, TileSelection } from '@app/interfaces/tile-selection.interface';
+import { NO_SELECTION, TileSelection } from '@app/interfaces/canvas.interface';
 import { TileType } from '@common/enums/tile.enum';
 
 @Injectable({

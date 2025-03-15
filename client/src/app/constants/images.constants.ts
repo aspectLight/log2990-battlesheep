@@ -40,3 +40,8 @@ export const AVATAR_IMAGES_PATHS: Record<Avatar, string> = {
     [Avatar.YellowPawn]: 'assets/shared/avatars/yellow-pawn.gif',
     [Avatar.YellowWarrior]: 'assets/shared/avatars/yellow-warrior.gif',
 } as const;
+
+export const VISIBILITY_ICON = {
+    visible: 'visibility',
+    hidden: 'visibility_off',
+} as const;

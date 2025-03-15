@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { GameEditionPageMode } from '@app/enums/page-mode.enum';
+import { GameEditionPageMode } from '@app/enums/game.enum';
 
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';

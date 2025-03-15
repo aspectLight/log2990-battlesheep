@@ -1,11 +1,8 @@
 import { inject, Injectable, Signal } from '@angular/core';
 import { BoardStateService } from '@app/services/board-state.service';
 
-import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/board.constants';
-import { BoardConfig } from '@app/interfaces/board.interface';
-import { ContainerConfig, ContainerItem } from '@app/interfaces/container.interface';
-import { GameEditionConfig } from '@app/interfaces/game-edition.interface';
-import { Position } from '@app/interfaces/position.interface';
+import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
+import { BoardConfig, ContainerConfig, ContainerItem, GameEditionConfig, Position } from '@app/interfaces/game.interface';
 import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { ItemType } from '@common/enums/item.enum';

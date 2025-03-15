@@ -1,40 +1,54 @@
-// import { CommonModule } from '@angular/common';
-// import { Component, computed, inject } from '@angular/core';
-// import { MatButtonModule } from '@angular/material/button';
-// import { MatIconModule } from '@angular/material/icon';
-// import { MatTooltipModule } from '@angular/material/tooltip';
-// import { PlayerState } from '@app/interfaces/sprint2';
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { ROUTES } from '@app/constants/routes.constants';
+import { GameAction } from '@app/interfaces/game.interface';
+import { GameStateService } from '@app/services/game-info.service';
+import { GamePlayerService } from '@app/services/game-player.service';
+import { firstValueFrom } from 'rxjs';
 
-// @Component({
-//     selector: 'app-game-actions',
-//     standalone: true,
-//     imports: [CommonModule, MatButtonModule, MatTooltipModule, MatIconModule],
-//     templateUrl: './game-actions.component.html',
-//     styleUrl: './game-actions.component.scss',
-// })
-// export class GameActionsComponent {
-//     readonly isMyTurn = computed(() => this.gameService.isMyTurn());
-//     readonly isMoving = computed(() => this.gameService.playerState() === PlayerState.MOVING);
-//     readonly currentPlayerName = computed(() => {
-//         const player = this.gameService.currentPlayer();
-//         return player?.name || 'Unknown Player';
-//     });
-//     readonly forwardTurnDisabled = computed(() => !this.isMyTurn() || this.isMoving());
-//     readonly turnTooltip = computed(() => {
-//         if (this.isMyTurn()) {
-//             return 'End your turn and forward to the next player';
-//         } else {
-//             return `Waiting for ${this.currentPlayerName()} to complete their turn`;
-//         }
-//     });
+@Component({
+    selector: 'app-game-actions',
+    imports: [CommonModule],
+    templateUrl: './game-actions.component.html',
+    styleUrls: ['./game-actions.component.scss'],
+})
+export class GameActionsComponent {
+    private readonly gamePlayerService = inject(GamePlayerService);
+    private readonly gameState = inject(GameStateService);
+    private readonly router = inject(Router);
 
-//     private readonly gameService = inject(GameService);
+    async abandonGame(): Promise<void> {
+        await this.handleGameAction(this.gamePlayerService.abandonGame.bind(this.gamePlayerService), true);
+    }
 
-//     forwardTurn(): void {
-//         if (this.forwardTurnDisabled()) {
-//             return;
-//         }
+    async endTurn(): Promise<void> {
+        await this.handleGameAction(this.gamePlayerService.endTurn.bind(this.gamePlayerService));
+    }
 
-//         this.gameService.endTurn();
-//     }
-// }
+    isMyTurn(): boolean {
+        const myId = this.gameState.myPlayerId();
+        const currentId = this.gameState.currentPlayerId();
+        return myId !== null && myId === currentId;
+    }
+
+    /**
+     * Handles a game action and navigation.
+     * Whether the action succeeds or fails, we always want to navigate back to the home page
+     * to ensure the user doesn't get stuck in an invalid game state.
+     */
+    private async handleGameAction(action: GameAction, navigateOnSuccess = false): Promise<void> {
+        try {
+            await firstValueFrom(action());
+            if (navigateOnSuccess) {
+                await this.navigateToHome();
+            }
+        } catch (error) {
+            await this.navigateToHome();
+        }
+    }
+
+    private async navigateToHome(): Promise<void> {
+        await this.router.navigate([ROUTES.home]);
+    }
+}

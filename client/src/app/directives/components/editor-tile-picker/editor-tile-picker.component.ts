@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
+import { TILE_BUTTON_LABELS, TILE_BUTTON_TITLES } from '@app/constants/game-board-editor.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
-import { TILE_BUTTON_LABELS, TILE_BUTTON_TITLES } from '@app/constants/labels.constants';
 import { TileSelectionService } from '@app/services/tile-selection.service';
 
 import { TileType } from '@common/enums/tile.enum';

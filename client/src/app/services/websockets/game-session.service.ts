@@ -2,11 +2,11 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { switchMap, takeUntil, tap } from 'rxjs/operators';
 
-import { GameSocketEvent } from '@common/dto/live-session/game.event-type';
 import { GameInitializationResponseDto } from '@common/dto/live-session/responses/game-init.response.dto';
 import { GameStartedNotificationDto } from '@common/dto/session/events/game-started-notification.dto';
 import { StartLiveSessionResponse } from '@common/dto/session/responses/start-live-session.response';
 
+import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { SocketClientService } from './socket-client.service';
 import { WaitingRoomSocketService } from './waiting-room-socket.service';
 
@@ -25,7 +25,11 @@ export class GameSessionService implements OnDestroy {
     constructor(
         private readonly waitingRoomService: WaitingRoomSocketService,
         private readonly socketClient: SocketClientService,
-    ) {}
+        private readonly gameInitializationService: GameInitializationSocketService,
+    ) {
+        // eslint-disable-next-line no-console
+        console.log('[GameSessionService] Service constructed with GameInitializationSocketService');
+    }
 
     /**
      * Request to start a game session from a waiting room
@@ -52,15 +56,9 @@ export class GameSessionService implements OnDestroy {
      * @returns Observable that emits when a game initialization event occurs
      */
     onGameInitialized(): Observable<GameInitializationResponseDto> {
-        return new Observable<GameInitializationResponseDto>((observer) => {
-            this.socketClient.on(GameSocketEvent.InitializeResponse, (data: GameInitializationResponseDto) => {
-                observer.next(data);
-            });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
-        }).pipe(takeUntil(this.destroy$));
+        // eslint-disable-next-line no-console
+        console.log('[GameSessionService] Getting gameInitialization$ from GameInitializationSocketService');
+        return this.gameInitializationService.onGameInitialized();
     }
 
     /**
@@ -92,7 +90,9 @@ export class GameSessionService implements OnDestroy {
                 this.socketClient.registerPlayerWithRoom(notification.roomId, playerId);
             }),
 
-            switchMap(() => this.onGameInitialized()),
+            switchMap(() => {
+                return this.onGameInitialized();
+            }),
         );
     }
 
@@ -104,13 +104,27 @@ export class GameSessionService implements OnDestroy {
      * @returns Observable that completes the full game session setup flow
      */
     listenForGameSession(playerId: string): Observable<GameInitializationResponseDto> {
+        // eslint-disable-next-line no-console
+        console.log(`[GameSessionService] Listen for game session for player: ${playerId}`);
+
         return this.waitingRoomService.onGameStarted().pipe(
             takeUntil(this.destroy$),
             tap((notification) => {
+                // eslint-disable-next-line no-console
+                console.log(`[GameSessionService] Game started notification received: ${notification.roomId}`);
                 this.socketClient.registerPlayerWithRoom(notification.roomId, playerId);
             }),
 
-            switchMap(() => this.onGameInitialized()),
+            switchMap(() => {
+                // eslint-disable-next-line no-console
+                console.log('[GameSessionService] Registered with room, waiting for game initialization');
+                return this.onGameInitialized();
+            }),
+
+            tap((initData) => {
+                // eslint-disable-next-line no-console
+                console.log('[GameSessionService] Game initialization received:', initData);
+            }),
         );
     }
 

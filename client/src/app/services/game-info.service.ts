@@ -1,85 +1,121 @@
-// import { Injectable, Signal, WritableSignal, computed, signal } from '@angular/core';
-// import { toSignal } from '@angular/core/rxjs-interop';
-// import { GameInfo, GameInfoDisplay, OpponentInfoDisplay, PlayerInfoDisplay } from '@app/interfaces/sprint2';
-// import { GameStateGateway } from '@app/services/gateway/game-state.gateway';
-// import { PlayerGateway } from '@app/services/gateway/player.gateway';
-// import { GameMapper } from '@app/shared/utils/game-mapper';
-// import { PlayerMapper } from '@app/shared/utils/player-mapper';
-// import { PlayerDto } from '@common/dto/events';
+import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Player } from '@app/interfaces/player.interface';
+import { GamePlayerService } from '@app/services/game-player.service';
+import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
+import { GameStateSocketService } from '@app/services/websockets/game-state-socket.service';
+import { SocketClientService } from '@app/services/websockets/socket-client.service';
+import { TimerSocketService } from '@app/services/websockets/timer-socket.service';
+import { map } from 'rxjs/operators';
 
-// @Injectable({
-//     providedIn: 'root',
-// })
-// export class GameInfoService {
-//     readonly timer: Signal<number>;
-//     readonly activePlayerCount: Signal<number>;
-//     readonly adminId: Signal<string | undefined>;
-//     readonly playerInfoDisplay: Signal<PlayerInfoDisplay | undefined>;
-//     readonly opponentsInfoDisplay: Signal<OpponentInfoDisplay[]>;
-//     readonly currentPlayerId: Signal<string | undefined>;
-//     readonly gameInfoDisplay: Signal<GameInfoDisplay | undefined>;
+@Injectable({
+    providedIn: 'root',
+})
+export class GameStateService {
+    readonly timer: Signal<number>;
+    readonly currentPlayerId: Signal<string | undefined>;
+    readonly nextPlayerId: Signal<string | undefined>;
+    readonly playerCount: Signal<number>;
+    readonly currentPlayerName: Signal<string>;
+    readonly myPlayer: Signal<Player | undefined>;
+    readonly otherPlayers: Signal<Player[]>;
+    readonly myPlayerId: Signal<string | null>;
+    readonly adminId = signal<string | undefined>(undefined);
+    readonly sessionId = signal<string | undefined>(undefined);
+    readonly turnTimeRemaining = signal<number | undefined>(undefined);
+    readonly activeParticipantCount = signal<number | undefined>(undefined);
+    readonly isInitialized = signal<boolean>(false);
+    readonly isMyTurn: Signal<boolean>;
 
-//     private readonly gameInfo: Signal<GameInfo | undefined>;
-//     private readonly players: Signal<PlayerDto[]>;
+    private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
+    private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
+    private readonly destroyRef = inject(DestroyRef);
 
-//     private readonly userPlayerIdSignal: WritableSignal<string>;
-//     private readonly userPlayer: Signal<PlayerDto | undefined>;
-//     private readonly activePlayer: Signal<PlayerDto | undefined>;
+    constructor(
+        private readonly gameStateSocket: GameStateSocketService,
+        private readonly timerSocket: TimerSocketService,
+        private readonly gamePlayerService: GamePlayerService,
+        private readonly socketClient: SocketClientService,
+        private readonly gameInitSocket: GameInitializationSocketService,
+    ) {
+        this.timer = toSignal(this.timerSocket.onTimerUpdated().pipe(map((event) => event.timeRemaining)), { initialValue: 0 });
+        this.currentPlayerId = this.currentPlayerIdSignal.asReadonly();
+        this.nextPlayerId = this.nextPlayerIdSignal.asReadonly();
+        this.myPlayerId = toSignal(this.socketClient.getSocketId$(), { initialValue: null });
+        this.isMyTurn = computed(() => this.currentPlayerId() === this.myPlayerId());
 
-//     constructor(
-//         private readonly gameStateGateway: GameStateGateway,
-//         private readonly playerGateway: PlayerGateway,
-//     ) {
-//         this.timer = toSignal(this.gameStateGateway.timer$, { initialValue: 0 });
-//         this.activePlayerCount = toSignal(this.gameStateGateway.activePlayerCount$, { initialValue: 0 });
-//         this.adminId = toSignal(this.gameStateGateway.adminId$);
-//         this.gameInfo = toSignal(this.gameStateGateway.gameInfo$);
-//         this.players = toSignal(this.playerGateway.players$, { initialValue: [] });
-//         this.currentPlayerId = toSignal(this.gameStateGateway.currentPlayerId$);
+        this.playerCount = this.createPlayerCountSignal();
+        this.currentPlayerName = this.createCurrentPlayerNameSignal();
+        this.myPlayer = this.createMyPlayerSignal();
+        this.otherPlayers = this.createOtherPlayersSignal();
+        this.setupPlayerUpdateSubscriptions();
+        this.setupGameInitSubscription();
+    }
 
-//         this.userPlayerIdSignal = signal('');
+    private setupPlayerUpdateSubscriptions(): void {
+        this.gameStateSocket
+            .onCurrentPlayerChanged()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event) => {
+                this.currentPlayerIdSignal.set(event.playerId);
+            });
 
-//         this.userPlayer = computed(() => {
-//             const id = this.userPlayerIdSignal();
-//             return id ? this.players().find((player) => player.id === id) : undefined;
-//         });
+        this.gameStateSocket
+            .onNextPlayerChanged()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event) => {
+                this.nextPlayerIdSignal.set(event.playerId);
+            });
+    }
 
-//         this.activePlayer = computed(() => {
-//             const id = this.currentPlayerId();
-//             return id ? this.players().find((player) => player.id === id) : undefined;
-//         });
+    private setupGameInitSubscription(): void {
+        this.gameInitSocket
+            .onGameInitialized()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((data) => {
+                if (data.success && data.liveSession) {
+                    this.adminId.set(data.liveSession.hostId);
+                    this.sessionId.set(data.sessionId);
+                    const state = data.liveSession.state;
+                    this.currentPlayerIdSignal.set(state.currentTurnPlayerId);
+                    this.nextPlayerIdSignal.set(state.activePlayerId);
+                    this.turnTimeRemaining.set(state.turnTimeRemaining);
+                    this.activeParticipantCount.set(state.activeParticipantCount);
+                    this.isInitialized.set(true);
+                }
+            });
+    }
 
-//         this.playerInfoDisplay = this.createPlayerInfoDisplay();
-//         this.opponentsInfoDisplay = this.createOpponentsInfoDisplay();
-//         this.gameInfoDisplay = this.createGameInfoDisplay();
-//     }
+    private createCurrentPlayerNameSignal(): Signal<string> {
+        return computed(() => {
+            const currentId = this.currentPlayerId();
+            if (!currentId) return '—';
 
-//     private createPlayerInfoDisplay(): Signal<PlayerInfoDisplay | undefined> {
-//         return computed(() => {
-//             const player = this.userPlayer();
-//             return player ? PlayerMapper.toPlayerInfoDisplay(player) : undefined;
-//         });
-//     }
+            const players = this.gamePlayerService.players();
+            const currentPlayer = players.find((player) => player.id === currentId);
+            return currentPlayer?.name ?? '—';
+        });
+    }
 
-//     private createOpponentsInfoDisplay(): Signal<OpponentInfoDisplay[]> {
-//         return computed(() => {
-//             const userId = this.userPlayerIdSignal();
-//             return userId
-//                 ? this.players()
-//                       .filter((player) => player.id !== userId)
-//                       .map(PlayerMapper.toOpponentInfoDisplay)
-//                 : [];
-//         });
-//     }
+    private createPlayerCountSignal(): Signal<number> {
+        return computed(() => this.gamePlayerService.players().filter((player) => !player.hasAbandoned).length);
+    }
 
-//     private createGameInfoDisplay(): Signal<GameInfoDisplay | undefined> {
-//         return computed(() => {
-//             const gameInfo = this.gameInfo();
-//             const currentPlayer = this.activePlayer();
-//             if (!gameInfo || !currentPlayer) {
-//                 return undefined;
-//             }
-//             return GameMapper.toGameInfoDisplay(gameInfo, currentPlayer, this.players().length);
-//         });
-//     }
-// }
+    private createMyPlayerSignal(): Signal<Player | undefined> {
+        return computed(() => {
+            const myId = this.myPlayerId();
+            if (!myId) return undefined;
+
+            const players = this.gamePlayerService.players();
+            return players.find((player) => player.id === myId);
+        });
+    }
+
+    private createOtherPlayersSignal(): Signal<Player[]> {
+        return computed(() => {
+            const myId = this.myPlayerId();
+            const players = this.gamePlayerService.players();
+            return players.filter((player) => player.id !== myId);
+        });
+    }
+}

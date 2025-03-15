@@ -1,9 +1,9 @@
 import { Injectable, NgZone, OnDestroy, effect, inject } from '@angular/core';
-import { BATCH_RENDER_THRESHOLD, DEFAULT_TILE_RENDER_OPTIONS, NONE_STYLE, TileRenderOptions } from '@app/constants/canvas-constants';
+import { DEFAULT_TILE_RENDER_OPTIONS, HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
 import { isDoor, isOpenDoor } from '@app/guards/door.guard';
-import { CanvasTile } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/position.interface';
+import { CanvasTile, TileRenderOptions } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { BoardStateService } from '@app/services/board-state.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { BaseRenderer } from './base-renderer.service';
@@ -29,7 +29,7 @@ export class TileRendererService implements OnDestroy {
         return this.boardService;
     }
 
-    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
@@ -135,7 +135,7 @@ export class TileRendererService implements OnDestroy {
                 this.ngZone.runOutsideAngular(async () => {
                     const positions = Array.from(dirtyRegions);
                     try {
-                        if (positions.length > BATCH_RENDER_THRESHOLD) {
+                        if (positions.length > RENDER_BATCH_SIZE) {
                             const tileImageMap = await this.preloadTileImages(positions);
                             this.renderTileBatch(positions, tileImageMap);
                         } else {

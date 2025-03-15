@@ -1,19 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
+import { DRAG_DATA_CONFIG } from '@app/constants/canvas-core.constants';
+import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
-import { ITEM_LABELS } from '@app/constants/labels.constants';
-
-import { ContainerItem } from '@app/interfaces/container.interface';
-
-interface DragDataTransfer {
-    dataType: string;
-    data: string;
-}
-
-const DRAG_DATA_CONFIG: DragDataTransfer = {
-    dataType: 'text/plain',
-    data: '',
-};
+import { ContainerItem } from '@app/interfaces/game.interface';
 
 @Component({
     selector: 'app-draggable-item',

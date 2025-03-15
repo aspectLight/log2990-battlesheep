@@ -1,21 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { DEFAULT_TILE } from '@app/constants/board.constants';
-import { MouseButton } from '@app/enums/mouse-button.enum';
+import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
+import { MouseButton } from '@app/enums/game.enum';
 import { isValidItemType } from '@app/guards/item.guard';
-import { CanvasItem } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/position.interface';
+import { DragState } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { TileType } from '@common/enums/tile.enum';
 import { BoardContainerMediator } from './board-container-mediator.service';
 import { BoardStateService } from './board-state.service';
 import { EditionBoardService } from './edition-board.service';
 import { TileSelectionService } from './tile-selection.service';
-
-interface DragState {
-    isMouseDown: boolean;
-    lastPosition: Position | null;
-    selectedItem: CanvasItem | null;
-    button: MouseButton | null;
-}
 
 @Injectable({
     providedIn: 'root',

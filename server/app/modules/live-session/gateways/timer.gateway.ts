@@ -1,9 +1,9 @@
-import { TimerUpdateEventDto } from '@app/modules/live-session/dto/events/timer.event.dto';
-import { TimerEvent } from '@app/modules/live-session/dto/timer.event-type';
 import { TimerInitializedEvent } from '@app/modules/live-session/events/payloads/timer.event-payload';
 import { TimerEventType } from '@app/modules/live-session/events/types/timer.event-type';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { TimerService } from '@app/modules/live-session/services/timer.service';
+import { TimerUpdateEventDto } from '@common/dto/live-session/events/timer.event.dto';
+import { TimerEvent } from '@common/dto/live-session/timer.event-type';
 import { Injectable, Logger, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
@@ -19,7 +19,6 @@ const MAX_SOCKET_LISTENERS = 30;
 export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleInit {
     @WebSocketServer() private readonly server: Server;
     private readonly logger = new Logger(TimerGateway.name);
-    // Track connected clients to properly clean up listeners
     private readonly connectedClients = new Set<string>();
 
     constructor(
@@ -33,7 +32,6 @@ export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
 
     afterInit(server: Server): void {
         this.logger.log('Timer Gateway initialized');
-        // Increase max listeners to avoid warnings
         server.setMaxListeners(MAX_SOCKET_LISTENERS);
     }
 
@@ -72,7 +70,7 @@ export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
             timeRemaining,
         };
 
-        this.logger.debug(`Broadcasting timer update for channel ${channelId}: ${timeRemaining}s remaining`);
+        // this.logger.debug(`Broadcasting timer update for channel ${channelId}: ${timeRemaining}s remaining`);
         this.server.to(channelId).emit(TimerEvent.Updated, updateData);
     }
 

@@ -1,6 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
-import { CANVAS_2D_CONTEXT, CANVAS_SIZE, CellDimensions, NONE_STYLE } from '@app/constants/canvas-constants';
-import { Position } from '@app/interfaces/position.interface';
+import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
+import { CellDimensions } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { BoardStateService } from '@app/services/board-state.service';
 
 import { GameSizeConverter } from '@app/utils/game-size.converter';
@@ -26,7 +27,7 @@ export class BaseRenderer {
     }
 
     get cellSize(): number {
-        return CANVAS_SIZE / GameSizeConverter.toNumber(this.boardService.gameSize());
+        return CANVAS_DIMENSION_PX / GameSizeConverter.toNumber(this.boardService.gameSize());
     }
 
     destroy(): void {
@@ -39,7 +40,7 @@ export class BaseRenderer {
         return this.destroy$;
     }
 
-    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.setupCanvas(canvas);
         this.setupCanvasContext(canvas);
         this.configureCanvasStyle(canvas, zIndex, pointerEvents);
@@ -135,12 +136,12 @@ export class BaseRenderer {
     }
 
     private setCanvasDimensions(canvas: HTMLCanvasElement): void {
-        canvas.width = CANVAS_SIZE;
-        canvas.height = CANVAS_SIZE;
+        canvas.width = CANVAS_DIMENSION_PX;
+        canvas.height = CANVAS_DIMENSION_PX;
     }
 
     private setupCanvasContext(canvas: HTMLCanvasElement): void {
-        const ctx = canvas.getContext(CANVAS_2D_CONTEXT);
+        const ctx = canvas.getContext(STANDARD_CONTEXT_TYPE);
         if (!ctx || !(ctx instanceof CanvasRenderingContext2D)) {
             throw new Error('Failed to get canvas context');
         }

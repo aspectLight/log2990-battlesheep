@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, Signal, computed, input, output } from '@angular/core';
+import { PLAYER_LABELS } from '@app/constants/game-ui.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
-import { LobbyParticipant, isCompleteParticipant } from '@app/model/participants';
+import { isCompleteParticipant } from '@app/guards/participant.guard';
+import { LobbyParticipant } from '@app/model/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 
 @Component({
@@ -12,9 +14,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 })
 export class WaitingRoomPlayerCardComponent {
     readonly removePlayer = output<string>();
-
     readonly playerData = input.required<LobbyParticipant>();
-
     readonly hostId = input<string | null>(null);
     readonly isMe = input<boolean>(false);
     readonly isAdmin = input<boolean>(false);
@@ -29,12 +29,14 @@ export class WaitingRoomPlayerCardComponent {
     readonly isHost: Signal<boolean>;
     readonly showRemoveButton: Signal<boolean>;
 
+    protected readonly playerLabels = PLAYER_LABELS;
+
     constructor() {
         this.player = computed(() => this.playerData());
         this.isComplete = computed(() => isCompleteParticipant(this.player()));
         this.playerName = computed(() => {
             const player = this.player();
-            return isCompleteParticipant(player) ? player.name : 'Joueur en attente';
+            return isCompleteParticipant(player) ? player.name : PLAYER_LABELS.waitingPlayer;
         });
         this.playerAvatar = computed(() => {
             const player = this.player();
@@ -64,7 +66,8 @@ export class WaitingRoomPlayerCardComponent {
         return attrs ? attrs[attribute] : 0;
     }
 
-    getAttributeLabel(attribute: Attribute): string {
+    getAttributeLabel(attribute: Attribute | null): string {
+        if (!attribute) return '';
         return attribute.charAt(0).toUpperCase() + attribute.slice(1).toLowerCase();
     }
 

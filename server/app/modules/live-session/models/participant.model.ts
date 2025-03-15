@@ -44,7 +44,7 @@ export interface SessionParticipant {
     readonly maxAttributes: Record<Attribute, number>;
 
     /** @property Available movement points */
-    movementPoints: number;
+    // movementPoints: number;
 
     /** @property Total combat encounters won */
     readonly combatsWon: number;

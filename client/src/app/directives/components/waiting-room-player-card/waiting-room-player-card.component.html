@@ -1,9 +1,9 @@
 <div class="player-card" [class.host-card]="isHost()" [class.me-card]="isMe()">
     <div class="player-header">
         @if (isHost()) {
-        <div class="host-badge">Hôte</div>
+        <div class="host-badge">{{ playerLabels.host }}</div>
         } @if (isMe()) {
-        <div class="me-badge" [class.with-host]="isHost()">Vous</div>
+        <div class="me-badge" [class.with-host]="isHost()">{{ playerLabels.you }}</div>
         } @if (showRemoveButton()) {
         <button class="remove-button" (click)="onRemovePlayer()" title="Supprimer le joueur">
             <span class="remove-icon">×</span>

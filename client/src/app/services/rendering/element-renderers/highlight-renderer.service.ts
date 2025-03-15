@@ -1,7 +1,7 @@
 import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
-import { HIGHLIGHT_COLOR, NONE_STYLE } from '@app/constants/canvas-constants';
-import { Position } from '@app/interfaces/position.interface';
-import { BoardStateService } from '@app/services/services/board-state.service';
+import { HIDDEN_STYLE_VALUE, HIGHLIGHT_COLOR } from '@app/constants/canvas-core.constants';
+import { Position } from '@app/interfaces/game.interface';
+import { BoardStateService } from '@app/services/board-state.service';
 import { merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { BaseRenderer } from './base-renderer.service';
@@ -31,7 +31,7 @@ export class HighlightRendererService implements OnDestroy {
         return this.baseRenderer.cellSize;
     }
 
-    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 

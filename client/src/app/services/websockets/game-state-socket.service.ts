@@ -34,10 +34,6 @@ export class GameStateSocketService implements OnDestroy {
             this.socketClient.on(GameSocketEvent.CurrentPlayerChanged, (data: CurrentPlayerChangedEventDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -52,10 +48,6 @@ export class GameStateSocketService implements OnDestroy {
             this.socketClient.on(GameSocketEvent.NextPlayerChanged, (data: NextPlayerChangedEventDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -70,10 +62,6 @@ export class GameStateSocketService implements OnDestroy {
             this.socketClient.on(GameSocketEvent.GameEnded, (data: GameEndedEventDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 

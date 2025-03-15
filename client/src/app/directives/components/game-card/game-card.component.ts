@@ -1,14 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { GameDisplay } from '@app/interfaces/game.communication';
-
-const TITLE_ID_PREFIX = 'game-title';
-const DESCRIPTION_ID_PREFIX = 'game-description';
-
-interface GameCardAccessibility {
-    titleId: string;
-    descriptionId: string;
-}
+import { GameDisplay } from '@app/interfaces/game.interface';
 
 @Component({
     selector: 'app-game-card',
@@ -26,9 +18,4 @@ export class GameCardComponent {
     readonly cardMode = computed(() => this.gameDisplay().mode);
     readonly cardDate = computed(() => this.gameDisplay().lastModified);
     readonly cardDescription = computed(() => this.gameDisplay().description);
-
-    readonly accessibility: GameCardAccessibility = {
-        titleId: `${TITLE_ID_PREFIX}-${Date.now()}`,
-        descriptionId: `${DESCRIPTION_ID_PREFIX}-${Date.now()}`,
-    };
 }

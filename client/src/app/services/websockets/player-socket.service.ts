@@ -2,10 +2,20 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { PlayerAbandonmentEventDto, PlayerPositionEventDto, PlayerPossibleMovesDto } from '@common/dto/live-session/events/player.event.dto';
+import { Position } from '@app/interfaces/game.interface';
+import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dto/live-session/events/player.event.dto';
 import { PlayerSocketEvent } from '@common/dto/live-session/player.event-type';
-import { PlayerAbandonmentRequestDto, PlayerEndTurnRequestDto } from '@common/dto/live-session/requests/player-action.request.dto';
-import { PlayerAbandonmentResponseDto, PlayerEndTurnResponseDto } from '@common/dto/live-session/responses/player-action.response.dto';
+import {
+    PlayerAbandonmentRequestDto,
+    PlayerEndTurnRequestDto,
+    PlayerMovementRequestDto,
+} from '@common/dto/live-session/requests/player-action.request.dto';
+import {
+    MovementCompletionDto,
+    PlayerAbandonmentResponseDto,
+    PlayerEndTurnResponseDto,
+    PlayerMovementResponseDto,
+} from '@common/dto/live-session/responses/player-action.response.dto';
 
 import { SocketClientService } from './socket-client.service';
 
@@ -17,6 +27,7 @@ import { SocketClientService } from './socket-client.service';
  * - Player position updates
  * - Turn management
  * - Possible moves updates
+ * - Player movement requests and completion events
  */
 @Injectable({
     providedIn: 'root',
@@ -67,6 +78,26 @@ export class PlayerSocketService implements OnDestroy {
     }
 
     /**
+     * Request player movement to a new position
+     *
+     * @param channelId - The channel/room ID where the game is taking place
+     * @param destination - The target position with row and column coordinates
+     * @returns Observable with the server response indicating success or failure
+     */
+    moveToPosition(channelId: string, destination: Position): Observable<PlayerMovementResponseDto> {
+        const payload: PlayerMovementRequestDto = {
+            channelId,
+            destination,
+        };
+
+        return this.socketClient.sendObservable<typeof PlayerSocketEvent.MoveToPosition, PlayerMovementRequestDto, PlayerMovementResponseDto>(
+            PlayerSocketEvent.MoveToPosition,
+            payload,
+            this.destroy$,
+        );
+    }
+
+    /**
      * Listen for player abandonment state updates
      *
      * @returns Observable that emits when a player's abandonment status changes
@@ -76,10 +107,6 @@ export class PlayerSocketService implements OnDestroy {
             this.socketClient.on(PlayerSocketEvent.AbandonmentUpdated, (data: PlayerAbandonmentEventDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -93,29 +120,51 @@ export class PlayerSocketService implements OnDestroy {
             this.socketClient.on(PlayerSocketEvent.PositionUpdated, (data: PlayerPositionEventDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
     /**
-     * Listen for player possible moves updates
+     * Listen for movement completion events
      *
-     * @returns Observable that emits when a player's possible moves change
+     * @returns Observable that emits when a player's movement animation is complete
      */
-    onPossibleMovesUpdated(): Observable<PlayerPossibleMovesDto> {
-        return new Observable<PlayerPossibleMovesDto>((observer) => {
-            this.socketClient.on(PlayerSocketEvent.PossibleMoves, (data: PlayerPossibleMovesDto) => {
+    onMovementComplete(): Observable<MovementCompletionDto> {
+        return new Observable<MovementCompletionDto>((observer) => {
+            this.socketClient.on(PlayerSocketEvent.MovementComplete, (data: MovementCompletionDto) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
+
+    /**
+     * Listen for player attribute updates
+     *
+     * @returns Observable that emits when a player's attributes change
+     */
+    onPlayerAttributeUpdated(): Observable<PlayerAttributeUpdatedEventDto> {
+        return new Observable<PlayerAttributeUpdatedEventDto>((observer) => {
+            this.socketClient.on(PlayerSocketEvent.AttributeUpdated, (data: PlayerAttributeUpdatedEventDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    // /**
+    //  * Listen for player possible moves updates
+    //  *
+    //  * @returns Observable that emits when a player's possible moves change
+    //  */
+    // onPossibleMovesUpdated(): Observable<PlayerPossibleMovesDto> {
+    //     return new Observable<PlayerPossibleMovesDto>((observer) => {
+    //         this.socketClient.on(PlayerSocketEvent.PossibleMoves, (data: PlayerPossibleMovesDto) => {
+    //             observer.next(data);
+    //         });
+
+    //         return () => {
+    //             this.socketClient.disconnect();
+    //         };
+    //     }).pipe(takeUntil(this.destroy$));
+    // }
 
     /**
      * Cleanup resources when the service is destroyed

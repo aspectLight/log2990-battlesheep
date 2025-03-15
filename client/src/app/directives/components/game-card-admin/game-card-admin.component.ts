@@ -1,16 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, Signal, computed, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/error-messages.constants';
+import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/game-state.constants';
+import { VISIBILITY_ICON } from '@app/constants/images.constants';
 import { ErrorMessageComponent } from '@app/directives/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/directives/components/game-card/game-card.component';
-import { GameError } from '@app/enums/game-state.enum';
-import { GameDisplay, GameVisibilityAction } from '@app/interfaces/game.communication';
-
-const VISIBILITY_ICON = {
-    visible: 'visibility',
-    hidden: 'visibility_off',
-} as const;
+import { GameError } from '@app/enums/game.enum';
+import { GameDisplay, GameVisibilityAction } from '@app/interfaces/game.interface';
 
 @Component({
     selector: 'app-game-card-admin',

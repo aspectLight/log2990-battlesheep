@@ -1,5 +1,0 @@
-import { TileType } from '@common/enums/tile.enum';
-
-export type TileSelection = TileType | null;
-
-export const NO_SELECTION: TileSelection = null;

@@ -1,4 +1,4 @@
-import { PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/payloads/player.event-payload';
+import { MovementCompletedEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/payloads/player.event-payload';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/types/player.event-type';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
@@ -6,6 +6,7 @@ import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { MovementCalculationService } from '@app/modules/live-session/services/movement-calculation.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager.service';
+import { Attribute } from '@common/enums/attribute.enum';
 import { Injectable, Logger } from '@nestjs/common';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 
@@ -117,12 +118,12 @@ export class PlayerMovementService {
             totalCost += cost;
         }
 
-        if (totalCost > player.movementPoints) {
+        if (totalCost > player.attributes[Attribute.Speed]) {
             this.logger.warn(`Not enough movement points for player ${playerId}`);
             return false;
         }
 
-        const newMovementPoints = player.movementPoints - totalCost;
+        const newMovementPoints = player.attributes[Attribute.Speed] - totalCost;
         const pointsUpdated = this.playerManager.updateMovementPoints(channelId, playerId, newMovementPoints);
 
         if (!pointsUpdated) {
@@ -131,6 +132,13 @@ export class PlayerMovementService {
         }
 
         this.logger.log(`Deducted ${totalCost} movement points from player ${playerId}`);
+
+        this.eventBus.emit(PlayerEventType.AttributeUpdated, {
+            channelId,
+            playerId,
+            attributeType: Attribute.Speed,
+            newValue: newMovementPoints,
+        });
 
         this.startMovementAnimation(channelId, playerId, path);
 
@@ -156,7 +164,7 @@ export class PlayerMovementService {
             session.worldMap.terrain,
             session.worldMap.objects,
             player.position,
-            player.movementPoints,
+            player.attributes[Attribute.Speed],
         );
 
         return possibleMoves.filter((position) => {
@@ -192,6 +200,10 @@ export class PlayerMovementService {
 
     /**
      * Start the movement animation for a player, updating position incrementally
+     * @param channelId The channel ID
+     * @param playerId The player ID
+     * @param path The path of positions to follow
+     * @param remainingMovementPoints The movement points remaining after movement
      */
     private startMovementAnimation(channelId: string, playerId: string, path: GridCoordinate[]): void {
         if (path.length <= 1) {
@@ -225,6 +237,8 @@ export class PlayerMovementService {
                 this.playerMoveTimers.set(timerKey, timer);
             } else {
                 this.logger.log(`Player ${playerId} completed movement to ${JSON.stringify(path[path.length - 1])}`);
+
+                this.emitMovementCompleted(channelId, playerId, path[path.length - 1]);
             }
         };
 
@@ -249,5 +263,24 @@ export class PlayerMovementService {
 
         this.eventBus.emit(PlayerEventType.PositionUpdated, event);
         this.logger.log(`Emitted player position updated event for player ${playerId} in channel ${channelId}`);
+    }
+
+    /**
+     * Emits a movement completed event
+     * @param channelId The channel ID
+     * @param playerId The player ID
+     * @param finalPosition The final position after movement
+     * @param remainingMovementPoints The remaining movement points after movement
+     */
+    private emitMovementCompleted(channelId: string, playerId: string, finalPosition: GridCoordinate): void {
+        const event: MovementCompletedEvent = {
+            type: PlayerEventType.MovementCompleted,
+            channelId,
+            playerId,
+            finalPosition,
+        };
+
+        this.eventBus.emit(PlayerEventType.MovementCompleted, event);
+        this.logger.log(`Emitted movement completed event for player ${playerId} in channel ${channelId}`);
     }
 }

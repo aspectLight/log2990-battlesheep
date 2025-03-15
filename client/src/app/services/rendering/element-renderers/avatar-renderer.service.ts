@@ -1,10 +1,11 @@
 import { Injectable, NgZone, OnDestroy, effect, inject } from '@angular/core';
-import { NONE_STYLE } from '@app/constants/canvas-constants';
-import { Position } from '@app/interfaces/position.interface';
-import { Player } from '@app/interfaces/sprint2';
-import { BoardStateService } from '@app/services/services/board-state.service';
-import { GamePlayerService } from '@app/services/services/game-player.service';
-import { AVATAR_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
+
+import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
+import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
+import { Position } from '@app/interfaces/game.interface';
+import { Player } from '@app/interfaces/player.interface';
+import { BoardStateService } from '@app/services/board-state.service';
+import { GamePlayerService } from '@app/services/game-player.service';
 import { Avatar } from '@common/enums/avatar.enum';
 import { BaseRenderer } from './base-renderer.service';
 
@@ -26,7 +27,7 @@ export class AvatarRendererService implements OnDestroy {
         return this.baseRenderer.canvas;
     }
 
-    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
@@ -36,13 +37,13 @@ export class AvatarRendererService implements OnDestroy {
 
     private setupPlayerSubscriptions(): void {
         effect(() => {
-            const dirtyPositions = this.playerService.dirtyPositions();
+            const dirtyPositions = this.playerService.getDirtyPositions();
             if (dirtyPositions.size > 0) {
                 this.ngZone.runOutsideAngular(async () => {
                     try {
                         await this.processPositions(dirtyPositions);
                     } finally {
-                        this.playerService.dirtyPositions.set(new Set());
+                        this.playerService.clearDirtyPositions();
                     }
                 });
             }
@@ -50,6 +51,8 @@ export class AvatarRendererService implements OnDestroy {
     }
 
     private async processPositions(positions: Set<Position>): Promise<void> {
+        this.baseRenderer.validateInitialization();
+
         try {
             this.clearPositions(positions);
             const players = this.playerService.getPlayers();
@@ -69,6 +72,9 @@ export class AvatarRendererService implements OnDestroy {
     private async renderPlayers(players: Player[]): Promise<void> {
         for (const player of players) {
             this.baseRenderer.validatePosition(player.position);
+
+            if (player.hasAbandoned) continue;
+
             const avatarImage = await this.getAvatarImage(player.avatar);
             this.baseRenderer.drawImageAtPosition(player.position, avatarImage);
         }

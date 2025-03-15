@@ -1,0 +1,43 @@
+import { Injectable } from '@angular/core';
+
+import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
+import { BoardConfig, Position } from '@app/interfaces/game.interface';
+import { GridCoordinateDto, TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dto/live-session/responses/game-init.response.dto';
+import { GameMode } from '@common/enums/game-mode.enum';
+
+@Injectable({
+    providedIn: 'root',
+})
+export class GameInitMapper {
+    mapToBoardConfig(worldMap: WorldMapDto): BoardConfig {
+        return {
+            gameMode: GameMode.Classic,
+            gameSize: worldMap.size,
+            tiles: this.mapTerrainToTiles(worldMap.terrain),
+            items: this.mapObjectsToItems(worldMap.objects),
+        };
+    }
+
+    private mapTerrainToTiles(terrain: TerrainTileDto[][]): CanvasTile[][] {
+        return terrain.map((row: TerrainTileDto[]) =>
+            row.map((tile: TerrainTileDto) => ({
+                type: tile.type,
+                position: this.mapGridCoordinateToPosition(tile.position),
+            })),
+        );
+    }
+
+    private mapObjectsToItems(objects: WorldObjectDto[]): CanvasItem[] {
+        return objects.map((obj: WorldObjectDto) => ({
+            type: obj.type,
+            position: this.mapGridCoordinateToPosition(obj.position),
+        }));
+    }
+
+    private mapGridCoordinateToPosition(coord: GridCoordinateDto): Position {
+        return {
+            row: coord.row,
+            col: coord.col,
+        };
+    }
+}

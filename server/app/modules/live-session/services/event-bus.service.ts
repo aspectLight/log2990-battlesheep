@@ -11,14 +11,14 @@ import { filter } from 'rxjs/operators';
 @Injectable()
 export class EventBusService {
     private readonly logger = new Logger(EventBusService.name);
-    // All events must have channelId
+
     private readonly eventSubject = new Subject<EventPayloadMap[GameEventType] & BaseEventPayload>();
 
     /**
      * Emit an event with type-safe payload
      *
      * @example
-     * // Emit a player abandoned event
+     *
      * this.eventBus.emit(GameStateEventType.PlayerAbandoned, {
      *   channelId: 'room123',
      *   playerId: 'player1',
@@ -42,7 +42,7 @@ export class EventBusService {
      * Subscribe to events of a specific type with callback
      *
      * @example
-     * // Subscribe to player abandoned events
+     *
      * this.eventBus.on(GameStateEventType.PlayerAbandoned, event => {
      *   console.log(`Player ${event.playerId} abandoned game`);
      * });

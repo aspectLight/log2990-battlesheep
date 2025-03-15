@@ -27,3 +27,36 @@ export interface PlayerEndTurnResponseDto {
      */
     readonly success: boolean;
 }
+
+/**
+ * Response DTO for player movement action
+ */
+export interface PlayerMovementResponseDto {
+    /**
+     * Indicates whether the movement action was successful
+     */
+    readonly success: boolean;
+}
+
+/**
+ * DTO for movement completion notification
+ */
+export interface MovementCompletionDto {
+    /**
+     * The ID of the channel/room where the game is taking place
+     */
+    readonly channelId: string;
+
+    /**
+     * The ID of the player who completed movement
+     */
+    readonly playerId: string;
+
+    /**
+     * The final position after movement is completed
+     */
+    readonly finalPosition: {
+        readonly row: number;
+        readonly col: number;
+    };
+}

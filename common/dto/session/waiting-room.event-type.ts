@@ -12,10 +12,12 @@ import { CreateRoomRequestDto } from './requests/create-room.request';
 import { JoinRoomRequestDto } from './requests/join-room.request';
 import { KickPlayerRequestDto } from './requests/kick-player.request';
 import { StartLiveSessionRequestDto } from './requests/start-live-session.request';
+import { VerifyAccessCodeRequestDto } from './requests/verify-access-code.request';
 import { PlayerKickedResponse } from './responses/player-kicked.response';
 import { RoomCreatedResponse } from './responses/room-created.response';
 import { RoomJoinedResponse } from './responses/room-joined.response';
 import { StartLiveSessionResponse } from './responses/start-live-session.response';
+import { VerifyAccessCodeResponse } from './responses/verify-access-code.response';
 
 /**
  * @enum RoomFailureReason
@@ -187,6 +189,11 @@ export interface WaitingRoomEventMap {
     [WaitingRoomEvent.KickPlayer]: KickPlayerRequestDto;
 
     /**
+     * Payload for access code verification
+     */
+    [WaitingRoomEvent.VerifyAccessCode]: VerifyAccessCodeRequestDto;
+
+    /**
      * Payload for character creation completion
      */
     [WaitingRoomEvent.CompleteCharacterCreation]: CompleteCharacterCreationRequestDto;
@@ -255,4 +262,9 @@ export interface WaitingRoomResponseMap {
      * Response payload for kicking a player
      */
     [WaitingRoomEvent.KickPlayer]: PlayerKickedResponse;
+
+    /**
+     * Response payload for verifying an access code
+     */
+    [WaitingRoomEvent.VerifyAccessCode]: VerifyAccessCodeResponse;
 }

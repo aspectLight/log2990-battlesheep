@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
-import { AVATARS } from '@app/constants/avatars.constant';
+import { AVATARS } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
+import { AvatarAvailabilityService } from '@app/services/avatar-availability.service';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
-import { CharacterCreationService } from '@app/services/character-creation.service';
 
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -21,9 +21,11 @@ export class AvatarSelectionComponent {
     readonly currentAvatarImage = computed(() => AVATAR_IMAGES_PATHS[this.currentAvatarType()]);
     readonly selectedAvatar = computed(() => this.characterBuilderService.avatar());
     readonly isDisabled = computed(() => this.characterBuilderService.isCharacterLocked());
+    readonly isCurrentAvatarAvailable = computed(() => this.avatarAvailability.isAvatarAvailable(this.currentAvatarType()));
+    readonly currentAvatarOwner = computed(() => this.avatarAvailability.getAvatarOwner(this.currentAvatarType()));
 
     private readonly currentIndexSignal: WritableSignal<number> = signal(0);
-    private readonly characterCreationService = inject(CharacterCreationService);
+    private readonly avatarAvailability = inject(AvatarAvailabilityService);
 
     constructor(private readonly characterBuilderService: CharacterBuilderService) {
         this.initializeSelectedAvatar();
@@ -37,15 +39,6 @@ export class AvatarSelectionComponent {
     moveBackward(): void {
         if (this.isDisabled()) return;
         this.moveToIndex(this.getPreviousIndex());
-    }
-
-    isCurrentAvatarTaken(): boolean {
-        return this.characterCreationService.isAvatarTaken();
-    }
-
-    currentAvatarOwner(): { name: string } | null {
-        // This is a placeholder that would normally return the player who owns the avatar
-        return null;
     }
 
     private initializeSelectedAvatar(): void {
@@ -65,7 +58,9 @@ export class AvatarSelectionComponent {
     }
 
     private selectAvatar(avatar: Avatar): void {
-        this.characterBuilderService.updateAvatar(avatar);
+        if (this.avatarAvailability.isAvatarAvailable(avatar)) {
+            this.characterBuilderService.updateAvatar(avatar);
+        }
     }
 
     private getNextIndex(): number {

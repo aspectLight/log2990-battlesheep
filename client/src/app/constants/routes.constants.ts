@@ -12,5 +12,4 @@ export const ROUTES = {
     games: 'games',
     waitingRoom: 'waiting-room',
     game: 'game',
-    gameInitTest: 'game-init-test',
 };

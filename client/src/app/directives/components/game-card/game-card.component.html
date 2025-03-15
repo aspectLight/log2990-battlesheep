@@ -1,8 +1,8 @@
-<article class="game-card" [attr.aria-labelledby]="accessibility.titleId" [attr.aria-describedby]="accessibility.descriptionId">
+<article class="game-card">
     <img [src]="cardImage()" [alt]="'Prévisualisation de ' + cardTitle()" loading="lazy" />
 
     <div class="info-container">
-        <h3 class="title" [id]="accessibility.titleId">
+        <h3 class="title">
             {{ cardTitle() }}
         </h3>
 
@@ -17,7 +17,7 @@
         </time>
         }
 
-        <p class="description" [id]="accessibility.descriptionId">
+        <p class="description">
             {{ cardDescription() }}
         </p>
     </div>

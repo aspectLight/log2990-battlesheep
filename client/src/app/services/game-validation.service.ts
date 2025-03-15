@@ -1,8 +1,7 @@
 import { DestroyRef, effect, inject, Injectable, Injector, signal, Signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { VALIDATION_MESSAGES } from '@app/constants/labels.constants';
-import { BoardValidationState } from '@app/interfaces/board.interface';
-import { GameMetadataValidation } from '@app/interfaces/game-metadata.interface';
+import { METADATA_VALIDATION_MESSAGES, VALIDATION_MESSAGES } from '@app/constants/game-validation-messages.constants';
+import { BoardValidationState, GameMetadataValidation } from '@app/interfaces/game.interface';
 import { ValidationResult } from '@app/interfaces/validation.interface';
 import { combineLatest } from 'rxjs';
 import { EditionBoardService } from './edition-board.service';
@@ -117,10 +116,10 @@ export class GameValidationService {
     private collectMetadataErrors(metadataValidation: GameMetadataValidation): string[] {
         const errors: string[] = [];
         if (!metadataValidation.name.valid) {
-            errors.push(...metadataValidation.name.errors.map((error: string) => `Nom du jeu : ${error}`));
+            errors.push(...metadataValidation.name.errors.map((error: string) => `${METADATA_VALIDATION_MESSAGES.namePrefix}${error}`));
         }
         if (!metadataValidation.description.valid) {
-            errors.push(...metadataValidation.description.errors.map((error: string) => `Description du jeu : ${error}`));
+            errors.push(...metadataValidation.description.errors.map((error: string) => `${METADATA_VALIDATION_MESSAGES.descriptionPrefix}${error}`));
         }
         return errors;
     }

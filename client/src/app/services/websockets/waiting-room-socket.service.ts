@@ -61,10 +61,6 @@ export class WaitingRoomSocketService implements OnDestroy {
                     observer.next(data);
                 },
             );
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -73,10 +69,6 @@ export class WaitingRoomSocketService implements OnDestroy {
             this.socketClient.on(WaitingRoomEvent.PlayersChanged, (data: WaitingRoomEventMap[typeof WaitingRoomEvent.PlayersChanged]) => {
                 observer.next(data);
             });
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -88,10 +80,6 @@ export class WaitingRoomSocketService implements OnDestroy {
                     observer.next(data);
                 },
             );
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -103,10 +91,6 @@ export class WaitingRoomSocketService implements OnDestroy {
                     observer.next(data);
                 },
             );
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -118,10 +102,6 @@ export class WaitingRoomSocketService implements OnDestroy {
                     observer.next(data);
                 },
             );
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 
@@ -133,10 +113,6 @@ export class WaitingRoomSocketService implements OnDestroy {
                     observer.next(data);
                 },
             );
-
-            return () => {
-                this.socketClient.disconnect();
-            };
         }).pipe(takeUntil(this.destroy$));
     }
 

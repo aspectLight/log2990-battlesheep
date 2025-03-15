@@ -2,41 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { CHARACTER_NAME_CONSTRAINTS, CHARACTER_NAME_MAX_LENGTH, CHARACTER_NAME_MIN_LENGTH } from '@app/constants/character-config.constants';
+import { CHARACTER_NAME_ERRORS } from '@app/constants/character-ui.constants';
+import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messages.constants';
+import { ValidationErrorType } from '@app/enums/validation.enum';
+import { NameForm } from '@app/interfaces/player.interface';
+import { CharacterInputValidationError } from '@app/interfaces/validation.interface';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
-
-const CHARACTER_NAME_MIN_LENGTH = 3;
-const CHARACTER_NAME_MAX_LENGTH = 10;
-const CHARACTER_NAME_PATTERN = /^[a-zA-Z0-9-]+$/;
-const NO_SPACES_PATTERN = /^\S*$/;
-
-enum ValidationErrorType {
-    Required = 'required',
-    MinLength = 'minlength',
-    MaxLength = 'maxlength',
-    Pattern = 'pattern',
-    ContainsSpace = 'containsSpace',
-}
-
-interface CharacterInputValidationError {
-    type: ValidationErrorType;
-    message: string;
-}
-
-interface NameForm {
-    name: FormControl<string>;
-}
-
-const ERROR_MESSAGES: Record<ValidationErrorType, string> = {
-    [ValidationErrorType.Required]: 'Name is required',
-    [ValidationErrorType.MinLength]: `Le nom doit comporter au moins ${CHARACTER_NAME_MIN_LENGTH} caractères`,
-    [ValidationErrorType.MaxLength]: `Le nom ne peut pas dépasser ${CHARACTER_NAME_MAX_LENGTH} caractères`,
-    [ValidationErrorType.Pattern]: 'Le nom ne peut contenir que des lettres, des chiffres et des tirets',
-    [ValidationErrorType.ContainsSpace]: "Le nom ne peut pas contenir d'espaces",
-};
-
-const FORM_CONTROLS = {
-    name: 'name',
-} as const;
 
 @Component({
     selector: 'app-character-metadata-input',
@@ -47,9 +19,8 @@ const FORM_CONTROLS = {
 export class CharacterMetadataInputComponent {
     readonly minNameLength = CHARACTER_NAME_MIN_LENGTH;
     readonly maxNameLength = CHARACTER_NAME_MAX_LENGTH;
-    readonly namePattern = CHARACTER_NAME_PATTERN;
-    readonly formControls = FORM_CONTROLS;
-    readonly errorMessages = ERROR_MESSAGES;
+    readonly formControls = GAME_EDITOR_FORM_CONTROLS;
+    readonly errorMessages = CHARACTER_NAME_ERRORS;
     readonly validationErrorType = ValidationErrorType;
 
     readonly errors = computed(() => this.errorsSignal());
@@ -103,7 +74,7 @@ export class CharacterMetadataInputComponent {
         if (control.value?.includes(' ')) {
             errors.push({
                 type: ValidationErrorType.ContainsSpace,
-                message: ERROR_MESSAGES[ValidationErrorType.ContainsSpace],
+                message: CHARACTER_NAME_ERRORS[ValidationErrorType.ContainsSpace],
             });
             return;
         }
@@ -112,7 +83,7 @@ export class CharacterMetadataInputComponent {
             if (errorType in controlErrors) {
                 errors.push({
                     type: errorType,
-                    message: ERROR_MESSAGES[errorType],
+                    message: CHARACTER_NAME_ERRORS[errorType],
                 });
             }
         });
@@ -131,10 +102,10 @@ export class CharacterMetadataInputComponent {
             [this.formControls.name]: new FormControl(currentName, {
                 validators: [
                     Validators.required,
-                    Validators.minLength(this.minNameLength),
-                    Validators.maxLength(this.maxNameLength),
-                    Validators.pattern(CHARACTER_NAME_PATTERN),
-                    Validators.pattern(NO_SPACES_PATTERN),
+                    Validators.minLength(CHARACTER_NAME_CONSTRAINTS.minLength),
+                    Validators.maxLength(CHARACTER_NAME_CONSTRAINTS.maxLength),
+                    Validators.pattern(CHARACTER_NAME_CONSTRAINTS.pattern),
+                    Validators.pattern(CHARACTER_NAME_CONSTRAINTS.noSpacesPattern),
                     this.noSpacesValidator.bind(this),
                 ],
                 nonNullable: true,

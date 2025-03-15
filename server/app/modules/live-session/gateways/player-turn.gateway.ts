@@ -1,7 +1,7 @@
-import { PlayerSocketEvent } from '@app/modules/live-session/dto/player.event-type';
-import { PlayerEndTurnRequestDto } from '@app/modules/live-session/dto/requests/player-action.request.dto';
-import { PlayerEndTurnResponseDto } from '@app/modules/live-session/dto/responses/player-action.response.dto';
 import { TurnHandlerService } from '@app/modules/live-session/services/turn-handler.service';
+import { PlayerSocketEvent } from '@common/dto/live-session/player.event-type';
+import { PlayerEndTurnRequestDto } from '@common/dto/live-session/requests/player-action.request.dto';
+import { PlayerEndTurnResponseDto } from '@common/dto/live-session/responses/player-action.response.dto';
 import { Injectable, Logger, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';

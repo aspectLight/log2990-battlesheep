@@ -1,16 +1,16 @@
-import { Injectable, Injector, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
-import {
-    AUTO_STYLE,
-    CANVAS_2D_CONTEXT,
-    CANVAS_SIZE,
-    EditionCanvasLayers,
-    HTML_ELEMENT,
-    IMAGE_TYPE,
-    NONE_STYLE,
-    Z_INDEX,
-} from '@app/constants/canvas-constants';
-import { Position } from '@app/interfaces/position.interface';
+import { Injectable, Injector, OnDestroy, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
 
+import {
+    CANVAS_DIMENSION_PX,
+    DOM_ELEMENT_TYPES,
+    DYNAMIC_STYLE_VALUE,
+    EXPORT_IMAGE_FORMAT,
+    HIDDEN_STYLE_VALUE,
+    LAYER_STACK_ORDER,
+    STANDARD_CONTEXT_TYPE,
+} from '@app/constants/canvas-core.constants';
+import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
 import { BoardStateService } from '@app/services/board-state.service';
 import { calculateGridIndex } from '@app/utils/grid-utils';
 import { ItemRendererService } from './rendering/element-renderers/item-renderer.service';
@@ -19,7 +19,7 @@ import { TileRendererService } from './rendering/element-renderers/tile-renderer
 @Injectable({
     providedIn: 'root',
 })
-export class EditionCanvasRendererService {
+export class EditionCanvasRendererService implements OnDestroy {
     readonly isReady: Signal<boolean>;
 
     private readonly tileRenderer = inject(TileRendererService);
@@ -36,6 +36,10 @@ export class EditionCanvasRendererService {
         this.boardReady = signal(false);
         this.isReady = computed(() => this.isInitialized() && this.boardReady());
         this.monitorBoardState();
+    }
+
+    ngOnDestroy(): void {
+        this.cleanup();
     }
 
     async initializeCanvasLayers(layers: EditionCanvasLayers): Promise<void> {
@@ -68,16 +72,16 @@ export class EditionCanvasRendererService {
         if (!tilesCanvas || !itemsCanvas || !this.interactionCanvas) {
             throw new Error('Canvases not initialized');
         }
-        const resultCanvas = document.createElement(HTML_ELEMENT.canvas);
+        const resultCanvas = document.createElement(DOM_ELEMENT_TYPES.canvas);
         resultCanvas.width = tilesCanvas.width;
         resultCanvas.height = tilesCanvas.height;
-        const ctx = resultCanvas.getContext(CANVAS_2D_CONTEXT);
+        const ctx = resultCanvas.getContext(STANDARD_CONTEXT_TYPE);
         if (!ctx) {
             throw new Error('Could not get canvas context');
         }
         ctx.drawImage(tilesCanvas, 0, 0);
         ctx.drawImage(itemsCanvas, 0, 0);
-        return resultCanvas.toDataURL(IMAGE_TYPE);
+        return resultCanvas.toDataURL(EXPORT_IMAGE_FORMAT);
     }
 
     async redrawCanvas(): Promise<void> {
@@ -89,19 +93,19 @@ export class EditionCanvasRendererService {
     }
 
     private initializeBaseCanvasLayers(tilesCanvas: HTMLCanvasElement, itemsCanvas: HTMLCanvasElement): void {
-        this.tileRenderer.initializeCanvas(tilesCanvas, Z_INDEX.tile, NONE_STYLE);
-        this.itemRenderer.initializeCanvas(itemsCanvas, Z_INDEX.item, NONE_STYLE);
+        this.tileRenderer.initializeCanvas(tilesCanvas, LAYER_STACK_ORDER.tile, HIDDEN_STYLE_VALUE);
+        this.itemRenderer.initializeCanvas(itemsCanvas, LAYER_STACK_ORDER.item, HIDDEN_STYLE_VALUE);
     }
 
     private initializeInteractionCanvas(interactionCanvas: HTMLCanvasElement): void {
-        const interactionContext = interactionCanvas.getContext(CANVAS_2D_CONTEXT);
+        const interactionContext = interactionCanvas.getContext(STANDARD_CONTEXT_TYPE);
         if (!interactionContext) {
             throw new Error('Could not get canvas context');
         }
-        interactionCanvas.width = CANVAS_SIZE;
-        interactionCanvas.height = CANVAS_SIZE;
-        interactionCanvas.style.zIndex = Z_INDEX.highlight.toString();
-        interactionCanvas.style.pointerEvents = AUTO_STYLE;
+        interactionCanvas.width = CANVAS_DIMENSION_PX;
+        interactionCanvas.height = CANVAS_DIMENSION_PX;
+        interactionCanvas.style.zIndex = LAYER_STACK_ORDER.highlight.toString();
+        interactionCanvas.style.pointerEvents = DYNAMIC_STYLE_VALUE;
         this.interactionCanvas = interactionCanvas;
     }
 
@@ -128,7 +132,6 @@ export class EditionCanvasRendererService {
                 if (this.isInitialized() && this.boardReady()) {
                     this.redrawCanvas().catch(() => {
                         // Canvas redraw errors are logged for debugging but not propagated
-                        // as they are generally non-fatal and will be retried
                     });
                 }
             });

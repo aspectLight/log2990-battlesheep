@@ -1,19 +1,15 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
+import { SOCKET_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
+import { SOCKET_CONFIG, SOCKET_EVENTS } from '@app/constants/network-socket.constants';
 import { EventPayloadMap } from '@common/dto/index';
 import { BehaviorSubject, from, Observable, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs/operators';
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = 'http://localhost:3000';
-const SOCKET_OPTIONS = {
-    transports: ['websocket'],
-    upgrade: false,
-};
-
 @Injectable({
     providedIn: 'root',
 })
-export class SocketClientService {
+export class SocketClientService implements OnDestroy {
     private socket?: Socket;
     private readonly socketId$ = new BehaviorSubject<string | null>(null);
 
@@ -26,19 +22,16 @@ export class SocketClientService {
             return;
         }
 
-        this.socket = io(SOCKET_URL, SOCKET_OPTIONS);
+        this.socket = io(SOCKET_CONFIG.url, SOCKET_CONFIG.options);
 
-        // Update socket ID when connected
-        this.socket.on('connect', () => {
+        this.socket.on(SOCKET_EVENTS.connect, () => {
             this.updateSocketId();
         });
 
-        // Reset socket ID when disconnected
-        this.socket.on('disconnect', () => {
+        this.socket.on(SOCKET_EVENTS.disconnect, () => {
             this.socketId$.next(null);
         });
 
-        // Initial check in case already connected
         this.updateSocketId();
     }
 
@@ -46,6 +39,11 @@ export class SocketClientService {
         this.socket?.disconnect();
         this.socket = undefined;
         this.socketId$.next(null);
+    }
+
+    ngOnDestroy(): void {
+        this.disconnect();
+        this.socketId$.complete();
     }
 
     /**
@@ -60,7 +58,7 @@ export class SocketClientService {
             try {
                 handler(payload);
             } catch (err) {
-                throw new Error(`Failed to process ${String(event)} event: ${err}`);
+                throw new Error(SOCKET_ERROR_MESSAGES.processFailure(String(event), err));
             }
         });
     }
@@ -75,13 +73,6 @@ export class SocketClientService {
         }
     }
 
-    /**
-     * Send data through the socket and return an observable with the response
-     * @param event The event name
-     * @param payload The data to send
-     * @param destroySignal$ Optional Subject for cancellation
-     * @returns Observable with the server response
-     */
     sendObservable<E extends keyof EventPayloadMap, T = unknown, R = unknown>(event: E, payload: T, destroySignal$?: Subject<void>): Observable<R> {
         this.ensureConnection();
 
@@ -93,80 +84,48 @@ export class SocketClientService {
             }),
         ).pipe(
             catchError((error) => {
-                throw new Error(`Socket event '${String(event)}' failed: ${error}`);
+                throw new Error(SOCKET_ERROR_MESSAGES.eventFailure(String(event), error));
             }),
         );
 
         return destroySignal$ ? observable.pipe(takeUntil(destroySignal$)) : observable;
     }
 
-    /**
-     * Create a BehaviorSubject for state management
-     * @param initialValue Optional initial value
-     * @returns A new BehaviorSubject
-     */
     createState<T>(initialValue?: T): BehaviorSubject<T | undefined> {
         return new BehaviorSubject<T | undefined>(initialValue);
     }
 
-    /**
-     * Create an observable from a BehaviorSubject with utilities for state selection
-     * @param state$ The state BehaviorSubject
-     * @param selector Selector function to extract data
-     * @param destroySignal$ Optional Subject for cancellation
-     * @returns Observable with the selected data
-     */
     select<T, R>(state$: BehaviorSubject<T | undefined>, selector: (state: T | undefined) => R, destroySignal$?: Subject<void>): Observable<R> {
         const observable = state$.pipe(map(selector), distinctUntilChanged(), shareReplay(1));
 
         return destroySignal$ ? observable.pipe(takeUntil(destroySignal$)) : observable;
     }
 
-    /**
-     * Get the current socket ID
-     * @returns The socket ID or undefined if not connected
-     */
     getSocketId(): string | undefined {
         return this.socket?.id;
     }
 
-    /**
-     * Get an observable of the socket ID that emits whenever the ID changes
-     * @param destroySignal$ Optional Subject for cancellation
-     * @returns Observable of the socket ID
-     */
     getSocketId$(destroySignal$?: Subject<void>): Observable<string | null> {
-        // Ensure we're connected so we attempt to get an ID
         this.ensureConnection();
 
         const observable = this.socketId$.asObservable();
         return destroySignal$ ? observable.pipe(takeUntil(destroySignal$)) : observable;
     }
 
-    /**
-     * Registers a player with a specific game room/channel for disconnection handling
-     * @param channelId The channel/room ID the player is joining
-     * @param playerId The player's ID
-     */
     registerPlayerWithRoom(channelId: string, playerId: string): void {
         if (!this.isSocketAlive()) {
             return;
         }
 
-        // Send the joinRoom event that the server listens for in handleConnection
-        this.socket?.emit('joinRoom', { channelId, playerId });
+        this.socket?.emit(SOCKET_EVENTS.joinRoom, { channelId, playerId });
     }
 
-    /**
-     * Joins a specific room/channel to receive events for that channel
-     * @param roomId The room/channel ID to join
-     */
     joinRoom(roomId: string): void {
         if (!this.isSocketAlive()) {
             return;
         }
 
-        this.socket?.emit('joinRoom', roomId);
+        this.socket?.emit(SOCKET_EVENTS.joinRoom, roomId);
     }
 
     private ensureConnection(): void {
@@ -175,9 +134,6 @@ export class SocketClientService {
         }
     }
 
-    /**
-     * Updates the socketId BehaviorSubject with the current socket ID
-     */
     private updateSocketId(): void {
         const id = this.socket?.id;
         if (id) {

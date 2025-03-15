@@ -1,9 +1,9 @@
 import { Component, computed, input, output } from '@angular/core';
-import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/error-messages.constants';
+import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/game-state.constants';
 import { ErrorMessageComponent } from '@app/directives/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/directives/components/game-card/game-card.component';
-import { GameError } from '@app/enums/game-state.enum';
-import { GameDisplay } from '@app/interfaces/game.communication';
+import { GameError } from '@app/enums/game.enum';
+import { GameDisplay } from '@app/interfaces/game.interface';
 
 @Component({
     selector: 'app-game-card-user',

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, input } from '@angular/core';
-import { OpponentInfoDisplay } from '@app/interfaces/sprint2';
+import { Player } from '@app/interfaces/player.interface';
 
 @Component({
     selector: 'app-game-player-display',
@@ -9,7 +9,8 @@ import { OpponentInfoDisplay } from '@app/interfaces/sprint2';
     styleUrls: ['./game-player-display.component.scss'],
 })
 export class GamePlayerDisplayComponent {
-    player = input.required<OpponentInfoDisplay>();
-    isCurrentTurn = input<boolean>(false);
+    player = input.required<Player>();
+    isCurrentPlayer = input<boolean>(false);
+    isMyPlayer = input<boolean>(false);
     isAdmin = input<boolean>(false);
 }

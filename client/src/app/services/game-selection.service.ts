@@ -15,26 +15,14 @@ export class GameSelectionService {
         this.selectedGameId = this.selectedGameIdSignal.asReadonly();
     }
 
-    /**
-     * Sets the selected game template ID
-     * @param gameId The game template ID to select
-     */
     selectGame(gameId: string): void {
         this.selectedGameIdSignal.set(gameId);
     }
 
-    /**
-     * Clears the selected game template ID
-     */
     clearSelection(): void {
         this.selectedGameIdSignal.set(null);
     }
 
-    /**
-     * Gets the current selected game template ID
-     * @returns The selected game template ID or null if none selected
-     * @throws Error if no game is selected
-     */
     getSelectedGameId(): string {
         const gameId = this.selectedGameIdSignal();
         if (!gameId) {

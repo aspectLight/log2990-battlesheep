@@ -1,9 +1,9 @@
-import { CombatSocketEvent } from '@app/modules/live-session/dto/combat.event-type';
-import { CombatInitializeRequestDto } from '@app/modules/live-session/dto/requests/combat.request.dto';
-import { CombatInitializeResponseDto, CombatResponseStatus } from '@app/modules/live-session/dto/responses/combat.response.dto';
 import { GameStateGateway } from '@app/modules/live-session/gateways/game-state.gateway';
 import { CombatService } from '@app/modules/live-session/services/combat.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
+import { CombatSocketEvent } from '@common/dto/live-session/combat.event-type';
+import { CombatInitializeRequestDto } from '@common/dto/live-session/requests/combat.request.dto';
+import { CombatInitializeResponseDto, CombatResponseStatus } from '@common/dto/live-session/responses/combat.response.dto';
 import { Injectable, Logger, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';

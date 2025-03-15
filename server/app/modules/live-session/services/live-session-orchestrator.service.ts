@@ -1,6 +1,5 @@
 import { LiveSession, SessionRegistry } from '@app/modules/live-session/models/session.model';
-import { SessionTransitionService } from '@app/modules/session/services/session-transition.service';
-import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 /**
  * Service responsible for managing live game sessions
@@ -13,11 +12,6 @@ import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 export class LiveSessionOrchestrator {
     private readonly logger = new Logger(LiveSessionOrchestrator.name);
     private readonly activeSessions: SessionRegistry = {};
-
-    constructor(
-        @Inject(forwardRef(() => SessionTransitionService))
-        private readonly sessionTransition: SessionTransitionService,
-    ) {}
 
     /**
      * Adds a new session to the orchestrator
@@ -32,13 +26,16 @@ export class LiveSessionOrchestrator {
             return false;
         }
 
-        this.activeSessions[roomId] = session;
-        this.logger.log(`Added new session with roomId ${roomId}`);
+        this.logger.log(`Adding new session with roomId ${roomId}`);
+        this.logger.log(`Session details: hostId=${session.hostId}, participants=${session.participants.length}`);
 
-        // Set up event listener for game end
-        session.onGameEnd.subscribe(() => {
-            this.handleGameEnd(roomId);
-        });
+        this.activeSessions[roomId] = session;
+        this.logger.log(`Added new session with roomId ${roomId}. Total active sessions: ${this.getSessionCount()}`);
+
+        // // Set up event listener for game end
+        // session.onGameEnd.subscribe(() => {
+        //     this.handleGameEnd(roomId);
+        // });
 
         return true;
     }
@@ -128,17 +125,17 @@ export class LiveSessionOrchestrator {
         return session.participants.some((p) => p.id === playerId);
     }
 
-    /**
-     * Handle game end event by cleaning up resources
-     * @param roomId Room ID of the ended game
-     */
-    private handleGameEnd(roomId: string): void {
-        this.logger.log(`Game ended for session ${roomId}, starting cleanup`);
+    // /**
+    //  * Handle game end event by cleaning up resources
+    //  * @param roomId Room ID of the ended game
+    //  */
+    // private handleGameEnd(roomId: string): void {
+    //     this.logger.log(`Game ended for session ${roomId}, starting cleanup`);
 
-        // Clean up the waiting room session resources
-        this.sessionTransition.cleanupAfterGameEnd(roomId);
+    //     // Clean up the waiting room session resources
+    //     this.sessionTransition.cleanupAfterGameEnd(roomId);
 
-        // Remove from live session registry
-        this.removeSession(roomId);
-    }
+    //     // Remove from live session registry
+    //     this.removeSession(roomId);
+    // }
 }

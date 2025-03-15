@@ -73,11 +73,11 @@ export class PlayerManager {
             }
 
             const sanitizedPoints = Math.max(0, newPoints);
-            if (player.movementPoints === sanitizedPoints) {
+            if (player.attributes[Attribute.Speed] === sanitizedPoints) {
                 return session;
             }
 
-            player.movementPoints = sanitizedPoints;
+            player.attributes[Attribute.Speed] = sanitizedPoints;
             this.logger.log(`Updated movement points for player ${playerId}`);
             return session;
         });

@@ -1,13 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { STATE_PARAMS } from '@app/constants/game-state.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { DraggableItemListComponent } from '@app/directives/components/draggable-item-list/draggable-item-list.component';
 import { EditionCanvasComponent } from '@app/directives/components/edition-canvas/edition-canvas.component';
 import { EditorMetadataFormComponent } from '@app/directives/components/editor-metadata-form/editor-metadata-form.component';
 import { EditorTilePickerComponent } from '@app/directives/components/editor-tile-picker/editor-tile-picker.component';
 import { EditorValidationComponent } from '@app/directives/components/editor-validation/editor-validation.component';
-import { GameEditionPageMode } from '@app/enums/page-mode.enum';
+import { GameEditionPageMode } from '@app/enums/game.enum';
 import { EditionPageInitializerService } from '@app/services/edition-page-initializer.service';
 import { GameCreationService } from '@app/services/game-creation.service';
 import { GameManagerService } from '@app/services/game-manager.service';
@@ -15,12 +16,6 @@ import { GameMetadataService } from '@app/services/game-metadata.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { catchError, EMPTY, Observable, of, tap } from 'rxjs';
-
-const QUERY_PARAMS = {
-    gameMode: 'gameMode',
-    gameSize: 'gameSize',
-    gameId: 'id',
-} as const;
 
 @Component({
     selector: 'app-game-edition-page',
@@ -33,7 +28,7 @@ const QUERY_PARAMS = {
         EditorValidationComponent,
     ],
     templateUrl: './game-edition-page.component.html',
-    styleUrl: './game-edition-page.component.scss',
+    styleUrls: ['./game-edition-page.component.scss'],
 })
 export class GameEditionPageComponent implements OnInit, OnDestroy {
     private readonly gameCreationService = inject(GameCreationService);
@@ -104,8 +99,8 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
     private extractGameParams(): { gameMode: GameMode; gameSize: GameSize } {
         const params = this.route.snapshot.queryParams;
         return {
-            gameMode: params[QUERY_PARAMS.gameMode] as GameMode,
-            gameSize: params[QUERY_PARAMS.gameSize] as GameSize,
+            gameMode: params[STATE_PARAMS.game.mode] as GameMode,
+            gameSize: params[STATE_PARAMS.game.size] as GameSize,
         };
     }
 
@@ -114,7 +109,7 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
     }
 
     private initializeExistingGame(): void {
-        const gameId = this.route.snapshot.queryParams[QUERY_PARAMS.gameId];
+        const gameId = this.route.snapshot.queryParams[STATE_PARAMS.game.id];
 
         if (!gameId) {
             this.navigateToHome();

@@ -1,18 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
-import { ATTRIBUTE_BONUS } from '@app/constants/avatars.constant';
+import { ATTRIBUTE_BONUS, COMBAT_ATTRIBUTES, VITALITY_ATTRIBUTES } from '@app/constants/character-config.constants';
+import { DiceTypeOverview } from '@app/enums/game.enum';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
 import { Attribute } from '@common/enums/attribute.enum';
-
-const VITALITY_ATTRIBUTES = [Attribute.Health, Attribute.Speed];
-const COMBAT_ATTRIBUTES = [Attribute.Attack, Attribute.Defense];
-
-enum DiceTypeOverview {
-    None = 'none',
-    D4 = 'd4',
-    D6 = 'd6',
-    Unknown = 'unknown',
-}
 
 @Component({
     selector: 'app-attribute-toggle-buttons',

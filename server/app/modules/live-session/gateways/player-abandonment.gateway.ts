@@ -1,6 +1,7 @@
-import { PlayerAbandonmentEventDto } from '@app/modules/live-session/dto/events/player.event.dto';
-import { PlayerSocketEvent } from '@app/modules/live-session/dto/player.event-type';
-import { PlayerAbandonmentRequestDto } from '@app/modules/live-session/dto/requests/player-action.request.dto';
+import { PlayerAbandonmentEventDto } from '@common/dto/live-session/events/player.event.dto';
+import { PlayerSocketEvent } from '@common/dto/live-session/player.event-type';
+import { PlayerAbandonmentRequestDto } from '@common/dto/live-session/requests/player-action.request.dto';
+
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/types/player.event-type';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment.service';

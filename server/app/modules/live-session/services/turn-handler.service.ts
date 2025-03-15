@@ -6,6 +6,7 @@ import { PlayerAbandonmentType, PlayerEventType, PositionUpdateType } from '@app
 import { TimerEventType } from '@app/modules/live-session/events/types/timer.event-type';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
+import { Attribute } from '@common/enums/attribute.enum';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
@@ -131,7 +132,7 @@ export class TurnHandlerService implements OnModuleInit {
             return;
         }
 
-        const hasNoSpeed = player.movementPoints <= 0;
+        const hasNoSpeed = player.attributes[Attribute.Speed] <= 0;
         const hasNoPlayersAround = !this.hasPlayersAround(session, playerId);
 
         if (hasNoSpeed || hasNoPlayersAround) {

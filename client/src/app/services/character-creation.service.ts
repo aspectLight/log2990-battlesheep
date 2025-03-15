@@ -1,90 +1,19 @@
-import { computed, inject, Injectable, Signal, signal } from '@angular/core';
-
+import { computed, inject, Injectable, OnDestroy, Signal, signal } from '@angular/core';
 import { ROUTES } from '@app/constants/routes.constants';
-import { Observable, Subject } from 'rxjs';
+import { UserRole } from '@app/enums/connection.enum';
+import { NavigationRequest } from '@app/interfaces/player.interface';
+import { CharacterCreationParams } from '@app/model/character';
+import { Attribute } from '@common/enums/attribute.enum';
+import { catchError, map, Observable, Subject, tap } from 'rxjs';
 import { CharacterBuilderService } from './character-builder.service';
-import { UserRole, UserRoleService } from './user-role.service';
-
-export enum CharacterCreationError {
-    InvalidCharacter = 'INVALID_CHARACTER',
-    AvatarTaken = 'AVATAR_TAKEN',
-    CreationFailed = 'CREATION_FAILED',
-    SessionMonitoringFailed = 'SESSION_MONITORING_FAILED',
-    AccessCodeNotFound = 'ACCESS_CODE_NOT_FOUND',
-    UnexpectedError = 'UNEXPECTED_ERROR',
-}
-
-export interface ErrorMessagesConfig {
-    [CharacterCreationError.InvalidCharacter]: string;
-    [CharacterCreationError.AvatarTaken]: string;
-    [CharacterCreationError.CreationFailed]: string;
-    [CharacterCreationError.SessionMonitoringFailed]: string;
-    [CharacterCreationError.AccessCodeNotFound]: string;
-    [CharacterCreationError.UnexpectedError]: string;
-}
-
-export interface CharacterCreationConfig {
-    readonly creator: string;
-    readonly participant: string;
-    readonly loadingText: string;
-    readonly returnButtonText: {
-        readonly creator: string;
-        readonly participant: string;
-    };
-    readonly errorTitles: {
-        readonly accessCodeNotFound: string;
-        readonly sessionError: string;
-        readonly monitoringError: string;
-        readonly unexpectedError: string;
-    };
-}
-
-export const TEXT_CONSTANTS = {
-    defaultPlayerName: 'un autre joueur',
-    formatPlaceholder: '%s',
-    avatarTakenSpecificMessage: (playerName: string) => `Cet avatar est déjà utilisé par ${playerName}. Veuillez en choisir un autre.`,
-    unknownErrorMessage: 'Erreur inconnue',
-    errorPrefix: "Une erreur s'est produite: ",
-    avatarTakenKeyword: 'avatar',
-} as const;
-
-export const CHARACTER_CREATION_MESSAGES: ErrorMessagesConfig = {
-    [CharacterCreationError.InvalidCharacter]: "Veuillez fournir un nom valide et sélectionner un modificateur d'attribut",
-    [CharacterCreationError.AvatarTaken]: 'Cet avatar est déjà utilisé par un autre joueur',
-    [CharacterCreationError.CreationFailed]: 'Impossible de créer le personnage en ce moment. Veuillez réessayer.',
-    [CharacterCreationError.SessionMonitoringFailed]: 'Erreur lors de la surveillance de la session',
-    [CharacterCreationError.AccessCodeNotFound]: "Erreur: Code d'accès non trouvé. Veuillez retourner à l'écran précédent.",
-    [CharacterCreationError.UnexpectedError]: "Une erreur s'est produite",
-};
-
-export const CHARACTER_CREATION_TITLES: CharacterCreationConfig = {
-    creator: 'Créer la session',
-    participant: 'Rejoindre la session',
-    loadingText: 'Chargement...',
-    returnButtonText: {
-        creator: 'Retourner à la liste des jeux',
-        participant: 'Retourner à la page de connexion',
-    },
-    errorTitles: {
-        accessCodeNotFound: "Code d'accès non trouvé",
-        sessionError: 'Erreur de session',
-        monitoringError: 'Erreur de surveillance',
-        unexpectedError: 'Erreur inattendue',
-    },
-} as const;
-
-export interface NavigationRequest {
-    route: string;
-    error?: {
-        title: string;
-        message: string;
-    };
-}
+import { GameSelectionService } from './game-selection.service';
+import { LobbyFacadeService } from './lobby/lobby-facade.service';
+import { UserRoleService } from './user-role.service';
 
 @Injectable({
     providedIn: 'root',
 })
-export class CharacterCreationService {
+export class CharacterCreationService implements OnDestroy {
     readonly isCharacterLocked: Signal<boolean>;
     readonly isCharacterValid: Signal<boolean>;
     readonly errorMessage: Signal<string | null>;
@@ -92,13 +21,21 @@ export class CharacterCreationService {
     readonly userRole: Signal<UserRole>;
     readonly isAvatarTaken: Signal<boolean>;
     readonly canCreateCharacter: Signal<boolean>;
+    readonly hasRoom: Signal<boolean>;
+    readonly sessionErrorMessage: Signal<string | null>;
+    readonly sessionLoading: Signal<boolean>;
 
     private readonly errorMessageSignal = signal<string | null>(null);
     private readonly isLoadingSignal = signal<boolean>(false);
     private readonly isAvatarTakenSignal = signal<boolean>(false);
+    private readonly sessionErrorMessageSignal = signal<string | null>(null);
+    private readonly sessionLoadingSignal = signal<boolean>(false);
+    private readonly destroy$ = new Subject<void>();
 
     private readonly characterBuilderService = inject(CharacterBuilderService);
     private readonly userRoleService = inject(UserRoleService);
+    private readonly lobbyFacade = inject(LobbyFacadeService);
+    private readonly gameSelection = inject(GameSelectionService);
 
     private readonly navigationRequest = new Subject<NavigationRequest>();
 
@@ -110,16 +47,13 @@ export class CharacterCreationService {
         this.userRole = computed(() => (this.userRoleService.isCreator() ? UserRole.Creator : UserRole.Participant));
         this.isAvatarTaken = computed(() => this.isAvatarTakenSignal());
         this.canCreateCharacter = computed(() => this.isCharacterValid() && !this.isAvatarTaken() && !this.isLoading());
+        this.hasRoom = computed(() => this.lobbyFacade.roomId() !== null);
+        this.sessionErrorMessage = computed(() => this.sessionErrorMessageSignal());
+        this.sessionLoading = computed(() => this.sessionLoadingSignal());
     }
 
-    getButtonTitle(): string {
-        if (!this.isCharacterValid()) {
-            return CHARACTER_CREATION_MESSAGES[CharacterCreationError.InvalidCharacter];
-        }
-        if (this.isAvatarTaken()) {
-            return CHARACTER_CREATION_MESSAGES[CharacterCreationError.AvatarTaken];
-        }
-        return this.userRoleService.isCreator() ? CHARACTER_CREATION_TITLES.creator : CHARACTER_CREATION_TITLES.participant;
+    get roomId(): Signal<string | null> {
+        return this.lobbyFacade.roomId;
     }
 
     getNavigationRequests(): Observable<NavigationRequest> {
@@ -134,11 +68,81 @@ export class CharacterCreationService {
         return ROUTES.waitingRoom;
     }
 
+    handleCharacterCreation(): Observable<boolean> {
+        const socketId = this.lobbyFacade.currentPlayerId();
+        if (!socketId) {
+            throw new Error('Socket ID is missing');
+        }
+
+        const params = this.characterBuilderService.getCharacterCreationParams(socketId);
+
+        if (this.userRoleService.isCreator()) {
+            return this.createRoomWithCharacter();
+        }
+        return this.completeCharacterCreation(params).pipe(map(() => true));
+    }
+
     cleanup(): void {
         this.characterBuilderService.resetCharacter();
+        this.sessionLoadingSignal.set(false);
+        this.sessionErrorMessageSignal.set(null);
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
+
+    ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
     }
 
     private getTargetRouteBasedOnRole(): string {
         return this.userRoleService.isCreator() ? ROUTES.games : ROUTES.joinSession;
+    }
+
+    private createRoomWithCharacter(): Observable<boolean> {
+        this.sessionLoadingSignal.set(true);
+        this.sessionErrorMessageSignal.set(null);
+        const gameTemplateId = this.gameSelection.getSelectedGameId();
+        const character = this.characterBuilderService.getCurrentCharacter();
+        if (!character) {
+            throw new Error('Character data is missing');
+        }
+        const socketId = this.lobbyFacade.currentPlayerId();
+        if (!socketId) {
+            throw new Error('Socket ID is missing');
+        }
+        const lobbyParams = {
+            gameTemplateId,
+            participant: {
+                id: socketId,
+                name: character.name,
+                avatar: character.avatar,
+                attributeModifier: character.attributeModifier || Attribute.Health,
+                attributes: character.attributes,
+            },
+        };
+
+        return this.lobbyFacade.createRoom(lobbyParams).pipe(
+            tap(() => this.sessionLoadingSignal.set(false)),
+            catchError((error: Error) => {
+                this.sessionLoadingSignal.set(false);
+                this.sessionErrorMessageSignal.set(error.message);
+                throw error;
+            }),
+            map(() => true),
+        );
+    }
+
+    private completeCharacterCreation(params: CharacterCreationParams): Observable<void> {
+        this.sessionLoadingSignal.set(true);
+        this.sessionErrorMessageSignal.set(null);
+        return this.lobbyFacade.completeCharacterCreation(params).pipe(
+            tap(() => this.sessionLoadingSignal.set(false)),
+            catchError((error: Error) => {
+                this.sessionLoadingSignal.set(false);
+                this.sessionErrorMessageSignal.set(error.message);
+                throw error;
+            }),
+        );
     }
 }

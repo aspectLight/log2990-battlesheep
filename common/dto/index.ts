@@ -7,6 +7,7 @@
 
 // Import all event maps for combined type
 import { CombatSocketEvent, CombatSocketEventMap } from './live-session/combat.event-type';
+import { GameStateEventMap, GameStateSocketEvent } from './live-session/game-state.event-type';
 import { GameSocketEvent, GameSocketEventMap } from './live-session/game.event-type';
 import { PlayerSocketEvent, PlayerSocketEventMap } from './live-session/player.event-type';
 import { TimerEvent, TimerEventMap } from './live-session/timer.event-type';
@@ -15,6 +16,7 @@ import { WaitingRoomEvent, WaitingRoomEventMap } from './session/waiting-room.ev
 
 // Export enums directly
 export { CombatSocketEvent } from './live-session/combat.event-type';
+export { GameStateSocketEvent } from './live-session/game-state.event-type';
 export { GameSocketEvent } from './live-session/game.event-type';
 export { PlayerSocketEvent } from './live-session/player.event-type';
 export { TimerEvent } from './live-session/timer.event-type';
@@ -34,7 +36,14 @@ export {
  * Union of all socket event enums from different modules.
  * This provides a comprehensive list of all possible socket events.
  */
-export type SocketEventType = CombatSocketEvent | GameSocketEvent | PlayerSocketEvent | TimerEvent | WorldGridEvent | WaitingRoomEvent;
+export type SocketEventType =
+    | CombatSocketEvent
+    | GameSocketEvent
+    | GameStateSocketEvent
+    | PlayerSocketEvent
+    | TimerEvent
+    | WorldGridEvent
+    | WaitingRoomEvent;
 
 /**
  * Event payload map
@@ -46,6 +55,7 @@ export type SocketEventType = CombatSocketEvent | GameSocketEvent | PlayerSocket
 export interface EventPayloadMap
     extends CombatSocketEventMap,
         GameSocketEventMap,
+        GameStateEventMap,
         PlayerSocketEventMap,
         TimerEventMap,
         WorldSocketEventMap,

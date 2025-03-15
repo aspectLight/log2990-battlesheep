@@ -1,8 +1,7 @@
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
-import { DEFAULT_TILE } from '@app/constants/board.constants';
-import { BoardConfig, BoardState } from '@app/interfaces/board.interface';
+import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/position.interface';
+import { BoardConfig, BoardState, Position } from '@app/interfaces/game.interface';
 import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';

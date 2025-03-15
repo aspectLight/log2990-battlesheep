@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { PROJECT_METADATA } from '@app/constants/main-page.constants';
+import { PROJECT_METADATA } from '@app/constants/game-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 
 @Component({

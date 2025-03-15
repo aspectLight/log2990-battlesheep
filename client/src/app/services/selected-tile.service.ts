@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Position } from '@app/interfaces/position.interface';
+import { Position } from '@app/interfaces/game.interface';
 
 @Injectable({
     providedIn: 'root',

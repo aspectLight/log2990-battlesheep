@@ -1,17 +1,9 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { NAME_VALIDATION } from '@app/constants/avatars.constant';
-import { CharacterSessionBuilder } from '@app/interfaces/sprint2';
+import { BASE_ATTRIBUTE_POINTS, CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
+import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.interface';
+import { CharacterCreationParams } from '@app/model/character';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-
-const DEFAULT_ATTRIBUTE_VALUE = 4;
-
-interface AttributeMap {
-    [Attribute.Health]: number;
-    [Attribute.Speed]: number;
-    [Attribute.Attack]: number;
-    [Attribute.Defense]: number;
-}
 
 @Injectable({
     providedIn: 'root',
@@ -41,6 +33,20 @@ export class CharacterBuilderService {
 
     getCurrentCharacter(): CharacterSessionBuilder {
         return this.characterSignal();
+    }
+
+    getCharacterCreationParams(playerId: string): CharacterCreationParams {
+        const character = this.getCurrentCharacter();
+        if (!character) {
+            throw new Error('Character data is missing');
+        }
+        return {
+            playerId,
+            name: character.name,
+            avatar: character.avatar,
+            attributeModifier: character.attributeModifier || Attribute.Health,
+            attributes: character.attributes,
+        };
     }
 
     createCharacter(name: string, avatar: Avatar): CharacterSessionBuilder {
@@ -120,7 +126,11 @@ export class CharacterBuilderService {
     }
 
     private validateName(name: string): boolean {
-        return name.length >= NAME_VALIDATION.minLength && name.length <= NAME_VALIDATION.maxLength && NAME_VALIDATION.pattern.test(name);
+        return (
+            name.length >= CHARACTER_NAME_CONSTRAINTS.minLength &&
+            name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength &&
+            CHARACTER_NAME_CONSTRAINTS.pattern.test(name)
+        );
     }
 
     private createDefaultAttributes(): AttributeMap {
@@ -128,7 +138,7 @@ export class CharacterBuilderService {
         const attributeKeys = Object.values(Attribute);
 
         attributeKeys.forEach((key) => {
-            attributes[key] = DEFAULT_ATTRIBUTE_VALUE;
+            attributes[key] = BASE_ATTRIBUTE_POINTS;
         });
 
         return attributes;

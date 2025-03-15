@@ -1,35 +1,31 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ACCESS_CODE_CONFIG } from '@app/constants/access-code.constants';
-import { JOIN_SESSION_ERRORS } from '@app/constants/error-messages-2.constants';
-import { CONNECTION_ERROR_MESSAGES, SERVER_ERROR_MESSAGES } from '@app/constants/server-error-messages.constants';
-import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/socket-connection-timeouts.constants';
-import { ConnectionState } from '@app/enums/connection-state.enum';
-import { ValidationErrorMessages } from '@app/enums/error-messages.enum';
-import { JoinFormControl } from '@app/enums/join-form-control.enum';
-import { ConnectionStatus } from '@app/interfaces/connection-status.interface';
-import { JoinGameForm, JoinGameResponse, JoinGameState } from '@app/interfaces/join-session.interfaces';
+
+import { GAME_ACCESS_CODE_CONFIG, SESSION_JOIN_ERROR_MESSAGES } from '@app/constants/game-session.constants';
+import { CONNECTION_ERROR_MESSAGES, SERVER_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
+import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/network-socket.constants';
+
+import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
+import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.enum';
+import { ConnectionStatus, JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session.interface';
+import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
 import { RoomFailureReason } from '@common/dto/session/waiting-room.event-type';
 import { BehaviorSubject, catchError, map, merge, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import { UserRoleService } from './user-role.service';
-import { WaitingRoomStateManagerService } from './waiting-room-state-manager.service';
 import { SocketClientService } from './websockets/socket-client.service';
 import { WaitingRoomSocketService } from './websockets/waiting-room-socket.service';
 
-/**
- * Service for managing game join functionality
- * Handles form validation, access code verification, and socket connection management
- */
 @Injectable({
     providedIn: 'root',
 })
 export class JoinSessionService implements OnDestroy {
-    /**
-     * Form for access code input with validation
-     */
     readonly joinForm = new FormGroup<JoinGameForm>({
         [JoinFormControl.AccessCode]: new FormControl('', {
-            validators: [Validators.required, Validators.maxLength(ACCESS_CODE_CONFIG.length), Validators.pattern(ACCESS_CODE_CONFIG.pattern)],
+            validators: [
+                Validators.required,
+                Validators.maxLength(GAME_ACCESS_CODE_CONFIG.length),
+                Validators.pattern(GAME_ACCESS_CODE_CONFIG.pattern),
+            ],
             updateOn: JoinFormControl.UpdateOn,
             nonNullable: true,
         }),
@@ -43,7 +39,7 @@ export class JoinSessionService implements OnDestroy {
 
     private readonly waitingRoomService = inject(WaitingRoomSocketService);
     private readonly socketClient = inject(SocketClientService);
-    private readonly waitingRoomState = inject(WaitingRoomStateManagerService);
+    private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
     private readonly state = new BehaviorSubject<JoinGameState>({ error: null });
     private readonly destroy$ = new Subject<void>();
@@ -60,15 +56,14 @@ export class JoinSessionService implements OnDestroy {
                 map((state) => state.error),
             ),
         );
+
+        this.lobbyFacade.roomEvents$.pipe(takeUntil(this.destroy$)).subscribe((event) => {
+            if (event.type === RoomEventType.Error) {
+                this.setErrorMessage(this.lobbyFacade.errorMessage() || SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
+            }
+        });
     }
 
-    /**
-     * Verifies access code and returns success/failure response
-     * @param accessCode The access code to verify
-     * @param setParticipantRole Whether to set participant role before verification
-     * @param autoJoin Whether to automatically join the room if verification is successful
-     * @returns Observable of join game response
-     */
     verifyAccessCode(accessCode: string, setParticipantRole: boolean, autoJoin: boolean): Observable<JoinGameResponse> {
         if (setParticipantRole) {
             this.userRoleService.setParticipant();
@@ -79,26 +74,25 @@ export class JoinSessionService implements OnDestroy {
         }
 
         const sanitizedCode = this.sanitizeAccessCode(accessCode);
-        return this.waitingRoomService.verifyAccessCode(sanitizedCode).pipe(
+
+        return this.waitingRoomService.joinRoom({ roomId: sanitizedCode, accessCode: sanitizedCode }).pipe(
+            map((response) => {
+                const result: VerifyAccessCodeResponse = {
+                    isValid: !!response.isJoined,
+                    accessCode: sanitizedCode,
+                    reason: response.reason,
+                };
+                return result;
+            }),
             switchMap((result) => this.handleVerificationResult(result, sanitizedCode, autoJoin)),
             catchError(() => this.handleVerificationError(sanitizedCode)),
         );
     }
 
-    /**
-     * Verifies access code and joins the room if verification is successful
-     * @param accessCode The access code to verify and use for joining
-     * @returns Observable that emits true if joined successfully, false otherwise
-     */
     verifyAndJoinRoom(accessCode: string): Observable<boolean> {
         return this.verifyAccessCode(accessCode, true, true).pipe(map((response) => response.success && response.joinedRoom === true));
     }
 
-    /**
-     * Joins a room with the verified access code
-     * @param roomId The verified room ID/access code
-     * @returns Observable that emits true if join was successful, false otherwise
-     */
     joinRoom(roomId: string): Observable<boolean> {
         const socketId = this.socketClient.getSocketId();
         if (!socketId) {
@@ -106,32 +100,16 @@ export class JoinSessionService implements OnDestroy {
             return of(false);
         }
 
-        return this.waitingRoomState.joinRoom(roomId).pipe(
-            map((response) => {
-                if (response.isJoined) {
-                    this.initializeRoomState(roomId, socketId, response.hostId);
-                    return true;
-                } else {
-                    if (response.reason) {
-                        const errorMessage = SERVER_ERROR_MESSAGES[response.reason as RoomFailureReason] || JOIN_SESSION_ERRORS.defaultFailure;
-                        this.setErrorMessage(errorMessage);
-                    } else {
-                        this.setErrorMessage(JOIN_SESSION_ERRORS.defaultFailure);
-                    }
-                    return false;
-                }
-            }),
+        return this.lobbyFacade.joinRoom(roomId).pipe(
+            map(() => true),
             catchError((error) => {
-                const errorMessage = error instanceof Error ? error.message : JOIN_SESSION_ERRORS.unexpected;
+                const errorMessage = error instanceof Error ? error.message : SESSION_JOIN_ERROR_MESSAGES.unexpected;
                 this.setErrorMessage(errorMessage);
                 return of(false);
             }),
         );
     }
 
-    /**
-     * Clean up resources on component destroy
-     */
     ngOnDestroy(): void {
         this.clearSocketConnectionTimeout();
         this.destroy$.next();
@@ -140,24 +118,15 @@ export class JoinSessionService implements OnDestroy {
         this.connectionStatus$.complete();
     }
 
-    /**
-     * Clear the current error message
-     */
     clearErrorMessage(): void {
         this.state.next({ error: null });
     }
 
-    /**
-     * Attempt to reconnect to the socket server
-     */
     reconnectToSocketServer(): void {
         this.connectionStatus$.next({ state: ConnectionState.Connecting });
         this.initializeSocketConnection();
     }
 
-    /**
-     * Initialize socket connection with timeout
-     */
     private initializeSocketConnection(): void {
         this.clearSocketConnectionTimeout();
 
@@ -176,9 +145,6 @@ export class JoinSessionService implements OnDestroy {
         }
     }
 
-    /**
-     * Check if socket connection was successful after timeout
-     */
     private checkSocketConnectionStatus(): void {
         if (this.socketClient.isSocketAlive()) {
             this.connectionStatus$.next({ state: ConnectionState.Connected });
@@ -187,9 +153,6 @@ export class JoinSessionService implements OnDestroy {
         }
     }
 
-    /**
-     * Clear socket connection timeout if set
-     */
     private clearSocketConnectionTimeout(): void {
         if (this.socketConnectionTimeout !== null) {
             window.clearTimeout(this.socketConnectionTimeout);
@@ -197,9 +160,6 @@ export class JoinSessionService implements OnDestroy {
         }
     }
 
-    /**
-     * Handle socket connection failure by setting error state
-     */
     private handleSocketConnectionFailure(): void {
         const errorMessage = CONNECTION_ERROR_MESSAGES.connectionFailure;
         this.setErrorMessage(errorMessage);
@@ -209,10 +169,6 @@ export class JoinSessionService implements OnDestroy {
         });
     }
 
-    /**
-     * Get validation error from form control if present
-     * @returns Error message or null if no errors
-     */
     private getAccessCodeValidationError(): string | null {
         const control = this.joinForm.get(JoinFormControl.AccessCode);
         if (!control?.errors) return null;
@@ -221,52 +177,28 @@ export class JoinSessionService implements OnDestroy {
         return ValidationErrorMessages[errorType] || null;
     }
 
-    /**
-     * Validate access code format
-     * @param accessCode Access code to validate
-     * @returns True if valid, false if invalid
-     */
     private validateAccessCodeFormat(accessCode: string): boolean {
-        if (!ACCESS_CODE_CONFIG.pattern.test(accessCode)) {
-            this.setErrorMessage(JOIN_SESSION_ERRORS.defaultFailure);
+        if (!GAME_ACCESS_CODE_CONFIG.pattern.test(accessCode)) {
+            this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
             return false;
         }
         return true;
     }
 
-    /**
-     * Sanitize access code by trimming whitespace
-     * @param accessCode Access code to sanitize
-     * @returns Sanitized access code
-     */
     private sanitizeAccessCode(accessCode: string): string {
         return accessCode.trim();
     }
 
-    /**
-     * Set error message in state
-     * @param error Error message to set
-     */
     private setErrorMessage(error: string): void {
         this.state.next({ error });
     }
 
-    /**
-     * Initializes the room state with joined information
-     * @param roomId The room ID
-     * @param playerId The player ID
-     * @param hostId The host ID
-     */
     private initializeRoomState(roomId: string, playerId: string, hostId: string): void {
-        this.waitingRoomState.updateRoomState(roomId, playerId, hostId);
-        this.waitingRoomState.setConnectionStatus(true);
+        this.lobbyFacade.updateRoomState(roomId, playerId, hostId);
+        this.lobbyFacade.setConnectionStatus(true);
     }
 
-    private handleVerificationResult(
-        result: { isValid: boolean; accessCode?: string; reason?: string },
-        sanitizedCode: string,
-        autoJoin: boolean,
-    ): Observable<JoinGameResponse> {
+    private handleVerificationResult(result: VerifyAccessCodeResponse, sanitizedCode: string, autoJoin: boolean): Observable<JoinGameResponse> {
         if (result.isValid) {
             return this.handleValidVerification(result.accessCode ?? sanitizedCode, autoJoin);
         }
@@ -275,7 +207,7 @@ export class JoinSessionService implements OnDestroy {
 
     private handleValidVerification(verifiedCode: string, autoJoin: boolean): Observable<JoinGameResponse> {
         if (this.userRoleService.isParticipant()) {
-            this.waitingRoomState.updateRoomState(verifiedCode, '', '');
+            this.lobbyFacade.updateRoomState(verifiedCode, '', '');
 
             if (autoJoin) {
                 return this.attemptAutoJoin(verifiedCode);
@@ -291,7 +223,7 @@ export class JoinSessionService implements OnDestroy {
             return of({ success: false, accessCode: verifiedCode });
         }
 
-        return this.waitingRoomService.joinRoom({ roomId: verifiedCode, playerId: socketId }).pipe(
+        return this.waitingRoomService.joinRoom({ roomId: verifiedCode, accessCode: verifiedCode }).pipe(
             map((joinResponse) => this.handleJoinResponse(joinResponse, verifiedCode, socketId)),
             catchError((error) => this.handleJoinError(error, verifiedCode)),
         );
@@ -308,32 +240,33 @@ export class JoinSessionService implements OnDestroy {
         }
 
         if (joinResponse.reason) {
-            const errorMessage = SERVER_ERROR_MESSAGES[joinResponse.reason as RoomFailureReason] || JOIN_SESSION_ERRORS.defaultFailure;
+            const errorKey = joinResponse.reason as RoomFailureReason;
+            const errorMessage = (SERVER_ERROR_MESSAGES as Record<string, string>)[errorKey] || SESSION_JOIN_ERROR_MESSAGES.defaultFailure;
             this.setErrorMessage(errorMessage);
         } else {
-            this.setErrorMessage(JOIN_SESSION_ERRORS.defaultFailure);
+            this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
         }
         return { success: true, accessCode: verifiedCode, joinedRoom: false };
     }
 
     private handleJoinError(error: unknown, verifiedCode: string): Observable<JoinGameResponse> {
-        const errorMessage = error instanceof Error ? error.message : JOIN_SESSION_ERRORS.unexpected;
+        const errorMessage = error instanceof Error ? error.message : SESSION_JOIN_ERROR_MESSAGES.unexpected;
         this.setErrorMessage(errorMessage);
         return of({ success: true, accessCode: verifiedCode, joinedRoom: false });
     }
 
     private handleInvalidVerification(reason: string | undefined, sanitizedCode: string): Observable<JoinGameResponse> {
         if (reason) {
-            const errorMessage = SERVER_ERROR_MESSAGES[reason] || JOIN_SESSION_ERRORS.defaultFailure;
+            const errorMessage = (SERVER_ERROR_MESSAGES as Record<string, string>)[reason] || SESSION_JOIN_ERROR_MESSAGES.defaultFailure;
             this.setErrorMessage(errorMessage);
         } else {
-            this.setErrorMessage(JOIN_SESSION_ERRORS.defaultFailure);
+            this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
         }
         return of({ success: false, accessCode: sanitizedCode });
     }
 
     private handleVerificationError(sanitizedCode: string): Observable<JoinGameResponse> {
-        this.setErrorMessage(JOIN_SESSION_ERRORS.unexpected);
+        this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.unexpected);
         return of({ success: false, accessCode: sanitizedCode });
     }
 }

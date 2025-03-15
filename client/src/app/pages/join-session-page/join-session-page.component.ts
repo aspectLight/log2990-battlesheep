@@ -3,10 +3,9 @@ import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
-import { ConnectionState } from '@app/enums/connection-state.enum';
-import { JoinFormControl } from '@app/enums/join-form-control.enum';
-import { ConnectionStatus } from '@app/interfaces/connection-status.interface';
-import { ConnectionUIState, LoadingState } from '@app/interfaces/join-session-state.interface';
+import { ConnectionState } from '@app/enums/connection.enum';
+import { JoinFormControl } from '@app/enums/validation.enum';
+import { ConnectionStatus, ConnectionUIState, LoadingState } from '@app/interfaces/session.interface';
 import { JoinSessionService } from '@app/services/join-session.service';
 import { UserRoleService } from '@app/services/user-role.service';
 
