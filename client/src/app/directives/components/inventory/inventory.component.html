@@ -1,0 +1,11 @@
+<div class="inventory-container">
+    <h2 class="inventory-title">Inventaire</h2>
+    <div class="inventory-items">
+        @for (item of items; track item.type) {
+        <div class="item-box">
+            <img [src]="item.imagePath" [alt]="item.name" class="item-image" />
+            <div class="item-name">{{ item.name }}</div>
+        </div>
+        }
+    </div>
+</div>

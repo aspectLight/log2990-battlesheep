@@ -1,0 +1,136 @@
+import { FormControl } from '@angular/forms';
+import { WaitingRoomError } from '@app/constants/game-session.constants';
+import { ConnectionState, NotificationType } from '@app/enums/connection.enum';
+import { StartGameFailureReason } from '@common/dto/session/waiting-room.event-type';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
+
+/**
+ * Interface for access code configuration
+ */
+export interface AccessCodeConfig {
+    readonly length: number;
+    readonly pattern: RegExp;
+}
+
+/**
+ * Interface for notification messages shown to the user
+ */
+export interface NotificationMessage {
+    type: NotificationType;
+    title: string;
+    message: string;
+    dismissable: boolean;
+    modal?: boolean;
+}
+
+/**
+ * Interface for join game form
+ */
+export interface JoinGameForm {
+    readonly [key: string]: FormControl<string>;
+}
+
+/**
+ * Interface for join game response
+ */
+export interface JoinGameResponse {
+    readonly success: boolean;
+    readonly accessCode: string;
+    readonly joinedRoom?: boolean;
+}
+
+/**
+ * Interface for join game state
+ */
+export interface JoinGameState {
+    readonly error: string | null;
+}
+
+/**
+ * Response from access code verification
+ */
+export interface VerifyAccessCodeResponse {
+    readonly isValid: boolean;
+    readonly accessCode?: string;
+    readonly reason?: string;
+}
+
+/**
+ * Interface for waiting room page state
+ */
+export interface WaitingRoomPageState {
+    isStartingGame: boolean;
+    error: WaitingRoomError | null;
+}
+
+/**
+ * Interface for connection status
+ */
+export interface ConnectionStatus {
+    readonly state: ConnectionState;
+    readonly errorMessage?: string;
+}
+
+/**
+ * Interface for loading state
+ */
+export interface LoadingState {
+    readonly isLoading: boolean;
+}
+
+/**
+ * Interface for connection UI state
+ */
+export interface ConnectionUIState {
+    readonly isConnected: boolean;
+    readonly isConnecting: boolean;
+}
+
+/**
+ * Interface for room creation parameters
+ */
+export interface RoomCreationParams {
+    readonly hostName: string;
+    readonly hostAvatar: Avatar;
+    readonly attributeModifier: Attribute;
+    readonly attributes: Record<Attribute, number>;
+    readonly gameId: string;
+}
+
+/**
+ * Interface for start game result
+ */
+export interface StartGameResult {
+    readonly success: boolean;
+    readonly reason?: StartGameFailureReason;
+}
+
+/**
+ * Interface for leave room parameters
+ */
+export interface LeaveRoomParams {
+    readonly roomId: string;
+    readonly playerId: string;
+}
+
+/**
+ * Interface for host creation parameters
+ */
+export interface HostCreationParams {
+    readonly name: string;
+    readonly avatar: Avatar;
+    readonly attributeModifier: Attribute;
+    readonly attributes: Record<Attribute, number>;
+}
+
+/**
+ * Interface for participant DTO
+ */
+export interface ParticipantDto {
+    readonly playerId: string;
+    readonly name: string;
+    readonly avatar: Avatar;
+    readonly attributeModifier: Attribute;
+    readonly attributes: Record<Attribute, number>;
+}

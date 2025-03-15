@@ -1,37 +1,36 @@
 import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { GamePlayerService } from '@app/services/game/session/game-player.service';
-import { SelectedTileService } from '@app/services/game/ui-control/selected-tile.service';
+
+import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import {
-    CELL_CENTER_OFFSET,
-    INFO_BACKGROUND_COLOR,
-    INFO_STROKE_COLOR,
+    DEFAULT_TILE_VALUES,
+    GRID_CELL_CENTER,
+    INFO_BACKGROUND_WIDTH_FACTOR,
+    INFO_FONT_SIZE,
     INFO_STROKE_WIDTH,
-    INFO_TEXT_ALIGN,
-    INFO_TEXT_BASELINE,
-    INFO_TEXT_COLOR,
     INFO_TEXT_LABELS,
-    INFO_TEXT_LINE_HEIGHT,
-    INFO_TEXT_PADDING,
+    INFO_TEXT_WIDTH_FACTOR,
     InfoDisplay,
-    NONE_STYLE,
-} from '@app/shared/constants/canvas-constants';
-import { isOpenDoor } from '@app/shared/guards/door.guard';
-import { CanvasTile } from '@app/shared/interfaces/canvas/canvas.interface';
-import { Position } from '@app/shared/interfaces/common/position.interface';
-import { Player } from '@app/shared/interfaces/sprint2';
+    SELECTION_CHECK_INTERVAL_MS,
+    TEXT_HORIZONTAL_ALIGN,
+    TEXT_PADDING_FACTOR,
+    TEXT_VERTICAL_ALIGN,
+    TOOLTIP_BGB_COLOR,
+    TOOLTIP_DISPLAY_DURATION,
+    TOOLTIP_LINE_SPACING,
+    TOOLTIP_OUTLINE_COLOR,
+    TOOLTIP_PADDING,
+    TOOLTIP_TEXT_COLOR,
+} from '@app/constants/canvas-renderers.constants';
+import { isOpenDoor } from '@app/guards/door.guard';
+import { CanvasTile, TileValueMap } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
+import { Player } from '@app/interfaces/player.interface';
+import { BoardStateService } from '@app/services/board-state.service';
+import { GamePlayerService } from '@app/services/game-player.service';
+import { SelectedTileService } from '@app/services/selected-tile.service';
 import { TileType } from '@common/enums/tile.enum';
 import { Subject, Subscription } from 'rxjs';
 import { BaseRenderer } from './base-renderer.service';
-
-const INFO_BACKGROUND_WIDTH_FACTOR = 1.1;
-const INFO_TEXT_WIDTH_FACTOR = 1.0;
-const TEXT_PADDING_FACTOR = 0.6;
-const CUSTOM_FONT_SIZE = '11px Arial';
-
-const CUSTOM_INFO_DISPLAY_TIMEOUT = 2000;
-
-const SELECTION_CHECK_INTERVAL_MS = 50;
 
 @Injectable({
     providedIn: 'root',
@@ -46,13 +45,7 @@ export class InfoRendererService implements OnDestroy {
     private currentDisplay: InfoDisplay | null = null;
     private selectedPositionSubscription?: Subscription;
     private readonly cancelOperation$ = new Subject<void>();
-    private readonly tileValues: Record<TileType, number> = {
-        [TileType.Ice]: 0,
-        [TileType.Grass]: 1,
-        [TileType.Door]: 1,
-        [TileType.Water]: 2,
-        [TileType.Wall]: -1,
-    };
+    private readonly tileValues: TileValueMap = DEFAULT_TILE_VALUES;
 
     constructor() {
         this.baseRenderer = new BaseRenderer(this.boardService);
@@ -62,7 +55,7 @@ export class InfoRendererService implements OnDestroy {
         return this.baseRenderer.canvas;
     }
 
-    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
         this.setupSelectedTileListener();
     }
@@ -138,7 +131,7 @@ export class InfoRendererService implements OnDestroy {
 
             this.drawInfo(position, tile, player);
 
-            const displayDuration = CUSTOM_INFO_DISPLAY_TIMEOUT;
+            const displayDuration = TOOLTIP_DISPLAY_DURATION;
 
             const timeoutId = window.setTimeout(() => {
                 this.ngZone.run(() => {
@@ -194,24 +187,24 @@ export class InfoRendererService implements OnDestroy {
 
     private calculateTextPosition(position: Position): { x: number; y: number } {
         const cellSize = this.baseRenderer.cellSize;
-        const x = (position.col + CELL_CENTER_OFFSET) * cellSize;
-        const y = (position.row + CELL_CENTER_OFFSET) * cellSize;
+        const x = (position.col + GRID_CELL_CENTER) * cellSize;
+        const y = (position.row + GRID_CELL_CENTER) * cellSize;
         return { x, y };
     }
 
     private setupTextStyle(context: CanvasRenderingContext2D): void {
-        context.font = CUSTOM_FONT_SIZE;
-        context.textAlign = INFO_TEXT_ALIGN;
-        context.textBaseline = INFO_TEXT_BASELINE;
-        context.fillStyle = INFO_TEXT_COLOR;
-        context.strokeStyle = INFO_STROKE_COLOR;
+        context.font = INFO_FONT_SIZE;
+        context.textAlign = TEXT_HORIZONTAL_ALIGN;
+        context.textBaseline = TEXT_VERTICAL_ALIGN;
+        context.fillStyle = TOOLTIP_TEXT_COLOR;
+        context.strokeStyle = TOOLTIP_OUTLINE_COLOR;
         context.lineWidth = INFO_STROKE_WIDTH;
     }
 
     private drawTextBackground(context: CanvasRenderingContext2D, x: number, y: number, text: string): void {
         const lines = text.split('\n');
-        const lineHeight = INFO_TEXT_LINE_HEIGHT;
-        const padding = INFO_TEXT_PADDING * TEXT_PADDING_FACTOR;
+        const lineHeight = TOOLTIP_LINE_SPACING;
+        const padding = TOOLTIP_PADDING * TEXT_PADDING_FACTOR;
 
         const width = Math.max(...lines.map((line) => context.measureText(line).width)) + padding * 2;
 
@@ -220,17 +213,17 @@ export class InfoRendererService implements OnDestroy {
         const cellSize = this.baseRenderer.cellSize;
         const maxWidth = Math.min(width, cellSize * INFO_BACKGROUND_WIDTH_FACTOR);
 
-        context.fillStyle = INFO_BACKGROUND_COLOR;
+        context.fillStyle = TOOLTIP_BGB_COLOR;
         context.fillRect(x - maxWidth / 2, y - height / 2, maxWidth, height);
-        context.strokeStyle = INFO_STROKE_COLOR;
+        context.strokeStyle = TOOLTIP_OUTLINE_COLOR;
         context.lineWidth = 1;
         context.strokeRect(x - maxWidth / 2, y - height / 2, maxWidth, height);
-        context.fillStyle = INFO_TEXT_COLOR;
+        context.fillStyle = TOOLTIP_TEXT_COLOR;
     }
 
     private drawText(context: CanvasRenderingContext2D, x: number, y: number, text: string): void {
         const lines = text.split('\n');
-        const lineHeight = INFO_TEXT_LINE_HEIGHT;
+        const lineHeight = TOOLTIP_LINE_SPACING;
 
         const startY = y - ((lines.length - 1) * lineHeight) / 2;
 

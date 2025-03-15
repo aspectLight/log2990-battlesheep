@@ -1,0 +1,49 @@
+import { Injectable } from '@angular/core';
+import { isCompleteParticipant } from '@app/guards/participant.guard';
+import { CharacterSessionBuilder } from '@app/interfaces/player.interface';
+import { LobbyCreationParams } from '@app/model/lobby';
+import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CreateRoomRequestDto } from '@common/dto/session/requests/create-room.request';
+import { Attribute } from '@common/enums/attribute.enum';
+
+@Injectable({
+    providedIn: 'root',
+})
+export class CharacterSessionMapperService {
+    mapCharacterToParticipant(character: CharacterSessionBuilder, playerId: string): CompleteLobbyParticipant {
+        const defaultAttribute = character.attributeModifier || (Object.values(Attribute)[0] as Attribute);
+
+        return {
+            id: playerId,
+            name: character.name,
+            avatar: character.avatar,
+            attributeModifier: defaultAttribute,
+            attributes: character.attributes,
+        };
+    }
+
+    createLobbyParams(character: CharacterSessionBuilder, playerId: string, gameTemplateId: string): LobbyCreationParams {
+        const participant = this.mapCharacterToParticipant(character, playerId);
+
+        return {
+            gameTemplateId,
+            participant,
+        };
+    }
+
+    mapLobbyParamsToCreateRoomRequest(params: LobbyCreationParams): CreateRoomRequestDto {
+        const { gameTemplateId, participant } = params;
+
+        if (!isCompleteParticipant(participant)) {
+            throw new Error('Participant must be complete to create a room');
+        }
+
+        return {
+            gameTemplateId,
+            hostName: participant.name,
+            hostAvatar: participant.avatar,
+            attributeModifier: participant.attributeModifier,
+            attributes: participant.attributes,
+        };
+    }
+}

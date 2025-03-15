@@ -1,9 +1,10 @@
 import { Injectable, NgZone, effect, inject } from '@angular/core';
-import { BoardStateService } from '@app/services/core/board-engine/board-state.service';
-import { ITEM_IMAGES_PATHS } from '@app/shared/constants/assets/images.constants';
-import { BATCH_RENDER_THRESHOLD, NONE_STYLE } from '@app/shared/constants/canvas-constants';
-import { CanvasItem } from '@app/shared/interfaces/canvas/canvas.interface';
-import { Position } from '@app/shared/interfaces/common/position.interface';
+
+import { HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
+import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
+import { CanvasItem } from '@app/interfaces/canvas.interface';
+import { Position } from '@app/interfaces/game.interface';
+import { BoardStateService } from '@app/services/board-state.service';
 import { BaseRenderer } from './base-renderer.service';
 
 @Injectable({
@@ -23,7 +24,7 @@ export class ItemRendererService {
         return this.baseRenderer.canvas;
     }
 
-    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = NONE_STYLE): void {
+    initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
@@ -71,7 +72,7 @@ export class ItemRendererService {
                 this.ngZone.runOutsideAngular(async () => {
                     const positions = Array.from(dirtyRegions);
                     try {
-                        if (positions.length > BATCH_RENDER_THRESHOLD) {
+                        if (positions.length > RENDER_BATCH_SIZE) {
                             await this.batchRenderItems(positions);
                         } else {
                             await this.renderPositions(positions);

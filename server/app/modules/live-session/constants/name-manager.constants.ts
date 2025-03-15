@@ -1,0 +1,1 @@
+export const MAX_NAME_SUGGESTION_ATTEMPTS = 100;

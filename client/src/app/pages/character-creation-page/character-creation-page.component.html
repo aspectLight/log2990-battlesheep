@@ -1,0 +1,37 @@
+<div class="character-creation-container">
+    <h1 class="page-title">Création de Personnage</h1>
+
+    <div class="content-grid">
+        <div class="character-form">
+            <app-character-metadata-input></app-character-metadata-input>
+            <app-attribute-toggle-buttons></app-attribute-toggle-buttons>
+
+            <div class="actions">
+                <button class="action-button create-button" (click)="createCharacter()" [disabled]="!canCreateCharacter()">
+                    @if (!isLoading() && userRole() === 'creator') {
+                    <span>Créer la partie</span>
+                    } @if (!isLoading() && userRole() === 'participant') {
+                    <span>Rejoindre la partie</span>
+                    } @if (isLoading()) {
+                    <span>Chargement...</span>
+                    }
+                </button>
+            </div>
+
+            @if (errorMessage()) {
+            <div class="error-message">
+                {{ errorMessage() }}
+            </div>
+            }
+        </div>
+
+        <div class="avatar-section">
+            <app-avatar-selection></app-avatar-selection>
+        </div>
+    </div>
+    @if (userRole() === 'creator') {
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la création de partie</button>
+    } @else {
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la sélection de partie</button>
+    }
+</div>

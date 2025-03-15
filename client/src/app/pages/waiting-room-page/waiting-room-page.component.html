@@ -1,0 +1,35 @@
+<div class="waiting-room-container">
+    <h1 class="page-title">Salle d'attente</h1>
+
+    <div class="room-info-panel" *appHasRole="'creator'">
+        <app-access-code-display />
+    </div>
+
+    <div class="players-panel">
+        <app-waiting-room-player-list />
+    </div>
+
+    <div class="waiting-room-status">
+        <p>En attente de joueurs supplémentaires...</p>
+
+        <div class="admin-controls" *appHasRole="'creator'">
+            <button class="start-game-button" (click)="startGame()" [disabled]="isStartingGame() || isLoading()">
+                @if (!isStartingGame() && !isLoading()) {
+                <span>Démarrer la partie</span>
+                } @if (isStartingGame()) {
+                <span>Démarrage en cours...</span>
+                } @if (isLoading() && !isStartingGame()) {
+                <span>Chargement...</span>
+                }
+            </button>
+
+            @if (gameStartError()) {
+            <p class="error-message">
+                {{ gameStartError() }}
+            </p>
+            }
+        </div>
+    </div>
+</div>
+
+<app-notification-dialog></app-notification-dialog>
