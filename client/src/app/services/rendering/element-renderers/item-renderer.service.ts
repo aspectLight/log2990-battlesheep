@@ -64,26 +64,23 @@ export class ItemRendererService {
     }
 
     private setupItemSubscriptions(): void {
-        effect(
-            () => {
-                const dirtyRegions = this.boardService.dirtyItems();
-                if (dirtyRegions.size === 0) return;
+        effect(() => {
+            const dirtyRegions = this.boardService.dirtyItems();
+            if (dirtyRegions.size === 0) return;
 
-                this.ngZone.runOutsideAngular(async () => {
-                    const positions = Array.from(dirtyRegions);
-                    try {
-                        if (positions.length > RENDER_BATCH_SIZE) {
-                            await this.batchRenderItems(positions);
-                        } else {
-                            await this.renderPositions(positions);
-                        }
-                    } finally {
-                        this.boardService.dirtyItems.set(new Set());
+            this.ngZone.runOutsideAngular(async () => {
+                const positions = Array.from(dirtyRegions);
+                try {
+                    if (positions.length > RENDER_BATCH_SIZE) {
+                        await this.batchRenderItems(positions);
+                    } else {
+                        await this.renderPositions(positions);
                     }
-                });
-            },
-            { allowSignalWrites: true },
-        );
+                } finally {
+                    this.boardService.dirtyItems.set(new Set());
+                }
+            });
+        });
     }
 
     private async renderPositions(positions: Position[]): Promise<void> {

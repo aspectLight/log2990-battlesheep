@@ -16,13 +16,18 @@ import { LiveSessionModule } from './modules/live-session/live-session.module';
         ConfigModule.forRoot({
             isGlobal: true,
         }),
-        EventEmitterModule.forRoot(),
+        EventEmitterModule.forRoot({
+            global: true,
+            wildcard: true,
+            maxListeners: 30,
+        }),
         ServeStaticModule.forRoot({
-            rootPath: join(__dirname, '..', '..', 'uploads', 'images'),
+            rootPath: join(process.cwd(), 'server', 'uploads', 'images'),
             serveRoot: '/uploads/images',
             serveStaticOptions: {
                 index: false,
                 fallthrough: true,
+                immutable: true,
             },
         }),
         MongooseModule.forRoot(process.env.DATABASE_CONNECTION_STRING),

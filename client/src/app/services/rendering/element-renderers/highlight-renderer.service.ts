@@ -44,7 +44,16 @@ export class HighlightRendererService implements OnDestroy {
         this.baseRenderer.destroy();
     }
 
+    /**
+     * Clear all highlights from the canvas
+     */
+    clear(): void {
+        this.highlightedPositions.clear();
+        this.baseRenderer.clearCanvas();
+    }
+
     async update(positions: Position[]): Promise<void> {
+        console.log('update', positions);
         this.baseRenderer.validateInitialization();
         this.cancelOperation$.next();
 

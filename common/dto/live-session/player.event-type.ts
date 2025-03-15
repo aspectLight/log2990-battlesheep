@@ -1,4 +1,4 @@
-import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from './events/player.event.dto';
+import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto, PlayerPossibleMovesDto } from './events/player.event.dto';
 import { PlayerAbandonmentRequestDto, PlayerEndTurnRequestDto, PlayerMovementRequestDto } from './requests/player-action.request.dto';
 import { MovementCompletionDto } from './responses/player-action.response.dto';
 
@@ -21,4 +21,5 @@ export type PlayerSocketEventMap = {
     [PlayerSocketEvent.MoveToPosition]: PlayerMovementRequestDto;
     [PlayerSocketEvent.MovementComplete]: MovementCompletionDto;
     [PlayerSocketEvent.AttributeUpdated]: PlayerAttributeUpdatedEventDto;
+    [PlayerSocketEvent.PossibleMoves]: PlayerPossibleMovesDto;
 };

@@ -20,7 +20,7 @@ export class ImageService {
      * @param configService The NestJS config service for retrieving application settings
      */
     constructor(private readonly configService: ConfigService) {
-        this.uploadDir = path.join(__dirname, '..', '..', 'uploads', 'images');
+        this.uploadDir = path.join(process.cwd(), 'server', 'uploads', 'images');
         this.ensureUploadDirectory();
     }
 
@@ -42,7 +42,7 @@ export class ImageService {
             const filepath = path.join(this.uploadDir, finalFilename);
 
             await fs.promises.writeFile(filepath, buffer);
-            this.logger.log(`Image saved successfully: ${finalFilename}`);
+            this.logger.log(`Image saved successfully: ${finalFilename} at ${filepath}`);
 
             return finalFilename;
         } catch (error: unknown) {
@@ -85,7 +85,7 @@ export class ImageService {
      */
     getImageUrl(imageId: string): string {
         if (!imageId) return '';
-        const serverUrl = this.configService.get<string>('SERVER_URL');
+        const serverUrl = this.configService.get<string>('SERVER_URL') ?? 'http://localhost:3000';
         return `${serverUrl}${this.imageRoute}/${imageId}`;
     }
 
@@ -101,6 +101,7 @@ export class ImageService {
                 fs.mkdirSync(this.uploadDir, { recursive: true });
                 this.logger.log(`Created upload directory: ${this.uploadDir}`);
             }
+            this.logger.log(`Using upload directory: ${this.uploadDir}`);
         } catch (error: unknown) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
             this.logger.error(`Failed to create upload directory: ${errorMessage}`);

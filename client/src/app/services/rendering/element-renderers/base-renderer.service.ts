@@ -48,7 +48,6 @@ export class BaseRenderer {
     }
 
     clearCanvas(): void {
-        this.validateInitialization();
         if (!this.canvasContext || !this._canvas) return;
         this.canvasContext.clearRect(0, 0, this._canvas.width, this._canvas.height);
     }

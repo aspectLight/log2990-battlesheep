@@ -4,9 +4,10 @@ import { PlayerAbandonmentRequestDto } from '@common/dto/live-session/requests/p
 
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/types/player.event-type';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment.service';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Injectable, Logger, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import {
     ConnectedSocket,
     MessageBody,
@@ -24,16 +25,18 @@ import { Server, Socket } from 'socket.io';
     cors: true,
 })
 @Injectable()
-export class PlayerAbandonmentGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleInit {
+export class PlayerAbandonmentGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
     private readonly logger = new Logger(PlayerAbandonmentGateway.name);
 
     private readonly playerRoomMap = new Map<string, string>();
     private readonly socketPlayerMap = new Map<string, string>();
+    private readonly eventSubscriptions = new Set<{ unsubscribe: () => void }>();
 
     constructor(
         private readonly playerAbandonmentService: PlayerAbandonmentService,
         private readonly eventBus: EventBusService,
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
     ) {}
 
     /**
@@ -61,13 +64,22 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnGatewayConnect
     }
 
     onModuleInit(): void {
-        this.eventBus.on(PlayerAbandonmentType.PlayerAbandoned, (event) => {
-            this.logger.log(`Received player abandoned event for player ${event.playerId} in channel ${event.channelId}`);
-            const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
-            if (player) {
-                this.broadcastAbandonmentAttributes(event.channelId, event.playerId, player.attributes, player.hasAbandoned);
-            }
-        });
+        const playerAbandonedSub = this.eventBus.on(
+            PlayerAbandonmentType.PlayerAbandoned,
+            (event) => {
+                this.logger.log(`Received player abandoned event for player ${event.playerId} in channel ${event.channelId}`);
+                const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
+                if (player) {
+                    this.broadcastAbandonmentAttributes(event.channelId, event.playerId, player.attributes, player.hasAbandoned);
+                }
+            },
+            'player-abandonment-gateway',
+        );
+        this.eventSubscriptions.add(playerAbandonedSub);
+    }
+
+    onModuleDestroy(): void {
+        this.cleanupEventListeners();
     }
 
     afterInit(): void {
@@ -95,6 +107,7 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnGatewayConnect
     /**
      * Handles client disconnections
      * Automatically marks players as abandoned when they disconnect unexpectedly
+     * This is called when user refreshes, closes tab/browser, or navigates away
      */
     handleDisconnect(client: Socket): void {
         this.logger.log(`Client ${client.id} disconnected from player abandonment gateway`);
@@ -103,8 +116,8 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnGatewayConnect
             const playerId = this.socketPlayerMap.get(client.id);
 
             if (!playerId) {
-                this.logger.warn(`No player ID found for disconnected socket ${client.id}`);
-                return;
+                this.logger.debug(`No player mapping found for socket ${client.id}, checking active sessions`);
+                return this.tryFindAndAbandonPlayerFromActiveSessions(client.id);
             }
 
             const channelId = this.playerRoomMap.get(playerId);
@@ -129,6 +142,49 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnGatewayConnect
         } catch (error) {
             this.logger.error(`Error during disconnect handling: ${error}`);
         }
+    }
+
+    /**
+     * Fallback method to find player in active sessions by socket ID
+     * @param socketId The socket ID to find
+     */
+    private tryFindAndAbandonPlayerFromActiveSessions(socketId: string): void {
+        try {
+            const activeSessions = this.sessionOrchestrator.getAllSessions();
+
+            for (const channelId of Object.keys(activeSessions)) {
+                const session = activeSessions[channelId];
+                if (!session) continue;
+
+                const player = session.participants.find((p) => p.id === socketId);
+
+                if (player) {
+                    this.logger.log(`Found player ${player.id} in session ${channelId} via socket ID lookup`);
+                    const success = this.playerAbandonmentService.handlePlayerAbandonment(channelId, player.id);
+
+                    if (success) {
+                        this.logger.log(`Successfully processed disconnect abandonment for player ${player.id} in channel ${channelId}`);
+                    }
+
+                    return;
+                }
+            }
+
+            this.logger.debug(`No player found with socket ID ${socketId} in any active sessions`);
+        } catch (error) {
+            this.logger.error(`Error finding player in active sessions: ${error}`);
+        }
+    }
+
+    /**
+     * Clean up all event subscriptions
+     */
+    private cleanupEventListeners(): void {
+        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+        this.eventSubscriptions.clear();
+
+        this.eventBus.unsubscribeAll('player-abandonment-gateway');
+        this.logger.log('Cleaned up all event subscriptions');
     }
 
     /**

@@ -168,10 +168,12 @@ export class PlayerMovementService {
         );
 
         return possibleMoves.filter((position) => {
+            // Player's current position is not a valid move destination
             if (position.row === player.position.row && position.col === player.position.col) {
-                return true;
+                return false;
             }
 
+            // Check if any other player occupies this position
             const isOccupied = session.participants.some(
                 (otherPlayer) =>
                     otherPlayer.id !== playerId &&

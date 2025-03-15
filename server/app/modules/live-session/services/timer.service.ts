@@ -158,9 +158,6 @@ export class TimerService implements OnModuleDestroy, OnModuleInit {
         return true;
     }
 
-    /**
-     * Timer tick handler - decrements the timer and emits events
-     */
     private tickTimer(channelId: string): void {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {

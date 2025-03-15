@@ -56,7 +56,7 @@ export class MovementCalculationService {
         movementPoints: number,
     ): GridCoordinate[] {
         if (movementPoints <= 0) {
-            return [currentPosition];
+            return []; // Return empty array when no movement points
         }
 
         const visitedPositions = new Set<string>();
@@ -214,7 +214,8 @@ export class MovementCalculationService {
         const posKey = this.getPositionKey(startPosition);
         context.visitedPositions.add(posKey);
         context.costToReach.set(posKey, 0);
-        context.reachablePositions.push(startPosition);
+        // Don't add starting position to reachable positions
+        // context.reachablePositions.push(startPosition);
     }
 
     /**

@@ -36,6 +36,7 @@ export class WaitingRoomGateway implements OnGatewayInit, OnGatewayConnection, O
     @WebSocketServer() private readonly server: Server;
     private readonly logger = new Logger(WaitingRoomGateway.name);
     private readonly clientRoomMap = new Map<string, string>();
+    private readonly intentionalDisconnects = new Set<string>();
 
     constructor(
         private readonly dependencies: SessionDependencies,
@@ -106,6 +107,11 @@ export class WaitingRoomGateway implements OnGatewayInit, OnGatewayConnection, O
                 }
 
                 const existingPlayerDtos = this.gatewayUtils.mapPlayersToDto(existingLobby.players);
+
+                // Add to client-room map for disconnect tracking
+                this.clientRoomMap.set(client.id, roomId);
+                client.join(roomId);
+
                 return {
                     isJoined: true,
                     hostId: existingLobby.hostId,
@@ -171,6 +177,9 @@ export class WaitingRoomGateway implements OnGatewayInit, OnGatewayConnection, O
     handleLeaveSession(@ConnectedSocket() client: Socket, @MessageBody() data: LeaveRoomRequestDto): void {
         try {
             this.logger.log(`Leave session request from ${data.playerId} for session ${data.roomId}`);
+
+            // Mark this as an intentional disconnect
+            this.intentionalDisconnects.add(client.id);
 
             const lobby = this.dependencies.sessionRegistry.getSession(data.roomId);
             if (!lobby) return;
@@ -342,10 +351,19 @@ export class WaitingRoomGateway implements OnGatewayInit, OnGatewayConnection, O
     }
 
     handleDisconnect(client: Socket): void {
-        this.logger.log(`Client disconnected from waiting room: ${client.id} - treating as abandoned session`);
+        this.logger.log(`Client disconnected from waiting room: ${client.id}`);
+
+        // Check if this was an intentional disconnect
+        if (this.intentionalDisconnects.has(client.id)) {
+            this.logger.log(`Client ${client.id} intentionally disconnected from waiting room`);
+            this.intentionalDisconnects.delete(client.id);
+            return;
+        }
 
         const roomId = this.clientRoomMap.get(client.id);
         if (roomId) {
+            this.logger.log(`Client ${client.id} disconnected from room ${roomId} - handling as refresh/navigation`);
+
             const lobby = this.dependencies.sessionRegistry.getSession(roomId);
             if (lobby) {
                 const playerIds = lobby.players.map((p) => p.id).join(', ');
@@ -372,7 +390,7 @@ export class WaitingRoomGateway implements OnGatewayInit, OnGatewayConnection, O
 
                     this.waitingRoomService.removePlayer({ id: client.id });
                 } else {
-                    this.logger.log(`Removing player ${client.id} from room ${roomId}`);
+                    this.logger.log(`Removing player ${client.id} from room ${roomId} due to refresh/navigation`);
                     this.waitingRoomService.removePlayer({ id: client.id });
                     this.clientRoomMap.delete(client.id);
 
