@@ -29,6 +29,7 @@ module.exports = function (config) {
             subdir: '.',
             reporters: [{ type: 'html' }, { type: 'text' }],
             combineBrowserReports: true,
+            includeAllSources: true,
         },
         reporters: ['progress', 'kjhtml'],
         port: 9876,
