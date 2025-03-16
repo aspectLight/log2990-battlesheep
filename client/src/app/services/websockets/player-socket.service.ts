@@ -3,25 +3,20 @@ import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { Position } from '@app/interfaces/game.interface';
-import {
-    PlayerAbandonmentEventDto,
-    PlayerAttributeUpdatedEventDto,
-    PlayerPositionEventDto,
-    PlayerPossibleMovesDto,
-} from '@common/dto/live-session/events/player.event.dto';
-import { PlayerSocketEvent } from '@common/dto/live-session/player.event-type';
-import {
-    PlayerAbandonmentRequestDto,
-    PlayerEndTurnRequestDto,
-    PlayerMovementRequestDto,
-} from '@common/dto/live-session/requests/player-action.request.dto';
+
 import {
     MovementCompletionDto,
+    PlayerAbandonmentEventDto,
+    PlayerAbandonmentRequestDto,
     PlayerAbandonmentResponseDto,
+    PlayerAttributeUpdatedEventDto,
+    PlayerEndTurnRequestDto,
     PlayerEndTurnResponseDto,
+    PlayerMovementRequestDto,
     PlayerMovementResponseDto,
-} from '@common/dto/live-session/responses/player-action.response.dto';
-
+    PlayerPositionEventDto,
+    PlayerSocketEvent,
+} from '@common/dto/player-event.dto';
 import { SocketClientService } from './socket-client.service';
 
 @Injectable({
@@ -98,14 +93,6 @@ export class PlayerSocketService implements OnDestroy {
     onPlayerAttributeUpdated(): Observable<PlayerAttributeUpdatedEventDto> {
         return new Observable<PlayerAttributeUpdatedEventDto>((observer) => {
             this.socketClient.on(PlayerSocketEvent.AttributeUpdated, (data: PlayerAttributeUpdatedEventDto) => {
-                observer.next(data);
-            });
-        }).pipe(takeUntil(this.destroy$));
-    }
-
-    onPossibleMovesUpdated(): Observable<PlayerPossibleMovesDto> {
-        return new Observable<PlayerPossibleMovesDto>((observer) => {
-            this.socketClient.on(PlayerSocketEvent.PossibleMoves, (data: PlayerPossibleMovesDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));

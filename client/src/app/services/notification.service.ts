@@ -9,7 +9,7 @@ import {
     WARNING_NOTIFICATION_CONFIG,
 } from '@app/constants/notification.constants';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason, RoomFailureReason } from '@common/dto';
+import { RoomEndReason, RoomFailureReason } from '@common/dto/room-event.dto';
 
 @Injectable({
     providedIn: 'root',

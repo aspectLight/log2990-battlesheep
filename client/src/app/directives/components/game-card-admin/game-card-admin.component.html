@@ -1,6 +1,6 @@
 @if (gameDisplay()) {
 <div class="admin-card-container">
-    <app-game-card [gameDisplay]="gameDisplay()"></app-game-card>
+    <app-game-card [gameDisplay]="gameDisplay()" [isAdmin]="true"></app-game-card>
 
     <div class="actions">
         <button type="button" class="action-button" [disabled]="isButtonsDisabled()" (click)="onEditGame()">

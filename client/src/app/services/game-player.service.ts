@@ -2,11 +2,13 @@ import { Injectable, OnDestroy, signal } from '@angular/core';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
 import { PlayerMapper } from '@app/services/mappers/player.mapper';
+import { CombatSocketService } from '@app/services/websockets/combat-socket.service';
 import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
 import { PlayerSocketService } from '@app/services/websockets/player-socket.service';
 import { SocketClientService } from '@app/services/websockets/socket-client.service';
-import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dto/live-session/events/player.event.dto';
-import { SessionParticipantDto } from '@common/dto/live-session/responses/game-init.response.dto';
+import { CombatCompletedEventDto } from '@common/dto/combat-event.dto';
+import { SessionParticipantDto } from '@common/dto/game-event.dto';
+import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dto/player-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 @Injectable({
@@ -25,12 +27,14 @@ export class GamePlayerService implements OnDestroy {
         private readonly playerMapper: PlayerMapper,
         private readonly socketClient: SocketClientService,
         private readonly gameInitSocket: GameInitializationSocketService,
+        private readonly combatSocket: CombatSocketService,
     ) {
         this.setupPositionUpdates();
         this.setupAbandonmentUpdates();
         this.setupAttributeUpdates();
         this.setupPlayerIdSubscription();
         this.setupChannelIdSubscription();
+        this.setupCombatCompletionUpdates();
     }
 
     ngOnDestroy(): void {
@@ -128,6 +132,15 @@ export class GamePlayerService implements OnDestroy {
             });
     }
 
+    private setupCombatCompletionUpdates(): void {
+        this.combatSocket
+            .onCombatCompleted()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((event: CombatCompletedEventDto) => {
+                this.handleCombatCompletion(event);
+            });
+    }
+
     private handlePositionUpdate(event: PlayerPositionEventDto): void {
         const currentPlayers = this.players();
         const player = currentPlayers.find((p) => p.id === event.playerId);
@@ -182,6 +195,23 @@ export class GamePlayerService implements OnDestroy {
                 ...player.attributes,
                 [event.attributeType]: event.newValue,
             },
+        };
+
+        this.players.set(updatedPlayers);
+    }
+
+    private handleCombatCompletion(event: CombatCompletedEventDto): void {
+        const currentPlayers = this.players();
+        const winnerIndex = currentPlayers.findIndex((p) => p.id === event.winnerId);
+
+        if (winnerIndex === -1) return;
+
+        const updatedPlayers = [...currentPlayers];
+        const winner = updatedPlayers[winnerIndex];
+
+        updatedPlayers[winnerIndex] = {
+            ...winner,
+            combatsWon: winner.combatsWon + 1,
         };
 
         this.players.set(updatedPlayers);

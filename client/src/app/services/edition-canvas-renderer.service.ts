@@ -130,9 +130,7 @@ export class EditionCanvasRendererService implements OnDestroy {
                 this.boardReady.set(this.boardService.isInitialized());
 
                 if (this.isInitialized() && this.boardReady()) {
-                    this.redrawCanvas().catch(() => {
-                        // Canvas redraw errors are logged for debugging but not propagated
-                    });
+                    this.redrawCanvas();
                 }
             });
         });

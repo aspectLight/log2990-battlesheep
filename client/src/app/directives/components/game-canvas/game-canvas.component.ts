@@ -1,6 +1,13 @@
+/**
+ * GameCanvasComponent handles the rendering and interaction with the game canvas.
+ * This component is similar to EditionCanvasComponent but intentionally separate
+ * to avoid tight coupling, allowing both components to develop independently
+ * while providing more flexibility in the application architecture.
+ */
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
+import { DebugModeStateService } from '@app/services/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
 import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight.service';
@@ -23,6 +30,7 @@ export class GameCanvasComponent implements AfterViewInit {
     readonly gameRenderer = inject(GameCanvasRendererService);
     readonly gameCanvasController = inject(GameCanvasControllerService);
     readonly highlightMediator = inject(PossibleMovesHighlightService);
+    readonly debugModeService = inject(DebugModeStateService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
 
@@ -35,6 +43,14 @@ export class GameCanvasComponent implements AfterViewInit {
         const position = this.getGridPosition(event);
         this.gameCanvasController.onMouseDown(event, position);
         event.preventDefault();
+    }
+
+    @HostListener('document:keydown', ['$event'])
+    onKeyDown(event: KeyboardEvent): void {
+        if (event.key.toLowerCase() === 'd' && this.isInitialized()) {
+            this.debugModeService.toggleDebugMode();
+            event.preventDefault();
+        }
     }
 
     @HostListener('contextmenu', ['$event'])

@@ -3,25 +3,15 @@ import { RoomEventType } from '@app/enums/connection.enum';
 import { ParticipantMapperService } from '@app/services/participant-mapper.service';
 import { WaitingRoomDtoMapperService } from '@app/services/waiting-room-dto-mapper.service';
 import { WaitingRoomSocketService } from '@app/services/websockets/waiting-room-socket.service';
-import { AdminLeftNotificationDto } from '@common/dto/session/events/admin-left-notification.dto';
-import { PlayerKickedNotificationDto } from '@common/dto/session/events/player-kicked-notification.dto';
-import { LobbyPlayersChangedEventDto } from '@common/dto/session/events/waiting-room-event.dto';
-import { WaitingRoomPlayerDto } from '@common/dto/session/waiting-room-player.dto';
+import { AdminLeftNotificationDto, LobbyPlayersChangedEventDto, PlayerKickedNotificationDto, WaitingRoomPlayerDto } from '@common/dto/room-event.dto';
 import { Observable, Subject } from 'rxjs';
 import { LobbyStateService } from './lobby-state.service';
 
-/**
- * Interface for room event data
- */
 export interface RoomEvent<T = void> {
     type: RoomEventType;
     data?: T;
 }
 
-/**
- * Service responsible for handling room events
- * Listens to socket events and emits app-specific events
- */
 @Injectable({
     providedIn: 'root',
 })
@@ -39,18 +29,10 @@ export class LobbyEventsService {
         this.initializeEventListeners();
     }
 
-    /**
-     * Emits a room event
-     * @param type The type of event
-     * @param data Optional data to include with the event
-     */
     emitRoomEvent<T>(type: RoomEventType, data?: T): void {
         this.roomEventsSubject.next({ type, data: data as void });
     }
 
-    /**
-     * Initializes event listeners for socket events
-     */
     private initializeEventListeners(): void {
         this.socketService.onPlayersChanged().subscribe(this.handlePlayersChangedEvent.bind(this));
         this.socketService.onPlayerLeftNotification().subscribe(this.handlePlayerLeftEvent.bind(this));
@@ -58,10 +40,6 @@ export class LobbyEventsService {
         this.socketService.onPlayerKickedNotification().subscribe(this.handlePlayerKickedEvent.bind(this));
     }
 
-    /**
-     * Handles a players changed event
-     * @param event The event data
-     */
     private handlePlayersChangedEvent(event: LobbyPlayersChangedEventDto): void {
         if (!event.participants?.length) return;
 
@@ -73,10 +51,6 @@ export class LobbyEventsService {
         this.lobbyState.updatePlayers(players);
     }
 
-    /**
-     * Handles a player left event
-     * @param event The event data
-     */
     private handlePlayerLeftEvent(event: AdminLeftNotificationDto): void {
         const currentId = this.lobbyState.currentPlayerId();
         if (!currentId) return;
@@ -92,18 +66,11 @@ export class LobbyEventsService {
         }
     }
 
-    /**
-     * Handles an admin left event
-     */
     private handleAdminLeftEvent(): void {
         this.lobbyState.resetRoomState();
         this.emitRoomEvent(RoomEventType.AdminLeft);
     }
 
-    /**
-     * Handles a player kicked event
-     * @param event The event data
-     */
     private handlePlayerKickedEvent(event: PlayerKickedNotificationDto): void {
         const currentId = this.lobbyState.currentPlayerId();
         const hostId = this.lobbyState.hostId();
@@ -126,10 +93,6 @@ export class LobbyEventsService {
         }
     }
 
-    /**
-     * Updates the players from waiting room DTOs received in events
-     * @param players The player DTOs received from server events
-     */
     private updatePlayersFromEvent(players: WaitingRoomPlayerDto[]): void {
         const currentId = this.lobbyState.currentPlayerId();
         if (!currentId) return;

@@ -14,6 +14,7 @@ import {
     TEXT_HORIZONTAL_ALIGN,
     TEXT_PADDING_FACTOR,
     TEXT_VERTICAL_ALIGN,
+    TILE_EFFECT_DESCRIPTIONS,
     TOOLTIP_BGB_COLOR,
     TOOLTIP_DISPLAY_DURATION,
     TOOLTIP_LINE_SPACING,
@@ -21,14 +22,13 @@ import {
     TOOLTIP_PADDING,
     TOOLTIP_TEXT_COLOR,
 } from '@app/constants/canvas-renderers.constants';
-import { isOpenDoor } from '@app/guards/door.guard';
 import { CanvasTile, TileValueMap } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
 import { BoardStateService } from '@app/services/board-state.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { SelectedTileService } from '@app/services/selected-tile.service';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject, Subscription } from 'rxjs';
 import { BaseRenderer } from './base-renderer.service';
 
@@ -162,13 +162,19 @@ export class InfoRendererService implements OnDestroy {
         const parts: string[] = [];
 
         if (tile) {
-            const tileTypeKeys = Object.keys(TileType) as (keyof typeof TileType)[];
-            const tileTypeName = tileTypeKeys.find((key) => TileType[key] === tile.type) ?? INFO_TEXT_LABELS.unknown;
-            parts.push(`${INFO_TEXT_LABELS.tile}: ${tileTypeName}`);
-            parts.push(`${INFO_TEXT_LABELS.value}: ${this.getTileValue(tile)}`);
-            if (isOpenDoor(tile)) {
-                parts.push(INFO_TEXT_LABELS.stateOpen);
+            if (tile.type in TILE_EFFECT_DESCRIPTIONS) {
+                parts.push(TILE_EFFECT_DESCRIPTIONS[tile.type as TileType]);
+
+                if (tile.type === TileType.Door) {
+                    if (tile.doorState === DoorState.Open) {
+                        parts.push(INFO_TEXT_LABELS.stateOpen);
+                    } else {
+                        parts.push(INFO_TEXT_LABELS.stateClose);
+                    }
+                }
             }
+
+            parts.push(`${INFO_TEXT_LABELS.value}: ${this.getTileValue(tile)}`);
         }
 
         if (player) {

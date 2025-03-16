@@ -46,11 +46,6 @@ export class SocketClientService implements OnDestroy {
         this.socketId$.complete();
     }
 
-    /**
-     * Safely listen to a socket event with error handling
-     * @param event The event to listen to
-     * @param handler The callback function to handle the event data
-     */
     on<E extends keyof EventPayloadMap>(event: E, handler: (payload: EventPayloadMap[E]) => void): void {
         this.ensureConnection();
 

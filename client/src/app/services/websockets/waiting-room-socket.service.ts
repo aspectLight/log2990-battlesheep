@@ -1,23 +1,27 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
-
-import { AdminLeftNotificationDto } from '@common/dto/session/events/admin-left-notification.dto';
-import { GameStartedNotificationDto } from '@common/dto/session/events/game-started-notification.dto';
-import { PlayerKickedNotificationDto } from '@common/dto/session/events/player-kicked-notification.dto';
-import { AvailableCharacterEventDto, LobbyPlayersChangedEventDto } from '@common/dto/session/events/waiting-room-event.dto';
-import { CompleteCharacterCreationRequestDto } from '@common/dto/session/requests/complete-character-creation.request';
-import { CreateRoomRequestDto } from '@common/dto/session/requests/create-room.request';
-import { JoinRoomRequestDto } from '@common/dto/session/requests/join-room.request';
-import { KickPlayerRequestDto } from '@common/dto/session/requests/kick-player.request';
-import { PlayerKickedResponse } from '@common/dto/session/responses/player-kicked.response';
-import { RoomCreatedResponse } from '@common/dto/session/responses/room-created.response';
-import { RoomJoinedResponse } from '@common/dto/session/responses/room-joined.response';
-import { StartLiveSessionResponse } from '@common/dto/session/responses/start-live-session.response';
-import { WaitingRoomEvent, WaitingRoomEventMap } from '@common/dto/session/waiting-room.event-type';
-
-import { StartLiveSessionRequestDto } from '@common/dto';
-import { LeaveRoomRequestDto } from '@common/dto/live-session/requests/leave-room.request.dto';
+import {
+    AdminLeftNotificationDto,
+    AvailableCharacterEventDto,
+    CompleteCharacterCreationRequestDto,
+    CreateRoomRequestDto,
+    GameStartedNotificationDto,
+    JoinRoomRequestDto,
+    KickPlayerRequestDto,
+    LeaveRoomRequestDto,
+    LobbyPlayersChangedEventDto,
+    PlayerKickedNotificationDto,
+    PlayerKickedResponseDto,
+    RoomCreatedResponseDto,
+    RoomJoinedResponseDto,
+    RoomLockStatusChangedDto,
+    StartLiveSessionRequestDto,
+    StartLiveSessionResponseDto,
+    ToggleRoomLockRequestDto,
+    ToggleRoomLockResponseDto,
+    WaitingRoomEvent,
+    WaitingRoomEventMap,
+} from '@common/dto/room-event.dto';
+import { Observable, Subject, takeUntil } from 'rxjs';
 import { SocketClientService } from './socket-client.service';
 
 @Injectable({
@@ -28,11 +32,11 @@ export class WaitingRoomSocketService implements OnDestroy {
 
     constructor(private readonly socketClient: SocketClientService) {}
 
-    createRoom(request: CreateRoomRequestDto): Observable<RoomCreatedResponse> {
+    createRoom(request: CreateRoomRequestDto): Observable<RoomCreatedResponseDto> {
         return this.socketClient.sendObservable(WaitingRoomEvent.CreateRoom, request, this.destroy$);
     }
 
-    joinRoom(request: JoinRoomRequestDto): Observable<RoomJoinedResponse> {
+    joinRoom(request: JoinRoomRequestDto): Observable<RoomJoinedResponseDto> {
         return this.socketClient.sendObservable(WaitingRoomEvent.JoinRoom, request, this.destroy$);
     }
 
@@ -40,17 +44,27 @@ export class WaitingRoomSocketService implements OnDestroy {
         this.socketClient.send(WaitingRoomEvent.LeaveRoom, request);
     }
 
-    kickPlayer(request: KickPlayerRequestDto): Observable<PlayerKickedResponse> {
+    kickPlayer(request: KickPlayerRequestDto): Observable<PlayerKickedResponseDto> {
         return this.socketClient.sendObservable(WaitingRoomEvent.KickPlayer, request, this.destroy$);
     }
 
-    completeCharacterCreation(request: CompleteCharacterCreationRequestDto): Observable<RoomJoinedResponse> {
+    completeCharacterCreation(request: CompleteCharacterCreationRequestDto): Observable<RoomJoinedResponseDto> {
         return this.socketClient.sendObservable(WaitingRoomEvent.CompleteCharacterCreation, request, this.destroy$);
     }
 
-    startLiveSession(roomId: string): Observable<StartLiveSessionResponse> {
+    startLiveSession(roomId: string): Observable<StartLiveSessionResponseDto> {
         const request: StartLiveSessionRequestDto = { roomId };
         return this.socketClient.sendObservable(WaitingRoomEvent.StartLiveSession, request, this.destroy$);
+    }
+
+    lockRoom(roomId: string): Observable<ToggleRoomLockResponseDto> {
+        const request: ToggleRoomLockRequestDto = { roomId };
+        return this.socketClient.sendObservable(WaitingRoomEvent.LockRoom, request, this.destroy$);
+    }
+
+    unlockRoom(roomId: string): Observable<ToggleRoomLockResponseDto> {
+        const request: ToggleRoomLockRequestDto = { roomId };
+        return this.socketClient.sendObservable(WaitingRoomEvent.UnlockRoom, request, this.destroy$);
     }
 
     onAvailableCharactersChanged(): Observable<AvailableCharacterEventDto> {
@@ -99,6 +113,17 @@ export class WaitingRoomSocketService implements OnDestroy {
             this.socketClient.on(
                 WaitingRoomEvent.PlayerKickedNotification,
                 (data: WaitingRoomEventMap[typeof WaitingRoomEvent.PlayerKickedNotification]) => {
+                    observer.next(data);
+                },
+            );
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onRoomLockStatusChanged(): Observable<RoomLockStatusChangedDto> {
+        return new Observable<RoomLockStatusChangedDto>((observer) => {
+            this.socketClient.on(
+                WaitingRoomEvent.RoomLockStatusChanged,
+                (data: WaitingRoomEventMap[typeof WaitingRoomEvent.RoomLockStatusChanged]) => {
                     observer.next(data);
                 },
             );

@@ -1,0 +1,194 @@
+:host {
+    display: block;
+    height: 100vh;
+    background: #ffffff;
+    overflow: auto;
+}
+
+div {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 2rem;
+    animation: fadeInDown 0.2s ease-out;
+
+    h1 {
+        color: #333333;
+        font-size: 3rem;
+        margin-bottom: 1.5rem;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    img {
+        max-width: 200px;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+}
+
+section {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.2s ease-out 0.1s both;
+
+    div {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        max-width: 400px;
+        width: 100%;
+        padding: 2rem;
+    }
+
+    button {
+        background-color: rgba(0, 0, 0, 0.05);
+        border: 2px solid rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        color: #333333;
+        padding: 1.25rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        position: relative;
+        overflow: hidden;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: 0.3s;
+        }
+
+        &:hover {
+            transform: translateY(-5px);
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+
+            &::before {
+                left: 100%;
+            }
+        }
+
+        &:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        &:nth-child(1) {
+            background-color: rgba(76, 175, 80, 0.1);
+            border-color: rgba(76, 175, 80, 0.3);
+
+            &:hover {
+                background-color: rgba(76, 175, 80, 0.2);
+                border-color: rgba(76, 175, 80, 0.4);
+            }
+        }
+
+        &:nth-child(2) {
+            background-color: rgba(33, 150, 243, 0.1);
+            border-color: rgba(33, 150, 243, 0.3);
+
+            &:hover {
+                background-color: rgba(33, 150, 243, 0.2);
+                border-color: rgba(33, 150, 243, 0.4);
+            }
+        }
+
+        &:nth-child(3) {
+            background-color: rgba(156, 39, 176, 0.1);
+            border-color: rgba(156, 39, 176, 0.3);
+
+            &:hover {
+                background-color: rgba(156, 39, 176, 0.2);
+                border-color: rgba(156, 39, 176, 0.4);
+            }
+        }
+    }
+}
+
+footer {
+    text-align: center;
+    padding: 2rem 0;
+    color: #333333;
+    animation: fadeInUp 0.1s ease-out 0.2s both;
+
+    h4 {
+        font-size: 1.2rem;
+        margin-bottom: 0.5rem;
+    }
+
+    p {
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 768px) {
+    header {
+        h1 {
+            font-size: 2.2rem;
+        }
+
+        img {
+            max-width: 150px;
+        }
+    }
+
+    section {
+        div {
+            padding: 1rem;
+        }
+
+        button {
+            padding: 1rem;
+            font-size: 1rem;
+        }
+    }
+}

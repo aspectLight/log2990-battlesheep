@@ -1,12 +1,69 @@
-import { GameStateGateway } from '@app/modules/live-session/gateways/game-state.gateway';
-import { CombatService } from '@app/modules/live-session/services/combat.service';
-import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
-import { CombatSocketEvent } from '@common/dto/live-session/combat.event-type';
-import { CombatInitializeRequestDto } from '@common/dto/live-session/requests/combat.request.dto';
-import { CombatInitializeResponseDto, CombatResponseStatus } from '@common/dto/live-session/responses/combat.response.dto';
 import { Injectable, Logger, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
+
+import { CombatService } from '@app/modules/live-session/services/combat.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
+import {
+    CombatCompletedEventDto,
+    CombatInitializeRequestDto,
+    CombatInitializeResponseDto,
+    CombatResponseStatus,
+    CombatSocketEvent,
+} from '@common/dto/combat-event.dto';
+import { GameEndReason } from '@common/dto/game-event.dto';
+import { GameEndGateway } from './game-end.gateway';
+
+/**
+ * @interface CombatParticipants
+ * @description The players involved in a combat scenario
+ */
+interface CombatParticipants {
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly channelId: string;
+}
+
+/**
+ * @interface CombatValidationResult
+ * @description Result of combat request validation
+ */
+interface CombatValidationResult {
+    readonly isValid: boolean;
+    readonly response?: CombatInitializeResponseDto;
+    readonly errorMessage?: string;
+}
+
+/**
+ * @interface SessionValidationResult
+ * @description Result of session validation for combat
+ */
+interface SessionValidationResult {
+    readonly isValid: boolean;
+    readonly response?: CombatInitializeResponseDto;
+    readonly errorMessage?: string;
+}
+
+/**
+ * @interface CombatProcessResult
+ * @description Result of processing combat between two players
+ */
+interface CombatProcessResult {
+    readonly success: boolean;
+    readonly winnerId?: string;
+    readonly loserId?: string;
+    readonly response: CombatInitializeResponseDto;
+}
+
+/**
+ * @interface BroadcastParams
+ * @description Parameters for broadcasting combat results
+ */
+interface BroadcastParams {
+    readonly channelId: string;
+    readonly winnerId: string;
+    readonly loserId: string;
+}
 
 const REQUIRED_COMBAT_WINS = 3;
 
@@ -22,74 +79,45 @@ export class CombatLifecycleGateway implements OnGatewayInit {
     constructor(
         private readonly combatService: CombatService,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
-        private readonly gameStateGateway: GameStateGateway,
+        private readonly gameEndGateway: GameEndGateway,
     ) {}
 
-    /**
-     * Handle a combat initialization request
-     */
     @SubscribeMessage(CombatSocketEvent.Initialize)
     handleCombatInitialization(
         @ConnectedSocket() client: Socket,
         @MessageBody() combatData: CombatInitializeRequestDto,
     ): CombatInitializeResponseDto {
-        const { attackerId, defenderId, channelId } = combatData;
-        this.logger.log(`Received combat initialization request: ${attackerId} -> ${defenderId} in channel ${channelId}`);
-
         try {
-            if (!this.validateCombatRequest(attackerId, defenderId)) {
-                return {
-                    status: CombatResponseStatus.InvalidRequest,
-                };
-            }
+            const { defenderId, channelId } = combatData;
+            const attackerId = client.id;
 
-            const session = this.sessionOrchestrator.getSession(channelId);
-            if (!session) {
-                this.logger.warn(`Session ${channelId} not found`);
-                return {
-                    status: CombatResponseStatus.InvalidRequest,
-                };
-            }
+            this.logger.log(`Received combat initialization request: ${attackerId} -> ${defenderId} in channel ${channelId}`);
 
-            const attacker = session.participants.find((p) => p.id === attackerId);
-            const defender = session.participants.find((p) => p.id === defenderId);
-
-            if (!attacker || !defender) {
-                this.logger.warn(`Attacker ${attackerId} or defender ${defenderId} not found in session ${channelId}`);
-                return {
-                    status: CombatResponseStatus.InvalidRequest,
-                };
-            }
-
-            if (attacker.hasAbandoned || defender.hasAbandoned) {
-                this.logger.warn(`Attacker ${attackerId} or defender ${defenderId} has abandoned the game`);
-                return {
-                    status: CombatResponseStatus.InvalidRequest,
-                };
-            }
-
-            this.logger.log(`Processing combat between ${attackerId} and ${defenderId}`);
-            const combatResult = this.combatService.processCombat(attacker, defender, channelId, session.participants);
-
-            const hasReachedWinThreshold = combatResult.attacker.combatsWon >= REQUIRED_COMBAT_WINS;
-
-            if (hasReachedWinThreshold) {
-                this.logger.log(`Player ${attackerId} has won ${combatResult.attacker.combatsWon} combats, ending game`);
-                this.handleGameEnd(channelId, attackerId);
-            }
-
-            return {
-                status: CombatResponseStatus.Success,
+            const participants: CombatParticipants = {
                 attackerId,
                 defenderId,
+                channelId,
             };
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-            this.logger.error(`Error processing combat initiation: ${errorMessage}`, error instanceof Error ? error.stack : '');
 
-            return {
-                status: CombatResponseStatus.ServerError,
-            };
+            const validationResult = this.validateCombatRequest(participants);
+            if (!validationResult.isValid) {
+                this.logger.warn(`Combat validation failed: ${validationResult.errorMessage}`);
+                return validationResult.response;
+            }
+
+            const sessionResult = this.validateSessionAndParticipants(participants);
+            if (!sessionResult.isValid) {
+                this.logger.warn(`Session validation failed: ${sessionResult.errorMessage}`);
+                return sessionResult.response;
+            }
+
+            const combatResult = this.processCombat(participants);
+
+            this.combatResultBroadcast(participants.channelId, combatResult.winnerId, combatResult.loserId);
+
+            return combatResult.response;
+        } catch (error) {
+            return this.handleError('Error processing combat initiation', error);
         }
     }
 
@@ -97,22 +125,146 @@ export class CombatLifecycleGateway implements OnGatewayInit {
         this.logger.log('Combat Lifecycle Gateway initialized');
     }
 
-    /**
-     * Validates the combat request
-     */
-    private validateCombatRequest(attackerId: string, defenderId: string): boolean {
+    private validateCombatRequest(participants: CombatParticipants): CombatValidationResult {
+        const { attackerId, defenderId } = participants;
+
         if (attackerId === defenderId) {
-            this.logger.warn(`Attacker and defender cannot be the same player: ${attackerId}`);
-            return false;
+            return {
+                isValid: false,
+                errorMessage: `Attacker and defender cannot be the same player: ${attackerId}`,
+                response: {
+                    status: CombatResponseStatus.SamePlayerError,
+                },
+            };
         }
 
-        return true;
+        return {
+            isValid: true,
+        };
     }
 
-    /**
-     * Handle game end when a player has won the required number of combats
-     */
+    private validateSessionAndParticipants(participants: CombatParticipants): SessionValidationResult {
+        const { attackerId, defenderId, channelId } = participants;
+
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            return {
+                isValid: false,
+                errorMessage: `Session ${channelId} not found`,
+                response: {
+                    status: CombatResponseStatus.SessionNotFound,
+                },
+            };
+        }
+
+        const attacker = session.participants.find((p) => p.id === attackerId);
+        const defender = session.participants.find((p) => p.id === defenderId);
+
+        if (!attacker || !defender) {
+            return {
+                isValid: false,
+                errorMessage: `Attacker ${attackerId} or defender ${defenderId} not found in session ${channelId}`,
+                response: {
+                    status: CombatResponseStatus.PlayerNotFound,
+                },
+            };
+        }
+
+        if (attacker.hasAbandoned || defender.hasAbandoned) {
+            return {
+                isValid: false,
+                errorMessage: `Attacker ${attackerId} or defender ${defenderId} has abandoned the game`,
+                response: {
+                    status: CombatResponseStatus.PlayerAbandoned,
+                },
+            };
+        }
+
+        return {
+            isValid: true,
+        };
+    }
+
+    private processCombat(participants: CombatParticipants): CombatProcessResult {
+        const { attackerId, defenderId, channelId } = participants;
+
+        this.logger.log(`Processing combat between ${attackerId} and ${defenderId}`);
+
+        const session = this.sessionOrchestrator.getSession(channelId);
+        const attacker = session.participants.find((p) => p.id === attackerId);
+        const defender = session.participants.find((p) => p.id === defenderId);
+
+        const combatResult = this.combatService.processCombat(attacker, defender, channelId, session.participants);
+
+        return {
+            success: true,
+            winnerId: combatResult.winnerId,
+            loserId: defenderId,
+            response: {
+                status: CombatResponseStatus.Success,
+                defenderId,
+            },
+        };
+    }
+
+    private combatResultBroadcast(channelId: string, winnerId: string, loserId: string): void {
+        this.broadcastCombatResult({
+            channelId,
+            winnerId,
+            loserId,
+        });
+
+        this.checkForWinCondition(channelId, winnerId);
+    }
+
+    private broadcastCombatResult(params: BroadcastParams): void {
+        const { channelId, winnerId, loserId } = params;
+
+        const combatCompletedEvent: CombatCompletedEventDto = {
+            channelId,
+            winnerId,
+            loserId,
+        };
+
+        this.logger.log(`Broadcasting combat result: ${winnerId} defeated ${loserId} in channel ${channelId}`);
+        this.server.to(channelId).emit(CombatSocketEvent.Completed, combatCompletedEvent);
+    }
+
+    private checkForWinCondition(channelId: string, playerId: string): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return;
+
+        const player = session.participants.find((p) => p.id === playerId);
+        if (!player) return;
+
+        const hasReachedWinThreshold = player.combatsWon >= REQUIRED_COMBAT_WINS;
+
+        if (hasReachedWinThreshold) {
+            this.logger.log(`Player ${playerId} has won ${player.combatsWon} combats, ending game`);
+            this.handleGameEnd(channelId, playerId);
+        }
+    }
+
     private handleGameEnd(channelId: string, winnerId: string): void {
-        this.gameStateGateway.handleGameEndByCombat(channelId, winnerId);
+        this.gameEndGateway.handleGameEndByCombat({
+            channelId,
+            winnerId,
+            reason: GameEndReason.CombatDomination,
+        });
+    }
+
+    private handleError(message: string, error: unknown): CombatInitializeResponseDto {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`${message}: ${errorMessage}`);
+
+        if (error instanceof Error && error.stack) {
+            this.logger.error(error.stack);
+        } else {
+            this.logger.error('No stack trace available');
+        }
+
+        return {
+            status: CombatResponseStatus.ServerError,
+        };
     }
 }

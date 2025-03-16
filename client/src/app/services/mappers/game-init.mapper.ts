@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
 import { BoardConfig, Position } from '@app/interfaces/game.interface';
-import { GridCoordinateDto, TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dto/live-session/responses/game-init.response.dto';
+import { GridCoordinateDto } from '@common/dto/board-event.dto';
+import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dto/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 
 @Injectable({

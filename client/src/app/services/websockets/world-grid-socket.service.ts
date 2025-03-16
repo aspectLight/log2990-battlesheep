@@ -2,9 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { BoardUpdatedEventDto } from '@common/dto/live-session/events/world-grid.event.dto';
-import { WorldGridEvent } from '@common/dto/live-session/world.event-type';
-
+import { BoardUpdatedEventDto, WorldGridEvent } from '@common/dto/board-event.dto';
 import { SocketClientService } from './socket-client.service';
 
 @Injectable({
