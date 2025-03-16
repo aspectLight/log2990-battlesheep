@@ -4,7 +4,7 @@ import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live
 import { NameManagerService } from '@app/modules/live-session/services/name-manager.service';
 import { SessionFactoryService } from '@app/modules/live-session/services/session-factory.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry.service';
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 /**
  * The SessionDependencies service acts as a centralized aggregator for all session-related services,
@@ -41,7 +41,6 @@ export class SessionDependencies {
         readonly nameManager: NameManagerService,
         readonly sessionRegistry: SessionRegistryService,
         readonly sessionFactory: SessionFactoryService,
-        @Inject(forwardRef(() => LiveSessionOrchestrator))
         readonly liveSessionOrchestrator: LiveSessionOrchestrator,
     ) {}
 }

@@ -6,8 +6,24 @@
             <app-character-metadata-input></app-character-metadata-input>
             <app-attribute-toggle-buttons></app-attribute-toggle-buttons>
 
+            @if (isRoomFull()) {
+            <div class="error-banner room-full">
+                <h3>Session Complète</h3>
+                <p>La session a atteint le nombre maximum de joueurs. Veuillez essayer de rejoindre une autre session.</p>
+            </div>
+            } @else if (isRoomLocked()) {
+            <div class="error-banner room-locked">
+                <h3>Session Verrouillée</h3>
+                <p>La session a été verrouillée par l'hôte et n'accepte plus de nouveaux joueurs.</p>
+            </div>
+            }
+
             <div class="actions">
-                <button class="action-button create-button" (click)="createCharacter()" [disabled]="!canCreateCharacter()">
+                <button
+                    class="action-button create-button"
+                    (click)="createCharacter()"
+                    [disabled]="!canCreateCharacter() || isRoomFull() || isRoomLocked()"
+                >
                     @if (!isLoading() && userRole() === 'creator') {
                     <span>Créer la partie</span>
                     } @if (!isLoading() && userRole() === 'participant') {

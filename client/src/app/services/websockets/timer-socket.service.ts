@@ -2,9 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { TimerUpdateEventDto } from '@common/dto/live-session/events/timer.event.dto';
-import { TimerEvent } from '@common/dto/live-session/timer.event-type';
-
+import { TimerEvent, TimerUpdateEventDto } from '@common/dto/time-event.dto';
 import { SocketClientService } from './socket-client.service';
 
 @Injectable({

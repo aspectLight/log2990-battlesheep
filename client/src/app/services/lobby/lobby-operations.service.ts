@@ -1,19 +1,15 @@
 import { Injectable, inject } from '@angular/core';
-import { LobbyOperationError } from '@app/enums/lobby.enum';
 import { CharacterCreationParams } from '@app/model/character';
 import { LobbyCreationParams } from '@app/model/lobby';
 import { CharacterSessionMapperService } from '@app/services/character-session-mapper.service';
 import { UserRoleService } from '@app/services/user-role.service';
 import { SocketClientService } from '@app/services/websockets/socket-client.service';
 import { WaitingRoomSocketService } from '@app/services/websockets/waiting-room-socket.service';
+import { RoomFailureReason } from '@common/dto/room-event.dto';
 import { Observable, catchError, map, tap } from 'rxjs';
 import { LobbyErrorHandlerService } from './lobby-error-handler.service';
 import { LobbyStateService } from './lobby-state.service';
 
-/**
- * Service responsible for lobby operations
- * Handles creating, joining, leaving rooms and other operations
- */
 @Injectable({
     providedIn: 'root',
 })
@@ -25,13 +21,8 @@ export class LobbyOperationsService {
     private readonly userRoleService = inject(UserRoleService);
     private readonly characterMapper = inject(CharacterSessionMapperService);
 
-    /**
-     * Creates a new room
-     * @param params Lobby creation parameters
-     * @returns An observable that completes when the room is created
-     */
     createRoom(params: LobbyCreationParams): Observable<void> {
-        this.lobbyState.clearErrorMessage();
+        this.lobbyState.clearErrorCode();
 
         const [socketId, socketError] = this.errorHandler.validateSocketId();
         if (socketError) return socketError;
@@ -42,7 +33,7 @@ export class LobbyOperationsService {
         return this.socketService.createRoom(request).pipe(
             tap((response) => {
                 if (!response.roomId) {
-                    throw new Error(LobbyOperationError.UnknownError);
+                    throw new Error(RoomFailureReason.ServerError);
                 }
                 this.socketClient.registerPlayerWithRoom(response.roomId, socketId);
                 this.lobbyState.updateRoomState(response.roomId, socketId, socketId);
@@ -52,17 +43,12 @@ export class LobbyOperationsService {
         );
     }
 
-    /**
-     * Joins an existing room
-     * @param roomId The room ID to join
-     * @returns An observable that completes when the room is joined
-     */
     joinRoom(roomId: string): Observable<void> {
         const roleError = this.validateParticipantRole();
         if (roleError) return roleError;
 
         this.userRoleService.setParticipant();
-        this.lobbyState.clearErrorMessage();
+        this.lobbyState.clearErrorCode();
 
         const [socketId, socketError] = this.errorHandler.validateSocketId();
         if (socketError) return socketError;
@@ -70,7 +56,7 @@ export class LobbyOperationsService {
         return this.socketService.joinRoom({ roomId, accessCode: roomId }).pipe(
             tap((response) => {
                 if (!response.isJoined) {
-                    throw new Error(response.reason ?? LobbyOperationError.UnknownError);
+                    throw new Error(response.reason ?? RoomFailureReason.ServerError);
                 }
                 this.socketClient.registerPlayerWithRoom(roomId, socketId);
                 this.lobbyState.updateRoomState(roomId, socketId, response.hostId ?? '');
@@ -80,13 +66,8 @@ export class LobbyOperationsService {
         );
     }
 
-    /**
-     * Leaves the current room
-     * @param roomId The room ID to leave
-     * @returns An observable that completes when the room is left
-     */
     leaveRoom(roomId: string): Observable<void> {
-        this.lobbyState.clearErrorMessage();
+        this.lobbyState.clearErrorCode();
 
         const [socketId, socketError] = this.errorHandler.validateSocketId();
         if (socketError) return socketError;
@@ -103,16 +84,11 @@ export class LobbyOperationsService {
         }).pipe(catchError((error) => this.errorHandler.handleOperationError(error)));
     }
 
-    /**
-     * Kicks a player from the room
-     * @param playerId The player ID to kick
-     * @returns An observable that completes when the player is kicked
-     */
     kickPlayer(playerId: string): Observable<void> {
         const roleError = this.validateCreatorRole();
         if (roleError) return roleError;
 
-        this.lobbyState.clearErrorMessage();
+        this.lobbyState.clearErrorCode();
 
         const [roomId, roomError] = this.errorHandler.validateRoomId();
         if (roomError) return roomError;
@@ -123,7 +99,7 @@ export class LobbyOperationsService {
         return this.socketService.kickPlayer({ roomId, playerId }).pipe(
             tap((response) => {
                 if (!response.success) {
-                    throw new Error(LobbyOperationError.UnknownError);
+                    throw new Error(RoomFailureReason.ServerError);
                 }
             }),
             catchError((error) => this.errorHandler.handleOperationError(error)),
@@ -131,17 +107,12 @@ export class LobbyOperationsService {
         );
     }
 
-    /**
-     * Completes character creation for the current player
-     * @param params Character creation parameters
-     * @returns An observable that completes when the character is created
-     */
     completeCharacterCreation(params: CharacterCreationParams): Observable<void> {
         if (!this.userRoleService.isParticipant() && !this.userRoleService.isCreator()) {
-            return this.errorHandler.handleError(LobbyOperationError.NotParticipant);
+            return this.errorHandler.handleError(RoomFailureReason.PlayerAlreadyInRoom);
         }
 
-        this.lobbyState.clearErrorMessage();
+        this.lobbyState.clearErrorCode();
 
         const [roomId, roomError] = this.errorHandler.validateRoomId();
         if (roomError) return roomError;
@@ -157,12 +128,12 @@ export class LobbyOperationsService {
         return this.socketService.completeCharacterCreation(request).pipe(
             tap((response) => {
                 if (!response.isJoined) {
-                    throw new Error(response.reason ?? LobbyOperationError.UnknownError);
+                    throw new Error(response.reason ?? RoomFailureReason.ServerError);
                 }
 
                 const socketId = this.socketClient.getSocketId();
                 if (!socketId) {
-                    throw new Error(LobbyOperationError.SocketNotEstablished);
+                    throw new Error(RoomFailureReason.ServerError);
                 }
 
                 this.lobbyState.updateHostId(response.hostId ?? '');
@@ -177,13 +148,8 @@ export class LobbyOperationsService {
         );
     }
 
-    /**
-     * Starts a live session
-     * @param roomId The room ID to start
-     * @returns An observable that completes when the session is started
-     */
     startLiveSession(roomId: string): Observable<void> {
-        this.lobbyState.clearErrorMessage();
+        this.lobbyState.clearErrorCode();
 
         const roleError = this.validateCreatorRole();
         if (roleError) return roleError;
@@ -191,7 +157,11 @@ export class LobbyOperationsService {
         return this.socketService.startLiveSession(roomId).pipe(
             tap((response) => {
                 if (!response.success) {
-                    throw new Error(response.reason ?? LobbyOperationError.UnknownError);
+                    const error = new Error(response.reason ?? RoomFailureReason.ServerError) as Error & { reason?: string };
+                    if (response.reason) {
+                        error.reason = response.reason;
+                    }
+                    throw error;
                 }
             }),
             catchError((error) => this.errorHandler.handleOperationError(error)),
@@ -199,21 +169,13 @@ export class LobbyOperationsService {
         );
     }
 
-    /**
-     * Validates that the current user has the creator role
-     * @returns Null if valid, or an error observable if not a creator
-     */
     private validateCreatorRole(): Observable<never> | null {
         return this.errorHandler.validateIsCreator();
     }
 
-    /**
-     * Validates that the current user has the participant role
-     * @returns Null if valid, or an error observable if not a participant
-     */
     private validateParticipantRole(): Observable<never> | null {
         if (!this.userRoleService.isParticipant()) {
-            return this.errorHandler.handleError(LobbyOperationError.NotParticipant);
+            return this.errorHandler.handleError(RoomFailureReason.PlayerAlreadyInRoom);
         }
         return null;
     }

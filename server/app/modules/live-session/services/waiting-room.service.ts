@@ -1,16 +1,17 @@
-import { CharacterCreationParams } from '@app/modules/live-session/models/character';
+import { RoomLockChangedPayload } from '@app/modules/live-session/events/event-payloads';
+import { RoomEventType } from '@app/modules/live-session/events/event-types';
+import { countCompletedParticipants, isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
+import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
 import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
-import { BasicLobbyParticipant, CompleteLobbyParticipant, isCompleteParticipant } from '@app/modules/live-session/models/participants';
+import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AvatarManagerService } from './avatar-manager.service';
 import { NameManagerService } from './name-manager.service';
 import { SessionFactoryService } from './session-factory.service';
 import { SessionRegistryService } from './session-registry.service';
 
-/**
- * Service dedicated to waiting room management
- */
 @Injectable()
 export class WaitingRoomService {
     private readonly logger = new Logger(WaitingRoomService.name);
@@ -20,27 +21,20 @@ export class WaitingRoomService {
         private readonly nameManager: NameManagerService,
         private readonly sessionRegistry: SessionRegistryService,
         private readonly sessionFactory: SessionFactoryService,
+        private readonly eventEmitter: EventEmitter2,
     ) {}
 
-    /**
-     * Create a new game lobby
-     * @param params Lobby creation parameters with a complete participant
-     * @returns The created lobby or null if creation failed
-     */
     async createLobby(params: LobbyCreationParams): Promise<GameLobby | null> {
         try {
             const hostId = params.participant.id;
             this.logger.log(`Creating lobby for host ${hostId}`);
 
-            // Create the lobby first to get the channel ID
             const lobby = await this.sessionFactory.createLobby(params);
             const channelId = lobby.channelId;
 
-            // Register the session FIRST before reserving resources
             this.logger.log(`Registering lobby ${channelId} in session registry`);
             this.sessionRegistry.registerSession(channelId, lobby);
 
-            // Now that the session is registered, we can reserve resources
             if (!this.avatarManager.isAvatarAvailable(channelId, params.participant.avatar)) {
                 this.logger.warn(`Avatar ${params.participant.avatar} is already in use in room ${channelId}`);
                 return null;
@@ -48,7 +42,6 @@ export class WaitingRoomService {
 
             this.avatarManager.claimAvatar(channelId, params.participant.avatar);
 
-            // This will now succeed since the session is registered
             this.nameManager.reserveName(channelId, params.participant.name);
 
             this.logger.log(`Created lobby ${channelId} for host ${hostId}`);
@@ -59,12 +52,6 @@ export class WaitingRoomService {
         }
     }
 
-    /**
-     * Add a player to a game lobby (initial join, no character details yet)
-     * @param channelId The ID of the lobby to add the player to
-     * @param participant The basic participant to add
-     * @returns True if the player was added successfully, false otherwise
-     */
     addPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
         const lobby = this.sessionRegistry.getSession(channelId);
         if (!lobby) {
@@ -72,8 +59,14 @@ export class WaitingRoomService {
             return false;
         }
 
-        if (lobby.players.length >= lobby.maxPlayers) {
-            this.logger.warn(`Cannot add player to ${channelId}: lobby is full`);
+        const completedPlayersCount = countCompletedParticipants(lobby.players);
+        if (completedPlayersCount >= lobby.maxPlayers) {
+            this.logger.warn(`Cannot add player to ${channelId}: lobby has maximum completed players (${completedPlayersCount}/${lobby.maxPlayers})`);
+            return false;
+        }
+
+        if (lobby.isLocked && participant.id !== lobby.hostId) {
+            this.logger.warn(`Cannot add player to ${channelId}: lobby is locked`);
             return false;
         }
 
@@ -90,15 +83,22 @@ export class WaitingRoomService {
 
         lobby.players.push(participant);
 
+        if (isCompleteParticipant(participant) && countCompletedParticipants(lobby.players) >= lobby.maxPlayers) {
+            const previousLockState = !!lobby.isLocked;
+            lobby.isLocked = true;
+            this.logger.log(
+                `Auto-locking lobby ${channelId}: max completed players (${countCompletedParticipants(lobby.players)}/${lobby.maxPlayers})`,
+            );
+
+            if (!previousLockState) {
+                this.emitRoomLockChanged(channelId, true);
+            }
+        }
+
         this.logger.log(`Added player ${participant.id} to lobby ${channelId}`);
         return true;
     }
 
-    /**
-     * Complete character creation for a player
-     * @param params The character creation parameters
-     * @returns True if character creation was completed successfully, false otherwise
-     */
     completeCharacterCreation(params: CharacterCreationParams): boolean {
         const lobby = this.findPlayerLobby(params.playerId);
         if (!lobby) {
@@ -155,11 +155,6 @@ export class WaitingRoomService {
         return true;
     }
 
-    /**
-     * Remove a player from a lobby
-     * @param participant The participant to remove
-     * @returns True if the player was successfully removed, false otherwise
-     */
     removePlayer(participant: BasicLobbyParticipant): boolean {
         const lobby = this.findPlayerLobby(participant.id);
         if (!lobby) {
@@ -200,7 +195,19 @@ export class WaitingRoomService {
             this.nameManager.releaseName(channelId, playerToRemove.name);
         }
 
+        const wasAtMaxCapacity = countCompletedParticipants(lobby.players) >= lobby.maxPlayers;
+        const previousLockState = !!lobby.isLocked;
+
         lobby.players.splice(playerIndex, 1);
+
+        if (wasAtMaxCapacity && countCompletedParticipants(lobby.players) < lobby.maxPlayers && lobby.isLocked) {
+            lobby.isLocked = false;
+            this.logger.log(`Auto-unlocking lobby ${channelId}: no longer at maximum completed players`);
+
+            if (previousLockState) {
+                this.emitRoomLockChanged(channelId, false);
+            }
+        }
 
         this.logger.log(`Removed player ${participant.id} from lobby ${channelId}`);
 
@@ -212,29 +219,68 @@ export class WaitingRoomService {
         return true;
     }
 
-    /**
-     * Get the lobby a player is in
-     * @param participant The participant to look up
-     * @returns The GameLobby object if the player is in a lobby, or null if not found
-     */
     getPlayerLobby(participant: BasicLobbyParticipant): GameLobby | null {
         return this.findPlayerLobby(participant.id);
     }
 
-    /**
-     * Get all available avatars for a lobby
-     * @param channelId The ID of the lobby
-     * @returns An array of available avatars
-     */
     getAvailableAvatars(channelId: string): Avatar[] {
         return this.avatarManager.getAvailableAvatars(channelId);
     }
 
-    /**
-     * Find a player's lobby by searching through all registered sessions
-     * @param playerId The ID of the player to find
-     * @returns The player's lobby or null if not found
-     */
+    lockLobby(roomId: string): boolean {
+        const lobby = this.sessionRegistry.getSession(roomId);
+        if (!lobby) return false;
+
+        const previousLockState = !!lobby.isLocked;
+        lobby.isLocked = true;
+        this.logger.log(`Locked lobby ${roomId}`);
+
+        if (!previousLockState) {
+            this.emitRoomLockChanged(roomId, true);
+        }
+
+        return true;
+    }
+
+    unlockLobby(roomId: string): boolean {
+        const lobby = this.sessionRegistry.getSession(roomId);
+        if (!lobby) return false;
+
+        const completedPlayersCount = countCompletedParticipants(lobby.players);
+        if (completedPlayersCount >= lobby.maxPlayers) {
+            this.logger.log(`Cannot unlock lobby ${roomId}: already at max completed players (${completedPlayersCount}/${lobby.maxPlayers})`);
+            return false;
+        }
+
+        const previousLockState = !!lobby.isLocked;
+        lobby.isLocked = false;
+        this.logger.log(`Unlocked lobby ${roomId}`);
+
+        if (previousLockState) {
+            this.emitRoomLockChanged(roomId, false);
+        }
+
+        return true;
+    }
+
+    isLobbyLocked(roomId: string): boolean {
+        const lobby = this.sessionRegistry.getSession(roomId);
+        if (!lobby) return false;
+
+        return !!lobby.isLocked;
+    }
+
+    private emitRoomLockChanged(roomId: string, isLocked: boolean): void {
+        const payload: RoomLockChangedPayload = {
+            type: RoomEventType.RoomLockChanged,
+            channelId: roomId,
+            isLocked,
+        };
+
+        this.eventEmitter.emit(RoomEventType.RoomLockChanged, payload);
+        this.logger.log(`Emitted ${RoomEventType.RoomLockChanged} event for room ${roomId}, locked=${isLocked}`);
+    }
+
     private findPlayerLobby(playerId: string): GameLobby | null {
         const allLobbies = this.sessionRegistry.getAllSessions();
         return allLobbies.find((lobby) => lobby.players.some((player) => player.id === playerId)) || null;

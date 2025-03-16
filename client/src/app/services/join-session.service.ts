@@ -9,11 +9,15 @@ import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
 import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.enum';
 import { ConnectionStatus, JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session.interface';
 import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
-import { RoomFailureReason } from '@common/dto/session/waiting-room.event-type';
+import { RoomFailureReason } from '@common/dto/room-event.dto';
 import { BehaviorSubject, catchError, map, merge, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import { UserRoleService } from './user-role.service';
 import { SocketClientService } from './websockets/socket-client.service';
 import { WaitingRoomSocketService } from './websockets/waiting-room-socket.service';
+
+interface ExtendedJoinGameState extends JoinGameState {
+    errorReason?: RoomFailureReason;
+}
 
 @Injectable({
     providedIn: 'root',
@@ -41,7 +45,7 @@ export class JoinSessionService implements OnDestroy {
     private readonly socketClient = inject(SocketClientService);
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
-    private readonly state = new BehaviorSubject<JoinGameState>({ error: null });
+    private readonly state = new BehaviorSubject<ExtendedJoinGameState>({ error: null });
     private readonly destroy$ = new Subject<void>();
     private socketConnectionTimeout: number | null = null;
 
@@ -59,12 +63,28 @@ export class JoinSessionService implements OnDestroy {
 
         this.lobbyFacade.roomEvents$.pipe(takeUntil(this.destroy$)).subscribe((event) => {
             if (event.type === RoomEventType.Error) {
-                this.setErrorMessage(this.lobbyFacade.errorMessage() || SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
+                const errorCode = this.lobbyFacade.errorCode();
+                const errorMessage = errorCode ? errorCode.toString() : SESSION_JOIN_ERROR_MESSAGES.defaultFailure;
+                let failureReason: RoomFailureReason | undefined;
+
+                if (errorCode) {
+                    const errorStr = errorCode.toString();
+                    const matchingReason = Object.values(RoomFailureReason).find((reason) => reason === errorStr);
+                    if (matchingReason) {
+                        failureReason = matchingReason as RoomFailureReason;
+                    }
+                }
+
+                this.setErrorMessage(errorMessage, failureReason);
+                if (errorCode) {
+                    this.lobbyFacade.clearErrorCode();
+                }
             }
         });
     }
 
     verifyAccessCode(accessCode: string, setParticipantRole: boolean, autoJoin: boolean): Observable<JoinGameResponse> {
+        console.log('verifyAccessCode', accessCode, setParticipantRole, autoJoin);
         if (setParticipantRole) {
             this.userRoleService.setParticipant();
         }
@@ -90,10 +110,12 @@ export class JoinSessionService implements OnDestroy {
     }
 
     verifyAndJoinRoom(accessCode: string): Observable<boolean> {
+        console.log('verifyAndJoinRoom', accessCode);
         return this.verifyAccessCode(accessCode, true, true).pipe(map((response) => response.success && response.joinedRoom === true));
     }
 
     joinRoom(roomId: string): Observable<boolean> {
+        console.log('joinRoom', roomId);
         const socketId = this.socketClient.getSocketId();
         if (!socketId) {
             this.setErrorMessage(CONNECTION_ERROR_MESSAGES.connectionFailure);
@@ -110,6 +132,10 @@ export class JoinSessionService implements OnDestroy {
         );
     }
 
+    currentErrorReason(): RoomFailureReason | undefined {
+        return this.state.value.errorReason;
+    }
+
     ngOnDestroy(): void {
         this.clearSocketConnectionTimeout();
         this.destroy$.next();
@@ -119,7 +145,7 @@ export class JoinSessionService implements OnDestroy {
     }
 
     clearErrorMessage(): void {
-        this.state.next({ error: null });
+        this.state.next({ error: null, errorReason: undefined });
     }
 
     reconnectToSocketServer(): void {
@@ -189,8 +215,8 @@ export class JoinSessionService implements OnDestroy {
         return accessCode.trim();
     }
 
-    private setErrorMessage(error: string): void {
-        this.state.next({ error });
+    private setErrorMessage(error: string, reason?: RoomFailureReason): void {
+        this.state.next({ error, errorReason: reason });
     }
 
     private initializeRoomState(roomId: string, playerId: string, hostId: string): void {
@@ -242,7 +268,7 @@ export class JoinSessionService implements OnDestroy {
         if (joinResponse.reason) {
             const errorKey = joinResponse.reason as RoomFailureReason;
             const errorMessage = (SERVER_ERROR_MESSAGES as Record<string, string>)[errorKey] || SESSION_JOIN_ERROR_MESSAGES.defaultFailure;
-            this.setErrorMessage(errorMessage);
+            this.setErrorMessage(errorMessage, errorKey);
         } else {
             this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
         }
@@ -257,8 +283,9 @@ export class JoinSessionService implements OnDestroy {
 
     private handleInvalidVerification(reason: string | undefined, sanitizedCode: string): Observable<JoinGameResponse> {
         if (reason) {
-            const errorMessage = (SERVER_ERROR_MESSAGES as Record<string, string>)[reason] || SESSION_JOIN_ERROR_MESSAGES.defaultFailure;
-            this.setErrorMessage(errorMessage);
+            const errorKey = reason as RoomFailureReason;
+            const errorMessage = (SERVER_ERROR_MESSAGES as Record<string, string>)[errorKey] || SESSION_JOIN_ERROR_MESSAGES.defaultFailure;
+            this.setErrorMessage(errorMessage, errorKey);
         } else {
             this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
         }

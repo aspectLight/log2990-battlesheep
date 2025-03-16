@@ -1,6 +1,6 @@
 import { NotificationType } from '@app/enums/connection.enum';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason, RoomFailureReason } from '@common/dto';
+import { RoomEndReason, RoomFailureReason } from '@common/dto/room-event.dto';
 
 /**
  * Notification timing constants

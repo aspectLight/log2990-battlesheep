@@ -1,7 +1,7 @@
 import { FormControl } from '@angular/forms';
 import { WaitingRoomError } from '@app/constants/game-session.constants';
 import { ConnectionState, NotificationType } from '@app/enums/connection.enum';
-import { StartGameFailureReason } from '@common/dto/session/waiting-room.event-type';
+import { StartGameFailureReason } from '@common/dto/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -62,6 +62,9 @@ export interface VerifyAccessCodeResponse {
 export interface WaitingRoomPageState {
     isStartingGame: boolean;
     error: WaitingRoomError | null;
+    isRoomLocked: boolean;
+    isToggling: boolean;
+    isLeavingRoom: boolean;
 }
 
 /**

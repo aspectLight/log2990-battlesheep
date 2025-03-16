@@ -32,7 +32,7 @@ export interface SessionParticipant {
     readonly avatar: Avatar;
 
     /** @property Initial position on the map */
-    spawnPoint: GridCoordinate;
+    readonly spawnPoint: GridCoordinate;
     /** @property Current position on the map */
     position: GridCoordinate;
     /** @property Primary attribute that gets bonuses */
@@ -42,9 +42,6 @@ export interface SessionParticipant {
     attributes: Record<Attribute, number>;
     /** @property Maximum possible attribute values */
     readonly maxAttributes: Record<Attribute, number>;
-
-    /** @property Available movement points */
-    // movementPoints: number;
 
     /** @property Total combat encounters won */
     readonly combatsWon: number;

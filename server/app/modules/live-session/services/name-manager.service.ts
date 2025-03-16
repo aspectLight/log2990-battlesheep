@@ -12,9 +12,6 @@ export class NameManagerService {
 
     constructor(private readonly sessionRegistry: SessionRegistryService) {}
 
-    /**
-     * Check if a name is available in a session
-     */
     isNameAvailable(sessionId: string, name: string): boolean {
         const normalizedName = name.toLowerCase();
 
@@ -27,9 +24,6 @@ export class NameManagerService {
         return !sessionNames.has(normalizedName);
     }
 
-    /**
-     * Reserve a name for a player in a session
-     */
     reserveName(sessionId: string, name: string): boolean {
         const normalizedName = name.toLowerCase();
 
@@ -54,9 +48,6 @@ export class NameManagerService {
         return true;
     }
 
-    /**
-     * Release a name when a player leaves or changes their name
-     */
     releaseName(sessionId: string, name: string): boolean {
         const normalizedName = name.toLowerCase();
 
@@ -79,9 +70,6 @@ export class NameManagerService {
         return released;
     }
 
-    /**
-     * Check if a player needs to change their name when joining a session
-     */
     suggestUniqueName(sessionId: string, originalName: string): string {
         if (this.isNameAvailable(sessionId, originalName)) {
             return originalName;
@@ -99,9 +87,6 @@ export class NameManagerService {
         return suggestedName;
     }
 
-    /**
-     * Clean up names when a session is deleted
-     */
     clearSessionNames(sessionId: string): void {
         if (this.sessionPlayerNames.has(sessionId)) {
             this.sessionPlayerNames.delete(sessionId);

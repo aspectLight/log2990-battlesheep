@@ -8,6 +8,7 @@ import { JoinFormControl } from '@app/enums/validation.enum';
 import { ConnectionStatus, ConnectionUIState, LoadingState } from '@app/interfaces/session.interface';
 import { JoinSessionService } from '@app/services/join-session.service';
 import { UserRoleService } from '@app/services/user-role.service';
+import { RoomFailureReason } from '@common/dto/room-event.dto';
 
 import { Observable, Subject, takeUntil } from 'rxjs';
 
@@ -69,6 +70,18 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
 
     tryReconnect(): void {
         this.joinGameService.reconnectToSocketServer();
+    }
+
+    isRoomFull(): boolean {
+        return this.joinGameService.currentErrorReason() === RoomFailureReason.RoomFull;
+    }
+
+    isRoomLocked(): boolean {
+        return this.joinGameService.currentErrorReason() === RoomFailureReason.RoomLocked;
+    }
+
+    onReturn(): void {
+        this.router.navigate([ROUTES.home]);
     }
 
     ngOnDestroy(): void {

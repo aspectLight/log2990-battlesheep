@@ -8,6 +8,8 @@ export enum WaitingRoomError {
     InvalidState = 'InvalidState',
     PlayerKicked = 'PlayerKicked',
     RoomClosed = 'RoomClosed',
+    NotEnoughPlayers = 'NotEnoughPlayers',
+    TooManyPlayers = 'TooManyPlayers',
 }
 /**
  * Access code configuration and validation
@@ -66,6 +68,14 @@ export const WAITING_ROOM_MESSAGES = {
         [WaitingRoomError.RoomClosed]: {
             title: 'Salle fermée',
             message: "L'hôte a fermé la salle. Vous allez être redirigé.",
+        },
+        [WaitingRoomError.NotEnoughPlayers]: {
+            title: 'Pas assez de joueurs',
+            message: "Vous avez besoin d'au moins 2 joueurs pour démarrer la partie.",
+        },
+        [WaitingRoomError.TooManyPlayers]: {
+            title: 'Trop de joueurs',
+            message: 'La taille de jeu sélectionnée a une limite de joueurs qui a été dépassée.',
         },
     },
 } as const;
