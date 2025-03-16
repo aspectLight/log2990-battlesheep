@@ -120,11 +120,11 @@ describe('DraggableItemComponent', () => {
 
     it('should handle dragstart event when not disabled', () => {
         const dataTransfer = jasmine.createSpyObj('DataTransfer', ['setData']);
-        
+
         // Create a custom event instead of using the DragEvent constructor
         const dragEvent = new CustomEvent('dragstart');
         Object.defineProperty(dragEvent, 'dataTransfer', {
-            value: dataTransfer
+            value: dataTransfer,
         });
 
         const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
@@ -141,11 +141,11 @@ describe('DraggableItemComponent', () => {
         fixture.detectChanges();
 
         const dataTransfer = jasmine.createSpyObj('DataTransfer', ['setData']);
-        
+
         // Create a custom event instead of using the DragEvent constructor
         const dragEvent = new CustomEvent('dragstart');
         Object.defineProperty(dragEvent, 'dataTransfer', {
-            value: dataTransfer
+            value: dataTransfer,
         });
 
         const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
@@ -158,7 +158,7 @@ describe('DraggableItemComponent', () => {
         // Create a custom event with null dataTransfer
         const dragEvent = new CustomEvent('dragstart');
         Object.defineProperty(dragEvent, 'dataTransfer', {
-            value: null
+            value: null,
         });
 
         const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
