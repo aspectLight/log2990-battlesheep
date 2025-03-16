@@ -1,6 +1,11 @@
+import { GameStateEventType } from '@app/modules/live-session/events/types/game-state.event-type';
 import { LiveSession, SessionState } from '@app/modules/live-session/models/session.model';
 import { Injectable, Logger } from '@nestjs/common';
+import { EventBusService } from './event-bus.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
+
+const MAX_TURN_TIME_SECONDS = 60;
+const MAX_PLAYERS = 4;
 
 /**
  * Service responsible for managing game state modifications
@@ -8,8 +13,45 @@ import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 @Injectable()
 export class GameStateManager {
     private readonly logger = new Logger(GameStateManager.name);
+    private readonly gameStates = new Map<string, unknown>();
 
-    constructor(private readonly sessionOrchestrator: LiveSessionOrchestrator) {}
+    constructor(
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly eventBus: EventBusService,
+    ) {}
+
+    /**
+     * Initializes the game state for a channel
+     * @param channelId The session channel ID
+     */
+    initializeGameState(channelId: string): void {
+        this.gameStates.set(channelId, {});
+        this.logger.debug(`Initialized game state for channel: ${channelId}`);
+    }
+
+    /**
+     * Updates the game state
+     * @param channelId The session channel ID
+     */
+    updateGameState(channelId: string): void {
+        this.logger.debug(`Updated game state for channel: ${channelId}`);
+        this.eventBus.emit(GameStateEventType.GameEnded, { channelId });
+    }
+
+    /**
+     * Gets the game state
+     * @param channelId The session channel ID
+     * @returns The game state
+     */
+    getGameState(channelId: string): unknown {
+        const state = this.gameStates.get(channelId);
+        if (!state) {
+            this.logger.debug(`Retrieved game state for channel: ${channelId}`);
+            return undefined;
+        }
+        this.logger.debug(`Retrieved game state for channel: ${channelId}`);
+        return state;
+    }
 
     /**
      * Updates the current turn player ID
@@ -18,6 +60,23 @@ export class GameStateManager {
      * @returns True if the update was successful, false otherwise
      */
     updateCurrentTurnPlayer(channelId: string, newTurnPlayerId: string): boolean {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
+            return false;
+        }
+
+        const player = session.participants.find((p) => p.id === newTurnPlayerId);
+        if (!player) {
+            this.logger.warn(`Invalid player ID: ${newTurnPlayerId}`);
+            return false;
+        }
+
+        if (player.hasAbandoned) {
+            this.logger.warn(`Cannot set turn to abandoned player: ${newTurnPlayerId}`);
+            return false;
+        }
+
         return this.updateSessionState(channelId, (state) => {
             state.currentTurnPlayerId = newTurnPlayerId;
             return state;
@@ -31,10 +90,31 @@ export class GameStateManager {
      * @returns True if the update was successful, false otherwise
      */
     updateSessionState(channelId: string, updateFn: (state: SessionState) => SessionState): boolean {
-        return this.sessionOrchestrator.updateSession(channelId, (session) => {
-            session.state = updateFn(session.state);
-            return session;
-        });
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
+            return false;
+        }
+
+        try {
+            const updatedState = updateFn(session.state);
+            if (!updatedState) {
+                this.logger.error('Invalid state update: State cannot be null');
+                return false;
+            }
+
+            // Validate state
+            if (!this.validateState(updatedState)) {
+                this.logger.error('Invalid state update: State validation failed');
+                return false;
+            }
+
+            session.state = updatedState;
+            return this.sessionOrchestrator.updateSession(channelId, () => session);
+        } catch (error) {
+            this.logger.error(`Error updating session state: ${(error as Error).message}`);
+            return false;
+        }
     }
 
     /**
@@ -45,6 +125,16 @@ export class GameStateManager {
      * @returns True if the update was successful, false otherwise
      */
     updateTurnState(channelId: string, newTurnPlayerId: string, turnTimeRemaining: number): boolean {
+        if (turnTimeRemaining < 0) {
+            this.logger.warn('Turn time cannot be negative');
+            return false;
+        }
+
+        if (turnTimeRemaining > MAX_TURN_TIME_SECONDS) {
+            this.logger.warn(`Turn time exceeds maximum allowed: ${turnTimeRemaining}`);
+            return false;
+        }
+
         return this.updateSessionState(channelId, (state) => {
             state.currentTurnPlayerId = newTurnPlayerId;
             state.turnTimeRemaining = turnTimeRemaining;
@@ -59,6 +149,16 @@ export class GameStateManager {
      * @returns True if the update was successful, false otherwise
      */
     updateTurnTimeRemaining(channelId: string, timeRemaining: number): boolean {
+        if (timeRemaining < 0) {
+            this.logger.warn('Turn time cannot be negative');
+            return false;
+        }
+
+        if (timeRemaining > MAX_TURN_TIME_SECONDS) {
+            this.logger.warn(`Invalid turn time: ${timeRemaining}`);
+            return false;
+        }
+
         return this.updateSessionState(channelId, (state) => {
             state.turnTimeRemaining = timeRemaining;
             return state;
@@ -66,55 +166,89 @@ export class GameStateManager {
     }
 
     /**
-     * Updates the active participant count based on non-abandoned players
+     * Updates the active participant count
      * @param channelId The session channel ID
      * @returns True if the update was successful, false otherwise
      */
     updateActiveParticipantCount(channelId: string): boolean {
-        return this.sessionOrchestrator.updateSession(channelId, (session) => {
-            const activeCount = session.participants.filter((p) => !p.hasAbandoned).length;
-            session.state.activeParticipantCount = activeCount;
-            return session;
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
+            return false;
+        }
+
+        const activeCount = session.participants.filter((p) => !p.hasAbandoned).length;
+        if (activeCount === 0) {
+            this.logger.warn('No active participants remaining');
+        }
+
+        return this.updateSessionState(channelId, (state) => {
+            state.activeParticipantCount = activeCount;
+            return state;
         });
     }
 
     /**
-     * Updates the player count in the session config
+     * Updates the player count in session config
      * @param channelId The session channel ID
-     * @param newCount The new player count
+     * @param count The new player count
      * @returns True if the update was successful, false otherwise
      */
-    updatePlayerCount(channelId: string, newCount: number): boolean {
-        return this.sessionOrchestrator.updateSession(channelId, (session) => {
-            session.config.numberOfPlayers = newCount;
-            return session;
-        });
+    updatePlayerCount(channelId: string, count: number): boolean {
+        if (count < 0) {
+            this.logger.warn(`Invalid player count: ${count}`);
+            return false;
+        }
+
+        if (count > MAX_PLAYERS) {
+            this.logger.warn(`Player count exceeds maximum allowed: ${count}`);
+            return false;
+        }
+
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
+            return false;
+        }
+
+        session.config.numberOfPlayers = count;
+        return this.sessionOrchestrator.updateSession(channelId, () => session);
     }
 
     /**
-     * Advances the game to the next turn, updating turn player and time
+     * Advances to the next turn
      * @param channelId The session channel ID
-     * @param turnDurationSeconds The duration of a turn in seconds
+     * @param turnTimeRemaining The time remaining for the next turn
      * @returns True if the update was successful, false otherwise
      */
-    advanceToNextTurn(channelId: string, turnDurationSeconds: number): boolean {
-        const session = this.getSessionState(channelId);
+    advanceToNextTurn(channelId: string, turnTimeRemaining: number): boolean {
+        const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
             this.logger.warn(`Cannot advance turn: Session ${channelId} not found`);
             return false;
         }
 
-        const activePlayers = session.participants.filter((p) => !p.hasAbandoned);
-        if (activePlayers.length === 0) {
+        if (session.state.activeParticipantCount === 0) {
             this.logger.warn(`Cannot advance turn: No active players in session ${channelId}`);
             return false;
         }
 
-        const currentTurnIdx = activePlayers.findIndex((p) => p.id === session.state.currentTurnPlayerId);
-        const nextTurnIdx = (currentTurnIdx + 1) % activePlayers.length;
-        const nextPlayerId = activePlayers[nextTurnIdx].id;
+        if (session.state.activeParticipantCount === 1) {
+            this.logger.warn('Cannot advance turn: Only one active player remaining');
+            return false;
+        }
 
-        return this.updateTurnState(channelId, nextPlayerId, turnDurationSeconds);
+        const activePlayers = session.participants.filter((p) => !p.hasAbandoned);
+        if (activePlayers.length === 0) {
+            this.logger.warn('Cannot advance turn: Game has ended');
+            return false;
+        }
+
+        const currentPlayerIndex = activePlayers.findIndex((p) => p.id === session.state.currentTurnPlayerId);
+        const nextPlayerIndex = (currentPlayerIndex + 1) % activePlayers.length;
+        const nextPlayer = activePlayers[nextPlayerIndex];
+
+        return this.updateTurnState(channelId, nextPlayer.id, turnTimeRemaining);
     }
 
     /**
@@ -124,5 +258,13 @@ export class GameStateManager {
      */
     getSessionState(channelId: string): LiveSession | null {
         return this.sessionOrchestrator.getSession(channelId);
+    }
+
+    private validateState(state: SessionState): boolean {
+        return (
+            typeof state.currentTurnPlayerId === 'string' &&
+            typeof state.turnTimeRemaining === 'number' &&
+            typeof state.activeParticipantCount === 'number'
+        );
     }
 }

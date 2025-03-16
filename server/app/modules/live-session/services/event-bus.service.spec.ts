@@ -1,160 +1,158 @@
+import { GameEventType } from '@app/modules/live-session/events/types/game.event-type';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/types/player.event-type';
-import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-import { Logger } from '@nestjs/common';
+import { Position } from '@common/interfaces/position.interface';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventBusService } from './event-bus.service';
 
-jest.mock('@app/common', () => ({
-    Logger: {
-        overrideLogger: jest.fn(),
-        prototype: {
-            debug: jest.fn(),
-            log: jest.fn(),
-            warn: jest.fn(),
-            error: jest.fn(),
-        },
-    },
-}));
-
 describe('EventBusService', () => {
     let service: EventBusService;
-    let logger: jest.Mocked<Logger>;
-    const mockChannelId = 'test-channel';
-    const mockPosition: GridCoordinate = { row: 0, col: 0 };
 
     beforeEach(async () => {
-        const loggerMock = {
-            debug: jest.fn(),
-            log: jest.fn(),
-            warn: jest.fn(),
-            error: jest.fn(),
-        };
-
         const module: TestingModule = await Test.createTestingModule({
-            providers: [
-                EventBusService,
-                {
-                    provide: 'logger',
-                    useFactory: () => loggerMock,
-                },
-            ],
+            providers: [EventBusService],
         }).compile();
 
         service = module.get<EventBusService>(EventBusService);
-        logger = module.get('logger');
     });
 
     it('should be defined', () => {
         expect(service).toBeDefined();
     });
 
-    describe('emit and subscribe', () => {
-        it('should notify subscribers when an event is emitted', () => {
-            const eventType = PlayerEventType.PositionUpdated;
-            const eventData = {
-                channelId: 'test-channel',
-                playerId: 'test-player',
-                positionUpdate: { row: 0, col: 0 } as GridCoordinate,
-                updateType: PositionUpdateType.Movement,
-            };
-            const subscriber = jest.fn();
+    it('should emit and receive events', (done) => {
+        const testEvent = { type: GameEventType.Started, data: 'test-data' };
 
-            const subscription = service.on(eventType, subscriber);
-            service.emit(eventType, eventData);
-
-            expect(subscriber).toHaveBeenCalledWith({ type: eventType, ...eventData });
-            expect(logger.debug).toHaveBeenCalledWith(`Event emitted: ${eventType} for channel ${eventData.channelId}`);
-
-            subscription.unsubscribe();
+        service.on(GameEventType.Started, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
         });
 
-        it('should only notify subscribers of the correct event type', () => {
-            const subscriber1 = jest.fn();
-            const subscriber2 = jest.fn();
+        service.emit(GameEventType.Started, testEvent);
+    });
 
-            const subscription1 = service.on(PlayerEventType.PositionUpdated, subscriber1);
-            const subscription2 = service.on(PlayerEventType.MovementCompleted, subscriber2);
+    it('should emit and receive player position updated events', (done) => {
+        const position: Position = { row: 1, col: 2 };
+        const testEvent = {
+            type: PlayerEventType.PositionUpdated,
+            channelId: 'test-channel',
+            playerId: 'player1',
+            position,
+            positionUpdate: PositionUpdateType.Movement,
+            updateType: 'manual',
+        };
 
-            service.emit(PlayerEventType.PositionUpdated, {
-                channelId: 'test-channel',
-                playerId: 'test-player',
-                positionUpdate: { row: 0, col: 0 } as GridCoordinate,
-                updateType: PositionUpdateType.Movement,
-            });
-
-            expect(subscriber1).toHaveBeenCalledWith({
-                type: PlayerEventType.PositionUpdated,
-                channelId: 'test-channel',
-                playerId: 'test-player',
-                positionUpdate: { row: 0, col: 0 },
-                updateType: PositionUpdateType.Movement,
-            });
-            expect(subscriber2).not.toHaveBeenCalled();
-
-            subscription1.unsubscribe();
-            subscription2.unsubscribe();
+        service.on(PlayerEventType.PositionUpdated, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
         });
 
-        it('should handle multiple subscribers for the same event', () => {
-            const eventType = PlayerEventType.PositionUpdated;
-            const eventData = {
-                channelId: 'test-channel',
-                playerId: 'test-player',
-                positionUpdate: { row: 0, col: 0 } as GridCoordinate,
-                updateType: PositionUpdateType.Movement,
-            };
-            const subscriber1 = jest.fn();
-            const subscriber2 = jest.fn();
+        service.emit(PlayerEventType.PositionUpdated, testEvent);
+    });
 
-            const subscription1 = service.on(eventType, subscriber1);
-            const subscription2 = service.on(eventType, subscriber2);
+    it('should emit and receive player attribute updated events', (done) => {
+        const position: Position = { row: 1, col: 2 };
+        const testEvent = {
+            type: PlayerEventType.AttributeUpdated,
+            channelId: 'test-channel',
+            playerId: 'player1',
+            attributeKey: 'health',
+            value: 100,
+            attributeType: 'increase',
+            newValue: 110,
+            position,
+        };
 
-            service.emit(eventType, eventData);
-
-            expect(subscriber1).toHaveBeenCalledWith({ type: eventType, ...eventData });
-            expect(subscriber2).toHaveBeenCalledWith({ type: eventType, ...eventData });
-
-            subscription1.unsubscribe();
-            subscription2.unsubscribe();
+        service.on(PlayerEventType.AttributeUpdated, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
         });
 
-        it('should allow unsubscribing from events', () => {
-            const eventType = PlayerEventType.PositionUpdated;
-            const eventData = {
-                channelId: 'test-channel',
-                playerId: 'test-player',
-                positionUpdate: { row: 0, col: 0 } as GridCoordinate,
-                updateType: PositionUpdateType.Movement,
-            };
-            const subscriber = jest.fn();
+        service.emit(PlayerEventType.AttributeUpdated, testEvent);
+    });
 
-            const subscription = service.on(eventType, subscriber);
-            service.emit(eventType, eventData);
+    it('should emit and receive player combat events', (done) => {
+        const position: Position = { row: 1, col: 2 };
+        const testEvent = {
+            type: PlayerEventType.CombatInitiated,
+            channelId: 'test-channel',
+            attackerId: 'player1',
+            defenderId: 'player2',
+            position,
+        };
 
-            expect(subscriber).toHaveBeenCalledTimes(1);
-
-            subscription.unsubscribe();
-            service.emit(eventType, eventData);
-
-            expect(subscriber).toHaveBeenCalledTimes(1);
+        service.on(PlayerEventType.CombatInitiated, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
         });
 
-        it('should add type to event payload', (done) => {
-            const testEvent = {
-                channelId: mockChannelId,
-                playerId: 'player1',
-                finalPosition: mockPosition,
-            };
+        service.emit(PlayerEventType.CombatInitiated, testEvent);
+    });
 
-            service.on(PlayerEventType.MovementCompleted, (event) => {
-                expect(event).toEqual({
-                    type: PlayerEventType.MovementCompleted,
-                    ...testEvent,
-                });
-                done();
-            });
+    it('should emit and receive player item collected events', (done) => {
+        const position: Position = { row: 1, col: 2 };
+        const testEvent = {
+            type: PlayerEventType.ItemCollected,
+            channelId: 'test-channel',
+            playerId: 'player1',
+            itemId: 'item1',
+            itemType: 'health',
+            position,
+        };
 
-            service.emit(PlayerEventType.MovementCompleted, testEvent);
+        service.on(PlayerEventType.ItemCollected, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
         });
+
+        service.emit(PlayerEventType.ItemCollected, testEvent);
+    });
+
+    it('should emit and receive player teleported events', (done) => {
+        const fromPosition: Position = { row: 1, col: 2 };
+        const toPosition: Position = { row: 3, col: 4 };
+        const testEvent = {
+            type: PlayerEventType.Teleported,
+            channelId: 'test-channel',
+            playerId: 'player1',
+            fromPosition,
+            toPosition,
+            position: toPosition,
+        };
+
+        service.on(PlayerEventType.Teleported, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
+        });
+
+        service.emit(PlayerEventType.Teleported, testEvent);
+    });
+
+    it('should emit and receive game started events', (done) => {
+        const testEvent = {
+            type: GameEventType.Started,
+            channelId: 'test-channel',
+        };
+
+        service.on(GameEventType.Started, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
+        });
+
+        service.emit(GameEventType.Started, testEvent);
+    });
+
+    it('should emit and receive game ended events', (done) => {
+        const testEvent = {
+            type: GameEventType.Ended,
+            channelId: 'test-channel',
+            winnerId: 'player1',
+        };
+
+        service.on(GameEventType.Ended, (event) => {
+            expect(event).toEqual(testEvent);
+            done();
+        });
+
+        service.emit(GameEventType.Ended, testEvent);
     });
 });

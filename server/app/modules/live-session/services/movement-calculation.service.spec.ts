@@ -121,6 +121,40 @@ describe('MovementCalculationService', () => {
             expect(result).not.toContainEqual({ row: 0, col: 1 }); // Trap position
             expect(result).not.toContainEqual({ row: 1, col: 1 }); // Gate position
         });
+
+        it('should handle different terrain types', () => {
+            const currentPosition = { row: 0, col: 0 };
+            const terrainWithDifferentTypes = [
+                [
+                    { type: TileType.Grass, position: { row: 0, col: 0 } },
+                    { type: TileType.Ice, position: { row: 0, col: 1 } },
+                ],
+                [
+                    { type: TileType.Water, position: { row: 1, col: 0 } },
+                    { type: TileType.Wall, position: { row: 1, col: 1 } },
+                ],
+            ];
+            const result = service.calculatePossibleMoves(terrainWithDifferentTypes, [], currentPosition, 3);
+            expect(result).toContainEqual({ row: 0, col: 0 }); // Current position
+            expect(result).toContainEqual({ row: 0, col: 1 }); // Ice tile
+            expect(result).not.toContainEqual({ row: 1, col: 1 }); // Wall tile
+        });
+
+        it('should handle out of bounds positions', () => {
+            const currentPosition = { row: 2, col: 2 };
+            const result = service.calculatePossibleMoves(mockTerrain, [], currentPosition, 5);
+            expect(result).not.toContainEqual({ row: -1, col: 0 });
+            expect(result).not.toContainEqual({ row: 3, col: 0 });
+            expect(result).not.toContainEqual({ row: 0, col: -1 });
+            expect(result).not.toContainEqual({ row: 0, col: 3 });
+        });
+
+        it('should handle zero movement points with obstacles', () => {
+            const currentPosition = { row: 0, col: 0 };
+            const objects = [{ type: ItemType.Trap, position: currentPosition }];
+            const result = service.calculatePossibleMoves(mockTerrain, objects, currentPosition, 0);
+            expect(result).toEqual([currentPosition]);
+        });
     });
 
     describe('findShortestPath', () => {
@@ -136,6 +170,30 @@ describe('MovementCalculationService', () => {
             expect(result).toBe(expectedPath);
             expect(pathFinder.findShortestPath).toHaveBeenCalledWith(mockTerrain, mockObjects, start, destination);
         });
+
+        it('should handle path with obstacles', () => {
+            const start: GridCoordinate = { row: 0, col: 0 };
+            const destination: GridCoordinate = { row: 2, col: 2 };
+            const objects = [
+                { type: ItemType.Trap, position: { row: 1, col: 1 } },
+                { type: ItemType.Gate, position: { row: 0, col: 1 } },
+            ];
+            const expectedPath = [start, { row: 1, col: 0 }, { row: 2, col: 1 }, destination];
+
+            pathFinder.findShortestPath.mockReturnValue(expectedPath);
+
+            const result = service.findShortestPath(mockTerrain, objects, start, destination);
+            expect(result).toEqual(expectedPath);
+        });
+
+        it('should handle unreachable destination', () => {
+            const start: GridCoordinate = { row: 0, col: 0 };
+            const destination: GridCoordinate = { row: 1, col: 1 };
+            pathFinder.findShortestPath.mockReturnValue(null);
+
+            const result = service.findShortestPath(mockTerrain, mockObjects, start, destination);
+            expect(result).toBeNull();
+        });
     });
 
     describe('calculateMovementCost', () => {
@@ -149,6 +207,24 @@ describe('MovementCalculationService', () => {
 
             expect(result).toBe(expectedCost);
             expect(pathFinder.calculateMovementCost).toHaveBeenCalledWith(position, mockTerrain);
+        });
+
+        it('should handle different terrain types for movement cost', () => {
+            const position: GridCoordinate = { row: 0, col: 1 }; // Ice tile position
+            const expectedCost = 1;
+            pathFinder.calculateMovementCost.mockReturnValue(expectedCost);
+
+            const result = service.calculateMovementCost(position, mockTerrain);
+            expect(result).toBe(expectedCost);
+        });
+
+        it('should handle wall tiles', () => {
+            const position: GridCoordinate = { row: 0, col: 2 }; // Wall tile position
+            const expectedCost = Infinity;
+            pathFinder.calculateMovementCost.mockReturnValue(expectedCost);
+
+            const result = service.calculateMovementCost(position, mockTerrain);
+            expect(result).toBe(expectedCost);
         });
     });
 
@@ -182,6 +258,40 @@ describe('MovementCalculationService', () => {
             const spawnPoint = { row: 0, col: 0 };
             const result = service.findValidRespawnPosition(spawnPoint, manyPlayers);
             expect(result).toEqual({ row: 2, col: 2 });
+        });
+
+        it('should handle all adjacent positions occupied', () => {
+            const spawnPoint = { row: 1, col: 1 };
+            const players = [
+                { position: { row: 0, col: 0 } },
+                { position: { row: 0, col: 1 } },
+                { position: { row: 0, col: 2 } },
+                { position: { row: 1, col: 0 } },
+                { position: { row: 1, col: 1 } },
+                { position: { row: 1, col: 2 } },
+                { position: { row: 2, col: 0 } },
+                { position: { row: 2, col: 1 } },
+                { position: { row: 2, col: 2 } },
+            ] as SessionParticipant[];
+
+            const result = service.findValidRespawnPosition(spawnPoint, players);
+            expect(result).toBeDefined();
+            expect(result).not.toEqual(spawnPoint);
+            expect(service.isPositionOccupied(result, players)).toBe(false);
+        });
+
+        it('should handle edge of map spawn points', () => {
+            const spawnPoint = { row: 0, col: 0 };
+            const players = [
+                { position: { row: 0, col: 1 } },
+                { position: { row: 1, col: 0 } },
+                { position: { row: 1, col: 1 } },
+            ] as SessionParticipant[];
+
+            const result = service.findValidRespawnPosition(spawnPoint, players);
+            expect(result).toBeDefined();
+            expect(result).not.toEqual(spawnPoint);
+            expect(service.isPositionOccupied(result, players)).toBe(false);
         });
     });
 
@@ -244,6 +354,41 @@ describe('MovementCalculationService', () => {
             };
 
             expect(service.isPositionBlocked(position, tile, context)).toBe(false);
+        });
+
+        it('should handle different object types', () => {
+            const position = { row: 0, col: 0 };
+            const tile = { type: TileType.Grass, position };
+            const context = {
+                terrain: mockTerrain,
+                objects: [
+                    { type: ItemType.Potion, position },
+                    { type: ItemType.Trap, position: { row: 1, col: 1 } },
+                ],
+                objectMap: new Map(),
+                movementPoints: 2,
+                visitedPositions: new Set<string>(),
+                costToReach: new Map<string, number>(),
+                reachablePositions: [] as GridCoordinate[],
+            };
+
+            expect(service.isPositionBlocked(position, tile, context)).toBe(false);
+        });
+
+        it('should handle wall tiles', () => {
+            const position = { row: 0, col: 2 }; // Wall tile position
+            const tile = { type: TileType.Wall, position };
+            const context = {
+                terrain: mockTerrain,
+                objects: [],
+                objectMap: new Map(),
+                movementPoints: 2,
+                visitedPositions: new Set<string>(),
+                costToReach: new Map<string, number>(),
+                reachablePositions: [] as GridCoordinate[],
+            };
+
+            expect(service.isPositionBlocked(position, tile, context)).toBe(true);
         });
     });
 

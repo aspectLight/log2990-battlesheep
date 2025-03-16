@@ -5,7 +5,7 @@ import { AccessCodeService } from './access-code.service';
 
 describe('AccessCodeService', () => {
     let service: AccessCodeService;
-    let logger: jest.Mocked<Logger>;
+    let logger: Logger;
 
     beforeEach(async () => {
         const loggerMock = {
@@ -13,20 +13,21 @@ describe('AccessCodeService', () => {
             log: jest.fn(),
             warn: jest.fn(),
             error: jest.fn(),
+            verbose: jest.fn(),
         };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 AccessCodeService,
                 {
-                    provide: 'logger',
-                    useFactory: () => loggerMock,
+                    provide: Logger,
+                    useValue: loggerMock,
                 },
             ],
         }).compile();
 
         service = module.get<AccessCodeService>(AccessCodeService);
-        logger = module.get('logger');
+        logger = module.get<Logger>(Logger);
     });
 
     describe('generateUniqueCode', () => {
@@ -63,13 +64,17 @@ describe('AccessCodeService', () => {
 
     describe('reserveCode', () => {
         it('should reserve a valid code', () => {
-            const code = service.generateUniqueCode();
-            expect(service.reserveCode(code)).toBe(true);
+            // Create a new code that's not already in the usedCodes set
+            const mockCode = '1234'.padStart(ACCESS_CODE_LENGTH, '0');
+            jest.spyOn(service, 'isCodeInUse').mockReturnValueOnce(false);
+            jest.spyOn(service, 'isValidFormat').mockReturnValueOnce(true);
+
+            expect(service.reserveCode(mockCode)).toBe(true);
+            expect(service.isCodeInUse(mockCode)).toBe(true);
         });
 
         it('should not reserve an already used code', () => {
             const code = service.generateUniqueCode();
-            service.reserveCode(code);
             expect(service.reserveCode(code)).toBe(false);
         });
 

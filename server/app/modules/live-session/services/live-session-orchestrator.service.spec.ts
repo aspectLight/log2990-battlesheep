@@ -255,5 +255,122 @@ describe('LiveSessionOrchestrator', () => {
             session?.endGame();
             expect(mockSession.endGame).toHaveBeenCalled();
         });
+
+        it('should handle concurrent session operations', async () => {
+            // Add first session
+            const result1 = service.addSession(mockSession);
+            expect(result1).toBe(true);
+
+            // Try to add same session concurrently
+            const result2 = service.addSession(mockSession);
+            expect(result2).toBe(false);
+
+            // Update session while removing
+            const updatePromise = new Promise<void>((resolve) => {
+                service.updateSession(mockSession.roomId, (session) => {
+                    session.state.turnTimeRemaining = 30;
+                });
+                resolve();
+            });
+
+            const removePromise = new Promise<void>((resolve) => {
+                service.removeSession(mockSession.roomId);
+                resolve();
+            });
+
+            return Promise.all([updatePromise, removePromise]).then(() => {
+                expect(service.hasSession(mockSession.roomId)).toBe(false);
+            });
+        });
+
+        it('should handle session cleanup on game end', () => {
+            service.addSession(mockSession);
+            const session = service.getSession(mockSession.roomId);
+
+            session?.onGameEnd.next();
+            expect(service.hasSession(mockSession.roomId)).toBe(true);
+            expect(mockSession.endGame).toHaveBeenCalled();
+        });
+
+        it('should handle multiple session cleanups', () => {
+            const mockSession2 = { ...mockSession, roomId: 'room456' };
+            service.addSession(mockSession);
+            service.addSession(mockSession2);
+
+            service.removeSession(mockSession.roomId);
+            service.removeSession(mockSession2.roomId);
+
+            expect(service.getSessionCount()).toBe(0);
+            expect(logger.log).toHaveBeenCalledWith(`Removed session with roomId ${mockSession.roomId}`);
+            expect(logger.log).toHaveBeenCalledWith(`Removed session with roomId ${mockSession2.roomId}`);
+        });
+    });
+
+    describe('error handling', () => {
+        it('should handle update errors gracefully', () => {
+            service.addSession(mockSession);
+            const error = new Error('Update error');
+            const result = service.updateSession(mockSession.roomId, () => {
+                throw error;
+            });
+
+            expect(result).toBe(false);
+            expect(logger.error).toHaveBeenCalledWith(`Error updating session ${mockSession.roomId}: ${error.message}`);
+        });
+
+        it('should handle invalid session state', () => {
+            service.addSession(mockSession);
+            const result = service.updateSession(mockSession.roomId, (session) => {
+                session.state = null as unknown;
+            });
+
+            expect(result).toBe(false);
+            expect(logger.error).toHaveBeenCalledWith(`Invalid session state for ${mockSession.roomId}`);
+        });
+
+        it('should handle invalid participant updates', () => {
+            service.addSession(mockSession);
+            const result = service.updateSession(mockSession.roomId, (session) => {
+                session.participants = null as unknown;
+            });
+
+            expect(result).toBe(false);
+            expect(logger.error).toHaveBeenCalledWith(`Invalid participants for ${mockSession.roomId}`);
+        });
+    });
+
+    describe('session validation', () => {
+        it('should validate session structure', () => {
+            const invalidSession = {
+                ...mockSession,
+                state: undefined,
+            };
+
+            const result = service.addSession(invalidSession as unknown);
+            expect(result).toBe(false);
+            expect(logger.error).toHaveBeenCalledWith('Invalid session structure');
+        });
+
+        it('should validate participant structure', () => {
+            const invalidSession = {
+                ...mockSession,
+                participants: [{ invalid: true }],
+            };
+
+            const result = service.addSession(invalidSession as unknown);
+            expect(result).toBe(false);
+            expect(logger.error).toHaveBeenCalledWith('Invalid participant structure');
+        });
+
+        it('should validate session state structure', () => {
+            const invalidSession = {
+                ...mockSession,
+                state: { invalid: true },
+            };
+
+            const result = service.addSession(invalidSession as unknown);
+            expect(result).toBe(false);
+            expect(logger.error).toHaveBeenCalledWith('Invalid session state structure');
+        });
     });
 });

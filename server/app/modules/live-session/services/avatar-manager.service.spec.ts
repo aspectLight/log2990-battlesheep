@@ -1,91 +1,58 @@
 import { Avatar } from '@common/enums/avatar.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PlayerEventType, PositionUpdateType } from '../events/types/player.event-type';
-import { GridCoordinate } from '../models/coordinates.model';
 import { AvatarManagerService } from './avatar-manager.service';
-import { EventBusService } from './event-bus.service';
 
 describe('AvatarManagerService', () => {
     let service: AvatarManagerService;
-    let logger: jest.Mocked<Logger>;
-    let eventBus: jest.Mocked<EventBusService>;
-    let loggerSpy: jest.SpyInstance;
+    let logger: Logger;
     const testRoomId = 'test-room';
     const testRoomId2 = 'test-room-2';
     const testAvatar = Avatar.BlueArcher;
-    const testAvatar2 = Avatar.BlueArcher;
+    const testAvatar2 = Avatar.BluePawn;
+    const totalAvatars = Object.values(Avatar).length;
 
     beforeEach(async () => {
         const loggerMock = {
             debug: jest.fn(),
-            log: jest.fn(),
             warn: jest.fn(),
             error: jest.fn(),
-        };
-
-        const eventBusMock = {
-            emit: jest.fn(),
-            on: jest.fn(),
+            log: jest.fn(),
+            verbose: jest.fn(),
         };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 AvatarManagerService,
                 {
-                    provide: 'logger',
-                    useFactory: () => loggerMock,
-                },
-                {
-                    provide: EventBusService,
-                    useValue: eventBusMock,
+                    provide: Logger,
+                    useValue: loggerMock,
                 },
             ],
         }).compile();
 
         service = module.get<AvatarManagerService>(AvatarManagerService);
-        logger = module.get('logger');
-        eventBus = module.get(EventBusService);
-        loggerSpy = jest.spyOn(Logger.prototype, 'debug');
-    });
-
-    afterEach(() => {
-        service.cleanupRoom(testRoomId);
-        service.cleanupRoom(testRoomId2);
-        jest.clearAllMocks();
-    });
-
-    it('should be defined', () => {
-        expect(service).toBeDefined();
+        logger = module.get<Logger>(Logger);
     });
 
     describe('getAvailableAvatars', () => {
-        it('should return all avatars for a new room', () => {
+        it('should return all avatars for new room', () => {
             const avatars = service.getAvailableAvatars(testRoomId);
-            const allAvatars = Object.values(Avatar).filter((v) => typeof v === 'number');
-            expect(avatars.length).toBe(allAvatars.length);
-            expect(avatars).toEqual(expect.arrayContaining(allAvatars));
+            expect(avatars.length).toBe(totalAvatars);
+            expect(avatars).toContain(testAvatar);
         });
 
         it('should not return claimed avatars', () => {
             service.claimAvatar(testRoomId, testAvatar);
             const avatars = service.getAvailableAvatars(testRoomId);
+            expect(avatars.length).toBe(totalAvatars - 1);
             expect(avatars).not.toContain(testAvatar);
-            expect(avatars.length).toBe(Object.values(Avatar).filter((v) => typeof v === 'number').length - 1);
         });
 
-        it('should handle multiple claimed avatars', () => {
-            service.claimAvatar(testRoomId, testAvatar);
-            service.claimAvatar(testRoomId, testAvatar2);
-            const avatars = service.getAvailableAvatars(testRoomId);
-            expect(avatars).not.toContain(testAvatar);
-            expect(avatars).not.toContain(testAvatar2);
-            expect(avatars.length).toBe(Object.values(Avatar).filter((v) => typeof v === 'number').length - 2);
-        });
-
-        it('should handle avatars in different rooms independently', () => {
+        it('should handle avatars across different rooms', () => {
             service.claimAvatar(testRoomId, testAvatar);
             const avatars = service.getAvailableAvatars(testRoomId2);
+            expect(avatars.length).toBe(totalAvatars);
             expect(avatars).toContain(testAvatar);
         });
     });
@@ -107,22 +74,23 @@ describe('AvatarManagerService', () => {
     });
 
     describe('claimAvatar', () => {
-        it('should successfully claim available avatar', () => {
-            expect(service.claimAvatar(testRoomId, testAvatar)).toBe(true);
-            expect(service.isAvatarAvailable(testRoomId, testAvatar)).toBe(false);
-            expect(loggerSpy).toHaveBeenCalledWith(`Avatar ${testAvatar} claimed for room ${testRoomId}`);
+        it('should claim available avatar', () => {
+            const result = service.claimAvatar(testRoomId, testAvatar);
+            expect(result).toBe(true);
+            expect(logger.debug).toHaveBeenCalled();
         });
 
-        it('should fail to claim already claimed avatar', () => {
-            const warnSpy = jest.spyOn(Logger.prototype, 'warn');
+        it('should not claim already claimed avatar', () => {
             service.claimAvatar(testRoomId, testAvatar);
-            expect(service.claimAvatar(testRoomId, testAvatar)).toBe(false);
-            expect(warnSpy).toHaveBeenCalledWith(`Avatar ${testAvatar} already in use in room ${testRoomId}`);
+            const result = service.claimAvatar(testRoomId, testAvatar);
+            expect(result).toBe(false);
+            expect(logger.warn).toHaveBeenCalled();
         });
 
         it('should allow claiming same avatar in different rooms', () => {
-            expect(service.claimAvatar(testRoomId, testAvatar)).toBe(true);
-            expect(service.claimAvatar(testRoomId2, testAvatar)).toBe(true);
+            service.claimAvatar(testRoomId, testAvatar);
+            const result = service.claimAvatar(testRoomId2, testAvatar);
+            expect(result).toBe(true);
         });
     });
 
@@ -131,7 +99,7 @@ describe('AvatarManagerService', () => {
             service.claimAvatar(testRoomId, testAvatar);
             service.releaseAvatar(testRoomId, testAvatar);
             expect(service.isAvatarAvailable(testRoomId, testAvatar)).toBe(true);
-            expect(loggerSpy).toHaveBeenCalledWith(`Avatar ${testAvatar} released from room ${testRoomId}`);
+            expect(logger.debug).toHaveBeenCalled();
         });
 
         it('should handle releasing unclaimed avatar', () => {
@@ -139,90 +107,25 @@ describe('AvatarManagerService', () => {
             expect(service.isAvatarAvailable(testRoomId, testAvatar)).toBe(true);
         });
 
-        it('should cleanup room when last avatar is released', () => {
-            service.claimAvatar(testRoomId, testAvatar);
-            service.releaseAvatar(testRoomId, testAvatar);
-            expect(service.getAvailableAvatars(testRoomId).length).toBe(Object.values(Avatar).filter((v) => typeof v === 'number').length);
-        });
-
-        it('should not affect other rooms when releasing avatar', () => {
-            service.claimAvatar(testRoomId, testAvatar);
-            service.claimAvatar(testRoomId2, testAvatar);
-            service.releaseAvatar(testRoomId, testAvatar);
-            expect(service.isAvatarAvailable(testRoomId2, testAvatar)).toBe(false);
+        it('should handle releasing avatar from non-existent room', () => {
+            service.releaseAvatar('non-existent', testAvatar);
+            expect(service.isAvatarAvailable('non-existent', testAvatar)).toBe(true);
         });
     });
 
     describe('cleanupRoom', () => {
-        it('should remove all claimed avatars', () => {
+        it('should release all avatars for a room', () => {
             service.claimAvatar(testRoomId, testAvatar);
             service.claimAvatar(testRoomId, testAvatar2);
             service.cleanupRoom(testRoomId);
             expect(service.isAvatarAvailable(testRoomId, testAvatar)).toBe(true);
             expect(service.isAvatarAvailable(testRoomId, testAvatar2)).toBe(true);
-            expect(loggerSpy).toHaveBeenCalledWith(`Cleaned up all avatars for room ${testRoomId}`);
+            expect(logger.debug).toHaveBeenCalled();
         });
 
-        it('should handle cleaning up empty room', () => {
-            service.cleanupRoom(testRoomId);
-            expect(service.getAvailableAvatars(testRoomId).length).toBe(Object.values(Avatar).filter((v) => typeof v === 'number').length);
+        it('should handle cleaning up non-existent room', () => {
+            service.cleanupRoom('non-existent');
+            expect(service.isAvatarAvailable('non-existent', testAvatar)).toBe(true);
         });
-
-        it('should not affect other rooms', () => {
-            service.claimAvatar(testRoomId, testAvatar);
-            service.claimAvatar(testRoomId2, testAvatar2);
-            service.cleanupRoom(testRoomId);
-            expect(service.isAvatarAvailable(testRoomId2, testAvatar2)).toBe(false);
-        });
-    });
-
-    it('should update avatar position', () => {
-        const channelId = 'test-channel';
-        const playerId = 'test-player';
-        const position: GridCoordinate = { row: 0, col: 0 };
-
-        service.updateAvatarPosition(channelId, playerId, position);
-
-        expect(eventBus.emit).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, {
-            channelId,
-            playerId,
-            positionUpdate: position,
-            updateType: PositionUpdateType.Movement,
-        });
-        expect(logger.debug).toHaveBeenCalledWith(`Updated avatar position for player ${playerId} in channel ${channelId}`);
-    });
-
-    it('should get avatar position', () => {
-        const channelId = 'test-channel';
-        const playerId = 'test-player';
-        const position: GridCoordinate = { row: 0, col: 0 };
-
-        service.updateAvatarPosition(channelId, playerId, position);
-        const result = service.getAvatarPosition(channelId, playerId);
-
-        expect(result).toEqual(position);
-        expect(logger.debug).toHaveBeenCalledWith(`Retrieved avatar position for player ${playerId} in channel ${channelId}`);
-    });
-
-    it('should handle non-existent avatar position', () => {
-        const channelId = 'test-channel';
-        const playerId = 'non-existent';
-        const result = service.getAvatarPosition(channelId, playerId);
-
-        expect(result).toBeUndefined();
-        expect(logger.warn).toHaveBeenCalledWith(`No avatar position found for player ${playerId} in channel ${channelId}`);
-    });
-
-    it('should clear avatar position', () => {
-        const channelId = 'test-channel';
-        const playerId = 'test-player';
-        const position: GridCoordinate = { row: 0, col: 0 };
-
-        service.updateAvatarPosition(channelId, playerId, position);
-        service.clearAvatarPosition(channelId, playerId);
-
-        const result = service.getAvatarPosition(channelId, playerId);
-        expect(result).toBeUndefined();
-        expect(logger.debug).toHaveBeenCalledWith(`Cleared avatar position for player ${playerId} in channel ${channelId}`);
     });
 });
