@@ -6,15 +6,37 @@ import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.se
 import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight.service';
 import { GameCanvasComponent } from './game-canvas.component';
 
+// Test constants
+const TEST_VALUES = {
+    singleDigitSeconds: 5,
+    doubleDigitMinutes: 10,
+    canvasBounds: {
+        left: 10,
+        right: 110,
+        top: 20,
+        bottom: 120,
+    },
+    mousePosition: {
+        inside: { x: 50, y: 60 },
+        outside: { x: 5, y: 60 },
+    },
+} as const;
+
+// Type for the signal used in tests
+interface WritableSignal<T> {
+    (): T;
+    set: (value: T) => void;
+}
+
 // Interface pour accéder aux méthodes privées du composant
 interface PrivateGameCanvasComponent {
+    isInitializedSignal: WritableSignal<boolean>;
     hasCanvasReferences(): boolean;
     initializeCanvasLayers(): void;
     canHandleEvent(event: MouseEvent): boolean;
     getGridPosition(event: MouseEvent): Position;
     isMouseOverCanvas(event: MouseEvent): boolean;
     isEventTargetOnCanvas(event: MouseEvent, canvasRef: ElementRef<HTMLCanvasElement> | null): boolean;
-    isInitializedSignal: unknown;
 }
 
 describe('GameCanvasComponent', () => {
@@ -102,7 +124,7 @@ describe('GameCanvasComponent', () => {
         });
 
         // Create a deferred promise to control when it resolves
-        let resolvePromise: () => void;
+        let resolvePromise: (() => void) | undefined;
         const promise = new Promise<void>((resolve) => {
             resolvePromise = resolve;
         });
@@ -122,7 +144,9 @@ describe('GameCanvasComponent', () => {
         expect(highlightMediatorSpy.initialize).not.toHaveBeenCalled();
 
         // Resolve the promise
-        resolvePromise!();
+        if (resolvePromise) {
+            resolvePromise();
+        }
 
         // Wait for promise to resolve
         await fixture.whenStable();
@@ -340,16 +364,14 @@ describe('GameCanvasComponent', () => {
         const mockCanvas = document.createElement('canvas');
         // Set up canvas dimensions
         Object.defineProperty(mockCanvas, 'getBoundingClientRect', {
-            value: () => ({
-                left: 10,
-                right: 110,
-                top: 20,
-                bottom: 120,
-            }),
+            value: () => TEST_VALUES.canvasBounds,
         });
 
         const mockElementRef = new ElementRef(mockCanvas);
-        const mockEvent = new MouseEvent('mousedown', { clientX: 50, clientY: 60 });
+        const mockEvent = new MouseEvent('mousedown', {
+            clientX: TEST_VALUES.mousePosition.inside.x,
+            clientY: TEST_VALUES.mousePosition.inside.y,
+        });
 
         const result = privateComponent.isEventTargetOnCanvas(mockEvent, mockElementRef);
 
@@ -360,16 +382,14 @@ describe('GameCanvasComponent', () => {
         const mockCanvas = document.createElement('canvas');
         // Set up canvas dimensions
         Object.defineProperty(mockCanvas, 'getBoundingClientRect', {
-            value: () => ({
-                left: 10,
-                right: 110,
-                top: 20,
-                bottom: 120,
-            }),
+            value: () => TEST_VALUES.canvasBounds,
         });
 
         const mockElementRef = new ElementRef(mockCanvas);
-        const mockEvent = new MouseEvent('mousedown', { clientX: 5, clientY: 60 }); // X is outside bounds
+        const mockEvent = new MouseEvent('mousedown', {
+            clientX: TEST_VALUES.mousePosition.outside.x,
+            clientY: TEST_VALUES.mousePosition.inside.y,
+        }); // X is outside bounds
 
         const result = privateComponent.isEventTargetOnCanvas(mockEvent, mockElementRef);
 
@@ -389,16 +409,16 @@ describe('GameCanvasComponent', () => {
         const isInitializedSignal = privateComponent.isInitializedSignal;
 
         // Test the initial value
-        expect((isInitializedSignal as any)()).toBeFalse();
+        expect(isInitializedSignal()).toBeFalse();
 
         // Set the value to true
-        (isInitializedSignal as any).set(true);
+        isInitializedSignal.set(true);
 
         // Test the updated value
-        expect((isInitializedSignal as any)()).toBeTrue();
+        expect(isInitializedSignal()).toBeTrue();
 
         // Reset for other tests
-        (isInitializedSignal as any).set(false);
+        isInitializedSignal.set(false);
     });
 
     it('should test the inject methods', () => {
