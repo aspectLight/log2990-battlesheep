@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, Signal, signal } from '@angular/core';
+import { Component, computed, DestroyRef, HostListener, inject, OnDestroy, OnInit, Signal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { WAITING_ROOM_MESSAGES, WaitingRoomError } from '@app/constants/game-session.constants';
@@ -13,9 +13,9 @@ import { WaitingRoomPageState } from '@app/interfaces/session.interface';
 import { GameBoardService } from '@app/services/game-board.service';
 import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
 import { NotificationNavigationService } from '@app/services/notification.service';
-import { PageRefreshService } from '@app/services/page-refresh.service';
 import { UserRoleService } from '@app/services/user-role.service';
 import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
+import { SocketClientService } from '@app/services/websockets/socket-client.service';
 import { RoomEndReason } from '@common/dto/session/waiting-room.event-type';
 import { firstValueFrom } from 'rxjs';
 
@@ -25,7 +25,9 @@ import { firstValueFrom } from 'rxjs';
     templateUrl: './waiting-room-page.component.html',
     styleUrls: ['./waiting-room-page.component.scss'],
 })
-export class WaitingRoomPageComponent implements OnInit {
+export class WaitingRoomPageComponent implements OnInit, OnDestroy {
+    private static readonly refreshFlagKey = 'waitingRoomRefreshFlag';
+
     readonly isCreator: Signal<boolean>;
     readonly isStartingGame: Signal<boolean>;
     readonly gameStartError: Signal<WaitingRoomError | null>;
@@ -36,9 +38,9 @@ export class WaitingRoomPageComponent implements OnInit {
     private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
     private readonly notificationService = inject(NotificationNavigationService);
-    private readonly pageRefreshService = inject(PageRefreshService);
     private readonly gameInitSocket = inject(GameInitializationSocketService);
     private readonly gameBoard = inject(GameBoardService);
+    private readonly socketClient = inject(SocketClientService);
 
     private readonly pageState = signal<WaitingRoomPageState>({
         isStartingGame: false,
@@ -55,8 +57,18 @@ export class WaitingRoomPageComponent implements OnInit {
         this.setupGameInitializationSubscription();
     }
 
+    @HostListener('window:beforeunload', ['$event'])
+    onBeforeUnload(): void {
+        sessionStorage.setItem(WaitingRoomPageComponent.refreshFlagKey, 'true');
+    }
+
     ngOnInit(): void {
-        this.handlePageInitialization();
+        this.checkForRefresh();
+        this.setupRoomJoining();
+    }
+
+    ngOnDestroy(): void {
+        this.lobbyFacade.cleanup();
     }
 
     async startGame(): Promise<void> {
@@ -72,6 +84,41 @@ export class WaitingRoomPageComponent implements OnInit {
             await firstValueFrom(this.lobbyFacade.startLiveSession(roomId));
         } catch (error) {
             this.handleError(WaitingRoomError.StartGameFailed);
+        }
+    }
+
+    private checkForRefresh(): void {
+        const refreshFlag = sessionStorage.getItem(WaitingRoomPageComponent.refreshFlagKey);
+
+        if (refreshFlag) {
+            sessionStorage.removeItem(WaitingRoomPageComponent.refreshFlagKey);
+            this.redirectToHomeOnRefresh();
+        }
+    }
+
+    private redirectToHomeOnRefresh(): void {
+        this.router.navigate([ROUTES.home]);
+        this.notificationService.showWarningAndNavigate(
+            'Page Refreshed',
+            'You were redirected because the waiting room page was refreshed.',
+            ROUTES.home,
+        );
+    }
+
+    private setupRoomJoining(): void {
+        const roomId = this.lobbyFacade.roomId();
+
+        if (roomId) {
+            this.socketClient.joinRoom(roomId);
+
+            this.socketClient
+                .getSocketId$()
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe((socketId) => {
+                    if (socketId) {
+                        this.socketClient.registerPlayerWithRoom(roomId, socketId);
+                    }
+                });
         }
     }
 
@@ -102,21 +149,12 @@ export class WaitingRoomPageComponent implements OnInit {
     }
 
     private handleRoomEnded(roomEndReason: RoomEndReason): void {
+        sessionStorage.removeItem(WaitingRoomPageComponent.refreshFlagKey);
         this.notificationService.showRoomEndedNotificationAndNavigate(roomEndReason, ROUTES.home);
     }
 
-    private handlePageInitialization(): void {
-        if (this.pageRefreshService.isPageRefreshed()) {
-            this.pageRefreshService.handlePageRefresh().subscribe({
-                next: async () => this.router.navigate([ROUTES.home]),
-                error: async () => this.router.navigate([ROUTES.home]),
-            });
-        } else {
-            this.pageRefreshService.markPageAsVisited();
-        }
-    }
-
     private handleError(error: WaitingRoomError): void {
+        sessionStorage.removeItem(WaitingRoomPageComponent.refreshFlagKey);
         this.pageState.update((state: WaitingRoomPageState) => ({ ...state, error }));
         const errorMessage = WAITING_ROOM_MESSAGES.errors[error];
         this.notificationService.showErrorAndNavigate(errorMessage.title, errorMessage.message, ROUTES.home);
@@ -129,6 +167,7 @@ export class WaitingRoomPageComponent implements OnInit {
             .subscribe({
                 next: async (data) => {
                     try {
+                        sessionStorage.removeItem(WaitingRoomPageComponent.refreshFlagKey);
                         await this.gameBoard.initializeFromGameInit(data);
                         this.router.navigate([ROUTES.game]);
                     } catch (error) {

@@ -3,6 +3,7 @@ import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
+import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight.service';
 
 @Component({
     selector: 'app-game-canvas',
@@ -21,6 +22,7 @@ export class GameCanvasComponent implements AfterViewInit {
 
     readonly gameRenderer = inject(GameCanvasRendererService);
     readonly gameCanvasController = inject(GameCanvasControllerService);
+    readonly highlightMediator = inject(PossibleMovesHighlightService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
 
@@ -60,6 +62,7 @@ export class GameCanvasComponent implements AfterViewInit {
 
         this.gameRenderer.initializeCanvasLayers(canvasLayers).then(() => {
             this.isInitializedSignal.set(true);
+            this.highlightMediator.initialize();
         });
     }
 

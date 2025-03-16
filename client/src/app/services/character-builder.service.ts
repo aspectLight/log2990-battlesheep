@@ -1,9 +1,10 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { BASE_ATTRIBUTE_POINTS, CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
 import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.interface';
 import { CharacterCreationParams } from '@app/model/character';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+import { AvatarAvailabilityService } from './avatar-availability.service';
 
 @Injectable({
     providedIn: 'root',
@@ -24,12 +25,16 @@ export class CharacterBuilderService {
     readonly isNameValid = computed(() => this.validateName(this.name()));
     readonly isVitalityAttributeSelected = computed(() => this.isVitalityAttributeSelectedSignal());
     readonly isCombatAttributeSelected = computed(() => this.isCombatAttributeSelectedSignal());
-    readonly isCharacterValid = computed(() => this.isNameValid() && this.isVitalityAttributeSelected() && this.isCombatAttributeSelected());
+    readonly isAvatarAvailable = computed(() => this.avatarAvailabilityService.isAvatarAvailable(this.avatar()));
+    readonly isCharacterValid = computed(
+        () => this.isNameValid() && this.isVitalityAttributeSelected() && this.isCombatAttributeSelected() && this.isAvatarAvailable(),
+    );
 
     private readonly isCharacterLockedSignal = signal<boolean>(false);
     private readonly isVitalityAttributeSelectedSignal = signal<boolean>(false);
     private readonly isCombatAttributeSelectedSignal = signal<boolean>(false);
     private readonly characterSignal = signal<CharacterSessionBuilder>(this.createDefaultCharacter());
+    private readonly avatarAvailabilityService = inject(AvatarAvailabilityService);
 
     getCurrentCharacter(): CharacterSessionBuilder {
         return this.characterSignal();
@@ -40,6 +45,11 @@ export class CharacterBuilderService {
         if (!character) {
             throw new Error('Character data is missing');
         }
+
+        if (!this.isAvatarAvailable()) {
+            throw new Error('The selected avatar is already in use by another player');
+        }
+
         return {
             playerId,
             name: character.name,

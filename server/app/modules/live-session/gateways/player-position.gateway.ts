@@ -8,7 +8,7 @@ import { PlayerPositionEventDto, PlayerPossibleMovesDto } from '@common/dto/live
 import { PlayerSocketEvent } from '@common/dto/live-session/player.event-type';
 import { PlayerMovementRequestDto } from '@common/dto/live-session/requests/player-action.request.dto';
 import { MovementCompletionDto, PlayerMovementResponseDto } from '@common/dto/live-session/responses/player-action.response.dto';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
@@ -19,17 +19,16 @@ import { Server, Socket } from 'socket.io';
     cors: true,
 })
 @Injectable()
-export class PlayerPositionGateway {
+export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
     private readonly logger = new Logger(PlayerPositionGateway.name);
     private readonly playerSockets = new Map<string, string>();
+    private readonly eventSubscriptions = new Set<{ unsubscribe: () => void }>();
 
     constructor(
         private readonly eventBus: EventBusService,
         private readonly playerMovementService: PlayerMovementService,
-    ) {
-        this.setupEventListeners();
-    }
+    ) {}
 
     /**
      * Handle player movement request
@@ -60,21 +59,55 @@ export class PlayerPositionGateway {
         return { success: true };
     }
 
+    onModuleInit(): void {
+        this.setupEventListeners();
+    }
+
+    onModuleDestroy(): void {
+        this.cleanupEventListeners();
+    }
+
     /**
      * Set up event listeners for player position events
      */
     private setupEventListeners(): void {
-        this.eventBus.on(PlayerEventType.PositionUpdated, (event: PlayerPositionUpdatedEvent) => {
-            this.handlePlayerPositionUpdated(event);
-        });
+        const positionUpdatedSub = this.eventBus.on(
+            PlayerEventType.PositionUpdated,
+            (event: PlayerPositionUpdatedEvent) => {
+                this.handlePlayerPositionUpdated(event);
+            },
+            'player-position-gateway',
+        );
+        this.eventSubscriptions.add(positionUpdatedSub);
 
-        this.eventBus.on(GameTurnEventType.CurrentPlayerChanged, (event: CurrentPlayerChangedEvent) => {
-            this.handleCurrentPlayerChanged(event);
-        });
+        const currentPlayerChangedSub = this.eventBus.on(
+            GameTurnEventType.CurrentPlayerChanged,
+            (event: CurrentPlayerChangedEvent) => {
+                this.handleCurrentPlayerChanged(event);
+            },
+            'player-position-gateway',
+        );
+        this.eventSubscriptions.add(currentPlayerChangedSub);
 
-        this.eventBus.on(PlayerEventType.MovementCompleted, (event: MovementCompletedEvent) => {
-            this.handleMovementCompleted(event);
-        });
+        const movementCompletedSub = this.eventBus.on(
+            PlayerEventType.MovementCompleted,
+            (event: MovementCompletedEvent) => {
+                this.handleMovementCompleted(event);
+            },
+            'player-position-gateway',
+        );
+        this.eventSubscriptions.add(movementCompletedSub);
+    }
+
+    /**
+     * Clean up all event subscriptions
+     */
+    private cleanupEventListeners(): void {
+        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+        this.eventSubscriptions.clear();
+
+        this.eventBus.unsubscribeAll('player-position-gateway');
+        this.logger.log('Cleaned up all event subscriptions');
     }
 
     /**
@@ -105,19 +138,15 @@ export class PlayerPositionGateway {
 
         const possiblePositions = this.playerMovementService.calculatePossibleMovesForPlayer(channelId, playerId);
 
-        if (possiblePositions.length > 0) {
-            const possibleMovesDto: PlayerPossibleMovesDto = {
-                channelId,
-                playerId,
-                possiblePositions,
-            };
+        const possibleMovesDto: PlayerPossibleMovesDto = {
+            channelId,
+            playerId,
+            possiblePositions,
+        };
 
-            this.server.to(channelId).emit(PlayerSocketEvent.PossibleMoves, possibleMovesDto);
+        this.server.to(channelId).emit(PlayerSocketEvent.PossibleMoves, possibleMovesDto);
 
-            this.logger.log(`Broadcast ${possiblePositions.length} possible moves for player ${playerId} in channel ${channelId}`);
-        } else {
-            this.logger.warn(`No possible moves to broadcast for player ${playerId} in channel ${channelId}`);
-        }
+        this.logger.log(`Broadcast ${possiblePositions.length} possible moves for player ${playerId} in channel ${channelId}`);
     }
 
     /**
@@ -135,9 +164,18 @@ export class PlayerPositionGateway {
             },
         };
 
+        const possiblePositions = this.playerMovementService.calculatePossibleMovesForPlayer(channelId, playerId);
+
+        const possibleMovesDto: PlayerPossibleMovesDto = {
+            channelId,
+            playerId,
+            possiblePositions,
+        };
+
         const socketId = this.playerSockets.get(playerId);
 
         if (socketId) {
+            this.server.to(channelId).emit(PlayerSocketEvent.PossibleMoves, possibleMovesDto);
             this.server.to(socketId).emit(PlayerSocketEvent.MovementComplete, responseDto);
             this.logger.log(`Notified player ${playerId} of movement completion to ${JSON.stringify(finalPosition)}`);
 

@@ -22,6 +22,7 @@ export const PLAYER_LABELS = {
  */
 export const STORAGE_KEYS = {
     pageVisited: 'waiting_room_visited',
+    lastPath: 'last_page_path',
 } as const;
 
 /**

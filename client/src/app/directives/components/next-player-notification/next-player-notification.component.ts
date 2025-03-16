@@ -8,7 +8,6 @@ import { Avatar } from '@common/enums/avatar.enum';
 
 @Component({
     selector: 'app-next-player-notification',
-    standalone: true,
     imports: [CommonModule],
     templateUrl: './next-player-notification.component.html',
     styleUrls: ['./next-player-notification.component.scss'],

@@ -164,4 +164,12 @@ export class LobbyFacadeService {
     emitRoomEvent<T>(type: RoomEventType, data?: T): void {
         this.events.emitRoomEvent(type, data);
     }
+
+    /**
+     * Performs a complete cleanup of all resources and state
+     * Unsubscribes from all observables and resets state to initial values
+     */
+    cleanup(): void {
+        this.lobbyState.resetRoomState();
+    }
 }

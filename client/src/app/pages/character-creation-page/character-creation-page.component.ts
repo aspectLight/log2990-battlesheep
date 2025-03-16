@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnDestroy, OnInit, Signal, computed, effect, inject } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnDestroy, OnInit, Signal, computed, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
@@ -20,6 +20,8 @@ import { NotificationService } from '@app/services/notification.service';
     styleUrl: './character-creation-page.component.scss',
 })
 export class CharacterCreationPageComponent implements OnInit, OnDestroy {
+    private static readonly refreshFlagKey = 'characterCreationRefreshFlag';
+
     readonly isCharacterLocked: Signal<boolean>;
     readonly isCharacterValid: Signal<boolean>;
     readonly errorMessage: Signal<string | null>;
@@ -54,7 +56,16 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.monitorSessionErrors();
     }
 
+    @HostListener('window:beforeunload', ['$event'])
+    onBeforeUnload(): void {
+        if (this.userRole() === UserRole.Participant) {
+            sessionStorage.setItem(CharacterCreationPageComponent.refreshFlagKey, 'true');
+        }
+    }
+
     ngOnInit(): void {
+        this.checkForRefresh();
+
         this.characterCreationService
             .getNavigationRequests()
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -89,7 +100,31 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
         this.characterCreationService.cleanup();
+    }
+
+    private checkForRefresh(): void {
+        const refreshFlag = sessionStorage.getItem(CharacterCreationPageComponent.refreshFlagKey);
+
+        if (refreshFlag && this.userRole() === UserRole.Participant) {
+            sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
+
+            this.redirectToHomeOnRefresh();
+        } else if (refreshFlag) {
+            sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
+        }
+    }
+
+    private redirectToHomeOnRefresh(): void {
+        this.router.navigate([ROUTES.home]);
+
+        this.notificationService.showNotification({
+            type: NotificationType.Warning,
+            title: 'Page Refreshed',
+            message: 'You were redirected because the character creation page was refreshed.',
+            dismissable: true,
+        });
     }
 
     private monitorSessionErrors(): void {

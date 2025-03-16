@@ -31,7 +31,6 @@ export class AccessCodeService {
             }
         } while (this.isCodeInUse(accessCode));
 
-        // Mark the code as used
         this.usedCodes.add(accessCode);
         this.logger.log(`Generated access code: ${accessCode}`);
         return accessCode;

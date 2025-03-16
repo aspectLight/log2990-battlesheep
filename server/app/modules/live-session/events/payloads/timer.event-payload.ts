@@ -22,9 +22,15 @@ export interface TimerInitializedEvent {
     readonly channelId: string;
 }
 
+export interface TimerStopEvent {
+    readonly type: TimerEventType.TimerStop;
+    readonly channelId: string;
+}
+
 export interface TimerEventPayloadMap {
     [TimerEventType.TimerExpired]: TimerExpiredEvent;
     [TimerEventType.TimerUpdated]: TimerUpdatedEvent;
     [TimerEventType.InternalTimerReset]: InternalTimerResetEvent;
     [TimerEventType.TimerInitialized]: TimerInitializedEvent;
+    [TimerEventType.TimerStop]: TimerStopEvent;
 }

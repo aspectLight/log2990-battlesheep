@@ -3,4 +3,5 @@ export enum TimerEventType {
     TimerUpdated = 'TIMER_UPDATED',
     InternalTimerReset = 'INTERNAL_TIMER_RESET',
     TimerInitialized = 'TIMER_INITIALIZED',
+    TimerStop = 'TIMER_STOP',
 }

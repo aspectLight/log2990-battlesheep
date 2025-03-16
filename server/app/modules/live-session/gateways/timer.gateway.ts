@@ -4,22 +4,21 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus.se
 import { TimerService } from '@app/modules/live-session/services/timer.service';
 import { TimerUpdateEventDto } from '@common/dto/live-session/events/timer.event.dto';
 import { TimerEvent } from '@common/dto/live-session/timer.event-type';
-import { Injectable, Logger, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
-import { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-
-// Constants
-const MAX_SOCKET_LISTENERS = 30;
 
 @UsePipes(new ValidationPipe({ transform: true }))
 @WebSocketGateway({
     cors: true,
 })
 @Injectable()
-export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleInit {
+export class TimerGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
     private readonly logger = new Logger(TimerGateway.name);
     private readonly connectedClients = new Set<string>();
+    private readonly eventSubscriptions = new Set<{ unsubscribe: () => void }>();
+    private readonly activeTimerChannels = new Set<string>();
 
     constructor(
         private readonly timerService: TimerService,
@@ -30,9 +29,9 @@ export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         this.setupEventListeners();
     }
 
-    afterInit(server: Server): void {
-        this.logger.log('Timer Gateway initialized');
-        server.setMaxListeners(MAX_SOCKET_LISTENERS);
+    onModuleDestroy(): void {
+        this.cleanupEventListeners();
+        this.stopAllActiveTimers();
     }
 
     /**
@@ -42,7 +41,6 @@ export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         this.logger.log(`Client connected to timer gateway: ${client.id}`);
         this.connectedClients.add(client.id);
 
-        // Properly manage joinRoom event listener
         client.on('joinRoom', (room: string) => {
             this.logger.log(`Client ${client.id} joining timer room: ${room}`);
             client.join(room);
@@ -55,9 +53,6 @@ export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     handleDisconnect(client: Socket): void {
         this.logger.log(`Client disconnected from timer gateway: ${client.id}`);
         this.connectedClients.delete(client.id);
-
-        // Let the socket.io cleanup handle removing listeners
-        // We're tracking connections to limit adding more listeners than needed
     }
 
     /**
@@ -70,18 +65,68 @@ export class TimerGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
             timeRemaining,
         };
 
-        // this.logger.debug(`Broadcasting timer update for channel ${channelId}: ${timeRemaining}s remaining`);
         this.server.to(channelId).emit(TimerEvent.Updated, updateData);
     }
 
-    private setupEventListeners(): void {
-        this.eventBus.on(TimerEventType.TimerInitialized, (event: TimerInitializedEvent) => {
-            this.logger.log(`Initializing timer for channel: ${event.channelId}`);
-            this.timerService.startTimer(event.channelId);
-        });
+    /**
+     * Stops the timer for a specific channel
+     * @param channelId The channel ID to stop the timer for
+     */
+    stopTimer(channelId: string): void {
+        this.logger.log(`Stopping timer for channel: ${channelId}`);
+        this.timerService.stopTimer(channelId);
+        this.activeTimerChannels.delete(channelId);
+    }
 
-        this.eventBus.on(TimerEventType.TimerUpdated, (event) => {
-            this.emitTimerUpdate(event.channelId, event.timeRemaining);
-        });
+    /**
+     * Stops all active timers (used during shutdown)
+     */
+    private stopAllActiveTimers(): void {
+        this.logger.log(`Stopping all ${this.activeTimerChannels.size} active timers`);
+        for (const channelId of this.activeTimerChannels) {
+            this.timerService.stopTimer(channelId);
+        }
+        this.activeTimerChannels.clear();
+    }
+
+    private setupEventListeners(): void {
+        const timerInitSub = this.eventBus.on(
+            TimerEventType.TimerInitialized,
+            (event: TimerInitializedEvent) => {
+                this.logger.log(`Initializing timer for channel: ${event.channelId}`);
+                this.timerService.startTimer(event.channelId);
+                this.activeTimerChannels.add(event.channelId);
+            },
+            'timer-gateway',
+        );
+        this.eventSubscriptions.add(timerInitSub);
+
+        const timerUpdateSub = this.eventBus.on(
+            TimerEventType.TimerUpdated,
+            (event) => {
+                this.emitTimerUpdate(event.channelId, event.timeRemaining);
+            },
+            'timer-gateway',
+        );
+        this.eventSubscriptions.add(timerUpdateSub);
+
+        const timerStopSub = this.eventBus.on(
+            TimerEventType.TimerStop,
+            (event) => {
+                this.logger.log(`Received timer stop event for channel: ${event.channelId}`);
+                this.stopTimer(event.channelId);
+            },
+            'timer-gateway',
+        );
+        this.eventSubscriptions.add(timerStopSub);
+    }
+
+    private cleanupEventListeners(): void {
+        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+        this.eventSubscriptions.clear();
+
+        this.eventBus.unsubscribeAll('timer-gateway');
+
+        this.logger.log('Cleaned up all event subscriptions');
     }
 }
