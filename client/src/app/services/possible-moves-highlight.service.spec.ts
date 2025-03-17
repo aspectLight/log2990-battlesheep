@@ -1,9 +1,10 @@
 /* eslint-disable max-lines */
 import { DestroyRef, Signal, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
-import { GameCanvasControllerService, PlayerMovementState } from '@app/services/game-canvas-controller.service';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameStateSocketService } from '@app/services/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket.service';

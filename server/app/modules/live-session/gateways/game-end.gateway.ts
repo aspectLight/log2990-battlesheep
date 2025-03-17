@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
+import { SessionTransitionService } from '@app/modules/live-session/services/session-transition.service';
 
 import { PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
@@ -39,6 +40,7 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
     constructor(
         private readonly eventBus: EventBusService,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly sessionTransitionService: SessionTransitionService,
     ) {}
 
     onModuleInit(): void {
@@ -161,7 +163,7 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
                         this.logger.log(`Socket ${socket.id} left room ${channelId}`);
                     });
 
-                    this.sessionOrchestrator.removeSession(channelId);
+                    this.sessionTransitionService.cleanupAfterGameEnd(channelId);
                     this.activeRooms.delete(channelId);
                     this.logger.log(`Cleanup complete for channel ${channelId}`);
                 })

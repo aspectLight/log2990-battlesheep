@@ -5,13 +5,11 @@ import { GameSize } from '@common/enums/game-size.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 
 describe('LiveSessionOrchestrator', () => {
     let service: LiveSessionOrchestrator;
 
-    // Constants for testing
     const TEST_ROOM_ID = 'room123';
     const TEST_HOST_ID = 'host123';
     const TEST_PLAYER_ID = 'player1';
@@ -19,7 +17,6 @@ describe('LiveSessionOrchestrator', () => {
     const TEST_ERROR_MESSAGE = 'Test error';
     const MAX_SESSION_COUNT = 3;
 
-    // Create a common test session to use in tests
     const createMockSession = (roomId = TEST_ROOM_ID): LiveSession => ({
         roomId,
         channelId: 'channel123',
@@ -33,6 +30,7 @@ describe('LiveSessionOrchestrator', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: 60,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
         config: {
             numberOfPlayers: 4,
@@ -52,15 +50,11 @@ describe('LiveSessionOrchestrator', () => {
             ],
             objects: [],
         } as WorldMap,
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     });
 
     beforeEach(async () => {
-        // Reset mocks before each test
         jest.clearAllMocks();
 
-        // Mock the methods of the logger with empty functions
         jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
         jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
         jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -95,10 +89,8 @@ describe('LiveSessionOrchestrator', () => {
         it('should not add duplicate session', () => {
             const mockSession = createMockSession();
 
-            // First add succeeds
             service.addSession(mockSession);
 
-            // Second add fails
             const result = service.addSession(mockSession);
 
             expect(result).toBe(false);
@@ -199,7 +191,6 @@ describe('LiveSessionOrchestrator', () => {
             service.addSession(mockSession);
 
             const result = service.updateSession(mockSession.roomId, () => {
-                // Using Error constructor instead of throwing a string directly
                 throw new Error(TEST_ERROR_MESSAGE);
             });
 
@@ -211,7 +202,6 @@ describe('LiveSessionOrchestrator', () => {
             const mockSession = createMockSession();
             service.addSession(mockSession);
 
-            // Update multiple properties to ensure the updater function works correctly
             const result = service.updateSession(mockSession.roomId, (session) => {
                 session.state.turnTimeRemaining = 0;
                 session.state.nextPlayerId = 'player3';
@@ -264,25 +254,19 @@ describe('LiveSessionOrchestrator', () => {
         });
 
         it('should return sessions as read-only', () => {
-            // Add a session
             const mockSession = createMockSession('room1');
             service.addSession(mockSession);
 
-            // Get the sessions registry
             const allSessions = service.getAllSessions();
 
-            // Verify we can access the session
             expect(allSessions['room1']).toBe(mockSession);
 
-            // Try to modify the returned registry (this shouldn't affect the internal state)
             const modifiedSessions = { ...allSessions };
             delete modifiedSessions['room1'];
 
-            // Verify the original registry in the service is unchanged
             expect(service.hasSession('room1')).toBe(true);
             expect(service.getSession('room1')).toBe(mockSession);
 
-            // Get sessions again and verify the original session is still there
             const sessionsAfterModification = service.getAllSessions();
             expect(Object.keys(sessionsAfterModification).length).toBe(1);
             expect(sessionsAfterModification['room1']).toBe(mockSession);
@@ -351,7 +335,6 @@ describe('LiveSessionOrchestrator', () => {
             const mockSession = createMockSession();
             service.addSession(mockSession);
 
-            // Mark the player as abandoned
             service.updateSession(mockSession.roomId, (session) => {
                 const player = session.participants.find((p) => p.id === TEST_PLAYER_ID);
                 if (player) {
@@ -359,7 +342,6 @@ describe('LiveSessionOrchestrator', () => {
                 }
             });
 
-            // Player should still be considered in the session even if abandoned
             const result = service.isPlayerInSession(mockSession.roomId, TEST_PLAYER_ID);
             expect(result).toBe(true);
         });
