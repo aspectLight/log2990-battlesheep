@@ -96,13 +96,28 @@ describe('HighlightRendererService', () => {
             return fn();
         });
 
-        // Create a mock for the ChangeDetectionScheduler
-        const mockChangeDetectionScheduler = {
-            notify: jasmine.createSpy('notify'),
-            subscribe: jasmine.createSpy('subscribe').and.returnValue({
-                unsubscribe: jasmine.createSpy('unsubscribe'),
-            }),
-        };
+        // Mock the ChangeDetectionSchedulerImpl class with full interface implementation
+        class MockChangeDetectionSchedulerImpl {
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
+            notify(): void {}
+
+            subscribe(): { unsubscribe: () => void } {
+                return {
+                    // eslint-disable-next-line @typescript-eslint/no-empty-function
+                    unsubscribe: (): void => {},
+                };
+            }
+
+            readonly zone: any = {};
+            readonly scheduler: any = {
+                // eslint-disable-next-line @typescript-eslint/no-empty-function
+                schedule: () => {},
+                subscribe: () => ({
+                    // eslint-disable-next-line @typescript-eslint/no-empty-function
+                    unsubscribe: () => {},
+                }),
+            };
+        }
 
         // Configure TestingModule with proper providers
         TestBed.configureTestingModule({
@@ -110,10 +125,10 @@ describe('HighlightRendererService', () => {
                 { provide: NgZone, useValue: ngZoneMock },
                 { provide: BoardStateService, useValue: boardServiceMock },
                 { provide: BaseRenderer, useValue: baseRendererMock },
-                // Provide the ChangeDetectionScheduler mock
+                // Provide the ChangeDetectionScheduler mock using Angular class provider
                 {
                     provide: 'ChangeDetectionScheduler',
-                    useValue: mockChangeDetectionScheduler,
+                    useClass: MockChangeDetectionSchedulerImpl,
                 },
                 // Create a factory for the service that doesn't use inject()
                 {

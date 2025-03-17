@@ -2,22 +2,35 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { GameStateService } from '@app/services/game-state.service';
+import { GameSize } from '@common/enums/game-size.enum';
 import { GameInfoPanelComponent } from './game-info-panel.component';
 
 describe('GameInfoPanelComponent', () => {
     let component: GameInfoPanelComponent;
     let fixture: ComponentFixture<GameInfoPanelComponent>;
     let gameStateServiceMock: jasmine.SpyObj<GameStateService>;
+    // Create writable signal references for testing
+    let currentPlayerIdSignal: ReturnType<typeof signal<string | undefined>>;
+    let playerCountSignal: ReturnType<typeof signal<number>>;
+    let currentPlayerNameSignal: ReturnType<typeof signal<string>>;
+    let gameSizeSignal: ReturnType<typeof signal<GameSize | undefined>>;
 
     const TEST_PLAYER_COUNT = 3;
     const UPDATED_PLAYER_COUNT = 2;
     const FINAL_PLAYER_COUNT = 4;
 
     beforeEach(() => {
+        // Create signal spies that properly support set method
+        currentPlayerIdSignal = signal<string | undefined>(undefined);
+        playerCountSignal = signal<number>(0);
+        currentPlayerNameSignal = signal<string>('—');
+        gameSizeSignal = signal<GameSize | undefined>(undefined);
+
         gameStateServiceMock = jasmine.createSpyObj('GameStateService', [], {
-            currentPlayerId: signal<string | undefined>(undefined),
-            playerCount: signal<number>(0),
-            currentPlayerName: signal<string>('—'),
+            currentPlayerId: currentPlayerIdSignal,
+            playerCount: playerCountSignal,
+            currentPlayerName: currentPlayerNameSignal,
+            gameSize: gameSizeSignal,
         });
 
         TestBed.configureTestingModule({
@@ -44,7 +57,7 @@ describe('GameInfoPanelComponent', () => {
 
     it('should display game information when hasGameInfo is true', () => {
         // Set currentPlayerId to simulate game info being available
-        (gameStateServiceMock.currentPlayerId as unknown as { set(value: string): void }).set('player1');
+        currentPlayerIdSignal.set('player1');
         fixture.detectChanges();
 
         const infoList = fixture.debugElement.query(By.css('.info-list'));
@@ -53,7 +66,7 @@ describe('GameInfoPanelComponent', () => {
     });
 
     it('should display correct game size', () => {
-        (gameStateServiceMock.currentPlayerId as unknown as { set(value: string): void }).set('player1');
+        currentPlayerIdSignal.set('player1');
         fixture.detectChanges();
 
         const gameSizeElement = fixture.debugElement.query(By.css('.info-item:nth-child(1) .value'));
@@ -61,8 +74,8 @@ describe('GameInfoPanelComponent', () => {
     });
 
     it('should display correct player count', () => {
-        (gameStateServiceMock.currentPlayerId as unknown as { set(value: string): void }).set('player1');
-        (gameStateServiceMock.playerCount as unknown as { set(value: number): void }).set(TEST_PLAYER_COUNT);
+        currentPlayerIdSignal.set('player1');
+        playerCountSignal.set(TEST_PLAYER_COUNT);
         fixture.detectChanges();
 
         const playerCountElement = fixture.debugElement.query(By.css('.info-item:nth-child(2) .value'));
@@ -70,8 +83,8 @@ describe('GameInfoPanelComponent', () => {
     });
 
     it('should display correct current player name', () => {
-        (gameStateServiceMock.currentPlayerId as unknown as { set(value: string): void }).set('player1');
-        (gameStateServiceMock.currentPlayerName as unknown as { set(value: string): void }).set('Player One');
+        currentPlayerIdSignal.set('player1');
+        currentPlayerNameSignal.set('Player One');
         fixture.detectChanges();
 
         const currentPlayerElement = fixture.debugElement.query(By.css('.info-item:nth-child(3) .value'));
@@ -83,9 +96,9 @@ describe('GameInfoPanelComponent', () => {
         expect(fixture.debugElement.query(By.css('.info-content'))).toBeTruthy();
 
         // Update to have game info
-        (gameStateServiceMock.currentPlayerId as unknown as { set(value: string): void }).set('player1');
-        (gameStateServiceMock.playerCount as unknown as { set(value: number): void }).set(UPDATED_PLAYER_COUNT);
-        (gameStateServiceMock.currentPlayerName as unknown as { set(value: string): void }).set('Player One');
+        currentPlayerIdSignal.set('player1');
+        playerCountSignal.set(UPDATED_PLAYER_COUNT);
+        currentPlayerNameSignal.set('Player One');
         fixture.detectChanges();
 
         // Should now show game info
@@ -96,8 +109,8 @@ describe('GameInfoPanelComponent', () => {
         expect(fixture.debugElement.query(By.css('.info-item:nth-child(3) .value')).nativeElement.textContent.trim()).toBe('Player One');
 
         // Update values
-        (gameStateServiceMock.playerCount as unknown as { set(value: number): void }).set(FINAL_PLAYER_COUNT);
-        (gameStateServiceMock.currentPlayerName as unknown as { set(value: string): void }).set('Player Two');
+        playerCountSignal.set(FINAL_PLAYER_COUNT);
+        currentPlayerNameSignal.set('Player Two');
         fixture.detectChanges();
 
         // Should reflect updated values

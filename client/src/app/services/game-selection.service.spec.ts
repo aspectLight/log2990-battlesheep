@@ -2,7 +2,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GameSelectionService } from './game-selection.service';
 
-fdescribe('GameSelectionService', () => {
+describe('GameSelectionService', () => {
     let service: GameSelectionService;
     const mockGameId = 'game-123';
 
