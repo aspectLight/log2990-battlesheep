@@ -6,8 +6,9 @@ import { Injectable, Logger } from '@nestjs/common';
  */
 @Injectable()
 export class AvatarManagerService {
-    private readonly logger = new Logger(AvatarManagerService.name);
     private readonly usedAvatarsMap = new Map<string, Set<Avatar>>();
+
+    constructor(private readonly logger: Logger) {}
 
     /**
      * Get all available avatars for a room
@@ -15,7 +16,14 @@ export class AvatarManagerService {
     getAvailableAvatars(roomId: string): Avatar[] {
         const usedAvatars = this.usedAvatarsMap.get(roomId) || new Set<Avatar>();
 
-        const allAvatars = Object.values(Avatar).filter((value) => typeof value === 'number') as Avatar[];
+        // In TypeScript enums, keys are also stored as values, causing duplicates
+        // We want only the enum values, not the keys
+        const allAvatars: Avatar[] = [];
+        for (const avatar in Avatar) {
+            if (isNaN(Number(avatar))) {
+                allAvatars.push(Avatar[avatar] as unknown as Avatar);
+            }
+        }
 
         return allAvatars.filter((avatar) => !usedAvatars.has(avatar));
     }
@@ -49,17 +57,25 @@ export class AvatarManagerService {
     /**
      * Release an avatar when a player leaves
      */
-    releaseAvatar(roomId: string, avatar: Avatar): void {
+    releaseAvatar(roomId: string, avatar: Avatar): boolean {
         const usedAvatars = this.usedAvatarsMap.get(roomId);
 
-        if (usedAvatars?.has(avatar)) {
-            usedAvatars.delete(avatar);
-            this.logger.debug(`Avatar ${avatar} released from room ${roomId}`);
-
-            if (usedAvatars.size === 0) {
-                this.usedAvatarsMap.delete(roomId);
-            }
+        if (!usedAvatars) {
+            return false;
         }
+
+        if (!usedAvatars.has(avatar)) {
+            return false;
+        }
+
+        usedAvatars.delete(avatar);
+        this.logger.debug(`Avatar ${avatar} released from room ${roomId}`);
+
+        if (usedAvatars.size === 0) {
+            this.usedAvatarsMap.delete(roomId);
+        }
+
+        return true;
     }
 
     /**

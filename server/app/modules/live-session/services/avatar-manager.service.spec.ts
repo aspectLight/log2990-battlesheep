@@ -7,14 +7,19 @@ describe('AvatarManagerService', () => {
     let service: AvatarManagerService;
     let loggerMock: jest.Mocked<Logger>;
 
-    // Constants for testing
+    // Test constants
     const TEST_ROOM_ID = 'test-room';
     const TEST_ROOM_ID_2 = 'test-room-2';
     const TEST_AVATAR = Avatar.BlueArcher;
-    const TEST_AVATAR_2 = Avatar.BluePawn;
-    const TOTAL_AVATARS = Object.keys(Avatar).length / 2; // Enum with string/number pairs
+    const TEST_AVATAR_2 = Avatar.RedPawn;
+
+    // Count only the actual enum values, not the reverse mappings
+    const TOTAL_AVATARS = Object.keys(Avatar).filter((key) => isNaN(Number(key))).length;
 
     beforeEach(async () => {
+        // Reset mocks before each test
+        jest.clearAllMocks();
+
         // Create a proper mock for the logger with all methods
         loggerMock = {
             log: jest.fn(),
@@ -35,13 +40,6 @@ describe('AvatarManagerService', () => {
         }).compile();
 
         service = module.get<AvatarManagerService>(AvatarManagerService);
-
-        // Reset state for clean tests
-        service['claimedAvatars'] = new Map();
-    });
-
-    afterEach(() => {
-        jest.clearAllMocks();
     });
 
     describe('getAvailableAvatars', () => {
@@ -55,7 +53,7 @@ describe('AvatarManagerService', () => {
         });
 
         it('should not return claimed avatars', () => {
-            // First claim an avatar
+            // Claim an avatar first
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
 
             const avatars = service.getAvailableAvatars(TEST_ROOM_ID);
@@ -66,9 +64,10 @@ describe('AvatarManagerService', () => {
         });
 
         it('should handle avatars independently across different rooms', () => {
-            // Claim in first room
+            // Claim an avatar in one room
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
 
+            // Check that it's still available in another room
             const avatars = service.getAvailableAvatars(TEST_ROOM_ID_2);
 
             expect(avatars.length).toBe(TOTAL_AVATARS);
@@ -78,18 +77,25 @@ describe('AvatarManagerService', () => {
 
     describe('isAvatarAvailable', () => {
         it('should return true for an unclaimed avatar in a new room', () => {
-            expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(true);
+            const result = service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR);
+            expect(result).toBe(true);
         });
 
         it('should return false for a claimed avatar', () => {
+            // Claim the avatar first
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
-            expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(false);
+
+            const result = service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR);
+            expect(result).toBe(false);
         });
 
         it('should handle avatar availability independently across rooms', () => {
+            // Claim in first room
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
-            expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(false);
-            expect(service.isAvatarAvailable(TEST_ROOM_ID_2, TEST_AVATAR)).toBe(true);
+
+            // Check availability in second room
+            const result = service.isAvatarAvailable(TEST_ROOM_ID_2, TEST_AVATAR);
+            expect(result).toBe(true);
         });
     });
 
@@ -99,11 +105,15 @@ describe('AvatarManagerService', () => {
 
             expect(result).toBe(true);
             expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(false);
+
             expect(loggerMock.debug).toHaveBeenCalledWith(`Avatar ${TEST_AVATAR} claimed for room ${TEST_ROOM_ID}`);
         });
 
         it('should fail to claim an already claimed avatar', () => {
+            // Claim it once
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
+
+            // Try to claim it again
             const result = service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
 
             expect(result).toBe(false);
@@ -111,10 +121,14 @@ describe('AvatarManagerService', () => {
         });
 
         it('should allow claiming the same avatar in different rooms', () => {
-            service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
-            const result = service.claimAvatar(TEST_ROOM_ID_2, TEST_AVATAR);
+            // Claim in first room
+            const result1 = service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
 
-            expect(result).toBe(true);
+            // Claim in second room
+            const result2 = service.claimAvatar(TEST_ROOM_ID_2, TEST_AVATAR);
+
+            expect(result1).toBe(true);
+            expect(result2).toBe(true);
             expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(false);
             expect(service.isAvatarAvailable(TEST_ROOM_ID_2, TEST_AVATAR)).toBe(false);
         });
@@ -122,7 +136,10 @@ describe('AvatarManagerService', () => {
 
     describe('releaseAvatar', () => {
         it('should release a claimed avatar', () => {
+            // Claim it first
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
+
+            // Then release it
             const result = service.releaseAvatar(TEST_ROOM_ID, TEST_AVATAR);
 
             expect(result).toBe(true);
@@ -143,7 +160,10 @@ describe('AvatarManagerService', () => {
         });
 
         it('should remove the room entry when releasing the last avatar', () => {
+            // Claim it first
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
+
+            // Release it (should be the only avatar in the room)
             service.releaseAvatar(TEST_ROOM_ID, TEST_AVATAR);
 
             // The debug should be called once for each operation
@@ -154,11 +174,14 @@ describe('AvatarManagerService', () => {
 
     describe('cleanupRoom', () => {
         it('should release all avatars for a room', () => {
+            // Claim some avatars
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR_2);
 
+            // Clean up the room
             service.cleanupRoom(TEST_ROOM_ID);
 
+            // All avatars should be available again
             expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(true);
             expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR_2)).toBe(true);
 
@@ -168,9 +191,7 @@ describe('AvatarManagerService', () => {
 
         it('should do nothing when cleaning up a non-existent room', () => {
             service.cleanupRoom('non-existent-room');
-
-            // No error should occur
-            expect(true).toBe(true);
+            // No error should be thrown
         });
     });
 });
