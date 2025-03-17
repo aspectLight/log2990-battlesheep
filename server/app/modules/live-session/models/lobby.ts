@@ -15,6 +15,10 @@ export interface GameLobby {
     players: LobbyParticipant[];
     /** @property Maximum allowed participants */
     readonly maxPlayers: number;
+    /** @property Indicates if the lobby has transitioned to a live game session */
+    isInLiveMode?: boolean;
+    /** @property Indicates if the lobby is locked from new players */
+    isLocked?: boolean;
 }
 
 /**

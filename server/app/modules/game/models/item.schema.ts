@@ -1,4 +1,4 @@
-import { ItemDto } from '@common/dto/game/game.dto';
+import { ItemDto } from '@common/dto/game.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { Prop } from '@nestjs/mongoose';
 import { PositionSchema } from './position.schema';

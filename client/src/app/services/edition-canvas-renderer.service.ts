@@ -13,8 +13,8 @@ import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { BoardStateService } from '@app/services/board-state.service';
 import { calculateGridIndex } from '@app/utils/grid-utils';
-import { ItemRendererService } from './rendering/element-renderers/item-renderer.service';
-import { TileRendererService } from './rendering/element-renderers/tile-renderer.service';
+import { ItemRendererService } from './item-renderer.service';
+import { TileRendererService } from './tile-renderer.service';
 
 @Injectable({
     providedIn: 'root',
@@ -130,9 +130,7 @@ export class EditionCanvasRendererService implements OnDestroy {
                 this.boardReady.set(this.boardService.isInitialized());
 
                 if (this.isInitialized() && this.boardReady()) {
-                    this.redrawCanvas().catch(() => {
-                        // Canvas redraw errors are logged for debugging but not propagated
-                    });
+                    this.redrawCanvas();
                 }
             });
         });

@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, Signal, computed, inject } from '@angular/core';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
-import { GameStateService } from '@app/services/game-info.service';
+import { Player } from '@app/interfaces/player.interface';
+import { GameStateService } from '@app/services/game-state.service';
 
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -15,8 +16,8 @@ import { Avatar } from '@common/enums/avatar.enum';
 export class GamePlayerPanelComponent {
     readonly attributeEnum = Attribute;
     readonly gameState = inject(GameStateService);
-    readonly myPlayer = this.gameState.myPlayer;
-    readonly isMyTurn = computed(() => {
+    readonly myPlayer: Signal<Player | undefined> = this.gameState.myPlayer;
+    readonly isMyTurn: Signal<boolean> = computed(() => {
         const currentId = this.gameState.currentPlayerId();
         const myId = this.gameState.myPlayerId();
         return currentId !== undefined && currentId === myId;

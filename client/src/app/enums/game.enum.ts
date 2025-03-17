@@ -44,3 +44,8 @@ export enum StartGameErrorMessages {
     Unexpected = 'An unexpected error occurred. Please try again.',
     Generic = 'Failed to create game. Please try again later.',
 }
+
+export enum PlayerMovementState {
+    Idle = 'IDLE',
+    Moving = 'MOVING',
+}

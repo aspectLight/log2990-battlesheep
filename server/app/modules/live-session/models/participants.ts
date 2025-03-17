@@ -29,10 +29,3 @@ export interface CompleteLobbyParticipant extends BasicLobbyParticipant {
  * Union type for a participant in any state
  */
 export type LobbyParticipant = BasicLobbyParticipant | CompleteLobbyParticipant;
-
-/**
- * Type guard to check if a participant has completed character creation
- */
-export function isCompleteParticipant(participant: LobbyParticipant): participant is CompleteLobbyParticipant {
-    return 'name' in participant && 'avatar' in participant && 'attributeModifier' in participant && 'attributes' in participant;
-}

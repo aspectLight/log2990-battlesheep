@@ -1,69 +1,133 @@
-import { PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/payloads/player.event-payload';
-import { PlayerEventType } from '@app/modules/live-session/events/types/player.event-type';
-import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-import { PlayerAttributeUpdatedEventDto } from '@common/dto/live-session/events/player.event.dto';
-import { PlayerSocketEvent } from '@common/dto/live-session/player.event-type';
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 
+import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
+
+import { PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+import { PlayerEventType } from '@app/modules/live-session/events/event-types';
+import { PlayerAttributeUpdatedEventDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
+import { Attribute } from '@common/enums/attribute.enum';
+
 /**
- * Gateway for handling player attribute updates via WebSockets
+ * @interface AttributeUpdateContext
+ * @description Context for player attribute update events
  */
+interface AttributeUpdateContext {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly attributeType: Attribute;
+    readonly newValue: number;
+}
+
+/**
+ * @class PlayerAttributeGateway
+ * @description Gateway responsible for handling player attribute updates
+ */
+@Injectable()
 @WebSocketGateway({
     cors: true,
 })
-@Injectable()
+@UsePipes(new ValidationPipe())
 export class PlayerAttributeGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
     private readonly logger = new Logger(PlayerAttributeGateway.name);
-    private readonly eventSubscriptions = new Set<{ unsubscribe: () => void }>();
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly subscriberId = 'player-attribute-gateway';
 
     constructor(private readonly eventBus: EventBusService) {}
 
     onModuleInit(): void {
-        this.setupEventListeners();
+        try {
+            this.setupEventListeners();
+            this.logger.log('Player attribute event listeners set up successfully');
+        } catch (error) {
+            this.handleError('Failed to initialize player attribute event listeners', error);
+        }
     }
 
     onModuleDestroy(): void {
-        this.cleanupEventListeners();
+        try {
+            this.cleanupEventListeners();
+            this.logger.log('Player attribute gateway cleaned up successfully');
+        } catch (error) {
+            this.handleError('Error during player attribute gateway cleanup', error);
+        }
     }
 
     afterInit(): void {
-        this.logger.log('PlayerAttributeGateway initialized');
+        this.logger.log('Player Attribute Gateway initialized');
     }
 
     private setupEventListeners(): void {
-        const attributeUpdatedSub = this.eventBus.on(
-            PlayerEventType.AttributeUpdated,
-            (event: PlayerAttributesUpdatedEvent) => {
-                this.handleAttributeUpdate(event);
-            },
-            'player-attribute-gateway',
-        );
-        this.eventSubscriptions.add(attributeUpdatedSub);
+        try {
+            const attributeUpdatedSub = this.eventBus.on(
+                PlayerEventType.AttributeUpdated,
+                this.handleAttributeUpdateEvent.bind(this),
+                this.subscriberId,
+            );
+            this.eventSubscriptions.add(attributeUpdatedSub);
+            this.logger.debug('Successfully subscribed to player attribute update events');
+        } catch (error) {
+            this.handleError('Error setting up event listeners', error);
+        }
+    }
+
+    private handleAttributeUpdateEvent(event: PlayerAttributesUpdatedEvent): void {
+        try {
+            this.logger.debug(
+                `Handling attribute update for player ${event.playerId} in channel ${event.channelId}: ${event.attributeType} -> ${event.newValue}`,
+            );
+
+            this.broadcastAttributeUpdate({
+                channelId: event.channelId,
+                playerId: event.playerId,
+                attributeType: event.attributeType,
+                newValue: event.newValue,
+            });
+        } catch (error) {
+            this.handleError(`Error handling attribute update event for player ${event.playerId}`, error);
+        }
+    }
+
+    private broadcastAttributeUpdate(context: AttributeUpdateContext): void {
+        try {
+            const { channelId, playerId, attributeType, newValue } = context;
+
+            const dto: PlayerAttributeUpdatedEventDto = {
+                channelId,
+                playerId,
+                attributeType,
+                newValue,
+            };
+
+            this.server.to(channelId).emit(PlayerSocketEvent.AttributeUpdated, dto);
+            this.logger.debug(`Broadcasted attribute update: ${attributeType}=${newValue} for player ${playerId} in channel ${channelId}`);
+        } catch (error) {
+            this.handleError(`Error broadcasting attribute update for player ${context.playerId}`, error);
+        }
     }
 
     private cleanupEventListeners(): void {
-        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
-        this.eventSubscriptions.clear();
-
-        this.eventBus.unsubscribeAll('player-attribute-gateway');
-        this.logger.log('Cleaned up all event subscriptions');
+        try {
+            this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+            this.eventSubscriptions.clear();
+            this.eventBus.unsubscribeAll(this.subscriberId);
+            this.logger.log('Cleaned up all event subscriptions');
+        } catch (error) {
+            this.handleError('Error cleaning up event listeners', error);
+        }
     }
 
-    private handleAttributeUpdate(event: PlayerAttributesUpdatedEvent): void {
-        this.logger.debug(
-            `Handling attribute update for player ${event.playerId} in channel ${event.channelId}: ${event.attributeType} -> ${event.newValue}`,
-        );
+    private handleError(message: string, error: unknown): void {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`${message}: ${errorMessage}`);
 
-        const dto: PlayerAttributeUpdatedEventDto = {
-            channelId: event.channelId,
-            playerId: event.playerId,
-            attributeType: event.attributeType,
-            newValue: event.newValue,
-        };
-
-        this.server.to(event.channelId).emit(PlayerSocketEvent.AttributeUpdated, dto);
+        if (error instanceof Error && error.stack) {
+            this.logger.error(error.stack);
+        } else {
+            this.logger.error('No stack trace available');
+        }
     }
 }

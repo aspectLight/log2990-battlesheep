@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
-import { CreateGameDto, UpdateGameDto } from '@common/dto/game/game.dto';
+import { CreateGameDto, UpdateGameDto } from '@common/dto/game.dto';
 import { Observable, catchError, from, map, switchMap, take, throwError } from 'rxjs';
 import { BoardStateService } from './board-state.service';
 import { EditionBoardService } from './edition-board.service';

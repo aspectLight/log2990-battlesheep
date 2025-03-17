@@ -1,3 +1,8 @@
+/**
+ * GameSizeConverter provides a way to convert game size enums to their numeric values.
+ * We implemented this as a separate class to make our application more extensible,
+ * allowing for future features like dynamic map sizes or custom game configurations.
+ */
 import { GameSize } from '@common/enums/game-size.enum';
 
 export class GameSizeConverter {

@@ -12,7 +12,7 @@ import { GameEditionSetupPageComponent } from '@app/pages/game-edition-setup-pag
 import { GamePageComponent } from '@app/pages/game-page/game-page.component';
 import { JoinSessionPageComponent } from '@app/pages/join-session-page/join-session-page.component';
 import { MainPageComponent } from '@app/pages/main-page/main-page.component';
-import { UserGameListComponent } from '@app/pages/user-game-list/user-game-list.component';
+import { UserGameListPageComponent } from '@app/pages/user-game-list-page/user-game-list.component';
 import { WaitingRoomPageComponent } from '@app/pages/waiting-room-page/waiting-room-page.component';
 import { removeLeadingSlash } from './app/utils/route.utils';
 import { environment } from './environments/environment';
@@ -46,7 +46,7 @@ const routes: Routes = [
     },
     {
         path: removeLeadingSlash(ROUTES.games),
-        component: UserGameListComponent,
+        component: UserGameListPageComponent,
     },
     {
         path: removeLeadingSlash(ROUTES.characterCreation),

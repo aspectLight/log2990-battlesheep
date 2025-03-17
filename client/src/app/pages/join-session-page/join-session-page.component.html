@@ -42,7 +42,15 @@
         <div class="error-container" role="alert" aria-live="polite">
             @if (error$ | async; as error) {
             <p class="error">{{ error }}</p>
-            }
+            @if (isRoomFull()) {
+            <p class="error-hint">La partie a déjà atteint le nombre maximum de joueurs. Essayez une autre session ou revenez plus tard.</p>
+            } @if (isRoomLocked()) {
+            <p class="error-hint">L'hôte a verrouillé cette session pour empêcher de nouveaux joueurs de rejoindre.</p>
+            } }
         </div>
     </form>
+
+    <div class="return-button-container">
+        <button type="button" class="return-button" (click)="onReturn()" aria-label="Retourner à la page principale"></button>
+    </div>
 </div>

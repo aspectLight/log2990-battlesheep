@@ -4,12 +4,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventBusService } from './event-bus.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 
-const MAX_TURN_TIME_SECONDS = 60;
-const MAX_PLAYERS = 4;
-
-/**
- * Service responsible for managing game state modifications
- */
 @Injectable()
 export class GameStateManager {
     private readonly gameStates = new Map<string, unknown>();
@@ -53,12 +47,6 @@ export class GameStateManager {
         return state;
     }
 
-    /**
-     * Updates the current turn player ID
-     * @param channelId The session channel ID
-     * @param newTurnPlayerId The ID of the player whose turn it is
-     * @returns True if the update was successful, false otherwise
-     */
     updateCurrentTurnPlayer(channelId: string, newTurnPlayerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -89,12 +77,14 @@ export class GameStateManager {
         return result;
     }
 
-    /**
-     * Updates the session state with a custom function
-     * @param channelId The session channel ID
-     * @param updateFn A function that updates the session state
-     * @returns True if the update was successful, false otherwise
-     */
+    updateSessionAdmin(channelId: string, newAdminId: string): boolean {
+        return this.sessionOrchestrator.updateSession(channelId, (session) => {
+            session.hostId = newAdminId;
+            this.logger.log(`Updated admin for session ${channelId} to ${newAdminId}`);
+            return session;
+        });
+    }
+
     updateSessionState(channelId: string, updateFn: (state: SessionState) => SessionState): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -123,13 +113,6 @@ export class GameStateManager {
         }
     }
 
-    /**
-     * Updates the turn state with a new turn player and remaining time
-     * @param channelId The session channel ID
-     * @param newTurnPlayerId The ID of the player whose turn it is
-     * @param turnTimeRemaining The time remaining for the current turn
-     * @returns True if the update was successful, false otherwise
-     */
     updateTurnState(channelId: string, newTurnPlayerId: string, turnTimeRemaining: number): boolean {
         if (turnTimeRemaining < 0) {
             this.logger.warn('Turn time cannot be negative');
@@ -154,12 +137,6 @@ export class GameStateManager {
         return result;
     }
 
-    /**
-     * Updates the turn time remaining
-     * @param channelId The session channel ID
-     * @param timeRemaining The time remaining for the current turn
-     * @returns True if the update was successful, false otherwise
-     */
     updateTurnTimeRemaining(channelId: string, timeRemaining: number): boolean {
         if (timeRemaining < 0) {
             this.logger.warn('Turn time cannot be negative');
@@ -183,11 +160,6 @@ export class GameStateManager {
         return result;
     }
 
-    /**
-     * Updates the active participant count
-     * @param channelId The session channel ID
-     * @returns True if the update was successful, false otherwise
-     */
     updateActiveParticipantCount(channelId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -212,47 +184,15 @@ export class GameStateManager {
         return result;
     }
 
-    /**
-     * Updates the player count in session config
-     * @param channelId The session channel ID
-     * @param count The new player count
-     * @returns True if the update was successful, false otherwise
-     */
-    updatePlayerCount(channelId: string, count: number): boolean {
-        if (count < 0) {
-            this.logger.warn(`Invalid player count: ${count}`);
-            return false;
-        }
-
-        if (count > MAX_PLAYERS) {
-            this.logger.warn(`Player count exceeds maximum allowed: ${count}`);
-            return false;
-        }
-
-        const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session) {
-            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
-            return false;
-        }
-
-        session.config.numberOfPlayers = count;
-        const result = this.sessionOrchestrator.updateSession(channelId, () => session);
-
-        if (result) {
-            this.logger.debug(`Updated player count for channel ${channelId}: ${count}`);
-        }
-
-        return result;
+    updatePlayerCount(channelId: string, newCount: number): boolean {
+        return this.sessionOrchestrator.updateSession(channelId, (session) => {
+            session.config.numberOfPlayers = newCount;
+            return session;
+        });
     }
 
-    /**
-     * Advances to the next turn
-     * @param channelId The session channel ID
-     * @param turnTimeRemaining The time remaining for the next turn
-     * @returns True if the update was successful, false otherwise
-     */
-    advanceToNextTurn(channelId: string, turnTimeRemaining: number): boolean {
-        const session = this.sessionOrchestrator.getSession(channelId);
+    advanceToNextTurn(channelId: string, turnDurationSeconds: number): boolean {
+        const session = this.getSessionState(channelId);
         if (!session) {
             this.logger.warn(`Cannot advance turn: Session ${channelId} not found`);
             return false;
@@ -287,11 +227,6 @@ export class GameStateManager {
         return result;
     }
 
-    /**
-     * Gets the current state of a session
-     * @param channelId The session channel ID
-     * @returns The session state if found, null otherwise
-     */
     getSessionState(channelId: string): LiveSession | null {
         return this.sessionOrchestrator.getSession(channelId);
     }
