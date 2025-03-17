@@ -12,12 +12,12 @@ const MAX_PLAYERS = 4;
  */
 @Injectable()
 export class GameStateManager {
-    private readonly logger = new Logger(GameStateManager.name);
     private readonly gameStates = new Map<string, unknown>();
 
     constructor(
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
         private readonly eventBus: EventBusService,
+        private readonly logger: Logger,
     ) {}
 
     /**
@@ -77,10 +77,16 @@ export class GameStateManager {
             return false;
         }
 
-        return this.updateSessionState(channelId, (state) => {
+        const result = this.updateSessionState(channelId, (state) => {
             state.currentTurnPlayerId = newTurnPlayerId;
             return state;
         });
+
+        if (result) {
+            this.logger.debug(`Updated current turn player to ${newTurnPlayerId} for channel ${channelId}`);
+        }
+
+        return result;
     }
 
     /**
@@ -135,11 +141,17 @@ export class GameStateManager {
             return false;
         }
 
-        return this.updateSessionState(channelId, (state) => {
+        const result = this.updateSessionState(channelId, (state) => {
             state.currentTurnPlayerId = newTurnPlayerId;
             state.turnTimeRemaining = turnTimeRemaining;
             return state;
         });
+
+        if (result) {
+            this.logger.debug(`Updated turn state for channel ${channelId}: ${newTurnPlayerId}, ${turnTimeRemaining}s`);
+        }
+
+        return result;
     }
 
     /**
@@ -159,10 +171,16 @@ export class GameStateManager {
             return false;
         }
 
-        return this.updateSessionState(channelId, (state) => {
+        const result = this.updateSessionState(channelId, (state) => {
             state.turnTimeRemaining = timeRemaining;
             return state;
         });
+
+        if (result) {
+            this.logger.debug(`Updated turn time remaining for channel ${channelId}: ${timeRemaining}s`);
+        }
+
+        return result;
     }
 
     /**
@@ -182,10 +200,16 @@ export class GameStateManager {
             this.logger.warn('No active participants remaining');
         }
 
-        return this.updateSessionState(channelId, (state) => {
+        const result = this.updateSessionState(channelId, (state) => {
             state.activeParticipantCount = activeCount;
             return state;
         });
+
+        if (result) {
+            this.logger.debug(`Updated active participant count for channel ${channelId}: ${activeCount}`);
+        }
+
+        return result;
     }
 
     /**
@@ -212,7 +236,13 @@ export class GameStateManager {
         }
 
         session.config.numberOfPlayers = count;
-        return this.sessionOrchestrator.updateSession(channelId, () => session);
+        const result = this.sessionOrchestrator.updateSession(channelId, () => session);
+
+        if (result) {
+            this.logger.debug(`Updated player count for channel ${channelId}: ${count}`);
+        }
+
+        return result;
     }
 
     /**
@@ -248,7 +278,13 @@ export class GameStateManager {
         const nextPlayerIndex = (currentPlayerIndex + 1) % activePlayers.length;
         const nextPlayer = activePlayers[nextPlayerIndex];
 
-        return this.updateTurnState(channelId, nextPlayer.id, turnTimeRemaining);
+        const result = this.updateTurnState(channelId, nextPlayer.id, turnTimeRemaining);
+
+        if (result) {
+            this.logger.debug(`Advanced turn for channel ${channelId}: ${nextPlayer.id}, ${turnTimeRemaining}s`);
+        }
+
+        return result;
     }
 
     /**

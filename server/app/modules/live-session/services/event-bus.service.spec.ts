@@ -7,12 +7,12 @@ import { EventBusService } from './event-bus.service';
 
 // We'll use a simple event type/payload for testing instead of importing complex types
 enum TestEventType {
-    Test = 'TEST',
+    TestEvent = 'TEST',
     Other = 'OTHER',
 }
 
-// Simple interface for our test events
-interface TestEventPayload {
+// We'll use a type definition that matches the service's expectations
+interface BaseEventPayload {
     channelId: string;
     data?: unknown;
 }
@@ -94,20 +94,20 @@ describe('EventBusService', () => {
             // Setup a spy on the eventSubject.next method
             const nextSpy = jest.spyOn(eventSubjectMock, 'next');
 
-            const testPayload = {
+            const testPayload: BaseEventPayload = {
                 channelId: TEST_CHANNEL_ID,
                 data: TEST_DATA,
             };
 
             // Directly call next on the subject to simulate emit
             eventSubjectMock.next({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 ...testPayload,
             });
 
             // Check that next was called with the correct payload
             expect(nextSpy).toHaveBeenCalledWith({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 ...testPayload,
             });
         });
@@ -118,20 +118,20 @@ describe('EventBusService', () => {
             const handler = jest.fn();
 
             // Subscribe to events
-            const subscription = service.on(TestEventType.Test as unknown as GameEventType, handler);
+            const subscription = service.on(TestEventType.TestEvent as unknown as GameEventType, handler);
 
             expect(subscription).toBeDefined();
             expect(typeof subscription.unsubscribe).toBe('function');
 
             // Emit an event and check handler is called
             eventSubjectMock.next({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 channelId: TEST_CHANNEL_ID,
                 data: TEST_DATA,
             });
 
             expect(handler).toHaveBeenCalledWith({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 channelId: TEST_CHANNEL_ID,
                 data: TEST_DATA,
             });
@@ -140,7 +140,7 @@ describe('EventBusService', () => {
             subscription.unsubscribe();
 
             eventSubjectMock.next({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 channelId: TEST_CHANNEL_ID,
                 data: 'new data',
             });
@@ -152,12 +152,12 @@ describe('EventBusService', () => {
             const testHandler = jest.fn();
             const otherHandler = jest.fn();
 
-            service.on(TestEventType.Test as unknown as GameEventType, testHandler);
+            service.on(TestEventType.TestEvent as unknown as GameEventType, testHandler);
             service.on(TestEventType.Other as unknown as GameEventType, otherHandler);
 
             // Emit Test event
             eventSubjectMock.next({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 channelId: TEST_CHANNEL_ID,
                 data: TEST_DATA,
             });
@@ -181,7 +181,7 @@ describe('EventBusService', () => {
             const subscriptionKey = 'test-key';
 
             // Subscribe with a key
-            service.on(TestEventType.Test as unknown as GameEventType, handler, subscriptionKey);
+            service.on(TestEventType.TestEvent as unknown as GameEventType, handler, subscriptionKey);
 
             // Verify the subscription is registered with the key
             expect(subscriptionsMap.has(subscriptionKey)).toBe(true);
@@ -194,7 +194,7 @@ describe('EventBusService', () => {
             const subscriptionKey = 'test-key';
 
             // Subscribe twice with the same key
-            service.on(TestEventType.Test as unknown as GameEventType, handler1, subscriptionKey);
+            service.on(TestEventType.TestEvent as unknown as GameEventType, handler1, subscriptionKey);
             service.on(TestEventType.Other as unknown as GameEventType, handler2, subscriptionKey);
 
             // Verify both subscriptions are registered with the key
@@ -208,7 +208,7 @@ describe('EventBusService', () => {
             const subscriptionKey = 'test-key';
 
             // Subscribe twice with the same key
-            const sub1 = service.on(TestEventType.Test as unknown as GameEventType, handler1, subscriptionKey);
+            const sub1 = service.on(TestEventType.TestEvent as unknown as GameEventType, handler1, subscriptionKey);
             service.on(TestEventType.Other as unknown as GameEventType, handler2, subscriptionKey);
 
             // Unsubscribe one
@@ -220,7 +220,7 @@ describe('EventBusService', () => {
 
             // Emit events to verify
             eventSubjectMock.next({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 channelId: TEST_CHANNEL_ID,
                 data: TEST_DATA,
             });
@@ -240,7 +240,7 @@ describe('EventBusService', () => {
             const subscriptionKey = 'test-key';
 
             // Subscribe with a key
-            const sub = service.on(TestEventType.Test as unknown as GameEventType, handler, subscriptionKey);
+            const sub = service.on(TestEventType.TestEvent as unknown as GameEventType, handler, subscriptionKey);
 
             // Unsubscribe
             sub.unsubscribe();
@@ -259,16 +259,16 @@ describe('EventBusService', () => {
             const key2 = 'key2';
             const debugSpy = jest.spyOn(Logger.prototype, 'debug');
 
-            service.on(TestEventType.Test as unknown as GameEventType, handler1, key1);
+            service.on(TestEventType.TestEvent as unknown as GameEventType, handler1, key1);
             service.on(TestEventType.Other as unknown as GameEventType, handler2, key1);
-            service.on(TestEventType.Test as unknown as GameEventType, handler3, key2);
+            service.on(TestEventType.TestEvent as unknown as GameEventType, handler3, key2);
 
             // Unsubscribe all with key1
             service.unsubscribeAll(key1);
 
             // Emit events
             eventSubjectMock.next({
-                type: TestEventType.Test,
+                type: TestEventType.TestEvent,
                 channelId: TEST_CHANNEL_ID,
                 data: TEST_DATA,
             });
@@ -309,7 +309,7 @@ describe('EventBusService', () => {
             const key1 = 'key1';
             const key2 = 'key2';
 
-            service.on(TestEventType.Test as unknown as GameEventType, handler1, key1);
+            service.on(TestEventType.TestEvent as unknown as GameEventType, handler1, key1);
             service.on(TestEventType.Other as unknown as GameEventType, handler2, key2);
 
             // Complete spy for the eventSubject
@@ -321,7 +321,7 @@ describe('EventBusService', () => {
             // Emit events to verify no handlers are called
             try {
                 eventSubjectMock.next({
-                    type: TestEventType.Test,
+                    type: TestEventType.TestEvent,
                     channelId: TEST_CHANNEL_ID,
                     data: TEST_DATA,
                 });

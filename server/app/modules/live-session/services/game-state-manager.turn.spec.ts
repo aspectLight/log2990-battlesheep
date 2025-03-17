@@ -229,6 +229,16 @@ describe('GameStateManager - Turn Management', () => {
         });
 
         it('should advance to next turn successfully', () => {
+            // Create a session where player1 is the current player, so player2 should be next
+            const sessionWithPlayer1Current = {
+                ...mockSession,
+                state: {
+                    ...mockSession.state,
+                    currentTurnPlayerId: 'player1',
+                },
+            };
+            jest.spyOn(orchestrator, 'getSession').mockReturnValue(sessionWithPlayer1Current);
+
             const turnTime = 60;
             const result = service.advanceToNextTurn('test-channel', turnTime);
 

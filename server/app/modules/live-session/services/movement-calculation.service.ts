@@ -24,8 +24,6 @@ export interface MovementCalculationContext {
  */
 @Injectable()
 export class MovementCalculationService {
-    private readonly logger = new Logger(MovementCalculationService.name);
-
     /**
      * Map of tile types to their movement costs
      * -1 means the tile is impassable
@@ -38,7 +36,10 @@ export class MovementCalculationService {
         [TileType.Wall]: -1,
     };
 
-    constructor(private readonly pathFinder: PathFinderService) {}
+    constructor(
+        private readonly pathFinder: PathFinderService,
+        private readonly logger: Logger,
+    ) {}
 
     /**
      * Calculate all possible positions a player can move to based on their movement points
@@ -102,8 +103,11 @@ export class MovementCalculationService {
      */
     findValidRespawnPosition(spawnPoint: GridCoordinate, allPlayers: SessionParticipant[]): GridCoordinate {
         if (!this.isPositionOccupied(spawnPoint, allPlayers)) {
+            this.logger.debug('Using original spawn point for respawn');
             return { ...spawnPoint };
         }
+
+        this.logger.debug('Original spawn point is occupied, finding adjacent position');
 
         const offsets = [
             { row: -1, col: 0 },
@@ -123,10 +127,12 @@ export class MovementCalculationService {
             };
 
             if (!this.isPositionOccupied(position, allPlayers)) {
+                this.logger.debug('Found valid respawn position');
                 return position;
             }
         }
 
+        this.logger.warn('No valid respawn position found, using fallback');
         return {
             row: spawnPoint.row + 2,
             col: spawnPoint.col + 2,
@@ -147,6 +153,11 @@ export class MovementCalculationService {
      * Check if a position is blocked by terrain or objects
      */
     isPositionBlocked(position: GridCoordinate, tile: TerrainTile, context: MovementCalculationContext): boolean {
+        // Check if tile is a wall
+        if (tile.type === TileType.Wall) {
+            return true;
+        }
+
         const posKey = this.getPositionKey(position);
         const object = context.objectMap.get(posKey);
 

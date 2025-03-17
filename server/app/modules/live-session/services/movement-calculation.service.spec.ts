@@ -278,10 +278,16 @@ describe('MovementCalculationService', () => {
                 ...TEST_PLAYERS,
                 { position: { row: 0, col: 1 } } as SessionParticipant,
                 { position: { row: 1, col: 0 } } as SessionParticipant,
-                { position: { row: 1, col: 2 } } as SessionParticipant,
-                { position: { row: 2, col: 1 } } as SessionParticipant,
-                { position: { row: 2, col: 2 } } as SessionParticipant,
+                { position: { row: 1, col: 1 } } as SessionParticipant,
+                { position: { row: 0, col: -1 } } as SessionParticipant,
+                { position: { row: -1, col: 0 } } as SessionParticipant,
+                { position: { row: -1, col: -1 } } as SessionParticipant,
+                { position: { row: -1, col: 1 } } as SessionParticipant,
+                { position: { row: 1, col: -1 } } as SessionParticipant,
             ];
+
+            // Reset the mock to ensure we can verify the calls
+            jest.clearAllMocks();
 
             const spawnPoint = { row: 0, col: 0 }; // Occupied by player1
             const result = service.findValidRespawnPosition(spawnPoint, manyPlayers);
