@@ -1,9 +1,8 @@
 import { ACCESS_CODE_LENGTH, ACCESS_CODE_PADDING, ACCESS_CODE_RANGE } from '@app/modules/live-session/constants/access-code.constants';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AccessCodeService {
-    private readonly logger = new Logger(AccessCodeService.name);
     private readonly usedCodes = new Set<string>();
 
     generateUniqueCode(): string {
