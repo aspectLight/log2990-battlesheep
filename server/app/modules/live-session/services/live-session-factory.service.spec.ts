@@ -1,22 +1,23 @@
-import { Game } from '@app/modules/game/models/game.schema';
+import { GameService } from '@app/modules/game/services/game.service';
 import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { ParticipantInitialState } from '@app/modules/live-session/models/participant.model';
 import { SessionCreationParams } from '@app/modules/live-session/models/session.model';
 import { WorldObject } from '@app/modules/live-session/models/world-map.model';
+import { SessionFactory } from '@app/modules/live-session/services/session.factory';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { Logger } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Model, Query } from 'mongoose';
+import { Subject } from 'rxjs';
 import { LiveSessionFactory } from './live-session-factory.service';
 
 describe('LiveSessionFactory', () => {
     let service: LiveSessionFactory;
-    let gameModel: Model<Game>;
+    let gameService: jest.Mocked<GameService>;
+    let sessionFactory: jest.Mocked<SessionFactory>;
     let logger: jest.Mocked<Logger>;
 
     const mockSpawnPoints: GridCoordinate[] = [
@@ -75,43 +76,61 @@ describe('LiveSessionFactory', () => {
     };
 
     beforeEach(async () => {
-        const gameModelMock = {
-            findById: jest.fn().mockReturnValue({
-                lean: jest.fn().mockReturnThis(),
-                exec: jest.fn().mockResolvedValue(mockGameTemplate),
-            }) as unknown as (id: string) => Query<Game | null, Game>,
-        };
-
-        const loggerMock = {
-            debug: jest.fn(),
+        // Create proper mocks for all dependencies
+        logger = {
             log: jest.fn(),
-            warn: jest.fn(),
             error: jest.fn(),
-        };
+            warn: jest.fn(),
+            debug: jest.fn(),
+            verbose: jest.fn(),
+        } as unknown as jest.Mocked<Logger>;
+
+        gameService = {
+            findById: jest.fn(),
+        } as unknown as jest.Mocked<GameService>;
+
+        sessionFactory = {
+            create: jest.fn(),
+        } as unknown as jest.Mocked<SessionFactory>;
+
+        // Set up default mock responses
+        gameService.findById.mockResolvedValue({
+            id: 'template-1',
+            name: 'Test Game',
+            size: GameSize.Medium,
+            tiles: [
+                { row: 0, col: 0, type: TileType.Spawn, item: null },
+                { row: 1, col: 1, type: TileType.Empty, item: null },
+            ],
+        });
+
+        sessionFactory.create.mockResolvedValue({
+            roomId: 'room-1',
+            channelId: 'room-1',
+            hostId: 'host-1',
+            participants: mockParticipants,
+            config: { size: GameSize.Medium, numberOfPlayers: mockParticipants.length },
+            state: {
+                currentTurnPlayerId: 'player-1',
+                nextPlayerId: 'player-2',
+                turnTimeRemaining: 30,
+                activeParticipantCount: mockParticipants.length,
+            },
+            worldMap: { size: GameSize.Medium, terrain: [], objects: [] },
+            onGameEnd: new Subject(),
+            endGame: jest.fn(),
+        });
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 LiveSessionFactory,
-                {
-                    provide: getModelToken(Game.name),
-                    useValue: gameModelMock,
-                },
-                {
-                    provide: 'logger',
-                    useFactory: () => loggerMock,
-                },
+                { provide: GameService, useValue: gameService },
+                { provide: SessionFactory, useValue: sessionFactory },
+                { provide: Logger, useValue: logger },
             ],
         }).compile();
 
         service = module.get<LiveSessionFactory>(LiveSessionFactory);
-        gameModel = module.get(getModelToken(Game.name));
-        logger = module.get('logger');
-
-        // Setup default mock implementations
-        (gameModel.findById as jest.Mock).mockReturnValue({
-            lean: jest.fn().mockReturnThis(),
-            exec: jest.fn().mockResolvedValue(mockGameTemplate),
-        });
     });
 
     it('should be defined', () => {
@@ -130,7 +149,7 @@ describe('LiveSessionFactory', () => {
         });
 
         it('should return null when game template is not found', async () => {
-            (gameModel.findById as jest.Mock).mockReturnValue({
+            (gameService.findById as jest.Mock).mockReturnValue({
                 lean: jest.fn().mockReturnThis(),
                 exec: jest.fn().mockResolvedValue(null),
             });
@@ -147,7 +166,7 @@ describe('LiveSessionFactory', () => {
                 items: [{ type: ItemType.SpawnPoint, position: mockSpawnPoints[0] }],
             };
 
-            (gameModel.findById as jest.Mock).mockReturnValue({
+            (gameService.findById as jest.Mock).mockReturnValue({
                 lean: jest.fn().mockReturnThis(),
                 exec: jest.fn().mockResolvedValue(templateWithFewSpawns),
             });
@@ -160,7 +179,7 @@ describe('LiveSessionFactory', () => {
 
         it('should handle database errors', async () => {
             const error = new Error('Database error');
-            (gameModel.findById as jest.Mock).mockReturnValue({
+            (gameService.findById as jest.Mock).mockReturnValue({
                 lean: jest.fn().mockReturnThis(),
                 exec: jest.fn().mockRejectedValue(error),
             });

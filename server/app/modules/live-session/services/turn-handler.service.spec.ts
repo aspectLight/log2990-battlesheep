@@ -20,7 +20,9 @@ const NEARBY_POSITION = 6;
 const FAR_POSITION = 20;
 const DEFAULT_POSITION = 5;
 const ACTIVE_PLAYER_COUNT = 3;
-const EXPECTED_EVENT_COUNT = 4;
+const EVENT_SUBSCRIPTION_COUNT = 4;
+const ALTERNATE_POSITION = 8;
+const ABANDONED_POSITION = 7;
 
 describe('TurnHandlerService', () => {
     let service: TurnHandlerService;
@@ -82,10 +84,10 @@ describe('TurnHandlerService', () => {
         } = options;
 
         const position1 = { row: DEFAULT_POSITION, col: DEFAULT_POSITION };
-        const position2 = { row: 8, col: 8 };
+        const position2 = { row: ALTERNATE_POSITION, col: ALTERNATE_POSITION };
         // If hasClose is true, place a player close to player1, otherwise far away
         const position3 = hasClose ? { row: NEARBY_POSITION, col: NEARBY_POSITION } : { row: FAR_POSITION, col: FAR_POSITION };
-        const position4 = { row: 7, col: 7 };
+        const position4 = { row: ABANDONED_POSITION, col: ABANDONED_POSITION };
 
         const participants = [
             createParticipant(mockCurrentPlayerId, position1),
@@ -341,7 +343,7 @@ describe('TurnHandlerService', () => {
             service.onModuleInit();
 
             // Verify event subscriptions
-            expect(eventBusMock.on).toHaveBeenCalledTimes(EXPECTED_EVENT_COUNT);
+            expect(eventBusMock.on).toHaveBeenCalledTimes(EVENT_SUBSCRIPTION_COUNT);
             expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerExpired, expect.any(Function));
             expect(eventBusMock.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function));
             expect(eventBusMock.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function));
