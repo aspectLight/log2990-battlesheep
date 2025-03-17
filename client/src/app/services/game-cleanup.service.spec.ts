@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { CharacterCreationService } from './character-creation.service';
+import { GameBoardService } from './game-board.service';
 import { GameCleanupService } from './game-cleanup.service';
+import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { GameMetadataService } from './game-metadata.service';
 import { JoinSessionService } from './join-session.service';
 import { LobbyFacadeService } from './lobby-facade.service';
@@ -15,6 +17,8 @@ describe('GameCleanupService', () => {
     let joinSessionService: jasmine.SpyObj<JoinSessionService>;
     let socketClientService: jasmine.SpyObj<SocketClientService>;
     let lobbyStateService: jasmine.SpyObj<LobbyStateService>;
+    let gameInitSocketService: jasmine.SpyObj<GameInitializationSocketService>;
+    let gameBoardService: jasmine.SpyObj<GameBoardService>;
 
     const mockSocketId = 'socket-123';
 
@@ -24,11 +28,14 @@ describe('GameCleanupService', () => {
         const lobbyFacadeServiceSpy = jasmine.createSpyObj('LobbyFacadeService', ['cleanup']);
         const characterCreationServiceSpy = jasmine.createSpyObj('CharacterCreationService', ['cleanup']);
         const joinSessionServiceSpy = jasmine.createSpyObj('JoinSessionService', ['clearErrorMessage']);
-        const socketClientServiceSpy = jasmine.createSpyObj('SocketClientService', ['getSocketId']);
+        const socketClientServiceSpy = jasmine.createSpyObj('SocketClientService', ['getSocketId', 'isSocketAlive', 'connect']);
         const lobbyStateServiceSpy = jasmine.createSpyObj('LobbyStateService', ['updateCurrentPlayerId']);
+        const gameInitSocketServiceSpy = jasmine.createSpyObj('GameInitializationSocketService', ['reset']);
+        const gameBoardServiceSpy = jasmine.createSpyObj('GameBoardService', ['reset']);
 
         // Configure getSocketId to return the mock socket ID
         socketClientServiceSpy.getSocketId.and.returnValue(mockSocketId);
+        socketClientServiceSpy.isSocketAlive.and.returnValue(true);
 
         TestBed.configureTestingModule({
             providers: [
@@ -39,6 +46,8 @@ describe('GameCleanupService', () => {
                 { provide: JoinSessionService, useValue: joinSessionServiceSpy },
                 { provide: SocketClientService, useValue: socketClientServiceSpy },
                 { provide: LobbyStateService, useValue: lobbyStateServiceSpy },
+                { provide: GameInitializationSocketService, useValue: gameInitSocketServiceSpy },
+                { provide: GameBoardService, useValue: gameBoardServiceSpy },
             ],
         });
 
@@ -49,6 +58,8 @@ describe('GameCleanupService', () => {
         joinSessionService = TestBed.inject(JoinSessionService) as jasmine.SpyObj<JoinSessionService>;
         socketClientService = TestBed.inject(SocketClientService) as jasmine.SpyObj<SocketClientService>;
         lobbyStateService = TestBed.inject(LobbyStateService) as jasmine.SpyObj<LobbyStateService>;
+        gameInitSocketService = TestBed.inject(GameInitializationSocketService) as jasmine.SpyObj<GameInitializationSocketService>;
+        gameBoardService = TestBed.inject(GameBoardService) as jasmine.SpyObj<GameBoardService>;
     });
 
     it('should be created', () => {
@@ -65,6 +76,8 @@ describe('GameCleanupService', () => {
             expect(lobbyFacadeService.cleanup).toHaveBeenCalled();
             expect(characterCreationService.cleanup).toHaveBeenCalled();
             expect(joinSessionService.clearErrorMessage).toHaveBeenCalled();
+            expect(gameInitSocketService.reset).toHaveBeenCalled();
+            expect(gameBoardService.reset).toHaveBeenCalled();
         });
 
         it('should preserve the socket ID after cleanup', () => {
@@ -73,6 +86,19 @@ describe('GameCleanupService', () => {
 
             // Assert
             expect(socketClientService.getSocketId).toHaveBeenCalled();
+            expect(socketClientService.isSocketAlive).toHaveBeenCalled();
+            expect(lobbyStateService.updateCurrentPlayerId).toHaveBeenCalledWith(mockSocketId);
+        });
+
+        it('should reconnect socket if it was alive before cleanup but disconnected during cleanup', () => {
+            // Arrange
+            socketClientService.isSocketAlive.and.returnValues(true, false);
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            expect(socketClientService.connect).toHaveBeenCalled();
             expect(lobbyStateService.updateCurrentPlayerId).toHaveBeenCalledWith(mockSocketId);
         });
 

@@ -28,6 +28,10 @@ export class GameBoardService implements OnDestroy {
         this.destroy$.complete();
     }
 
+    reset(): void {
+        this.boardState.reset();
+    }
+
     async initializeFromGameInit(gameInit: GameInitializationResponseDto): Promise<void> {
         if (!gameInit.success || !gameInit.liveSession?.worldMap) {
             throw new Error('Invalid game initialization data');

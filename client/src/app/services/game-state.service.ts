@@ -53,7 +53,6 @@ export class GameStateService {
         this.otherPlayers = this.createOtherPlayersSignal();
         this.setupPlayerUpdateSubscriptions();
         this.setupGameInitSubscription();
-        this.setupAdminRoleTransferSubscription();
     }
 
     private setupPlayerUpdateSubscriptions(): void {
@@ -104,15 +103,6 @@ export class GameStateService {
                     this.activeParticipantCount.set(state.activeParticipantCount);
                     this.isInitialized.set(true);
                 }
-            });
-    }
-
-    private setupAdminRoleTransferSubscription(): void {
-        this.gameStateSocket
-            .onAdminRoleTransferred()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((event) => {
-                this.adminId.set(event.newAdminId);
             });
     }
 

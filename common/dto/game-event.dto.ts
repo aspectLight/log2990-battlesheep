@@ -115,11 +115,6 @@ export enum GameEndReason {
     CombatDomination = 'COMBAT_DOMINATION',
 }
 
-export enum AdminChangeReason {
-    Disconnection = 'DISCONNECTION',
-    Manual = 'MANUAL',
-}
-
 export interface CurrentPlayerChangedEventDto {
     readonly channelId: string;
     readonly playerId: string;
@@ -129,13 +124,6 @@ export interface CurrentPlayerChangedEventDto {
 export interface NextPlayerChangedEventDto {
     readonly channelId: string;
     readonly playerId: string;
-}
-
-export interface AdminChangedEventDto {
-    readonly channelId: string;
-    readonly previousAdminId: string;
-    readonly newAdminId: string;
-    readonly reason: AdminChangeReason;
 }
 
 export interface GameEndedEventDto {
@@ -174,5 +162,4 @@ export interface GameStateEventMap {
     [GameStateSocketEvent.ActivePlayerCountUpdated]: CurrentPlayerChangedEventDto;
     [GameStateSocketEvent.AdminIdUpdated]: CurrentPlayerChangedEventDto;
     [GameStateSocketEvent.CurrentPlayerIdUpdated]: CurrentPlayerChangedEventDto;
-    [GameStateSocketEvent.AdminRoleTransferred]: AdminChangedEventDto;
 }

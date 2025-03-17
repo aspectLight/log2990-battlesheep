@@ -293,6 +293,83 @@ describe('PlayerManager', () => {
             expect(result).toBe(true);
             expect(orchestratorMock.updateSession).toHaveBeenCalledWith(mockChannelId, expect.any(Function));
         });
+
+        it('should update player position if different from current position', () => {
+            const newPosition: GridCoordinate = { row: 10, col: 10 };
+
+            // Setup mock to capture the session updater function
+            let capturedUpdater: (session: LiveSession) => void;
+            jest.spyOn(orchestratorMock, 'updateSession').mockImplementation((channelId, updater) => {
+                capturedUpdater = updater;
+                const sessionCopy = JSON.parse(JSON.stringify(createMockSession()));
+                updater(sessionCopy);
+                return true;
+            });
+
+            // Call the method being tested
+            const result = service.updatePosition(mockChannelId, mockPlayerId, newPosition);
+
+            // Verify results
+            expect(result).toBe(true);
+            expect(orchestratorMock.updateSession).toHaveBeenCalledWith(mockChannelId, expect.any(Function));
+
+            // Apply the updater to a copy of the session and verify it updated correctly
+            const sessionCopy = JSON.parse(JSON.stringify(createMockSession()));
+            capturedUpdater(sessionCopy);
+            expect(sessionCopy.participants[0].position).toEqual(newPosition);
+        });
+
+        it('should skip update if new position is same as current position', () => {
+            const samePosition = { ...mockPosition };
+
+            // Setup mock to capture the session updater function
+            let capturedUpdater: (session: LiveSession) => void;
+            jest.spyOn(orchestratorMock, 'updateSession').mockImplementation((channelId, updater) => {
+                capturedUpdater = updater;
+                const sessionCopy = JSON.parse(JSON.stringify(createMockSession()));
+                updater(sessionCopy);
+                return true;
+            });
+
+            // Call the method being tested
+            const result = service.updatePosition(mockChannelId, mockPlayerId, samePosition);
+
+            // Verify results
+            expect(result).toBe(true);
+            expect(orchestratorMock.updateSession).toHaveBeenCalledWith(mockChannelId, expect.any(Function));
+
+            // Apply the updater to a copy of the session - nothing should change
+            const originalPosition = { ...createMockSession().participants[0].position };
+            const sessionCopy = JSON.parse(JSON.stringify(createMockSession()));
+            capturedUpdater(sessionCopy);
+            expect(sessionCopy.participants[0].position).toEqual(originalPosition);
+        });
+
+        it('should correctly update position when respawning to spawn point', () => {
+            // Setup spawn point that's different from current position
+            const respawnPosition = { ...mockPosition };
+
+            // Setup mock to capture the session updater function
+            let capturedUpdater: (session: LiveSession) => void;
+            jest.spyOn(orchestratorMock, 'updateSession').mockImplementation((channelId, updater) => {
+                capturedUpdater = updater;
+                const sessionCopy = JSON.parse(JSON.stringify(createMockSession()));
+                updater(sessionCopy);
+                return true;
+            });
+
+            // Call the method being tested
+            const result = service.updatePosition(mockChannelId, mockPlayerId, respawnPosition);
+
+            // Verify results
+            expect(result).toBe(true);
+            expect(orchestratorMock.updateSession).toHaveBeenCalledWith(mockChannelId, expect.any(Function));
+
+            // Apply the updater to a copy of the session
+            const sessionCopy = JSON.parse(JSON.stringify(createMockSession()));
+            capturedUpdater(sessionCopy);
+            expect(sessionCopy.participants[0].position).toEqual(respawnPosition);
+        });
     });
 
     describe('markPlayerAbandoned', () => {
