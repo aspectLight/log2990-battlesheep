@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { GameStateService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { GameInfoPanelComponent } from './game-info-panel.component';
 
 describe('GameInfoPanelComponent', () => {

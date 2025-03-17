@@ -1,7 +1,7 @@
 import { Signal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TIME_FORMAT } from '@app/constants/game-state.constants';
-import { GameStateService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { GameTimerComponent } from './game-timer.component';
 
 // Test constants
