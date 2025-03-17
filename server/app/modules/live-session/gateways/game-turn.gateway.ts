@@ -1,0 +1,154 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import { Server } from 'socket.io';
+
+import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
+import { PlayerMovementFacadeService } from '@app/modules/live-session/services/player-movement-facade.service';
+
+import { CurrentPlayerChangedEvent, NextPlayerChangedEvent } from '@app/modules/live-session/events/event-payloads';
+import { GameTurnEventType } from '@app/modules/live-session/events/event-types';
+import { CurrentPlayerChangedEventDto, GameSocketEvent, NextPlayerChangedEventDto } from '@common/dto/game-event.dto';
+/**
+ * @interface PlayerChangeContext
+ * @description Context for player change events
+ */
+interface PlayerChangeContext {
+    readonly channelId: string;
+    readonly playerId: string;
+}
+
+/**
+ * @class GameTurnGateway
+ * @description Gateway responsible for managing game turn transitions and events
+ */
+@Injectable()
+@WebSocketGateway({
+    cors: true,
+})
+@UsePipes(new ValidationPipe())
+export class GameTurnGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
+    @WebSocketServer() private readonly server: Server;
+    private readonly logger = new Logger(GameTurnGateway.name);
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly subscriberId = 'game-turn-gateway';
+
+    constructor(
+        private readonly eventBus: EventBusService,
+        private readonly playerMovementService: PlayerMovementFacadeService,
+    ) {}
+
+    onModuleInit(): void {
+        try {
+            this.setupEventListeners();
+            this.logger.log('Game turn event listeners set up successfully');
+        } catch (error) {
+            this.handleError('Failed to initialize game turn event listeners', error);
+        }
+    }
+
+    onModuleDestroy(): void {
+        try {
+            this.cleanupEventListeners();
+            this.logger.log('Game turn gateway cleaned up successfully');
+        } catch (error) {
+            this.handleError('Error during game turn gateway cleanup', error);
+        }
+    }
+
+    afterInit(): void {
+        this.logger.log('Game Turn Gateway initialized');
+    }
+
+    private setupEventListeners(): void {
+        const currentPlayerSub = this.eventBus.on(
+            GameTurnEventType.CurrentPlayerChanged,
+            this.handleCurrentPlayerChangedEvent.bind(this),
+            this.subscriberId,
+        );
+        this.eventSubscriptions.add(currentPlayerSub);
+
+        const nextPlayerSub = this.eventBus.on(GameTurnEventType.NextPlayerChanged, this.handleNextPlayerChangedEvent.bind(this), this.subscriberId);
+        this.eventSubscriptions.add(nextPlayerSub);
+
+        this.logger.debug('All event listeners set up for game turn gateway');
+    }
+
+    private handleCurrentPlayerChangedEvent(event: CurrentPlayerChangedEvent): void {
+        try {
+            this.logger.log(`Received current player change event for channel: ${event.channelId}, player: ${event.playerId}`);
+            this.emitCurrentPlayerChanged({ channelId: event.channelId, playerId: event.playerId });
+        } catch (error) {
+            this.handleError(`Error handling current player changed event for channel ${event.channelId}`, error);
+        }
+    }
+
+    private handleNextPlayerChangedEvent(event: NextPlayerChangedEvent): void {
+        try {
+            this.logger.log(`Received next player change event for channel: ${event.channelId}, player: ${event.playerId}`);
+            this.emitNextPlayerChanged({ channelId: event.channelId, playerId: event.playerId });
+        } catch (error) {
+            this.handleError(`Error handling next player changed event for channel ${event.channelId}`, error);
+        }
+    }
+
+    private emitCurrentPlayerChanged(context: PlayerChangeContext): void {
+        try {
+            const { channelId, playerId } = context;
+            const turnTransition = this.playerMovementService.handlePlayerTurnTransition(channelId, playerId);
+
+            if (turnTransition.success) {
+                const currentPlayerChangedPayload: CurrentPlayerChangedEventDto = {
+                    channelId,
+                    playerId,
+                    possiblePositions: turnTransition.possibleMoves,
+                };
+
+                this.server.to(channelId).emit(GameSocketEvent.CurrentPlayerChanged, currentPlayerChangedPayload);
+                this.logger.log(`Emitted current player changed with ${turnTransition.possibleMoves.length} possible moves for player ${playerId}`);
+
+                this.logger.log(`Successfully completed turn transition for player ${playerId}`);
+            } else {
+                this.logger.error(`Failed to handle turn transition for player ${playerId} in channel ${channelId}`);
+            }
+        } catch (error) {
+            this.handleError(`Error emitting current player changed event for channel ${context.channelId}`, error);
+        }
+    }
+
+    private emitNextPlayerChanged(context: PlayerChangeContext): void {
+        try {
+            const { channelId, playerId } = context;
+            const nextPlayerChangedPayload: NextPlayerChangedEventDto = {
+                channelId,
+                playerId,
+            };
+            this.server.to(channelId).emit(GameSocketEvent.NextPlayerChanged, nextPlayerChangedPayload);
+            this.logger.log(`Emitted next player changed event for player ${playerId} in channel ${channelId}`);
+        } catch (error) {
+            this.handleError(`Error emitting next player changed event for channel ${context.channelId}`, error);
+        }
+    }
+
+    private cleanupEventListeners(): void {
+        try {
+            this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+            this.eventSubscriptions.clear();
+            this.eventBus.unsubscribeAll(this.subscriberId);
+            this.logger.log('Cleaned up all event subscriptions');
+        } catch (error) {
+            this.handleError('Error cleaning up event listeners', error);
+        }
+    }
+
+    private handleError(message: string, error: unknown): void {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`${message}: ${errorMessage}`);
+
+        if (error instanceof Error && error.stack) {
+            this.logger.error(error.stack);
+        } else {
+            this.logger.error('No stack trace available');
+        }
+    }
+}

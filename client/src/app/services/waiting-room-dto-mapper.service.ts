@@ -1,8 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ParticipantDto } from '@app/interfaces/session.interface';
-import { LobbyPlayersChangedEventDto } from '@common/dto/session/events/waiting-room-event.dto';
-import { WaitingRoomPlayerDto } from '@common/dto/session/waiting-room-player.dto';
-
+import { LobbyPlayersChangedEventDto, WaitingRoomPlayerDto } from '@common/dto/room-event.dto';
 @Injectable({
     providedIn: 'root',
 })

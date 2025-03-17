@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { API_PATHS } from '@common/constants/api-paths';
-import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dto/game/game.dto';
+import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dto';
 import { Visibility } from '@common/enums/visibility.enum';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';

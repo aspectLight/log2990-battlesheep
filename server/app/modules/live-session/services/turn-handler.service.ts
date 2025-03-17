@@ -1,9 +1,12 @@
 import { TIMER_CONSTANTS } from '@app/modules/live-session/constants/timer.constants';
-
-import { PlayerAbandonedEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/payloads/player.event-payload';
-import { GameTurnEventType } from '@app/modules/live-session/events/types/game-turn.event-type';
-import { PlayerAbandonmentType, PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/types/player.event-type';
-import { TimerEventType } from '@app/modules/live-session/events/types/timer.event-type';
+import { PlayerAbandonedEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+import {
+    GameTurnEventType,
+    PlayerAbandonmentType,
+    PlayerEventType,
+    PositionUpdateType,
+    TimerEventType,
+} from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -13,20 +16,12 @@ import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { PlayerManager } from './player-manager.service';
 
-/**
- * Service responsible for handling player turns and turn transitions
- * This service:
- * - Listens to timer events and player abandonment events
- * - Determines when to start turn transitions
- * - Manages the turn change process
- * - Calculates and tracks the next player for each session
- */
 @Injectable()
 export class TurnHandlerService implements OnModuleInit {
     private readonly logger = new Logger(TurnHandlerService.name);
     private readonly transitionThresholdSec = TIMER_CONSTANTS.transitionThresholdSec;
-
-    private readonly proximityThreshold = 5;
+    private readonly proximityThreshold = 1;
+    private readonly defaultActionsPerRound = 1;
 
     constructor(
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
@@ -35,9 +30,6 @@ export class TurnHandlerService implements OnModuleInit {
         private readonly playerManager: PlayerManager,
     ) {}
 
-    /**
-     * Subscribe to timer events and player abandonment events
-     */
     onModuleInit(): void {
         this.setupTimerExpirationHandler();
         this.setupPlayerAbandonmentHandler();
@@ -45,9 +37,6 @@ export class TurnHandlerService implements OnModuleInit {
         this.setupPlayerAttributeHandler();
     }
 
-    /**
-     * Updates the next player information in the session state
-     */
     updateNextPlayer(channelId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -65,10 +54,6 @@ export class TurnHandlerService implements OnModuleInit {
         return this.updateSessionNextPlayer(channelId, nextPlayerId);
     }
 
-    /**
-     * Advances the turn to the next player
-     * Updates the game state and emits events
-     */
     advanceToNextPlayer(channelId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -83,12 +68,6 @@ export class TurnHandlerService implements OnModuleInit {
         return this.executePlayerTurnChange(channelId, nextPlayerId);
     }
 
-    /**
-     * Handles a player forwarding their turn to the next player
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player forwarding their turn
-     * @returns True if the turn was forwarded successfully, false otherwise
-     */
     handleForwardTurn(channelId: string, playerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -110,11 +89,6 @@ export class TurnHandlerService implements OnModuleInit {
         return true;
     }
 
-    /**
-     * Check if a player's turn should end automatically (no speed or no players around)
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player to check
-     */
     checkAutoEndTurn(channelId: string, playerId: string): void {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -133,58 +107,65 @@ export class TurnHandlerService implements OnModuleInit {
         }
 
         const hasNoSpeed = player.attributes[Attribute.Speed] <= 0;
+        const hasNoActions = player.actionsPerRound <= 0;
         const hasNoPlayersAround = !this.hasPlayersAround(session, playerId);
 
-        if (hasNoSpeed || hasNoPlayersAround) {
-            this.logger.log(`Auto-ending turn for player ${playerId} - No speed: ${hasNoSpeed}, No players around: ${hasNoPlayersAround}`);
+        this.logger.log(
+            `Auto-end turn check for player ${playerId}: ` +
+                `Speed: ${player.attributes[Attribute.Speed]}, ` +
+                `Actions: ${player.actionsPerRound}, ` +
+                `Has players around: ${!hasNoPlayersAround}`,
+        );
+
+        if (hasNoSpeed || (hasNoActions && hasNoPlayersAround)) {
+            this.logger.log(
+                `Auto-ending turn for player ${playerId} - ` +
+                    `No speed: ${hasNoSpeed}, No actions: ${hasNoActions}, No players around: ${hasNoPlayersAround}`,
+            );
 
             this.handleForwardTurn(channelId, playerId);
         }
     }
 
-    /**
-     * Check if there are any players around a given player
-     * @param session The live session
-     * @param playerId The ID of the player to check around
-     * @returns True if there are players around, false otherwise
-     */
     private hasPlayersAround(session: LiveSession, playerId: string): boolean {
         const currentPlayer = session.participants.find((p) => p.id === playerId);
         if (!currentPlayer) return false;
 
-        return session.participants.some((other) => {
+        this.logger.debug(`Checking for players around ${playerId} at position (${currentPlayer.position.row}, ${currentPlayer.position.col})`);
+
+        const nearbyPlayers = session.participants.filter((other) => {
             if (other.id === playerId || other.hasAbandoned) return false;
 
             const distance = this.calculateDistance(currentPlayer.position, other.position);
-            return distance <= this.proximityThreshold;
+            const isNearby = distance <= this.proximityThreshold;
+
+            this.logger.debug(
+                `Player ${other.id} at (${other.position.row}, ${other.position.col}), ` + `distance: ${distance}, is nearby: ${isNearby}`,
+            );
+
+            return isNearby;
         });
+
+        const hasNearbyPlayers = nearbyPlayers.length > 0;
+        this.logger.debug(`Player ${playerId} has ${nearbyPlayers.length} nearby players`);
+
+        return hasNearbyPlayers;
     }
 
-    /**
-     * Calculate the distance between two grid coordinates
-     */
     private calculateDistance(posA: GridCoordinate, posB: GridCoordinate): number {
-        return Math.abs(posA.row - posB.row) + Math.abs(posA.col - posB.col);
+        const distance = Math.max(Math.abs(posA.row - posB.row), Math.abs(posA.col - posB.col));
+        return distance;
     }
 
-    /**
-     * Sets up subscription to timer expiration events
-     */
     private setupTimerExpirationHandler(): void {
         this.eventBus.on(TimerEventType.TimerExpired, (event) => this.handleTimerExpiration(event.channelId));
     }
 
-    /**
-     * Handles timer expiration events
-     */
     private handleTimerExpiration(channelId: string): void {
         this.logger.log(`Received timer expiration event for channel: ${channelId}`);
         this.advanceToNextPlayer(channelId);
     }
 
-    /**
-     * Sets up subscription to player abandonment events
-     */
     private setupPlayerAbandonmentHandler(): void {
         this.eventBus.on(PlayerAbandonmentType.PlayerAbandoned, (event: PlayerAbandonedEvent) => {
             this.logger.log(`Player abandonment detected: ${event.playerId} in session ${event.channelId}`);
@@ -197,19 +178,12 @@ export class TurnHandlerService implements OnModuleInit {
         });
     }
 
-    /**
-     * Sets up subscription to player position update events
-     */
     private setupPlayerPositionHandler(): void {
         this.eventBus.on(PlayerEventType.PositionUpdated, (event: PlayerPositionUpdatedEvent) => {
             this.checkAutoEndTurn(event.channelId, event.playerId);
         });
     }
 
-    /**
-     * Sets up subscription to player attribute change events
-     * Currently listening for movement points (speed) changes
-     */
     private setupPlayerAttributeHandler(): void {
         this.eventBus.on(PlayerEventType.PositionUpdated, (event: PlayerPositionUpdatedEvent) => {
             if (event.updateType === PositionUpdateType.Movement) {
@@ -218,9 +192,6 @@ export class TurnHandlerService implements OnModuleInit {
         });
     }
 
-    /**
-     * Handles abandonment events for the current turn player
-     */
     private handleCurrentPlayerAbandonment(event: PlayerAbandonedEvent): void {
         this.logger.log(`Received abandonment event for current turn player in channel: ${event.channelId}`);
         const session = this.sessionOrchestrator.getSession(event.channelId);
@@ -228,10 +199,6 @@ export class TurnHandlerService implements OnModuleInit {
         this.adjustTimerForAbandonedPlayer(event.channelId, session.state.turnTimeRemaining);
     }
 
-    /**
-     * Handles abandonment events for the next player
-     * If the abandoned player was the next player, we need to recalculate
-     */
     private handleNextPlayerAbandonment(channelId: string, playerId: string): void {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) return;
@@ -242,9 +209,6 @@ export class TurnHandlerService implements OnModuleInit {
         }
     }
 
-    /**
-     * Adjusts the timer when a player abandons during their turn
-     */
     private adjustTimerForAbandonedPlayer(channelId: string, currentTime: number): void {
         if (currentTime > this.transitionThresholdSec) {
             this.logger.log(`Forwarding timer to ${this.transitionThresholdSec}s due to player abandonment`);
@@ -255,15 +219,14 @@ export class TurnHandlerService implements OnModuleInit {
         }
     }
 
-    /**
-     * Executes the turn change to the next player
-     */
     private executePlayerTurnChange(channelId: string, nextPlayerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
             this.logger.warn(`Cannot execute turn change: session ${channelId} not found`);
             return false;
         }
+
+        this.resetAllPlayersActions(channelId);
 
         this.gameStateManager.updateSessionState(channelId, (state) => {
             state.currentTurnPlayerId = nextPlayerId;
@@ -277,12 +240,27 @@ export class TurnHandlerService implements OnModuleInit {
             this.updateSessionNextPlayer(channelId, newNextPlayerId);
         }
 
+        this.checkAutoEndTurn(channelId, nextPlayerId);
+
         return true;
     }
 
-    /**
-     * Emits a current player changed event
-     */
+    private resetAllPlayersActions(channelId: string): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot reset player actions: session ${channelId} not found`);
+            return;
+        }
+
+        this.logger.log(`Resetting actions for all players in session ${channelId}`);
+
+        for (const participant of session.participants) {
+            if (!participant.hasAbandoned) {
+                this.playerManager.updateActionsPerRound(channelId, participant.id, this.defaultActionsPerRound);
+            }
+        }
+    }
+
     private emitCurrentPlayerChanged(channelId: string, playerId: string): void {
         this.eventBus.emit(GameTurnEventType.CurrentPlayerChanged, {
             channelId,
@@ -290,9 +268,6 @@ export class TurnHandlerService implements OnModuleInit {
         });
     }
 
-    /**
-     * Emits a next player changed event
-     */
     private emitNextPlayerChanged(channelId: string, playerId: string): void {
         this.eventBus.emit(GameTurnEventType.NextPlayerChanged, {
             channelId,
@@ -300,9 +275,6 @@ export class TurnHandlerService implements OnModuleInit {
         });
     }
 
-    /**
-     * Updates the next player in the session state
-     */
     private updateSessionNextPlayer(channelId: string, nextPlayerId: string | null): boolean {
         return this.gameStateManager.updateSessionState(channelId, (state) => {
             state.nextPlayerId = nextPlayerId;
@@ -310,9 +282,6 @@ export class TurnHandlerService implements OnModuleInit {
         });
     }
 
-    /**
-     * Determines the next player based on current game state
-     */
     private determineNextPlayerId(session: LiveSession): string | null {
         const { participants } = session;
         if (participants.length === 0) return null;
@@ -321,9 +290,6 @@ export class TurnHandlerService implements OnModuleInit {
         return this.findNextActivePlayer(participants, currentPlayerIndex);
     }
 
-    /**
-     * Finds the next active (non-abandoned) player in the participants list
-     */
     private findNextActivePlayer(participants: { id: string; hasAbandoned: boolean }[], currentIndex: number): string | null {
         for (let i = 1; i <= participants.length; i++) {
             const nextIndex = (currentIndex + i) % participants.length;

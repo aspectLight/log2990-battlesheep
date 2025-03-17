@@ -1,10 +1,10 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { Position } from '@app/interfaces/game.interface';
+import { GameInitMapper } from '@app/services/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player.service';
-import { GameInitMapper } from '@app/services/mappers/game-init.mapper';
-import { WorldGridSocketService } from '@app/services/websockets/world-grid-socket.service';
-import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dto/live-session/events/world-grid.event.dto';
-import { GameInitializationResponseDto } from '@common/dto/live-session/responses/game-init.response.dto';
+import { WorldGridSocketService } from '@app/services/world-grid-socket.service';
+import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dto/board-event.dto';
+import { GameInitializationResponseDto } from '@common/dto/game-event.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject, takeUntil } from 'rxjs';
 import { BoardStateService } from './board-state.service';

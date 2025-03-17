@@ -1,6 +1,6 @@
 import { NotificationType } from '@app/enums/connection.enum';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason, RoomFailureReason } from '@common/dto';
+import { RoomEndReason, RoomFailureReason } from '@common/dto/room-event.dto';
 
 /**
  * Notification timing constants
@@ -90,3 +90,33 @@ export const NEXT_PLAYER_NOTIFICATION_INTERVAL = {
     minValue: 0,
     maxValue: 3,
 } as const;
+
+/**
+ * Waiting room notification configuration
+ */
+export const WAITING_ROOM_NOTIFICATIONS = {
+    failedUnlockRoom: {
+        title: 'Échec du déverrouillage de la salle',
+        message: "L'opération n'a pas pu être effectuée",
+    },
+    failedLockRoom: {
+        title: 'Échec du verrouillage de la salle',
+        message: "L'opération n'a pas pu être effectuée",
+    },
+    toggleError: {
+        title: 'Erreur',
+        message: 'Échec de la modification du statut de verrouillage de la salle',
+    },
+    leaveError: {
+        title: 'Erreur',
+        message: 'Échec de la sortie de la salle',
+    },
+    roomNotLocked: {
+        title: 'Salle non verrouillée',
+        message: 'Veuillez verrouiller la salle avant de commencer le jeu',
+    },
+    pageRefreshed: {
+        title: 'Page actualisée',
+        message: "Vous avez été redirigé car la page de la salle d'attente a été actualisée.",
+    },
+};

@@ -1,21 +1,14 @@
-import { WorldGridEventType } from '@app/modules/live-session/events/types/board.event-type';
-import { PlayerAbandonmentType } from '@app/modules/live-session/events/types/player.event-type';
+import { GameStateEventType, PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-import { BoardChangeOperation } from '@common/dto/live-session/events/world-grid.event.dto';
+import { GameStateManager } from '@app/modules/live-session/services/game-state-manager.service';
+import { BoardChangeOperation, WorldGridEventType } from '@common/dto/board-event.dto';
+import { AdminChangeReason } from '@common/dto/game-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { Injectable, Logger } from '@nestjs/common';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { PlayerManager } from './player-manager.service';
 
-/**
- * Service responsible for handling player abandonment in game sessions
- * Manages the process of:
- * - Detecting and validating player abandonment requests
- * - Updating player state to reflect abandonment
- * - Broadcasting events to notify other systems of abandonment
- * - Managing turn transitions when the current player abandons
- */
 @Injectable()
 export class PlayerAbandonmentService {
     private readonly logger = new Logger(PlayerAbandonmentService.name);
@@ -24,14 +17,9 @@ export class PlayerAbandonmentService {
         private readonly playerManager: PlayerManager,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
         private readonly eventBus: EventBusService,
+        private readonly gameStateManager: GameStateManager,
     ) {}
 
-    /**
-     * Handles player abandonment in a game session
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player abandoning
-     * @returns True if the player was marked as abandoned successfully, false otherwise
-     */
     handlePlayerAbandonment(channelId: string, playerId: string): boolean {
         try {
             this.logger.log(`Handling abandonment for player ${playerId} in session ${channelId}`);
@@ -55,12 +43,6 @@ export class PlayerAbandonmentService {
         }
     }
 
-    /**
-     * Checks if a player is already marked as abandoned
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player to check
-     * @returns True if the player is already marked as abandoned, false otherwise
-     */
     isPlayerAbandoned(channelId: string, playerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) return false;
@@ -69,24 +51,11 @@ export class PlayerAbandonmentService {
         return player ? player.hasAbandoned : false;
     }
 
-    /**
-     * Gets a player that has been marked as abandoned
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player to retrieve
-     * @returns The abandoned player if found, null otherwise
-     */
     getAbandonedPlayer(channelId: string, playerId: string): SessionParticipant | null {
         const player = this.playerManager.getPlayer(channelId, playerId);
         return player?.hasAbandoned ? player : null;
     }
 
-    /**
-     * Validates that the session and player exist
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player
-     * @returns True if session and player exist and player is not already abandoned, false otherwise
-     * @private
-     */
     private validateSessionAndPlayer(channelId: string, playerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -109,13 +78,6 @@ export class PlayerAbandonmentService {
         return true;
     }
 
-    /**
-     * Processes the abandonment after validation
-     * @param channelId The channel ID of the session
-     * @param playerId The ID of the player
-     * @returns True if abandonment was processed successfully, false otherwise
-     * @private
-     */
     private processAbandonment(channelId: string, playerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) return false;
@@ -123,6 +85,14 @@ export class PlayerAbandonmentService {
         const isCurrentTurnPlayer = session.state.currentTurnPlayerId === playerId;
         const player = session.participants.find((p) => p.id === playerId);
         if (!player) return false;
+
+        const isAdmin = session.hostId === playerId;
+        if (isAdmin) {
+            this.logger.log(`Admin player ${playerId} is abandoning session ${channelId}, transferring admin role`);
+            if (!this.transferAdminRole(channelId, playerId)) {
+                this.logger.warn('Could not transfer admin role, but will continue with abandonment process');
+            }
+        }
 
         const updated = this.playerManager.markPlayerAbandoned(channelId, playerId);
         if (!updated) {
@@ -142,12 +112,43 @@ export class PlayerAbandonmentService {
         return true;
     }
 
-    /**
-     * Emits a board change event to remove the spawn point associated with an abandoned player
-     * @param channelId The channel ID of the session
-     * @param player The player that abandoned
-     * @private
-     */
+    private transferAdminRole(channelId: string, adminId: string): boolean {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot transfer admin role: session ${channelId} not found`);
+            return false;
+        }
+
+        const activePlayers = session.participants.filter((player) => !player.hasAbandoned && player.id !== adminId);
+
+        if (activePlayers.length === 0) {
+            this.logger.warn(`No active players left to transfer admin role in session ${channelId}`);
+            return false;
+        }
+
+        const randomIndex = Math.floor(Math.random() * activePlayers.length);
+        const newAdmin = activePlayers[randomIndex];
+
+        const previousAdminId = session.hostId;
+        const updateSuccess = this.gameStateManager.updateSessionAdmin(channelId, newAdmin.id);
+
+        if (!updateSuccess) {
+            this.logger.error(`Failed to update admin for session ${channelId}`);
+            return false;
+        }
+
+        this.logger.log(`Admin role transferred from ${previousAdminId} to ${newAdmin.id} in session ${channelId}`);
+
+        this.eventBus.emit(GameStateEventType.AdminRoleTransferred, {
+            channelId,
+            previousAdminId,
+            newAdminId: newAdmin.id,
+            reason: AdminChangeReason.Disconnection,
+        });
+
+        return true;
+    }
+
     private emitBoardChangeForPlayerAbandonment(channelId: string, player: SessionParticipant): void {
         const boardChangeEvent = {
             channelId,

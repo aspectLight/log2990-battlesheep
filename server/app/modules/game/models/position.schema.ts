@@ -1,4 +1,4 @@
-import { PositionDto } from '@common/dto/shared/position.dto';
+import { PositionDto } from '@common/dto/position.dto';
 import { Prop } from '@nestjs/mongoose';
 
 export class PositionSchema implements PositionDto {

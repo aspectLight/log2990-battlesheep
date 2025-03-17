@@ -4,14 +4,14 @@ import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, LAYER_STACK_ORDER, STANDARD_CO
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { calculateGridIndex } from '@app/utils/grid-utils';
+import { AvatarRendererService } from './avatar-renderer.service';
 import { BoardStateService } from './board-state.service';
 import { GamePlayerService } from './game-player.service';
-import { AvatarRendererService } from './rendering/element-renderers/avatar-renderer.service';
-import { HighlightRendererService } from './rendering/element-renderers/highlight-renderer.service';
-import { InfoRendererService } from './rendering/element-renderers/info-renderer.service';
-import { ItemRendererService } from './rendering/element-renderers/item-renderer.service';
-import { PathRendererService } from './rendering/element-renderers/path-renderer.service';
-import { TileRendererService } from './rendering/element-renderers/tile-renderer.service';
+import { HighlightRendererService } from './highlight-renderer.service';
+import { InfoRendererService } from './info-renderer.service';
+import { ItemRendererService } from './item-renderer.service';
+import { PathRendererService } from './path-renderer.service';
+import { TileRendererService } from './tile-renderer.service';
 
 @Injectable({
     providedIn: 'root',
@@ -105,9 +105,7 @@ export class GameCanvasRendererService implements OnDestroy {
                 this.boardReady.set(this.boardService.isInitialized());
 
                 if (this.isInitialized() && this.boardReady()) {
-                    this.redrawCanvas().catch(() => {
-                        // Canvas redraw errors are logged for debugging but not propagated
-                    });
+                    this.redrawCanvas();
                 }
             });
         });

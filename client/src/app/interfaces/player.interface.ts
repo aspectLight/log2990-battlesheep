@@ -18,6 +18,7 @@ export interface Player {
     combatsWon: number;
     hasAbandoned: boolean;
     position: Position;
+    actionsPerRound: number;
 }
 
 /**

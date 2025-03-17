@@ -3,7 +3,7 @@ import { isCompleteParticipant } from '@app/guards/participant.guard';
 import { CharacterSessionBuilder } from '@app/interfaces/player.interface';
 import { LobbyCreationParams } from '@app/model/lobby';
 import { CompleteLobbyParticipant } from '@app/model/participants';
-import { CreateRoomRequestDto } from '@common/dto/session/requests/create-room.request';
+import { CreateRoomRequestDto } from '@common/dto/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
 @Injectable({

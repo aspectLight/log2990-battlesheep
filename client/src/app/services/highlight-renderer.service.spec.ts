@@ -1,0 +1,368 @@
+import { NgZone } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { HIDDEN_STYLE_VALUE, HIGHLIGHT_COLOR } from '@app/constants/canvas-core.constants';
+import { Position } from '@app/interfaces/game.interface';
+import { BoardStateService } from '@app/services/board-state.service';
+import { BehaviorSubject, Subject } from 'rxjs';
+import { BaseRenderer } from './base-renderer.service';
+import { HighlightRendererService } from './highlight-renderer.service';
+
+// tests not working !
+describe('HighlightRendererService', () => {
+    let service: HighlightRendererService;
+    let boardServiceMock: jasmine.SpyObj<BoardStateService>;
+    let baseRendererMock: jasmine.SpyObj<BaseRenderer>;
+    let ngZoneMock: jasmine.SpyObj<NgZone>;
+    let mockCanvas: HTMLCanvasElement;
+    let mockContext: jasmine.SpyObj<CanvasRenderingContext2D>;
+    const mockDestroySubject: Subject<void> = new Subject<void>();
+
+    const TEST_POSITION: Position = { row: 1, col: 2 };
+    const TEST_POSITION_2: Position = { row: 3, col: 4 };
+    const TEST_Z_INDEX = 5;
+    const TEST_POINTER_EVENTS = 'auto';
+    const CELL_SIZE = 50;
+    const GRID_SIZE = 10;
+
+    // Create mocks for BoardStateService signals
+    const createBoardStateMocks = () => {
+        // Create subjects that will act as signals
+        const stateSubject = new BehaviorSubject(null);
+        const configSubject = new BehaviorSubject(null);
+        const dirtyTilesSubject = new BehaviorSubject(new Set<Position>());
+        const dirtyItemsSubject = new BehaviorSubject(new Set<Position>());
+        const tilesComputedSubject = new BehaviorSubject([]);
+        const itemsComputedSubject = new BehaviorSubject([]);
+        const gameSizeComputedSubject = new BehaviorSubject('Small');
+        const isInitializedComputedSubject = new BehaviorSubject(true);
+
+        // Create getter spies
+        const stateGetter = jasmine.createSpy('state').and.returnValue(stateSubject.value);
+        const configGetter = jasmine.createSpy('config').and.returnValue(configSubject.value);
+        const dirtyTilesGetter = jasmine.createSpy('dirtyTiles').and.returnValue(dirtyTilesSubject.value);
+        const dirtyItemsGetter = jasmine.createSpy('dirtyItems').and.returnValue(dirtyItemsSubject.value);
+
+        // Add subscribe methods to the spies to mimic signals
+        (stateGetter as any).subscribe = (fn: any) => stateSubject.subscribe(fn);
+        (configGetter as any).subscribe = (fn: any) => configSubject.subscribe(fn);
+        (dirtyTilesGetter as any).subscribe = (fn: any) => dirtyTilesSubject.subscribe(fn);
+        (dirtyItemsGetter as any).subscribe = (fn: any) => dirtyItemsSubject.subscribe(fn);
+
+        // Create the mock with signal-like behavior
+        return {
+            state: stateGetter,
+            config: configGetter,
+            dirtyTiles: dirtyTilesGetter,
+            dirtyItems: dirtyItemsGetter,
+            tiles: jasmine.createSpy('tiles').and.returnValue(tilesComputedSubject.value),
+            items: jasmine.createSpy('items').and.returnValue(itemsComputedSubject.value),
+            gameSize: jasmine.createSpy('gameSize').and.returnValue(gameSizeComputedSubject.value),
+            isInitialized: jasmine.createSpy('isInitialized').and.returnValue(isInitializedComputedSubject.value),
+            // Functions to update the subjects (for testing)
+            updateState: (val: any) => stateSubject.next(val),
+            updateConfig: (val: any) => configSubject.next(val),
+            updateDirtyTiles: (val: any) => dirtyTilesSubject.next(val),
+            updateDirtyItems: (val: any) => dirtyItemsSubject.next(val),
+        };
+    };
+
+    beforeEach(() => {
+        mockCanvas = document.createElement('canvas');
+        mockContext = jasmine.createSpyObj('CanvasRenderingContext2D', ['fillRect', 'clearRect']);
+        mockContext.fillStyle = '';
+
+        // Use a more complete mock implementation for BoardStateService
+        const boardStateMocks = createBoardStateMocks();
+        boardServiceMock = jasmine.createSpyObj('BoardStateService', ['isInitialized', 'getGridSize'], {
+            ...boardStateMocks,
+            gameSize: jasmine.createSpy().and.returnValue('Small'),
+        });
+        boardServiceMock.isInitialized.and.returnValue(true);
+        boardServiceMock.getGridSize.and.returnValue(GRID_SIZE);
+
+        baseRendererMock = jasmine.createSpyObj(
+            'BaseRenderer',
+            ['initializeCanvas', 'clearCanvas', 'validatePosition', 'validateInitialization', 'getContext', 'getDestroySubject', 'destroy'],
+            {
+                canvas: mockCanvas,
+                cellSize: CELL_SIZE,
+            },
+        );
+        baseRendererMock.getDestroySubject.and.returnValue(mockDestroySubject);
+        baseRendererMock.getContext.and.returnValue(mockContext);
+
+        ngZoneMock = jasmine.createSpyObj('NgZone', ['runOutsideAngular']);
+        ngZoneMock.runOutsideAngular.and.callFake(<T>(fn: (...args: any[]) => T) => {
+            return fn();
+        });
+
+        // Create a mock for the ChangeDetectionScheduler
+        const mockChangeDetectionScheduler = {
+            notify: jasmine.createSpy('notify'),
+            subscribe: jasmine.createSpy('subscribe').and.returnValue({
+                unsubscribe: jasmine.createSpy('unsubscribe'),
+            }),
+        };
+
+        // Configure TestingModule with proper providers
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: NgZone, useValue: ngZoneMock },
+                { provide: BoardStateService, useValue: boardServiceMock },
+                { provide: BaseRenderer, useValue: baseRendererMock },
+                // Provide the ChangeDetectionScheduler mock
+                {
+                    provide: 'ChangeDetectionScheduler',
+                    useValue: mockChangeDetectionScheduler,
+                },
+                // Create a factory for the service that doesn't use inject()
+                {
+                    provide: HighlightRendererService,
+                    useFactory: () => {
+                        const highlightService = new HighlightRendererService();
+                        // Manually set the injected dependencies
+                        (highlightService as any).ngZone = ngZoneMock;
+                        (highlightService as any).boardService = boardServiceMock;
+                        (highlightService as any).baseRenderer = baseRendererMock;
+                        return highlightService;
+                    },
+                },
+            ],
+        });
+
+        // Get the service from TestBed
+        service = TestBed.inject(HighlightRendererService);
+    });
+
+    afterEach(() => {
+        mockDestroySubject.complete();
+    });
+
+    describe('constructor', () => {
+        it('should create the service with initial values', () => {
+            expect(service).toBeTruthy();
+            expect((service as any).highlightedPositions.size).toBe(0);
+            expect((service as any).cancelOperation$).toBeTruthy();
+        });
+    });
+
+    describe('getters', () => {
+        it('should return canvas from base renderer', () => {
+            expect(service.canvas).toBe(mockCanvas);
+        });
+
+        it('should return cellSize from base renderer', () => {
+            expect(service.cellSize).toBe(CELL_SIZE);
+        });
+    });
+
+    describe('initializeCanvas', () => {
+        it('should initialize canvas with default parameters', () => {
+            service.initializeCanvas(mockCanvas);
+            expect(baseRendererMock.initializeCanvas).toHaveBeenCalledWith(mockCanvas, 0, HIDDEN_STYLE_VALUE);
+        });
+
+        it('should initialize canvas with custom parameters', () => {
+            service.initializeCanvas(mockCanvas, TEST_Z_INDEX, TEST_POINTER_EVENTS);
+            expect(baseRendererMock.initializeCanvas).toHaveBeenCalledWith(mockCanvas, TEST_Z_INDEX, TEST_POINTER_EVENTS);
+        });
+    });
+
+    describe('clear', () => {
+        it('should clear highlighted positions and canvas', () => {
+            // Arrange
+            (service as any).highlightedPositions.add(TEST_POSITION);
+
+            // Act
+            service.clear();
+
+            // Assert
+            expect((service as any).highlightedPositions.size).toBe(0);
+            expect(baseRendererMock.clearCanvas).toHaveBeenCalled();
+        });
+    });
+
+    describe('update', () => {
+        it('should silently return if board is not initialized', async () => {
+            // Arrange
+            boardServiceMock.isInitialized.and.returnValue(false);
+
+            // Act
+            await service.update([TEST_POSITION]);
+
+            // Assert
+            expect(baseRendererMock.validateInitialization).not.toHaveBeenCalled();
+        });
+
+        it('should silently return if canvas validation fails', async () => {
+            // Arrange
+            baseRendererMock.validateInitialization.and.throwError('Canvas not initialized');
+
+            // Act
+            await service.update([TEST_POSITION]);
+
+            // Assert
+            expect(baseRendererMock.validatePosition).not.toHaveBeenCalled();
+        });
+
+        it('should clear current positions and add new valid positions', async () => {
+            // Arrange
+            (service as any).highlightedPositions.add(TEST_POSITION_2);
+
+            // Act
+            await service.update([TEST_POSITION]);
+
+            // Assert
+            expect((service as any).highlightedPositions.size).toBe(1);
+            expect((service as any).highlightedPositions.has(TEST_POSITION)).toBeTrue();
+            expect((service as any).highlightedPositions.has(TEST_POSITION_2)).toBeFalse();
+        });
+
+        it('should gracefully handle errors during position processing', async () => {
+            // Arrange
+            baseRendererMock.validatePosition.and.callFake((pos: Position) => {
+                if (pos.row === TEST_POSITION.row) {
+                    throw new Error('Invalid position');
+                }
+            });
+
+            // Act
+            await service.update([TEST_POSITION, TEST_POSITION_2]);
+
+            // Assert
+            expect((service as any).highlightedPositions.size).toBe(1);
+            expect((service as any).highlightedPositions.has(TEST_POSITION_2)).toBeTrue();
+        });
+    });
+
+    describe('drawHighlight', () => {
+        it('should draw a highlight rectangle at position', () => {
+            // Arrange
+            const drawHighlight = (service as any).drawHighlight.bind(service);
+
+            // Act
+            drawHighlight(TEST_POSITION);
+
+            // Assert
+            expect(mockContext.fillStyle).toBe(HIGHLIGHT_COLOR);
+            expect(mockContext.fillRect).toHaveBeenCalledWith(TEST_POSITION.col * CELL_SIZE, TEST_POSITION.row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+        });
+
+        it('should return silently if context is null', () => {
+            // Arrange
+            baseRendererMock.getContext.and.returnValue(null);
+            const drawHighlight = (service as any).drawHighlight.bind(service);
+
+            // Act & Assert
+            expect(() => drawHighlight(TEST_POSITION)).not.toThrow();
+            expect(mockContext.fillRect).not.toHaveBeenCalled();
+        });
+
+        it('should throw wrapped error if drawing fails', () => {
+            // Arrange
+            mockContext.fillRect.and.throwError('Drawing error');
+            const drawHighlight = (service as any).drawHighlight.bind(service);
+
+            // Act & Assert
+            expect(() => drawHighlight(TEST_POSITION)).toThrowError('Failed to draw highlight: Drawing error');
+        });
+    });
+
+    describe('createUpdateObservable and drawHighlight', () => {
+        it('should draw highlighted positions correctly', (done) => {
+            // Arrange
+            (service as any).highlightedPositions.add(TEST_POSITION);
+            (service as any).highlightedPositions.add(TEST_POSITION_2);
+            const createUpdateObservable = (service as any).createUpdateObservable.bind(service);
+
+            // Act
+            createUpdateObservable().subscribe({
+                next: () => {
+                    // Assert
+                    expect(baseRendererMock.clearCanvas).toHaveBeenCalled();
+                    expect(mockContext.fillRect).toHaveBeenCalledTimes(2);
+                    done();
+                },
+                error: (err: any) => done.fail(err),
+            });
+        });
+
+        it('should handle error in drawing highlight', (done) => {
+            // Arrange
+            (service as any).highlightedPositions.add(TEST_POSITION);
+            const drawHighlightSpy = spyOn<any>(service, 'drawHighlight').and.throwError('Drawing error');
+            const createUpdateObservable = (service as any).createUpdateObservable.bind(service);
+
+            // Act
+            createUpdateObservable().subscribe({
+                next: () => done.fail('Should have thrown an error'),
+                error: (err: any) => {
+                    // Assert
+                    expect(err).toBeTruthy();
+                    expect(drawHighlightSpy).toHaveBeenCalled();
+                    done();
+                },
+            });
+        });
+
+        it('should handle error in clearing canvas', (done) => {
+            // Arrange
+            baseRendererMock.clearCanvas.and.throwError('Clear error');
+            const createUpdateObservable = (service as any).createUpdateObservable.bind(service);
+
+            // Act
+            createUpdateObservable().subscribe({
+                next: () => done.fail('Should have thrown an error'),
+                error: (err: any) => {
+                    // Assert
+                    expect(err).toBeTruthy();
+                    expect(baseRendererMock.clearCanvas).toHaveBeenCalled();
+                    done();
+                },
+            });
+        });
+    });
+
+    describe('ngOnDestroy', () => {
+        it('should unsubscribe from operationSubscription if it exists', () => {
+            // Arrange
+            const mockSubscription = jasmine.createSpyObj('Subscription', ['unsubscribe']);
+            (service as any).operationSubscription = mockSubscription;
+
+            // Act
+            service.ngOnDestroy();
+
+            // Assert
+            expect(mockSubscription.unsubscribe).toHaveBeenCalled();
+        });
+
+        it('should handle when operationSubscription does not exist', () => {
+            // Arrange
+            (service as any).operationSubscription = undefined;
+            const cancelNextSpy = spyOn((service as any).cancelOperation$, 'next');
+
+            // Act & Assert
+            expect(() => service.ngOnDestroy()).not.toThrow();
+            expect(cancelNextSpy).toHaveBeenCalled();
+        });
+
+        it('should complete cancelOperation subject', () => {
+            // Arrange
+            const cancelCompleteSpy = spyOn((service as any).cancelOperation$, 'complete');
+
+            // Act
+            service.ngOnDestroy();
+
+            // Assert
+            expect(cancelCompleteSpy).toHaveBeenCalled();
+        });
+
+        it('should call destroy on base renderer', () => {
+            // Act
+            service.ngOnDestroy();
+
+            // Assert
+            expect(baseRendererMock.destroy).toHaveBeenCalled();
+        });
+    });
+});

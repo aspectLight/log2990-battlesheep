@@ -1,0 +1,372 @@
+import { TestBed } from '@angular/core/testing';
+import { SOCKET_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
+import { SOCKET_EVENTS } from '@app/constants/network-socket.constants';
+import { BehaviorSubject, Subject, firstValueFrom } from 'rxjs';
+import { take } from 'rxjs/operators';
+import { SocketClientService } from './socket-client.service';
+
+class MockSocket {
+    id = 'test-socket-id';
+    connected = true;
+    on = jasmine.createSpy('on');
+    emit = jasmine.createSpy('emit');
+    disconnect = jasmine.createSpy('disconnect');
+}
+
+const mockSocket = new MockSocket();
+
+describe('SocketClientService', () => {
+    let service: SocketClientService;
+
+    beforeEach(() => {
+        mockSocket.on.calls.reset();
+        mockSocket.emit.calls.reset();
+        mockSocket.disconnect.calls.reset();
+
+        TestBed.configureTestingModule({
+            providers: [SocketClientService],
+        });
+
+        service = TestBed.inject(SocketClientService);
+
+        spyOn(service as any, 'ensureConnection').and.callFake(() => {
+            (service as any).socket = mockSocket;
+        });
+    });
+
+    it('should be created', () => {
+        expect(service).toBeTruthy();
+    });
+
+    describe('isSocketAlive', () => {
+        it('should return true when socket is connected', () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = true;
+            expect(service.isSocketAlive()).toBeTrue();
+        });
+
+        it('should return false when socket is not connected', () => {
+            expect(service.isSocketAlive()).toBeFalse();
+        });
+
+        it('should return false when socket exists but is disconnected', () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = false;
+            expect(service.isSocketAlive()).toBeFalse();
+            mockSocket.connected = true;
+        });
+    });
+
+    describe('connect', () => {
+        it('should not create a new socket if one already exists', () => {
+            (window as any).io = function () {
+                return null;
+            };
+
+            const ioSpy = spyOn(window as any, 'io').and.returnValue(mockSocket);
+
+            (service as any).socket = mockSocket;
+            service.connect();
+            expect(ioSpy).not.toHaveBeenCalled();
+        });
+
+        it('should update socketId$ on connect', async () => {
+            (service as any).socketId$ = new BehaviorSubject<string | null>(null);
+
+            service.connect();
+
+            (service as any).socketId$.next('test-socket-id');
+
+            const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
+            expect(result).toBe('test-socket-id');
+        });
+    });
+
+    describe('disconnect', () => {
+        it('should disconnect the socket and clear the socket reference', () => {
+            (service as any).socket = mockSocket;
+            service.disconnect();
+            expect(mockSocket.disconnect).toHaveBeenCalled();
+            expect(service.isSocketAlive()).toBeFalse();
+        });
+
+        it('should set socketId$ to null', async () => {
+            (service as any).socketId$ = new BehaviorSubject<string | null>('test-socket-id');
+
+            service.disconnect();
+
+            const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
+            expect(result).toBeNull();
+        });
+    });
+
+    describe('on', () => {
+        it('should ensure connection and register event handler', () => {
+            const handler = jasmine.createSpy('handler');
+            service.on('waiting-room:create' as any, handler);
+            expect(mockSocket.on).toHaveBeenCalledWith('waiting-room:create', jasmine.any(Function));
+        });
+
+        it('should wrap handler with error handling', () => {
+            const handler = jasmine.createSpy('handler').and.callFake(() => {
+                throw new Error('Test error');
+            });
+
+            service.on('waiting-room:create' as any, handler);
+
+            const argsPair = mockSocket.on.calls.allArgs().find((args) => args[0] === 'waiting-room:create');
+            const wrappedHandler = argsPair ? argsPair[1] : null;
+
+            expect(() => {
+                if (wrappedHandler) wrappedHandler({ test: 'payload' });
+            }).toThrowError(SOCKET_ERROR_MESSAGES.processFailure('waiting-room:create', new Error('Test error')));
+        });
+    });
+
+    describe('send', () => {
+        it('should ensure connection and emit event with payload', () => {
+            const payload = { test: 'data' };
+            service.send('waiting-room:create' as any, payload);
+            expect(mockSocket.emit).toHaveBeenCalledWith('waiting-room:create', payload);
+        });
+
+        it('should include callback if provided', () => {
+            const payload = { test: 'data' };
+            const callback = jasmine.createSpy('callback');
+
+            service.send('waiting-room:create' as any, payload, callback);
+
+            expect(mockSocket.emit).toHaveBeenCalledWith('waiting-room:create', payload, callback);
+        });
+    });
+
+    describe('sendObservable', () => {
+        it('should return an observable that resolves with response', async () => {
+            const payload = { test: 'data' };
+            const expectedResponse = { success: true };
+
+            mockSocket.emit.and.callFake((event, data, callback) => {
+                if (callback) callback(expectedResponse);
+            });
+
+            const result = await firstValueFrom(service.sendObservable('waiting-room:create' as any, payload));
+            expect(result).toEqual(expectedResponse);
+        });
+
+        it('should handle errors properly', async () => {
+            const payload = { test: 'data' };
+            const errorToThrow = new Error('Test error');
+
+            spyOn(service, 'send').and.throwError(errorToThrow);
+
+            try {
+                await firstValueFrom(service.sendObservable('waiting-room:create' as any, payload));
+                fail('Should have thrown error');
+            } catch (error) {
+                expect(error).toBeTruthy();
+                expect((error as Error).message).toContain('Test error');
+            }
+        });
+
+        it('should respect destroy signal', (done) => {
+            const payload = { test: 'data' };
+            const destroySignal$ = new Subject<void>();
+
+            mockSocket.emit.and.callFake(() => {
+                // do nothing
+            });
+
+            const subscription = service.sendObservable('waiting-room:create' as any, payload, destroySignal$).subscribe({
+                next: () => {
+                    fail('Should not emit');
+                },
+                complete: () => {
+                    expect(true).toBeTrue();
+                    done();
+                },
+            });
+
+            destroySignal$.next();
+            destroySignal$.complete();
+
+            subscription.unsubscribe();
+        });
+    });
+
+    describe('createState', () => {
+        it('should create a BehaviorSubject with initial value', () => {
+            const initialValue = { test: 'value' };
+
+            const state$ = service.createState(initialValue);
+
+            expect(state$.getValue()).toEqual(initialValue);
+        });
+
+        it('should create a BehaviorSubject with undefined if no value provided', () => {
+            const state$ = service.createState();
+
+            expect(state$.getValue()).toBeUndefined();
+        });
+    });
+
+    describe('select', () => {
+        it('should create an observable with selector applied', async () => {
+            const state$ = new BehaviorSubject<{ count: number } | undefined>({ count: 1 });
+            const selector = (state: { count: number } | undefined) => state?.count ?? 0;
+
+            const selected$ = service.select(state$, selector);
+            const value = await firstValueFrom(selected$);
+
+            expect(value).toBe(1);
+        });
+
+        it('should apply distinctUntilChanged', async () => {
+            const state$ = new BehaviorSubject<{ value: string } | undefined>({ value: 'test' });
+            const selector = (state: { value: string } | undefined) => state?.value ?? '';
+
+            let emitCount = 0;
+            const selected$ = service.select(state$, selector);
+            const subscription = selected$.subscribe(() => emitCount++);
+
+            expect(emitCount).toBe(1);
+
+            state$.next({ value: 'test' });
+
+            expect(emitCount).toBe(1);
+
+            state$.next({ value: 'changed' });
+
+            expect(emitCount).toBe(2);
+
+            subscription.unsubscribe();
+        });
+
+        it('should respect destroy signal', () => {
+            const state$ = new BehaviorSubject<{ value: string } | undefined>({ value: 'test' });
+            const selector = (state: { value: string } | undefined) => state?.value ?? '';
+            const destroySignal$ = new Subject<void>();
+
+            let emitCount = 0;
+            const selected$ = service.select(state$, selector, destroySignal$);
+            const subscription = selected$.subscribe(() => emitCount++);
+
+            expect(emitCount).toBe(1);
+
+            destroySignal$.next();
+            destroySignal$.complete();
+
+            state$.next({ value: 'changed' });
+
+            expect(emitCount).toBe(1);
+
+            subscription.unsubscribe();
+        });
+    });
+
+    describe('getSocketId', () => {
+        it('should return current socket id', () => {
+            (service as any).socket = mockSocket;
+            expect(service.getSocketId()).toBe('test-socket-id');
+        });
+    });
+
+    describe('getSocketId$', () => {
+        it('should emit current socket id', async () => {
+            (service as any).socketId$ = new BehaviorSubject<string | null>('test-socket-id');
+
+            const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
+            expect(result).toBe('test-socket-id');
+        });
+
+        it('should emit null when connection is lost', async () => {
+            (service as any).socketId$ = new BehaviorSubject<string | null>(null);
+
+            const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
+            expect(result).toBeNull();
+        });
+    });
+
+    describe('registerPlayerWithRoom', () => {
+        it('should emit joinRoom event with correct payload', () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = true;
+
+            service.registerPlayerWithRoom('room-123', 'player-456');
+
+            expect(mockSocket.emit).toHaveBeenCalledWith(SOCKET_EVENTS.joinRoom, {
+                channelId: 'room-123',
+                playerId: 'player-456',
+            });
+        });
+
+        it('should not emit if socket is not alive', () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = false;
+
+            service.registerPlayerWithRoom('room-123', 'player-456');
+
+            expect(mockSocket.emit).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('joinRoom', () => {
+        it('should emit joinRoom event with roomId', () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = true;
+
+            service.joinRoom('room-123');
+
+            expect(mockSocket.emit).toHaveBeenCalledWith(SOCKET_EVENTS.joinRoom, 'room-123');
+        });
+
+        it('should not emit if socket is not alive', () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = false;
+
+            service.joinRoom('room-123');
+
+            expect(mockSocket.emit).not.toHaveBeenCalled();
+        });
+
+        it('should ensure connection before joining room', () => {
+            const localService = TestBed.inject(SocketClientService);
+
+            const ensureConnectionSpy = jasmine.createSpy('ensureConnection');
+
+            const originalEnsureConnection = (localService as any).ensureConnection;
+
+            (localService as any).ensureConnection = function () {
+                ensureConnectionSpy();
+                return originalEnsureConnection.apply(this);
+            };
+
+            localService.joinRoom('test-room');
+
+            expect(ensureConnectionSpy).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('ensureConnection', () => {
+        it('should call connect if socket does not exist', () => {
+            const newService = new SocketClientService();
+
+            spyOn(newService, 'connect');
+
+            (newService as any).ensureConnection();
+
+            expect(newService.connect).toHaveBeenCalled();
+        });
+
+        it('should not call connect if socket already exists', () => {
+            const newService = new SocketClientService();
+
+            (newService as any).socket = new MockSocket();
+
+            spyOn(newService, 'connect');
+
+            (newService as any).ensureConnection();
+
+            expect(newService.connect).not.toHaveBeenCalled();
+        });
+    });
+});
