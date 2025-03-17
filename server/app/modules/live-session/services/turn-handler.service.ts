@@ -20,8 +20,8 @@ import { PlayerManager } from './player-manager.service';
 export class TurnHandlerService implements OnModuleInit {
     private readonly logger = new Logger(TurnHandlerService.name);
     private readonly transitionThresholdSec = TIMER_CONSTANTS.transitionThresholdSec;
-
     private readonly proximityThreshold = 1;
+    private readonly defaultActionsPerRound = 1;
 
     constructor(
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
@@ -107,10 +107,21 @@ export class TurnHandlerService implements OnModuleInit {
         }
 
         const hasNoSpeed = player.attributes[Attribute.Speed] <= 0;
+        const hasNoActions = player.actionsPerRound <= 0;
         const hasNoPlayersAround = !this.hasPlayersAround(session, playerId);
 
-        if (hasNoSpeed || hasNoPlayersAround) {
-            this.logger.log(`Auto-ending turn for player ${playerId} - No speed: ${hasNoSpeed}, No players around: ${hasNoPlayersAround}`);
+        this.logger.log(
+            `Auto-end turn check for player ${playerId}: ` +
+                `Speed: ${player.attributes[Attribute.Speed]}, ` +
+                `Actions: ${player.actionsPerRound}, ` +
+                `Has players around: ${!hasNoPlayersAround}`,
+        );
+
+        if (hasNoSpeed || (hasNoActions && hasNoPlayersAround)) {
+            this.logger.log(
+                `Auto-ending turn for player ${playerId} - ` +
+                    `No speed: ${hasNoSpeed}, No actions: ${hasNoActions}, No players around: ${hasNoPlayersAround}`,
+            );
 
             this.handleForwardTurn(channelId, playerId);
         }
@@ -120,16 +131,30 @@ export class TurnHandlerService implements OnModuleInit {
         const currentPlayer = session.participants.find((p) => p.id === playerId);
         if (!currentPlayer) return false;
 
-        return session.participants.some((other) => {
+        this.logger.debug(`Checking for players around ${playerId} at position (${currentPlayer.position.row}, ${currentPlayer.position.col})`);
+
+        const nearbyPlayers = session.participants.filter((other) => {
             if (other.id === playerId || other.hasAbandoned) return false;
 
             const distance = this.calculateDistance(currentPlayer.position, other.position);
-            return distance <= this.proximityThreshold;
+            const isNearby = distance <= this.proximityThreshold;
+
+            this.logger.debug(
+                `Player ${other.id} at (${other.position.row}, ${other.position.col}), ` + `distance: ${distance}, is nearby: ${isNearby}`,
+            );
+
+            return isNearby;
         });
+
+        const hasNearbyPlayers = nearbyPlayers.length > 0;
+        this.logger.debug(`Player ${playerId} has ${nearbyPlayers.length} nearby players`);
+
+        return hasNearbyPlayers;
     }
 
     private calculateDistance(posA: GridCoordinate, posB: GridCoordinate): number {
-        return Math.max(Math.abs(posA.row - posB.row), Math.abs(posA.col - posB.col));
+        const distance = Math.max(Math.abs(posA.row - posB.row), Math.abs(posA.col - posB.col));
+        return distance;
     }
 
     private setupTimerExpirationHandler(): void {
@@ -201,6 +226,8 @@ export class TurnHandlerService implements OnModuleInit {
             return false;
         }
 
+        this.resetAllPlayersActions(channelId);
+
         this.gameStateManager.updateSessionState(channelId, (state) => {
             state.currentTurnPlayerId = nextPlayerId;
             return state;
@@ -213,7 +240,25 @@ export class TurnHandlerService implements OnModuleInit {
             this.updateSessionNextPlayer(channelId, newNextPlayerId);
         }
 
+        this.checkAutoEndTurn(channelId, nextPlayerId);
+
         return true;
+    }
+
+    private resetAllPlayersActions(channelId: string): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            this.logger.warn(`Cannot reset player actions: session ${channelId} not found`);
+            return;
+        }
+
+        this.logger.log(`Resetting actions for all players in session ${channelId}`);
+
+        for (const participant of session.participants) {
+            if (!participant.hasAbandoned) {
+                this.playerManager.updateActionsPerRound(channelId, participant.id, this.defaultActionsPerRound);
+            }
+        }
     }
 
     private emitCurrentPlayerChanged(channelId: string, playerId: string): void {

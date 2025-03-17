@@ -176,6 +176,7 @@ export class LiveSessionFactory {
             position: spawnPoint,
             combatsWon: GAME_SESSION_CONSTANTS.initialCombatsWon,
             hasAbandoned: false,
+            actionsPerRound: 1,
         };
     }
 }

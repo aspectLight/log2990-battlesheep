@@ -1,11 +1,11 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { PlayerMapper } from '@app/services/mappers/player.mapper';
-import { CombatSocketService } from '@app/services/websockets/combat-socket.service';
-import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
-import { PlayerSocketService } from '@app/services/websockets/player-socket.service';
-import { SocketClientService } from '@app/services/websockets/socket-client.service';
+import { CombatSocketService } from '@app/services/combat-socket.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
+import { PlayerSocketService } from '@app/services/player-socket.service';
+import { PlayerMapper } from '@app/services/player.mapper';
+import { SocketClientService } from '@app/services/socket-client.service';
 import { CombatCompletedEventDto } from '@common/dto/combat-event.dto';
 import { SessionParticipantDto } from '@common/dto/game-event.dto';
 import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dto/player-event.dto';
@@ -212,6 +212,7 @@ export class GamePlayerService implements OnDestroy {
         updatedPlayers[winnerIndex] = {
             ...winner,
             combatsWon: winner.combatsWon + 1,
+            actionsPerRound: Math.max(0, winner.actionsPerRound - 1),
         };
 
         this.players.set(updatedPlayers);

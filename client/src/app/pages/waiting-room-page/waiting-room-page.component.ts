@@ -3,6 +3,7 @@ import { Component, computed, DestroyRef, HostListener, inject, OnDestroy, OnIni
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { WAITING_ROOM_MESSAGES, WaitingRoomError } from '@app/constants/game-session.constants';
+import { WAITING_ROOM_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { AccessCodeDisplayComponent } from '@app/directives/components/access-code-display/access-code-display.component';
 import { ChatRoomComponent } from '@app/directives/components/chat-room/chat-room.component';
@@ -12,12 +13,12 @@ import { HasRoleDirective } from '@app/directives/structural/has-role.directive'
 import { RoomEventType } from '@app/enums/connection.enum';
 import { WaitingRoomPageState } from '@app/interfaces/session.interface';
 import { GameBoardService } from '@app/services/game-board.service';
-import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
-import { NotificationNavigationService } from '@app/services/notification.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation.service';
+import { SocketClientService } from '@app/services/socket-client.service';
 import { UserRoleService } from '@app/services/user-role.service';
-import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
-import { SocketClientService } from '@app/services/websockets/socket-client.service';
-import { WaitingRoomSocketService } from '@app/services/websockets/waiting-room-socket.service';
+import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
 import { RoomEndReason } from '@common/dto/room-event.dto';
 import { firstValueFrom } from 'rxjs';
 
@@ -111,13 +112,17 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
 
             if (!result.success) {
                 this.notificationService.showErrorAndNavigate(
-                    isCurrentlyLocked ? 'Failed to unlock room' : 'Failed to lock room',
-                    'The operation could not be completed',
+                    isCurrentlyLocked ? WAITING_ROOM_NOTIFICATIONS.failedUnlockRoom.title : WAITING_ROOM_NOTIFICATIONS.failedLockRoom.title,
+                    isCurrentlyLocked ? WAITING_ROOM_NOTIFICATIONS.failedUnlockRoom.message : WAITING_ROOM_NOTIFICATIONS.failedLockRoom.message,
                     '',
                 );
             }
         } catch (error) {
-            this.notificationService.showErrorAndNavigate('Error', 'Failed to toggle room lock status', '');
+            this.notificationService.showErrorAndNavigate(
+                WAITING_ROOM_NOTIFICATIONS.toggleError.title,
+                WAITING_ROOM_NOTIFICATIONS.toggleError.message,
+                '',
+            );
         } finally {
             this.pageState.update((state: WaitingRoomPageState) => ({ ...state, isToggling: false }));
         }
@@ -137,7 +142,11 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
 
             this.router.navigate([ROUTES.home]);
         } catch (error) {
-            this.notificationService.showErrorAndNavigate('Error', 'Failed to leave the room', '');
+            this.notificationService.showErrorAndNavigate(
+                WAITING_ROOM_NOTIFICATIONS.leaveError.title,
+                WAITING_ROOM_NOTIFICATIONS.leaveError.message,
+                '',
+            );
         } finally {
             this.pageState.update((state: WaitingRoomPageState) => ({ ...state, isLeavingRoom: false }));
         }
@@ -151,7 +160,11 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         }
 
         if (!this.isRoomLocked()) {
-            this.notificationService.showWarningAndNavigate('Room Not Locked', 'Please lock the room before starting the game', '');
+            this.notificationService.showWarningAndNavigate(
+                WAITING_ROOM_NOTIFICATIONS.roomNotLocked.title,
+                WAITING_ROOM_NOTIFICATIONS.roomNotLocked.message,
+                '',
+            );
             return;
         }
 
@@ -189,8 +202,8 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     private redirectToHomeOnRefresh(): void {
         this.router.navigate([ROUTES.home]);
         this.notificationService.showWarningAndNavigate(
-            'Page Refreshed',
-            'You were redirected because the waiting room page was refreshed.',
+            WAITING_ROOM_NOTIFICATIONS.pageRefreshed.title,
+            WAITING_ROOM_NOTIFICATIONS.pageRefreshed.message,
             ROUTES.home,
         );
     }

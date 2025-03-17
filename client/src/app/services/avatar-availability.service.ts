@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { AvatarStatusMap } from '@app/interfaces/player.interface';
 import { CompleteLobbyParticipant } from '@app/model/participants';
 import { Avatar } from '@common/enums/avatar.enum';
-import { LobbyStateService } from './lobby/lobby-state.service';
+import { LobbyStateService } from './lobby-state.service';
 
 @Injectable({
     providedIn: 'root',

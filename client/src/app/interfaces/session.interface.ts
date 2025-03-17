@@ -1,7 +1,8 @@
 import { FormControl } from '@angular/forms';
 import { WaitingRoomError } from '@app/constants/game-session.constants';
-import { ConnectionState, NotificationType } from '@app/enums/connection.enum';
-import { StartGameFailureReason } from '@common/dto/room-event.dto';
+import { ConnectionState, NotificationType, RoomEventType } from '@app/enums/connection.enum';
+import { CompleteLobbyParticipant } from '@app/model/participants';
+import { RoomFailureReason, StartGameFailureReason } from '@common/dto/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -136,4 +137,25 @@ export interface ParticipantDto {
     readonly avatar: Avatar;
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
+}
+
+/**
+ * Interface for lobby state
+ */
+export interface LobbyState {
+    readonly players: CompleteLobbyParticipant[];
+    readonly currentPlayerId: string | null;
+    readonly hostId: string | null;
+    readonly roomId: string | null;
+    readonly isConnected: boolean;
+    readonly accessCode: string | null;
+    readonly errorCode: RoomFailureReason | null;
+}
+
+/**
+ * Interface for room events
+ */
+export interface RoomEvent<T = void> {
+    type: RoomEventType;
+    data?: T;
 }

@@ -8,7 +8,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { catchError, map, Observable, Subject, tap } from 'rxjs';
 import { CharacterBuilderService } from './character-builder.service';
 import { GameSelectionService } from './game-selection.service';
-import { LobbyFacadeService } from './lobby/lobby-facade.service';
+import { LobbyFacadeService } from './lobby-facade.service';
 import { UserRoleService } from './user-role.service';
 
 @Injectable({

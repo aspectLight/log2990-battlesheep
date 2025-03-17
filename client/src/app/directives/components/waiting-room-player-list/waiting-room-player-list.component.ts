@@ -6,7 +6,7 @@ import { WaitingRoomPlayerCardComponent } from '@app/directives/components/waiti
 import { isCompleteParticipant } from '@app/guards/participant.guard';
 import { NotificationMessage } from '@app/interfaces/session.interface';
 import { CompleteLobbyParticipant } from '@app/model/participants';
-import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { NotificationService } from '@app/services/notification.service';
 import { firstValueFrom } from 'rxjs';
 

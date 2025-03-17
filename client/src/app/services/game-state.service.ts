@@ -2,12 +2,12 @@ import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angul
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Player } from '@app/interfaces/player.interface';
 import { GamePlayerService } from '@app/services/game-player.service';
-import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
-import { GameStateSocketService } from '@app/services/websockets/game-state-socket.service';
-import { SocketClientService } from '@app/services/websockets/socket-client.service';
-import { TimerSocketService } from '@app/services/websockets/timer-socket.service';
+import { SocketClientService } from '@app/services/socket-client.service';
+import { TimerSocketService } from '@app/services/timer-socket.service';
 import { GameSize } from '@common/enums/game-size.enum';
 import { map } from 'rxjs/operators';
+import { GameInitializationSocketService } from './game-initialization-socket.service';
+import { GameStateSocketService } from './game-state-socket.service';
 
 @Injectable({
     providedIn: 'root',
@@ -32,6 +32,7 @@ export class GameStateService {
     private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly defaultActionsPerRound = 1; // Default number of actions per round
 
     constructor(
         private readonly gameStateSocket: GameStateSocketService,
@@ -60,7 +61,11 @@ export class GameStateService {
             .onCurrentPlayerChanged()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((event) => {
+                const previousPlayerId = this.currentPlayerIdSignal();
                 this.currentPlayerIdSignal.set(event.playerId);
+                if (previousPlayerId !== event.playerId) {
+                    this.resetPlayerActions();
+                }
             });
 
         this.gameStateSocket
@@ -69,6 +74,18 @@ export class GameStateService {
             .subscribe((event) => {
                 this.nextPlayerIdSignal.set(event.playerId);
             });
+    }
+
+    private resetPlayerActions(): void {
+        const currentPlayers = this.gamePlayerService.getPlayers();
+        if (currentPlayers.length === 0) return;
+
+        const updatedPlayers = currentPlayers.map((player) => ({
+            ...player,
+            actionsPerRound: this.defaultActionsPerRound,
+        }));
+
+        this.gamePlayerService.players.set(updatedPlayers);
     }
 
     private setupGameInitSubscription(): void {
