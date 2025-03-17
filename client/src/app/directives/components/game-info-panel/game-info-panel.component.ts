@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { GameStateService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-state.service';
+import { GameSizeConverter } from '@app/utils/game-size.converter';
 
 @Component({
     selector: 'app-game-info-panel',
@@ -10,7 +11,17 @@ import { GameStateService } from '@app/services/game-info.service';
 })
 export class GameInfoPanelComponent {
     readonly hasGameInfo = computed(() => Boolean(this.gameStateService.currentPlayerId()));
-    readonly gameSize = computed(() => '—');
+    readonly gameSize = computed(() => {
+        const size = this.gameStateService.gameSize();
+        if (!size) return '—';
+
+        try {
+            const numericSize = GameSizeConverter.toNumber(size);
+            return `${numericSize} × ${numericSize}`;
+        } catch {
+            return size;
+        }
+    });
     readonly playerCount = computed(() => this.gameStateService.playerCount());
     readonly currentPlayer = computed(() => this.gameStateService.currentPlayerName());
 

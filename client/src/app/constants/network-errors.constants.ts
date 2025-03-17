@@ -1,4 +1,4 @@
-import { RoomFailureReason } from '@common/dto/session/waiting-room.event-type';
+import { RoomFailureReason } from '@common/dto/room-event.dto';
 
 /**
  * Error messages for server-side room failures
@@ -6,6 +6,10 @@ import { RoomFailureReason } from '@common/dto/session/waiting-room.event-type';
 export const SERVER_ERROR_MESSAGES = {
     [RoomFailureReason.RoomNotFound]: "La session avec ce code n'existe pas. Vérifiez le code et réessayez.",
     [RoomFailureReason.RoomFull]: 'La session est pleine. Veuillez rejoindre une autre session.',
+    [RoomFailureReason.RoomLocked]: "La session est verrouillée et n'accepte plus de nouveaux joueurs.",
+    [RoomFailureReason.PlayerAlreadyInRoom]: 'Vous êtes déjà dans cette session.',
+    [RoomFailureReason.NotAdmin]: "Vous n'avez pas les droits d'administrateur pour cette action.",
+    [RoomFailureReason.ServerError]: 'Une erreur serveur est survenue. Veuillez réessayer plus tard.',
 } as const;
 
 /**

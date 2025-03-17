@@ -33,7 +33,7 @@ export class BoardStateService implements OnDestroy {
 
     readonly isInitialized = computed(() => this.state() !== null && this.config() !== null);
 
-    private readonly destroy$ = new Subject<void>();
+    private readonly destroy$ = new Subject<void>(); // Inutile à moins qu'on observe un truc
 
     ngOnDestroy(): void {
         this.destroy$.next();

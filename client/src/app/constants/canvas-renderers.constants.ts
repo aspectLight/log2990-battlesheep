@@ -75,11 +75,12 @@ export const TEXT_VERTICAL_ALIGN = 'middle';
  * Text labels used in info displays
  */
 export const INFO_TEXT_LABELS = {
-    tile: 'Tile',
-    value: 'Value',
-    stateOpen: 'State: Open',
-    player: 'Player',
-    unknown: 'Unknown',
+    tile: 'Tuile',
+    value: 'Valeur',
+    player: 'Joueur',
+    unknown: 'Inconnu',
+    stateOpen: 'État: Ouvert',
+    stateClose: 'État: Fermé',
 } as const;
 
 /**
@@ -101,3 +102,11 @@ export const DEFAULT_TILE_VALUES: TileValueMap = {
     [TileType.Water]: 2,
     [TileType.Wall]: -1,
 } as const;
+
+export const TILE_EFFECT_DESCRIPTIONS = {
+    [TileType.Water]: 'Affaiblissement',
+    [TileType.Wall]: 'Protection',
+    [TileType.Ice]: 'Précision',
+    [TileType.Door]: 'Défense',
+    [TileType.Grass]: 'Régénération',
+};

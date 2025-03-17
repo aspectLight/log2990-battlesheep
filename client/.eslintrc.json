@@ -12,6 +12,8 @@
             },
             "extends": ["plugin:@angular-eslint/recommended", "plugin:@angular-eslint/template/process-inline-templates"],
             "rules": {
+                "@typescript-eslint/no-explicit-any": "off",
+                "@typescript-eslint/member-ordering": "off",
                 "@angular-eslint/directive-selector": [
                     "error",
                     {

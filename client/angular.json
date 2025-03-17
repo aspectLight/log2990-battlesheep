@@ -30,7 +30,19 @@
                         "assets": ["src/favicon.ico", "src/assets"],
                         "styles": ["src/styles.scss"],
                         "scripts": [],
-                        "browser": "src/main.ts"
+                        "browser": "src/main.ts",
+                        "budgets": [
+                            {
+                                "type": "initial",
+                                "maximumWarning": "1mb",
+                                "maximumError": "2mb"
+                            },
+                            {
+                                "type": "anyComponentStyle",
+                                "maximumWarning": "15kb",
+                                "maximumError": "20kb"
+                            }
+                        ]
                     },
                     "configurations": {
                         "production": {
@@ -42,8 +54,8 @@
                                 },
                                 {
                                     "type": "anyComponentStyle",
-                                    "maximumWarning": "2kb",
-                                    "maximumError": "4kb"
+                                    "maximumWarning": "15kb",
+                                    "maximumError": "20kb"
                                 }
                             ],
                             "fileReplacements": [

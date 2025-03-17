@@ -1,6 +1,6 @@
 import { DestroyRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync } from '@angular/core/testing';
-import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { AccessCodeDisplayComponent } from './access-code-display.component';
 
 // Constante pour éviter les nombres magiques

@@ -1,17 +1,17 @@
 import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
-import { GameCanvasControllerService, PlayerMovementState } from '@app/services/game-canvas-controller.service';
-import { GameStateService } from '@app/services/game-info.service';
-import { HighlightRendererService } from '@app/services/rendering/element-renderers/highlight-renderer.service';
-import { PlayerSocketService } from '@app/services/websockets/player-socket.service';
-import { PlayerPossibleMovesDto } from '@common/dto/live-session/events/player.event.dto';
+import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
+import { GameStateSocketService } from '@app/services/game-state-socket.service';
+import { PlayerSocketService } from '@app/services/player-socket.service';
+import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dto/game-event.dto';
+import { MovementCompletionDto } from '@common/dto/player-event.dto';
+import { GameInitializationSocketService } from './game-initialization-socket.service';
+import { GameStateService } from './game-state.service';
+import { HighlightRendererService } from './highlight-renderer.service';
 
-/**
- * Service that handles possible move highlighting based on player state
- * Coordinates between game state, player movement, and renderer to
- * show possible moves when appropriate
- */
 @Injectable({
     providedIn: 'root',
 })
@@ -20,92 +20,122 @@ export class PossibleMovesHighlightService {
     private readonly gameState = inject(GameStateService);
     private readonly canvasController = inject(GameCanvasControllerService);
     private readonly playerSocket = inject(PlayerSocketService);
+    private readonly gameStateSocket = inject(GameStateSocketService);
     private readonly highlightRenderer = inject(HighlightRendererService);
+    private readonly gameInitSocket = inject(GameInitializationSocketService);
+    private readonly debugModeService = inject(DebugModeStateService);
     private readonly injector = inject(Injector);
-    private lastMoveData: PlayerPossibleMovesDto | null = null;
 
-    /**
-     * Initializes the highlight service
-     * Must be called after canvas initialization
-     */
+    private latestPositions: Position[] = [];
+    private isDebugModeEnabled = false;
+
     initialize(): void {
         this.setupTurnChangeListener();
         this.setupMovementStateListener();
-        this.setupPossibleMovesListener();
+        this.setupCurrentPlayerChangedListener();
+        this.setupMovementCompletionListener();
+        this.setupGameInitializationListener();
+        this.setupDebugModeListener();
+
+        this.canvasController.validatePosition = this.isValidPosition.bind(this);
     }
 
-    /**
-     * Sets up listener for turn changes
-     */
+    isValidPosition(position: Position): boolean {
+        return this.latestPositions.some((validPos) => validPos.row === position.row && validPos.col === position.col);
+    }
+
+    private setupDebugModeListener(): void {
+        toObservable(this.debugModeService.isDebugModeEnabled, { injector: this.injector })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((isEnabled) => {
+                this.isDebugModeEnabled = isEnabled;
+
+                if (isEnabled) {
+                    this.clearHighlights();
+                } else if (
+                    this.latestPositions.length > 0 &&
+                    this.gameState.isMyTurn() &&
+                    this.canvasController.movementState() !== PlayerMovementState.Moving
+                ) {
+                    this.highlightRenderer.update(this.latestPositions);
+                }
+            });
+    }
+
     private setupTurnChangeListener(): void {
         toObservable(this.gameState.isMyTurn, { injector: this.injector })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((isMyTurn) => {
                 if (!isMyTurn) {
                     this.clearHighlights();
-                } else {
-                    this.updateDisplayForActivePlayer();
+                    this.latestPositions = [];
                 }
             });
     }
 
-    /**
-     * Sets up listener for movement state changes
-     */
     private setupMovementStateListener(): void {
         toObservable(this.canvasController.movementState, { injector: this.injector })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((movementState) => {
                 if (movementState === PlayerMovementState.Moving) {
                     this.clearHighlights();
-                } else if (this.gameState.isMyTurn()) {
-                    this.updateDisplayForActivePlayer();
                 }
             });
     }
 
-    /**
-     * Updates display for active player when idle
-     */
-    private updateDisplayForActivePlayer(): void {
-        if (this.lastMoveData && this.canvasController.movementState() === PlayerMovementState.Idle) {
-            this.processAndDisplayMoves(this.lastMoveData.possiblePositions);
-        }
+    private setupCurrentPlayerChangedListener(): void {
+        this.gameStateSocket
+            .onCurrentPlayerChanged()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event: CurrentPlayerChangedEventDto) => {
+                if (this.canvasController.movementState() !== PlayerMovementState.Moving) {
+                    this.processAndDisplayMoves(event.possiblePositions);
+                }
+            });
     }
 
-    /**
-     * Clears all highlights
-     */
+    private setupMovementCompletionListener(): void {
+        this.playerSocket
+            .onMovementComplete()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event: MovementCompletionDto) => {
+                if (this.canvasController.movementState() !== PlayerMovementState.Moving) {
+                    this.processAndDisplayMoves(event.possiblePositions);
+                }
+            });
+    }
+
+    private setupGameInitializationListener(): void {
+        this.gameInitSocket
+            .onGameInitialized()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((response: GameInitializationResponseDto) => {
+                if (response.success && response.liveSession?.state) {
+                    const myId = this.gameState.myPlayerId();
+                    const currentTurnPlayerId = response.liveSession.state.currentTurnPlayerId;
+                    if (myId && myId === currentTurnPlayerId && this.canvasController.movementState() !== PlayerMovementState.Moving) {
+                        this.processAndDisplayMoves(response.liveSession.state.possiblePositions);
+                    }
+                }
+            });
+    }
+
     private clearHighlights(): void {
         this.highlightRenderer.clear();
     }
 
-    /**
-     * Sets up listener for possible moves updates
-     */
-    private setupPossibleMovesListener(): void {
-        this.playerSocket
-            .onPossibleMovesUpdated()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((moveData) => {
-                this.lastMoveData = moveData;
-
-                if (this.gameState.isMyTurn() && this.canvasController.movementState() === PlayerMovementState.Idle) {
-                    this.processAndDisplayMoves(moveData.possiblePositions);
-                }
-            });
-    }
-
-    /**
-     * Processes and displays the given positions as highlights
-     */
     private processAndDisplayMoves(possiblePositions: { row: number; col: number }[]): void {
-        if (possiblePositions.length > 0) {
+        if (possiblePositions && possiblePositions.length > 0) {
             const positions: Position[] = possiblePositions.map((coord) => ({
                 row: coord.row,
                 col: coord.col,
             }));
-            this.highlightRenderer.update(positions);
+
+            this.latestPositions = positions;
+
+            if (!this.isDebugModeEnabled) {
+                this.highlightRenderer.update(positions);
+            }
         }
     }
 }

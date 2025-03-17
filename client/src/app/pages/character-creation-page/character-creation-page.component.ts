@@ -12,6 +12,7 @@ import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterCreationService } from '@app/services/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
 import { NotificationService } from '@app/services/notification.service';
+import { RoomFailureReason } from '@common/dto/room-event.dto';
 
 @Component({
     selector: 'app-character-creation-page',
@@ -33,6 +34,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     readonly sessionLoading: Signal<boolean>;
     readonly hasRoom: Signal<boolean>;
     readonly hasSelectedGame: Signal<boolean>;
+    readonly errorReason: Signal<RoomFailureReason | null>;
 
     private readonly destroyRef = inject(DestroyRef);
     private readonly characterCreationService = inject(CharacterCreationService);
@@ -52,6 +54,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.sessionLoading = this.characterCreationService.sessionLoading;
         this.hasRoom = this.characterCreationService.hasRoom;
         this.hasSelectedGame = computed(() => this.gameSelectionService.selectedGameId() !== null);
+        this.errorReason = this.characterCreationService.errorReason;
 
         this.monitorSessionErrors();
     }
@@ -99,6 +102,14 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         }
     }
 
+    isRoomFull(): boolean {
+        return this.characterCreationService.isRoomFull();
+    }
+
+    isRoomLocked(): boolean {
+        return this.characterCreationService.isRoomLocked();
+    }
+
     ngOnDestroy(): void {
         sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
         this.characterCreationService.cleanup();
@@ -140,9 +151,25 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         const errorMessage = error?.message;
         const targetRoute = this.characterCreationService.getReturnRoute();
 
-        this.notificationService.showNotification(CHARACTER_SESSION_NOTIFICATIONS.sessionError(errorMessage));
-        this.router.navigate([targetRoute]);
+        if (this.isRoomFull()) {
+            this.notificationService.showNotification({
+                type: NotificationType.Error,
+                title: 'Room Full',
+                message: 'The room has reached the maximum number of players. Please try joining another session.',
+                dismissable: true,
+            });
+        } else if (this.isRoomLocked()) {
+            this.notificationService.showNotification({
+                type: NotificationType.Error,
+                title: 'Room Locked',
+                message: 'The room has been locked by the host and is not accepting new players.',
+                dismissable: true,
+            });
+        } else {
+            this.notificationService.showNotification(CHARACTER_SESSION_NOTIFICATIONS.sessionError(errorMessage));
+        }
 
+        this.router.navigate([targetRoute]);
         this.gameSelectionService.clearSelection();
     }
 

@@ -3,8 +3,8 @@ import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameAction } from '@app/interfaces/game.interface';
-import { GameStateService } from '@app/services/game-info.service';
 import { GamePlayerService } from '@app/services/game-player.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
@@ -32,11 +32,6 @@ export class GameActionsComponent {
         return myId !== null && myId === currentId;
     }
 
-    /**
-     * Handles a game action and navigation.
-     * Whether the action succeeds or fails, we always want to navigate back to the home page
-     * to ensure the user doesn't get stuck in an invalid game state.
-     */
     private async handleGameAction(action: GameAction, navigateOnSuccess = false): Promise<void> {
         try {
             await firstValueFrom(action());

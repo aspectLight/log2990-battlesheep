@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, Signal, computed, inject } from '@angular/core';
 import { TIME_FORMAT } from '@app/constants/game-state.constants';
-import { GameStateService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-state.service';
 
 @Component({
     selector: 'app-game-timer',
@@ -11,9 +11,9 @@ import { GameStateService } from '@app/services/game-info.service';
 })
 export class GameTimerComponent {
     readonly gameState = inject(GameStateService);
-    readonly timer = this.gameState.timer;
+    readonly timer: Signal<number> = this.gameState.timer;
 
-    readonly formattedTime = computed(() => {
+    readonly formattedTime: Signal<string> = computed(() => {
         const seconds = this.timer();
         if (seconds === undefined || seconds === null) return TIME_FORMAT.defaultDisplay;
 

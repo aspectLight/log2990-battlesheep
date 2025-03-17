@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
-import { GameStateService } from '@app/services/game-info.service';
 import { GamePlayerService } from '@app/services/game-player.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { of, throwError } from 'rxjs';
 import { GameActionsComponent } from './game-actions.component';
 

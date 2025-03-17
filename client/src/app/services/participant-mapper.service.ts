@@ -48,11 +48,6 @@ export class ParticipantMapperService {
         };
     }
 
-    /**
-     * Filters out invalid participant DTOs
-     * @param participants List of potential participant DTOs
-     * @returns List of valid participant DTOs
-     */
     private filterValidParticipants(participants: ParticipantDto[]): ParticipantDto[] {
         return participants.filter(
             (participant) =>

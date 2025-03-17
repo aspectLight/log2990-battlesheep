@@ -3,9 +3,6 @@ import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models
 import { Injectable, Logger } from '@nestjs/common';
 import { AccessCodeService } from './access-code.service';
 
-/**
- * Service responsible for creating different types of game lobbies
- */
 @Injectable()
 export class SessionFactoryService {
     private readonly logger = new Logger(SessionFactoryService.name);
@@ -15,19 +12,13 @@ export class SessionFactoryService {
         private readonly gameService: GameService,
     ) {}
 
-    /**
-     * Create a game lobby
-     * @param params Parameters for creating the lobby
-     * @returns The created game lobby
-     */
     async createLobby(params: LobbyCreationParams): Promise<GameLobby> {
         this.logger.log(`Creating game lobby for host ${params.participant.id}`);
 
-        // Generate the access code here in the factory
         const channelId = this.accessCodeService.generateUniqueCode();
         this.logger.log(`Generated access code: ${channelId} for lobby`);
 
-        let maxPlayers = 4; // Default fallback value
+        let maxPlayers = 4;
         try {
             maxPlayers = await this.gameService.getGameMaxPlayer(params.gameTemplateId);
         } catch (error) {
@@ -41,6 +32,7 @@ export class SessionFactoryService {
             hostId: params.participant.id,
             players: [params.participant],
             maxPlayers,
+            isInLiveMode: false,
         };
 
         this.logger.log(`Created game lobby with channel ID ${gameLobby.channelId} for host ${params.participant.id}`);
