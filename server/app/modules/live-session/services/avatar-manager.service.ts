@@ -1,9 +1,11 @@
 import { Avatar } from '@common/enums/avatar.enum';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 @Injectable()
 export class AvatarManagerService {
     private readonly usedAvatarsMap = new Map<string, Set<Avatar>>();
+
+    constructor(private readonly logger: Logger) {}
 
     getAvailableAvatars(roomId: string): Avatar[] {
         const usedAvatars = this.usedAvatarsMap.get(roomId) || new Set<Avatar>();
@@ -40,7 +42,7 @@ export class AvatarManagerService {
         return true;
     }
 
-    releaseAvatar(roomId: string, avatar: Avatar): void {
+    releaseAvatar(roomId: string, avatar: Avatar): boolean {
         const usedAvatars = this.usedAvatarsMap.get(roomId);
 
         if (!usedAvatars) {

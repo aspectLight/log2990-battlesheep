@@ -1,11 +1,10 @@
-import { GameStateEventType } from '@app/modules/live-session/events/types/game-state.event-type';
+import { GameStateEventType } from '@app/modules/live-session/events/event-types';
 import { LiveSession, SessionState } from '@app/modules/live-session/models/session.model';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
@@ -43,6 +42,7 @@ describe('GameStateManager', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: MAX_TURN_TIME_SECONDS,
             activeParticipantCount: ACTIVE_PARTICIPANTS,
+            debugModeEnabled: false,
         },
         participants: [
             {
@@ -66,6 +66,7 @@ describe('GameStateManager', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 0,
             },
             {
                 id: 'player2',
@@ -88,6 +89,7 @@ describe('GameStateManager', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 0,
             },
         ],
         worldMap: {
@@ -95,8 +97,6 @@ describe('GameStateManager', () => {
             terrain: [],
             objects: [],
         },
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
         ...overrides,
     });
 

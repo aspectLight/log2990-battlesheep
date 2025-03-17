@@ -43,6 +43,7 @@ describe('SessionFactoryService', () => {
         hostId: mockHostId,
         players: [mockParticipant],
         maxPlayers: mockMaxPlayers,
+        isInLiveMode: false,
     };
 
     beforeEach(async () => {

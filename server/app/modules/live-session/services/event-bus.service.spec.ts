@@ -1,4 +1,6 @@
-import { GameEventType } from '@app/modules/live-session/events/event-payload-map.interface';
+import { DEFAULT_MAX_LISTENERS } from '@app/modules/live-session/constants/event-bus.constants';
+import { GameEventType, PlayerEventType } from '@app/modules/live-session/events/event-types';
+import { Attribute } from '@common/enums/attribute.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter } from 'events';
@@ -11,30 +13,23 @@ enum TestEventType {
     Other = 'OTHER',
 }
 
-// We'll use a type definition that matches the service's expectations
-interface BaseEventPayload {
-    channelId: string;
-    data?: unknown;
-}
-
 describe('EventBusService', () => {
     let service: EventBusService;
     let eventSubjectMock: Subject<unknown>;
     let subscriptionsMap: Map<string, Subscription[]>;
     let loggerSpy: jest.SpyInstance;
-
-    // Default max listeners constant from the service
-    const DEFAULT_MAX_LISTENERS = 30;
+    let debugSpy: jest.SpyInstance;
 
     // Test data
     const TEST_CHANNEL_ID = 'test-channel';
     const TEST_DATA = 'test-data';
+    const TEST_PLAYER_ID = 'test-player';
     const CUSTOM_MAX_LISTENERS = 50;
 
     beforeEach(async () => {
         // Mock Logger methods
         loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-        jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+        debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
         jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
         jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
         jest.spyOn(Logger.prototype, 'verbose').mockImplementation(() => undefined);
@@ -90,26 +85,30 @@ describe('EventBusService', () => {
     });
 
     describe('emit', () => {
-        it('should emit events with type-safe payload', () => {
+        it('should emit events with type and payload', () => {
             // Setup a spy on the eventSubject.next method
             const nextSpy = jest.spyOn(eventSubjectMock, 'next');
 
-            const testPayload: BaseEventPayload = {
+            // Create a test event type and payload
+            const eventType = PlayerEventType.AttributeUpdated;
+            const payload = {
                 channelId: TEST_CHANNEL_ID,
-                data: TEST_DATA,
+                playerId: TEST_PLAYER_ID,
+                attributeType: Attribute.Health,
+                newValue: 100,
             };
 
-            // Directly call next on the subject to simulate emit
-            eventSubjectMock.next({
-                type: TestEventType.TestEvent,
-                ...testPayload,
-            });
+            // Call the emit method directly
+            service.emit(eventType, payload);
 
             // Check that next was called with the correct payload
             expect(nextSpy).toHaveBeenCalledWith({
-                type: TestEventType.TestEvent,
-                ...testPayload,
+                type: eventType,
+                ...payload,
             });
+
+            // Verify debug logging
+            expect(debugSpy).toHaveBeenCalledWith(`Event emitted: ${eventType} for channel ${TEST_CHANNEL_ID}`);
         });
     });
 
@@ -248,6 +247,23 @@ describe('EventBusService', () => {
             // Verify the subscription key is removed
             expect(subscriptionsMap.has(subscriptionKey)).toBe(false);
         });
+
+        it('should handle the case when subscriptions.get returns undefined', () => {
+            // Mock the Map.get method to return undefined
+            const originalGet = service['subscriptions'].get;
+            service['subscriptions'].get = jest.fn().mockReturnValue(undefined);
+
+            // Try to register a subscription with a key
+            const handler = jest.fn();
+            const unsubscribe = service.on(TestEventType.TestEvent as unknown as GameEventType, handler, 'testKey');
+
+            // Verify the subscription was created but not added to the map
+            expect(service['subscriptions'].get).toHaveBeenCalledWith('testKey');
+
+            // Clean up
+            unsubscribe.unsubscribe();
+            service['subscriptions'].get = originalGet;
+        });
     });
 
     describe('unsubscribeAll', () => {
@@ -257,7 +273,6 @@ describe('EventBusService', () => {
             const handler3 = jest.fn(); // Different key
             const key1 = 'key1';
             const key2 = 'key2';
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug');
 
             service.on(TestEventType.TestEvent as unknown as GameEventType, handler1, key1);
             service.on(TestEventType.Other as unknown as GameEventType, handler2, key1);
@@ -292,13 +307,11 @@ describe('EventBusService', () => {
         });
 
         it('should do nothing when unsubscribing with non-existent key', () => {
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug');
-
             // This test verifies no error is thrown
             expect(() => service.unsubscribeAll('non-existent-key')).not.toThrow();
 
             // And no log is made
-            expect(debugSpy).not.toHaveBeenCalled();
+            expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('Cleaned up all subscriptions for key'));
         });
     });
 

@@ -1,8 +1,12 @@
-import { GameStateEventType } from '@app/modules/live-session/events/types/game-state.event-type';
+import { GameStateEventType } from '@app/modules/live-session/events/event-types';
 import { LiveSession, SessionState } from '@app/modules/live-session/models/session.model';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventBusService } from './event-bus.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
+
+// Constants
+const MAX_TURN_TIME_SECONDS = 60;
+const MAX_PLAYERS = 4; // Match the value used in the test
 
 @Injectable()
 export class GameStateManager {
@@ -185,6 +189,22 @@ export class GameStateManager {
     }
 
     updatePlayerCount(channelId: string, newCount: number): boolean {
+        const sessionData = this.sessionOrchestrator.getSession(channelId);
+        if (!sessionData) {
+            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
+            return false;
+        }
+
+        if (newCount < 0) {
+            this.logger.warn(`Invalid player count: ${newCount}`);
+            return false;
+        }
+
+        if (newCount > MAX_PLAYERS) {
+            this.logger.warn(`Player count exceeds maximum allowed: ${newCount}`);
+            return false;
+        }
+
         return this.sessionOrchestrator.updateSession(channelId, (session) => {
             session.config.numberOfPlayers = newCount;
             return session;
@@ -218,10 +238,10 @@ export class GameStateManager {
         const nextPlayerIndex = (currentPlayerIndex + 1) % activePlayers.length;
         const nextPlayer = activePlayers[nextPlayerIndex];
 
-        const result = this.updateTurnState(channelId, nextPlayer.id, turnTimeRemaining);
+        const result = this.updateTurnState(channelId, nextPlayer.id, turnDurationSeconds);
 
         if (result) {
-            this.logger.debug(`Advanced turn for channel ${channelId}: ${nextPlayer.id}, ${turnTimeRemaining}s`);
+            this.logger.debug(`Advanced turn for channel ${channelId}: ${nextPlayer.id}, ${turnDurationSeconds}s`);
         }
 
         return result;

@@ -4,7 +4,6 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
@@ -30,6 +29,7 @@ describe('GameStateManager - Turn Management', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: 60,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
         participants: [
             {
@@ -53,6 +53,7 @@ describe('GameStateManager - Turn Management', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 0,
             },
             {
                 id: 'player2',
@@ -75,6 +76,7 @@ describe('GameStateManager - Turn Management', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 0,
             },
         ],
         worldMap: {
@@ -82,8 +84,6 @@ describe('GameStateManager - Turn Management', () => {
             terrain: [],
             objects: [],
         },
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     };
 
     beforeEach(async () => {
@@ -250,7 +250,7 @@ describe('GameStateManager - Turn Management', () => {
         it('should fail to advance turn for invalid session', () => {
             jest.spyOn(orchestrator, 'getSession').mockReturnValue(null);
 
-            const result = service.advanceToNextTurn('test-channel', 60);
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME);
 
             expect(result).toBe(false);
             expect(logger.warn).toHaveBeenCalledWith('Cannot advance turn: Session test-channel not found');
@@ -263,7 +263,7 @@ describe('GameStateManager - Turn Management', () => {
             };
             jest.spyOn(orchestrator, 'getSession').mockReturnValue(sessionWithNoActivePlayers);
 
-            const result = service.advanceToNextTurn('test-channel', 60);
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME);
 
             expect(result).toBe(false);
             expect(logger.warn).toHaveBeenCalledWith('Cannot advance turn: No active players in session test-channel');
@@ -276,7 +276,7 @@ describe('GameStateManager - Turn Management', () => {
             };
             jest.spyOn(orchestrator, 'getSession').mockReturnValue(sessionWithOneActivePlayer);
 
-            const result = service.advanceToNextTurn('test-channel', 60);
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME);
 
             expect(result).toBe(false);
             expect(logger.warn).toHaveBeenCalledWith('Cannot advance turn: Only one active player remaining');
@@ -289,7 +289,7 @@ describe('GameStateManager - Turn Management', () => {
             };
             jest.spyOn(orchestrator, 'getSession').mockReturnValue(sessionWithAllAbandoned);
 
-            const result = service.advanceToNextTurn('test-channel', 60);
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME);
 
             expect(result).toBe(false);
             expect(logger.warn).toHaveBeenCalledWith('Cannot advance turn: Game has ended');

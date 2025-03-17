@@ -5,7 +5,6 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { AccessCodeService } from './access-code.service';
 import { AvatarManagerService } from './avatar-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
@@ -258,14 +257,13 @@ describe('SessionDependencies', () => {
                     currentTurnPlayerId: 'player-1',
                     nextPlayerId: 'player-2',
                     activeParticipantCount: 2,
+                    debugModeEnabled: false,
                 },
                 worldMap: {
                     size: GameSize.Medium,
                     terrain: [],
                     objects: [],
                 },
-                onGameEnd: new Subject<void>(),
-                endGame: jest.fn(),
             };
 
             jest.spyOn(liveSessionOrchestrator, 'getSession').mockReturnValue(mockSession as LiveSession);

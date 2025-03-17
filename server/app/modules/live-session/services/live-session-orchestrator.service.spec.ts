@@ -1,11 +1,12 @@
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { WorldMap } from '@app/modules/live-session/models/world-map.model';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 
 describe('LiveSessionOrchestrator', () => {
@@ -25,14 +26,59 @@ describe('LiveSessionOrchestrator', () => {
         channelId: 'channel123',
         hostId: TEST_HOST_ID,
         participants: [
-            { id: TEST_PLAYER_ID, name: 'Player 1', hasAbandoned: false },
-            { id: 'player2', name: 'Player 2', hasAbandoned: false },
+            {
+                id: TEST_PLAYER_ID,
+                name: 'Player 1',
+                hasAbandoned: false,
+                avatar: Avatar.BlueArcher,
+                spawnPoint: { row: 0, col: 0 },
+                position: { row: 0, col: 0 },
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 3,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 3,
+                },
+                attributeModifier: Attribute.Attack,
+                combatsWon: 0,
+                actionsPerRound: 0,
+            },
+            {
+                id: 'player2',
+                name: 'Player 2',
+                hasAbandoned: false,
+                avatar: Avatar.RedPawn,
+                spawnPoint: { row: 0, col: 0 },
+                position: { row: 0, col: 0 },
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 3,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 3,
+                },
+                attributeModifier: Attribute.Attack,
+                combatsWon: 0,
+                actionsPerRound: 0,
+            },
         ] as SessionParticipant[],
         state: {
             currentTurnPlayerId: TEST_PLAYER_ID,
             nextPlayerId: 'player2',
             turnTimeRemaining: 60,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
         config: {
             numberOfPlayers: 4,
@@ -52,8 +98,6 @@ describe('LiveSessionOrchestrator', () => {
             ],
             objects: [],
         } as WorldMap,
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     });
 
     beforeEach(async () => {

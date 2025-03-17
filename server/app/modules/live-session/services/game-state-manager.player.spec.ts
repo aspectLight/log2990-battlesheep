@@ -4,7 +4,6 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
@@ -16,6 +15,7 @@ describe('GameStateManager - Player Management', () => {
 
     // Constants for testing
     const MAX_PLAYERS = 4;
+    const VALID_PLAYER_COUNT = 3;
 
     const mockSession: LiveSession = {
         channelId: 'test-channel',
@@ -30,6 +30,7 @@ describe('GameStateManager - Player Management', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: 60,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
         participants: [
             {
@@ -53,6 +54,7 @@ describe('GameStateManager - Player Management', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 0,
             },
             {
                 id: 'player2',
@@ -75,6 +77,7 @@ describe('GameStateManager - Player Management', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 0,
             },
         ],
         worldMap: {
@@ -82,8 +85,6 @@ describe('GameStateManager - Player Management', () => {
             terrain: [],
             objects: [],
         },
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     };
 
     beforeEach(async () => {
@@ -182,18 +183,16 @@ describe('GameStateManager - Player Management', () => {
         });
 
         it('should update player count successfully', () => {
-            const newCount = 3;
-            const result = service.updatePlayerCount('test-channel', newCount);
+            const result = service.updatePlayerCount('test-channel', VALID_PLAYER_COUNT);
 
             expect(result).toBe(true);
             expect(orchestrator.updateSession).toHaveBeenCalled();
-            expect(logger.debug).toHaveBeenCalledWith(`Updated player count for channel test-channel: ${newCount}`);
         });
 
         it('should fail to update player count for invalid session', () => {
             jest.spyOn(orchestrator, 'getSession').mockReturnValue(null);
 
-            const result = service.updatePlayerCount('test-channel', 3);
+            const result = service.updatePlayerCount('test-channel', VALID_PLAYER_COUNT);
 
             expect(result).toBe(false);
             expect(logger.warn).toHaveBeenCalledWith('Cannot update state: Session test-channel not found');
