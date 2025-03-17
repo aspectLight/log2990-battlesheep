@@ -1,20 +1,15 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-import { MouseButton } from '@app/enums/game.enum';
+import { MouseButton, PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
+import { CombatSocketService } from '@app/services/combat-socket.service';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateService } from '@app/services/game-state.service';
+import { PlayerSocketService } from '@app/services/player-socket.service';
 import { SelectedTileService } from '@app/services/selected-tile.service';
-import { CombatSocketService } from '@app/services/websockets/combat-socket.service';
-import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
-import { PlayerSocketService } from '@app/services/websockets/player-socket.service';
 import { Subject, firstValueFrom, takeUntil } from 'rxjs';
-
-export enum PlayerMovementState {
-    Idle = 'IDLE',
-    Moving = 'MOVING',
-}
 
 @Injectable({
     providedIn: 'root',
@@ -61,7 +56,7 @@ export class GameCanvasControllerService implements OnDestroy {
                 return;
             }
 
-            if (this.isPlayerAdjacent(playerAtPosition)) {
+            if (this.isPlayerAdjacent(playerAtPosition) && this.hasActionsAvailable()) {
                 this.initiateCombat(playerAtPosition.id);
             }
         } else if (this.debugModeService.isDebugModeEnabled() || this.validatePosition(position)) {
@@ -75,6 +70,14 @@ export class GameCanvasControllerService implements OnDestroy {
 
     private canInteract(): boolean {
         return this.movementState() !== PlayerMovementState.Moving && !!this.channelId && this.gameState.isMyTurn();
+    }
+
+    private hasActionsAvailable(): boolean {
+        const myPlayerId = this.gameState.myPlayerId();
+        if (!myPlayerId) return false;
+
+        const myPlayer = this.gamePlayerService.getPlayers().find((p) => p.id === myPlayerId);
+        return myPlayer ? myPlayer.actionsPerRound > 0 : false;
     }
 
     private findPlayerAtPosition(position: Position): Player | undefined {

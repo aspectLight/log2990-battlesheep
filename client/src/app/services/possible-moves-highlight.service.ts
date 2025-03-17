@@ -1,15 +1,16 @@
 import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
-import { GameCanvasControllerService, PlayerMovementState } from '@app/services/game-canvas-controller.service';
-import { GameStateService } from '@app/services/game-state.service';
-import { HighlightRendererService } from '@app/services/rendering/element-renderers/highlight-renderer.service';
-import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
-import { GameStateSocketService } from '@app/services/websockets/game-state-socket.service';
-import { PlayerSocketService } from '@app/services/websockets/player-socket.service';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
+import { GameStateSocketService } from '@app/services/game-state-socket.service';
+import { PlayerSocketService } from '@app/services/player-socket.service';
 import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dto/game-event.dto';
 import { MovementCompletionDto } from '@common/dto/player-event.dto';
+import { GameInitializationSocketService } from './game-initialization-socket.service';
+import { GameStateService } from './game-state.service';
+import { HighlightRendererService } from './highlight-renderer.service';
 
 @Injectable({
     providedIn: 'root',

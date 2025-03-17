@@ -135,6 +135,42 @@ export class PlayerManager {
         });
     }
 
+    decrementActionsPerRound(channelId: string, playerId: string): boolean {
+        return this.sessionOrchestrator.updateSession(channelId, (session) => {
+            const player = this.findParticipant(session, playerId);
+
+            if (!player) {
+                this.logger.warn(`Player ${playerId} not found in session ${channelId}`);
+                return;
+            }
+
+            if (player.actionsPerRound === 0) {
+                return session;
+            }
+
+            player.actionsPerRound--;
+
+            this.logger.log(`Decremented actions per round for player ${playerId}`);
+            return session;
+        });
+    }
+
+    updateActionsPerRound(channelId: string, playerId: string, actionsCount: number): boolean {
+        return this.sessionOrchestrator.updateSession(channelId, (session) => {
+            const player = this.findParticipant(session, playerId);
+
+            if (!player) {
+                this.logger.warn(`Player ${playerId} not found in session ${channelId}`);
+                return;
+            }
+
+            player.actionsPerRound = actionsCount;
+
+            this.logger.log(`Updated actions per round for player ${playerId} to ${actionsCount}`);
+            return session;
+        });
+    }
+
     getPlayer(channelId: string, playerId: string): SessionParticipant | null {
         const session = this.sessionOrchestrator.getSession(channelId);
 

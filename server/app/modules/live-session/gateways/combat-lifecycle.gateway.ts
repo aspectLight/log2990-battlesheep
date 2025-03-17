@@ -180,6 +180,16 @@ export class CombatLifecycleGateway implements OnGatewayInit {
             };
         }
 
+        if (attacker.actionsPerRound <= 0) {
+            return {
+                isValid: false,
+                errorMessage: `Attacker ${attackerId} or defender ${defenderId} has no actions per round`,
+                response: {
+                    status: CombatResponseStatus.PlayerNoActions,
+                },
+            };
+        }
+
         return {
             isValid: true,
         };

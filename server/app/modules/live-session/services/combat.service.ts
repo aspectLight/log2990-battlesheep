@@ -22,6 +22,8 @@ export class CombatService {
 
         this.playerManager.incrementCombatsWon(channelId, attacker.id);
 
+        this.playerManager.decrementActionsPerRound(channelId, defender.id);
+
         const respawnResult = this.playerMovementService.handleCombatRespawn(channelId, defender.id, allPlayers);
 
         let newPosition: GridCoordinate;

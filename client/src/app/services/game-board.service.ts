@@ -1,8 +1,8 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { Position } from '@app/interfaces/game.interface';
+import { GameInitMapper } from '@app/services/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player.service';
-import { GameInitMapper } from '@app/services/mappers/game-init.mapper';
-import { WorldGridSocketService } from '@app/services/websockets/world-grid-socket.service';
+import { WorldGridSocketService } from '@app/services/world-grid-socket.service';
 import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dto/board-event.dto';
 import { GameInitializationResponseDto } from '@common/dto/game-event.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';

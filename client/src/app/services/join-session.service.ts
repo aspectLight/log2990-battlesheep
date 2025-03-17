@@ -8,12 +8,12 @@ import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/network-socket.consta
 import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
 import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.enum';
 import { ConnectionStatus, JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session.interface';
-import { LobbyFacadeService } from '@app/services/lobby/lobby-facade.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { RoomFailureReason } from '@common/dto/room-event.dto';
 import { BehaviorSubject, catchError, map, merge, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
+import { SocketClientService } from './socket-client.service';
 import { UserRoleService } from './user-role.service';
-import { SocketClientService } from './websockets/socket-client.service';
-import { WaitingRoomSocketService } from './websockets/waiting-room-socket.service';
+import { WaitingRoomSocketService } from './waiting-room-socket.service';
 
 interface ExtendedJoinGameState extends JoinGameState {
     errorReason?: RoomFailureReason;
@@ -84,7 +84,6 @@ export class JoinSessionService implements OnDestroy {
     }
 
     verifyAccessCode(accessCode: string, setParticipantRole: boolean, autoJoin: boolean): Observable<JoinGameResponse> {
-        console.log('verifyAccessCode', accessCode, setParticipantRole, autoJoin);
         if (setParticipantRole) {
             this.userRoleService.setParticipant();
         }
@@ -110,12 +109,10 @@ export class JoinSessionService implements OnDestroy {
     }
 
     verifyAndJoinRoom(accessCode: string): Observable<boolean> {
-        console.log('verifyAndJoinRoom', accessCode);
         return this.verifyAccessCode(accessCode, true, true).pipe(map((response) => response.success && response.joinedRoom === true));
     }
 
     joinRoom(roomId: string): Observable<boolean> {
-        console.log('joinRoom', roomId);
         const socketId = this.socketClient.getSocketId();
         if (!socketId) {
             this.setErrorMessage(CONNECTION_ERROR_MESSAGES.connectionFailure);
@@ -125,7 +122,7 @@ export class JoinSessionService implements OnDestroy {
         return this.lobbyFacade.joinRoom(roomId).pipe(
             map(() => true),
             catchError((error) => {
-                const errorMessage = error instanceof Error ? error.message : SESSION_JOIN_ERROR_MESSAGES.unexpected;
+                const errorMessage = error.message;
                 this.setErrorMessage(errorMessage);
                 return of(false);
             }),

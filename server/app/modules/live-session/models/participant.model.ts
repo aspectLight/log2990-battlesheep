@@ -48,4 +48,7 @@ export interface SessionParticipant {
 
     /** @property Whether the player has left the game */
     hasAbandoned: boolean;
+
+    /** @property Number of actions the player has performed by round */
+    actionsPerRound: number;
 }

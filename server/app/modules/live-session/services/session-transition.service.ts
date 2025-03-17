@@ -145,6 +145,7 @@ export class SessionTransitionService {
                 maxAttributes: p.maxAttributes,
                 combatsWon: p.combatsWon,
                 hasAbandoned: p.hasAbandoned,
+                actionsPerRound: p.actionsPerRound,
             })),
             worldMap: {
                 size: session.worldMap.size,
