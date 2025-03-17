@@ -17,7 +17,6 @@ describe('WaitingRoomService', () => {
     let nameManager: NameManagerService;
     let sessionRegistry: SessionRegistryService;
     let sessionFactory: SessionFactoryService;
-    let loggerSpy: jest.SpyInstance;
 
     // Mock data
     const mockHostId = 'host-123';

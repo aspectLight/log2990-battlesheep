@@ -8,6 +8,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MovementCalculationService } from './movement-calculation.service';
 import { PathFinderService } from './path-finder.service';
 
+// les service  sont maintenant dans deux fichiers differents !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
 // Mock logger for cleaner testing
 const createLoggerMock = () => ({
     debug: jest.fn(),

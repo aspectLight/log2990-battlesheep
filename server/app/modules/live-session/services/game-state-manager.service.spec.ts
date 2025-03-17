@@ -43,6 +43,7 @@ describe('GameStateManager', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: MAX_TURN_TIME_SECONDS,
             activeParticipantCount: ACTIVE_PARTICIPANTS,
+            debugModeEnabled: false,
         },
         participants: [
             {
@@ -66,6 +67,7 @@ describe('GameStateManager', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 1,
             },
             {
                 id: 'player2',
@@ -88,6 +90,7 @@ describe('GameStateManager', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
+                actionsPerRound: 1,
             },
         ],
         worldMap: {
