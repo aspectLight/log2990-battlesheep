@@ -8,6 +8,7 @@ import { GameDisplayListComponent } from '@app/directives/components/game-list-p
     imports: [GameDisplayListComponent],
     templateUrl: './user-game-list-page.component.html',
     styleUrl: './user-game-list-page.component.scss',
+    standalone: true,
 })
 export class UserGameListPageComponent {
     private readonly router = inject(Router);

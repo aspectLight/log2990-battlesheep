@@ -188,6 +188,9 @@ describe('CharacterCreationPageComponent', () => {
         });
 
         it('should handle navigation requests without error', () => {
+            routerMock.navigate.calls.reset();
+            notificationServiceMock.showNotification.calls.reset();
+
             const navigationRequest: NavigationRequest = {
                 route: ROUTES.home,
             };
@@ -197,8 +200,8 @@ describe('CharacterCreationPageComponent', () => {
 
             component.ngOnInit();
 
-            expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
             expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+            expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
         });
 
         it('should handle navigation requests with custom route', () => {
@@ -311,6 +314,8 @@ describe('CharacterCreationPageComponent', () => {
             spyOn(sessionStorage, 'getItem');
             spyOn(sessionStorage, 'setItem');
             spyOn(sessionStorage, 'removeItem');
+            routerMock.navigate.calls.reset();
+            notificationServiceMock.showNotification.calls.reset();
         });
 
         it('should set refresh flag on window unload for participant', () => {
@@ -348,6 +353,7 @@ describe('CharacterCreationPageComponent', () => {
             component.ngOnInit();
 
             expect(sessionStorage.removeItem).toHaveBeenCalledWith('characterCreationRefreshFlag');
+            // For Creator role, we shouldn't navigate or show notification
             expect(routerMock.navigate).not.toHaveBeenCalled();
             expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
         });
@@ -358,6 +364,7 @@ describe('CharacterCreationPageComponent', () => {
             component.ngOnInit();
 
             expect(sessionStorage.removeItem).not.toHaveBeenCalled();
+            // When no flag is present, we shouldn't navigate or show notification
             expect(routerMock.navigate).not.toHaveBeenCalled();
             expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
         });

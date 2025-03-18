@@ -1,19 +1,14 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
 import { AdminGamesPageComponent } from './admin-games-page.component';
 
 describe('AdminGamesPageComponent', () => {
     let component: AdminGamesPageComponent;
-    let fixture: ComponentFixture<AdminGamesPageComponent>;
+    let routerSpy: jasmine.SpyObj<Router>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [AdminGamesPageComponent],
-        }).compileComponents();
-
-        fixture = TestBed.createComponent(AdminGamesPageComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
+    beforeEach(() => {
+        routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+        component = new AdminGamesPageComponent(routerSpy);
     });
 
     it('should create', () => {

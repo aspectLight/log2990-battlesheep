@@ -44,6 +44,7 @@ import { Subject, takeUntil } from 'rxjs';
     ],
     templateUrl: './game-page.component.html',
     styleUrls: ['./game-page.component.scss'],
+    standalone: true,
 })
 export class GamePageComponent implements OnInit, OnDestroy {
     private static readonly refreshFlagKey = 'gamePageRefreshFlag';

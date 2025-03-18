@@ -26,7 +26,6 @@ describe('LobbyOperationsService', () => {
 
     beforeEach(() => {
         mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['getSocketId', 'registerPlayerWithRoom']);
-
         mockLobbyStateService = jasmine.createSpyObj('LobbyStateService', [
             'clearErrorCode',
             'updateHostId',
@@ -34,7 +33,6 @@ describe('LobbyOperationsService', () => {
             'resetRoomState',
             'updateConnectionStatus',
         ]);
-
         mockErrorHandlerService = jasmine.createSpyObj('LobbyErrorHandlerService', [
             'validateSocketId',
             'validateRoomId',
@@ -42,11 +40,8 @@ describe('LobbyOperationsService', () => {
             'handleError',
             'handleOperationError',
         ]);
-
         mockUserRoleService = jasmine.createSpyObj('UserRoleService', ['isParticipant', 'isCreator', 'setParticipant', 'setCreator']);
-
         mockCharacterMapper = jasmine.createSpyObj('CharacterSessionMapperService', ['mapLobbyParamsToCreateRoomRequest']);
-
         mockSocketService = jasmine.createSpyObj('WaitingRoomSocketService', [
             'createRoom',
             'joinRoom',
@@ -250,6 +245,24 @@ describe('LobbyOperationsService', () => {
             expect(mockLobbyStateService.updateRoomState).toHaveBeenCalledWith(roomId, socketId, 'host-123');
         });
 
+        it('should update room state with empty hostId if response.hostId is undefined', async () => {
+            mockUserRoleService.isParticipant.and.returnValue(true);
+            const socketId = 'socket-999';
+            mockErrorHandlerService.validateSocketId.and.returnValue([socketId, null]);
+
+            const roomId = 'room-999';
+            const mockResponse = {
+                isJoined: true,
+                hostId: undefined,
+            };
+
+            mockSocketService.joinRoom.and.returnValue(of(mockResponse));
+            const result = service.joinRoom(roomId);
+            await firstValueFrom(result);
+
+            expect(mockLobbyStateService.updateRoomState).toHaveBeenCalledWith(roomId, socketId, '');
+        });
+
         it('should return error observable when user is not a participant', () => {
             mockUserRoleService.isParticipant.and.returnValue(false);
             const mockError = new Observable<never>();
@@ -316,6 +329,55 @@ describe('LobbyOperationsService', () => {
 
             expect(errorCaught).toBeTrue();
             expect(mockErrorHandlerService.handleOperationError).toHaveBeenCalled();
+        });
+
+        it('should throw error with ServerError if response.isJoined is false and no reason is provided in joinRoom', () => {
+            mockUserRoleService.isParticipant.and.returnValue(true);
+            const socketId = 'socket-456';
+            mockErrorHandlerService.validateSocketId.and.returnValue([socketId, null]);
+
+            const roomId = 'room-222';
+            const mockResponse = {
+                isJoined: false,
+                // no reason provided
+            };
+
+            mockSocketService.joinRoom.and.returnValue(of(mockResponse));
+            mockErrorHandlerService.handleOperationError.and.callFake((error: Error) => throwError(() => error));
+
+            let errorMessage: string | undefined;
+            service.joinRoom(roomId).subscribe({
+                error: (err) => {
+                    errorMessage = err.message;
+                },
+            });
+
+            expect(errorMessage).toBe(RoomFailureReason.ServerError);
+        });
+
+        it('should attach the provided reason to error in joinRoom', () => {
+            mockUserRoleService.isParticipant.and.returnValue(true);
+            const socketId = 'socket-456';
+            mockErrorHandlerService.validateSocketId.and.returnValue([socketId, null]);
+
+            const roomId = 'room-333';
+            const reason = RoomFailureReason.RoomNotFound;
+            const mockResponse = {
+                isJoined: false,
+                reason,
+            };
+
+            mockSocketService.joinRoom.and.returnValue(of(mockResponse));
+            mockErrorHandlerService.handleOperationError.and.callFake((error: Error) => throwError(() => error));
+
+            let errorMessage: string | undefined;
+            service.joinRoom(roomId).subscribe({
+                error: (err) => {
+                    errorMessage = err.message;
+                },
+            });
+
+            expect(errorMessage).toBe(reason);
         });
     });
 
@@ -431,7 +493,6 @@ describe('LobbyOperationsService', () => {
             expect(mockSocketService.kickPlayer).not.toHaveBeenCalled();
         });
 
-        // eslint-disable-next-line max-lines
         it('should handle error when socket response indicates failure', () => {
             mockErrorHandlerService.validateIsCreator.and.returnValue(null);
             const roomId = 'room-123';
@@ -613,6 +674,117 @@ describe('LobbyOperationsService', () => {
             expect(mockSocketService.completeCharacterCreation).not.toHaveBeenCalled();
         });
 
+        it('should update hostId with empty string if response.hostId is undefined in completeCharacterCreation', async () => {
+            mockUserRoleService.isParticipant.and.returnValue(true);
+            mockUserRoleService.isCreator.and.returnValue(false);
+            const roomId = 'room-888';
+            mockErrorHandlerService.validateRoomId.and.returnValue([roomId, null]);
+
+            const params: CharacterCreationParams = {
+                playerId: 'player-888',
+                name: 'Player Test',
+                avatar: Avatar.BlueWarrior,
+                attributeModifier: Attribute.Health,
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 80,
+                    [Attribute.Attack]: 60,
+                    [Attribute.Defense]: 50,
+                },
+            };
+
+            const socketId = 'socket-888';
+            mockSocketClientService.getSocketId.and.returnValue(socketId);
+
+            const mockResponse = {
+                isJoined: true,
+                hostId: undefined,
+            };
+
+            mockSocketService.completeCharacterCreation.and.returnValue(of(mockResponse));
+
+            const result = service.completeCharacterCreation(params);
+            await firstValueFrom(result);
+
+            expect(mockLobbyStateService.updateHostId).toHaveBeenCalledWith('');
+        });
+
+        // New tests for completeCharacterCreation error reasons
+        it('should throw error with ServerError if response.isJoined is false and no reason is provided in completeCharacterCreation', () => {
+            mockUserRoleService.isParticipant.and.returnValue(true);
+            mockUserRoleService.isCreator.and.returnValue(false);
+            const roomId = 'room-444';
+            mockErrorHandlerService.validateRoomId.and.returnValue([roomId, null]);
+
+            const params: CharacterCreationParams = {
+                playerId: 'player-123',
+                name: 'Player Test',
+                avatar: Avatar.BlueWarrior,
+                attributeModifier: Attribute.Health,
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 80,
+                    [Attribute.Attack]: 60,
+                    [Attribute.Defense]: 50,
+                },
+            };
+
+            const mockResponse = {
+                isJoined: false,
+                // no reason provided
+            };
+
+            mockSocketService.completeCharacterCreation.and.returnValue(of(mockResponse));
+            mockErrorHandlerService.handleOperationError.and.callFake((error: Error) => throwError(() => error));
+
+            let errorMessage: string | undefined;
+            service.completeCharacterCreation(params).subscribe({
+                error: (err) => {
+                    errorMessage = err.message;
+                },
+            });
+
+            expect(errorMessage).toBe(RoomFailureReason.ServerError);
+        });
+
+        it('should attach the provided reason to error in completeCharacterCreation', () => {
+            mockUserRoleService.isParticipant.and.returnValue(true);
+            mockUserRoleService.isCreator.and.returnValue(false);
+            const roomId = 'room-555';
+            mockErrorHandlerService.validateRoomId.and.returnValue([roomId, null]);
+
+            const params: CharacterCreationParams = {
+                playerId: 'player-123',
+                name: 'Player Test',
+                avatar: Avatar.BlueWarrior,
+                attributeModifier: Attribute.Health,
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 80,
+                    [Attribute.Attack]: 60,
+                    [Attribute.Defense]: 50,
+                },
+            };
+
+            const reason = RoomFailureReason.RoomNotFound;
+            const mockResponse = {
+                isJoined: false,
+                reason,
+            };
+
+            mockSocketService.completeCharacterCreation.and.returnValue(of(mockResponse));
+            mockErrorHandlerService.handleOperationError.and.callFake((error: Error) => throwError(() => error));
+
+            let errorMessage: string | undefined;
+            service.completeCharacterCreation(params).subscribe({
+                error: (err) => {
+                    errorMessage = err.message;
+                },
+            });
+
+            expect(errorMessage).toBe(reason);
+        });
+
         it('should handle error when socket response indicates join failed', () => {
             mockUserRoleService.isParticipant.and.returnValue(true);
             mockUserRoleService.isCreator.and.returnValue(false);
@@ -761,27 +933,49 @@ describe('LobbyOperationsService', () => {
             expect(mockSocketService.startLiveSession).not.toHaveBeenCalled();
         });
 
-        it('should handle error when socket response indicates failure', () => {
+        it('should throw error with ServerError if response.success is false and no reason is provided in startLiveSession', () => {
             mockErrorHandlerService.validateIsCreator.and.returnValue(null);
-            const roomId = 'room-123';
+            const roomId = 'room-666';
 
             const mockResponse = {
                 success: false,
-                reason: StartGameFailureReason.NotEnoughPlayers,
+                // no reason provided
             };
 
             mockSocketService.startLiveSession.and.returnValue(of(mockResponse));
-            mockErrorHandlerService.handleOperationError.and.returnValue(throwError(() => new Error('Handled error')));
+            mockErrorHandlerService.handleOperationError.and.callFake((error: Error) => throwError(() => error));
 
-            let errorCaught = false;
+            let errorMessage: string | undefined;
             service.startLiveSession(roomId).subscribe({
-                error: () => {
-                    errorCaught = true;
+                error: (err) => {
+                    errorMessage = err.message;
                 },
             });
 
-            expect(errorCaught).toBeTrue();
-            expect(mockErrorHandlerService.handleOperationError).toHaveBeenCalled();
+            expect(errorMessage).toBe(RoomFailureReason.ServerError);
+        });
+
+        it('should attach the provided reason to error in startLiveSession', () => {
+            mockErrorHandlerService.validateIsCreator.and.returnValue(null);
+            const roomId = 'room-777';
+            const reason = StartGameFailureReason.NotEnoughPlayers;
+            const mockResponse = {
+                success: false,
+                reason,
+            };
+
+            mockSocketService.startLiveSession.and.returnValue(of(mockResponse));
+            mockErrorHandlerService.handleOperationError.and.callFake((error: Error & { reason?: string }) => throwError(() => error));
+
+            let errorObj: (Error & { reason?: string }) | undefined;
+            service.startLiveSession(roomId).subscribe({
+                error: (err) => {
+                    errorObj = err;
+                },
+            });
+
+            expect(errorObj?.message).toBe(reason);
+            expect(errorObj?.reason).toBe(reason);
         });
 
         it('should handle socket service errors', () => {
