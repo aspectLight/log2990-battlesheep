@@ -54,7 +54,7 @@ describe('GameStateManager - Player Management', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
-                actionsPerRound: 0,
+                actionsPerRound: 1,
             },
             {
                 id: 'player2',
@@ -77,7 +77,7 @@ describe('GameStateManager - Player Management', () => {
                 },
                 attributeModifier: Attribute.Attack,
                 combatsWon: 0,
-                actionsPerRound: 0,
+                actionsPerRound: 1,
             },
         ],
         worldMap: {

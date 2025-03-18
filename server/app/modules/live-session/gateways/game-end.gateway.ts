@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
+import { SessionTransitionService } from '@app/modules/live-session/services/session-transition.service';
 
 import { PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
@@ -39,6 +40,7 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
     constructor(
         private readonly eventBus: EventBusService,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly sessionTransitionService: SessionTransitionService,
     ) {}
 
     onModuleInit(): void {
@@ -126,22 +128,25 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
             const activePlayers = session.participants.filter((player) => !player.hasAbandoned);
 
             if (activePlayers.length === 1) {
-                const winner = activePlayers[0];
-                this.logger.log(`Game ended - player ${winner.id} wins by default (last player standing) in session ${channelId}`);
-
-                this.emitGameEnded({
-                    channelId,
-                    winnerId: winner.id,
-                    reason: GameEndReason.DefaultWin,
-                });
-
-                this.eventBus.emit(GameStateEventType.GameEnded, {
-                    channelId,
-                });
+                this.handleSinglePlayerVictory(channelId, activePlayers[0]);
             }
         } catch (error) {
             this.handleError(`Error checking last player remaining for channel ${channelId}`, error);
         }
+    }
+
+    private handleSinglePlayerVictory(channelId: string, winner: { id: string; hasAbandoned: boolean }): void {
+        this.logger.log(`Game ended - player ${winner.id} wins by default (last player standing) in session ${channelId}`);
+
+        this.emitGameEnded({
+            channelId,
+            winnerId: winner.id,
+            reason: GameEndReason.DefaultWin,
+        });
+
+        this.eventBus.emit(GameStateEventType.GameEnded, {
+            channelId,
+        });
     }
 
     private performGameEndCleanup(channelId: string): void {
@@ -154,16 +159,13 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
 
             room.fetchSockets()
                 .then((sockets) => {
-                    this.logger.log(`Disconnecting ${sockets.length} clients from room ${channelId}`);
-
                     sockets.forEach((socket) => {
                         socket.leave(channelId);
                         this.logger.log(`Socket ${socket.id} left room ${channelId}`);
                     });
 
-                    this.sessionOrchestrator.removeSession(channelId);
+                    this.sessionTransitionService.cleanupAfterGameEnd(channelId);
                     this.activeRooms.delete(channelId);
-                    this.logger.log(`Cleanup complete for channel ${channelId}`);
                 })
                 .catch((err: Error) => {
                     this.logger.error(`Error cleaning up sockets for channel ${channelId}: ${err.message}`);

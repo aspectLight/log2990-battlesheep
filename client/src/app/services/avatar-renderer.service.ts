@@ -44,7 +44,6 @@ export class AvatarRendererService implements OnDestroy {
                         await this.processPositions(dirtyPositions);
                     } catch (error) {
                         // Silently handle rendering errors during transitions
-                        // Best practice: graceful degradation for visual elements improves user experience
                     } finally {
                         this.playerService.clearDirtyPositions();
                     }
@@ -63,7 +62,6 @@ export class AvatarRendererService implements OnDestroy {
             this.baseRenderer.validateInitialization();
         } catch (error) {
             // Canvas not ready yet, exit silently
-            // Preferred approach for handling transition states without disrupting the user
             return;
         }
 
@@ -73,7 +71,6 @@ export class AvatarRendererService implements OnDestroy {
             await this.renderPlayers(players);
         } catch (error: unknown) {
             // Silent failure for rendering errors is the preferred approach
-            // Non-critical visual elements should gracefully degrade rather than crash
             return;
         }
     }
@@ -85,7 +82,6 @@ export class AvatarRendererService implements OnDestroy {
                 this.baseRenderer.clearCellAtPosition(position);
             } catch (error) {
                 // Silently handle rendering errors during transitions
-                // This approach prevents individual position errors from affecting the entire rendering process
             }
         }
     }
@@ -101,7 +97,6 @@ export class AvatarRendererService implements OnDestroy {
                 this.baseRenderer.drawImageAtPosition(player.position, avatarImage);
             } catch (error) {
                 // Silently handle rendering errors during transitions
-                // Prevents a single player rendering failure from affecting other players
             }
         }
     }

@@ -15,10 +15,6 @@ import { SocketClientService } from './socket-client.service';
 import { UserRoleService } from './user-role.service';
 import { WaitingRoomSocketService } from './waiting-room-socket.service';
 
-interface ExtendedJoinGameState extends JoinGameState {
-    errorReason?: RoomFailureReason;
-}
-
 @Injectable({
     providedIn: 'root',
 })
@@ -45,7 +41,7 @@ export class JoinSessionService implements OnDestroy {
     private readonly socketClient = inject(SocketClientService);
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
-    private readonly state = new BehaviorSubject<ExtendedJoinGameState>({ error: null });
+    private readonly state = new BehaviorSubject<JoinGameState>({ error: null });
     private readonly destroy$ = new Subject<void>();
     private socketConnectionTimeout: number | null = null;
 
@@ -93,7 +89,6 @@ export class JoinSessionService implements OnDestroy {
         }
 
         const sanitizedCode = this.sanitizeAccessCode(accessCode);
-
         return this.waitingRoomService.joinRoom({ roomId: sanitizedCode, accessCode: sanitizedCode }).pipe(
             map((response) => {
                 const result: VerifyAccessCodeResponse = {

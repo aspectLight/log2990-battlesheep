@@ -1,0 +1,11 @@
+@if (isVisible()) {
+<div class="combat-notification-container">
+    <div class="combat-notification">
+        <div class="combat-notification-content">
+            <div class="combat-notification-icon">🏆</div>
+            <div class="combat-notification-message">{{ message() }}</div>
+        </div>
+        <button class="combat-notification-close" (click)="dismissNotification()">×</button>
+    </div>
+</div>
+}

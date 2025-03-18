@@ -3,8 +3,8 @@ import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocke
 import { Server, Socket } from 'socket.io';
 
 import { countCompletedParticipants, countPendingParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
-import { LobbyCreationParams } from '@app/modules/live-session/models/lobby';
-import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
 import { GatewayServicesConfig } from '@app/modules/live-session/services/gateway-services.config';
 import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
@@ -93,104 +93,187 @@ export class RoomCreationGateway implements OnGatewayInit {
     }
 
     private async createRoom(clientId: string, data: CreateRoomRequestDto): Promise<CreateRoomResult> {
-        const participant: CompleteLobbyParticipant = {
+        const participant = this.createLobbyParticipant(clientId, data);
+        const params = this.createLobbyParams(data.gameTemplateId, participant);
+
+        const lobby = await this.waitingRoomService.createLobby(params);
+        if (!lobby) {
+            return this.createFailureResult('Failed to create lobby');
+        }
+
+        lobby.isLocked = false;
+
+        const joinSuccess = this.joinClientToRoom(clientId, lobby.channelId);
+        if (!joinSuccess) {
+            this.logger.warn(`Could not find socket for client ${clientId} to join room ${lobby.channelId}`);
+        }
+
+        this.broadcastPlayersChanged(lobby.channelId, lobby.players);
+
+        this.logger.log(`Lobby ${lobby.channelId} created by ${clientId}`);
+        return this.createSuccessResult(lobby.channelId);
+    }
+
+    private createLobbyParticipant(clientId: string, data: CreateRoomRequestDto): CompleteLobbyParticipant {
+        return {
             id: clientId,
             name: data.hostName,
             avatar: data.hostAvatar,
             attributeModifier: data.attributeModifier,
             attributes: data.attributes,
         };
+    }
 
-        const params: LobbyCreationParams = {
-            gameTemplateId: data.gameTemplateId,
+    private createLobbyParams(gameTemplateId: string, participant: CompleteLobbyParticipant): LobbyCreationParams {
+        return {
+            gameTemplateId,
             participant,
         };
+    }
 
-        const lobby = await this.waitingRoomService.createLobby(params);
-        if (!lobby) {
-            return {
-                success: false,
-                errorMessage: 'Failed to create lobby',
-            };
-        }
-
-        lobby.isLocked = false;
-
+    private joinClientToRoom(clientId: string, channelId: string): boolean {
         const sockets = this.server.sockets.sockets;
         const clientSocket = sockets.get(clientId);
-        if (clientSocket) {
-            clientSocket.join(lobby.channelId);
 
-            this.gatewayServices.clientRoomMapping.registerClientRoomMapping(clientId, lobby.channelId);
-        } else {
-            this.logger.warn(`Could not find socket for client ${clientId} to join room ${lobby.channelId}`);
+        if (!clientSocket) {
+            return false;
         }
 
-        const playerDtos = this.gatewayServices.playerDtoMapper.mapPlayersToDto(lobby.players);
-        this.server.to(lobby.channelId).emit(WaitingRoomEvent.PlayersChanged, {
-            roomId: lobby.channelId,
+        clientSocket.join(channelId);
+        this.gatewayServices.clientRoomMapping.registerClientRoomMapping(clientId, channelId);
+        return true;
+    }
+
+    private broadcastPlayersChanged(channelId: string, players: LobbyParticipant[]): void {
+        const playerDtos = this.gatewayServices.playerDtoMapper.mapPlayersToDto(players);
+        this.server.to(channelId).emit(WaitingRoomEvent.PlayersChanged, {
+            roomId: channelId,
             participants: this.gatewayServices.playerDtoMapper.mapPlayerDtosToParticipants(playerDtos),
         });
+    }
 
-        this.logger.log(`Lobby ${lobby.channelId} created by ${clientId}`);
+    private createSuccessResult(channelId: string): CreateRoomResult {
         return {
             success: true,
-            response: { roomId: lobby.channelId },
+            response: { roomId: channelId },
+        };
+    }
+
+    private createFailureResult(errorMessage: string): CreateRoomResult {
+        return {
+            success: false,
+            errorMessage,
         };
     }
 
     private verifyAccessCode(accessCode: string): VerifyCodeResult {
         const roomId = accessCode;
-        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+        const lobby = this.dependencies.sessionRegistry.getSession(roomId) as GameLobby | null;
 
         if (!lobby) {
-            this.logger.log(`Access code ${accessCode} is invalid - room not found`);
-            return {
-                isValid: false,
-                response: {
-                    isValid: false,
-                    reason: RoomFailureReason.RoomNotFound,
-                },
-            };
+            return this.createInvalidCodeResult(RoomFailureReason.RoomNotFound);
         }
 
+        const roomCapacityInfo = this.getRoomCapacityInfo(lobby);
+        const isLocked = !!lobby.isLocked;
+
+        this.logVerificationResult(accessCode, roomCapacityInfo, isLocked);
+
+        if (isLocked) {
+            return this.createLockedRoomResult(roomId, roomCapacityInfo);
+        }
+
+        return this.createValidCodeResult(roomId, roomCapacityInfo, isLocked);
+    }
+
+    private createInvalidCodeResult(reason: RoomFailureReason): VerifyCodeResult {
+        this.logger.log(`Access code is invalid - ${reason}`);
+        return {
+            isValid: false,
+            response: {
+                isValid: false,
+                reason,
+            },
+        };
+    }
+
+    private getRoomCapacityInfo(lobby: GameLobby): {
+        completedPlayerCount: number;
+        pendingPlayerCount: number;
+        maxPlayers: number;
+        hasCapacity: boolean;
+    } {
         const completedPlayerCount = countCompletedParticipants(lobby.players);
         const pendingPlayerCount = countPendingParticipants(lobby.players);
         const hasCapacity = completedPlayerCount < lobby.maxPlayers;
-        const isLocked = !!lobby.isLocked;
 
+        return {
+            completedPlayerCount,
+            pendingPlayerCount,
+            maxPlayers: lobby.maxPlayers,
+            hasCapacity,
+        };
+    }
+
+    private logVerificationResult(
+        accessCode: string,
+        roomInfo: {
+            completedPlayerCount: number;
+            pendingPlayerCount: number;
+            maxPlayers: number;
+        },
+        isLocked: boolean,
+    ): void {
         this.logger.log(
-            `Access code ${accessCode} is valid, completed players: ${completedPlayerCount}/${lobby.maxPlayers}, ` +
-                `pending: ${pendingPlayerCount}, locked: ${isLocked}`,
+            `Access code ${accessCode} is valid, completed players: ${roomInfo.completedPlayerCount}/${roomInfo.maxPlayers}, ` +
+                `pending: ${roomInfo.pendingPlayerCount}, locked: ${isLocked}`,
         );
+    }
 
-        if (isLocked) {
-            return {
-                isValid: true,
-                response: {
-                    isValid: true,
-                    roomId,
-                    playerCount: completedPlayerCount,
-                    pendingPlayerCount,
-                    maxPlayers: lobby.maxPlayers,
-                    hasCapacity: false,
-                    isLocked: true,
-                    reason: RoomFailureReason.RoomLocked,
-                },
-            };
-        }
-
+    private createLockedRoomResult(
+        roomId: string,
+        roomInfo: {
+            completedPlayerCount: number;
+            pendingPlayerCount: number;
+            maxPlayers: number;
+        },
+    ): VerifyCodeResult {
         return {
             isValid: true,
             response: {
                 isValid: true,
                 roomId,
-                playerCount: completedPlayerCount,
-                pendingPlayerCount,
-                maxPlayers: lobby.maxPlayers,
-                hasCapacity,
-                isLocked: false,
-                reason: !hasCapacity ? RoomFailureReason.RoomFull : undefined,
+                playerCount: roomInfo.completedPlayerCount,
+                pendingPlayerCount: roomInfo.pendingPlayerCount,
+                maxPlayers: roomInfo.maxPlayers,
+                hasCapacity: false,
+                isLocked: true,
+                reason: RoomFailureReason.RoomLocked,
+            },
+        };
+    }
+
+    private createValidCodeResult(
+        roomId: string,
+        roomInfo: {
+            completedPlayerCount: number;
+            pendingPlayerCount: number;
+            maxPlayers: number;
+            hasCapacity: boolean;
+        },
+        isLocked: boolean,
+    ): VerifyCodeResult {
+        return {
+            isValid: true,
+            response: {
+                isValid: true,
+                roomId,
+                playerCount: roomInfo.completedPlayerCount,
+                pendingPlayerCount: roomInfo.pendingPlayerCount,
+                maxPlayers: roomInfo.maxPlayers,
+                hasCapacity: roomInfo.hasCapacity,
+                isLocked,
+                reason: !roomInfo.hasCapacity ? RoomFailureReason.RoomFull : undefined,
             },
         };
     }

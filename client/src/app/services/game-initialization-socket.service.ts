@@ -25,6 +25,10 @@ export class GameInitializationSocketService implements OnDestroy {
         );
     }
 
+    reset(): void {
+        this.gameInitialization$.next(null);
+    }
+
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();

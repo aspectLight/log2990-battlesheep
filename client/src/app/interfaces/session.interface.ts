@@ -46,6 +46,7 @@ export interface JoinGameResponse {
  */
 export interface JoinGameState {
     readonly error: string | null;
+    errorReason?: RoomFailureReason;
 }
 
 /**

@@ -38,8 +38,6 @@ export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
             const playerId = client.id;
             const { channelId, destination } = data;
 
-            this.logger.log(`Player ${playerId} requested to move to position: row ${destination.row}, col ${destination.col}`);
-
             const validationResult = this.validateMovementRequest(playerId, data);
             if (!validationResult.isValid) {
                 this.logger.warn(`Movement request rejected: ${validationResult.message}`);

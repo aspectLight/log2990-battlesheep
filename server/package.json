@@ -23,7 +23,7 @@
         "@nestjs/platform-express": "^10.4.15",
         "@nestjs/platform-socket.io": "10.4.15",
         "@nestjs/schedule": "^5.0.1",
-        "@nestjs/serve-static": "^5.0.2",
+        "@nestjs/serve-static": "^4.0.2",
         "@nestjs/swagger": "8.1.0",
         "@nestjs/websockets": "10.4.15",
         "@types/uuid": "^10.0.0",

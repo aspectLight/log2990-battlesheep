@@ -59,6 +59,8 @@ export class PlayerSocketService implements OnDestroy {
             destination,
         };
 
+        console.log('moveToPosition', payload);
+
         return this.socketClient.sendObservable<typeof PlayerSocketEvent.MoveToPosition, PlayerMovementRequestDto, PlayerMovementResponseDto>(
             PlayerSocketEvent.MoveToPosition,
             payload,

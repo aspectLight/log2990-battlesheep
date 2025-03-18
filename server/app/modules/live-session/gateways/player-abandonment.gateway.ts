@@ -125,22 +125,35 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
         try {
             this.logger.log(`Received player abandoned event for player ${event.playerId} in channel ${event.channelId}`);
 
-            const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
+            const abandonmentContext = this.getPlayerAbandonmentData(event.channelId, event.playerId);
 
-            if (player) {
-                const abandonmentContext: AbandonmentAttributes = {
-                    channelId: event.channelId,
-                    playerId: event.playerId,
-                    attributes: player.attributes,
-                    hasAbandoned: player.hasAbandoned,
-                };
-
+            if (abandonmentContext) {
                 this.broadcastAbandonmentAttributes(abandonmentContext);
             } else {
                 this.logger.warn(`Could not find abandoned player data for ${event.playerId} in channel ${event.channelId}`);
             }
         } catch (error) {
             this.handleError(`Error handling player abandoned event for ${event.playerId}`, error);
+        }
+    }
+
+    private getPlayerAbandonmentData(channelId: string, playerId: string): AbandonmentAttributes | null {
+        try {
+            const player = this.playerAbandonmentService.getAbandonedPlayer(channelId, playerId);
+
+            if (!player) {
+                return null;
+            }
+
+            return {
+                channelId,
+                playerId,
+                attributes: player.attributes,
+                hasAbandoned: player.hasAbandoned,
+            };
+        } catch (error) {
+            this.handleError(`Error retrieving abandonment data for player ${playerId} in channel ${channelId}`, error);
+            return null;
         }
     }
 
@@ -215,21 +228,38 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
                 return;
             }
 
-            if (session.hostId === playerId && session.state.debugModeEnabled) {
-                this.logger.log(`Admin ${playerId} abandoned game with debug mode enabled. Automatically disabling debug mode.`);
-
-                session.state.debugModeEnabled = false;
-
-                const event: DebugModeChangedEventDto = {
-                    channelId,
-                    debugModeEnabled: false,
-                };
-
-                this.server.to(channelId).emit(DebugModeEventType.DebugModeChanged, event);
-                this.logger.log(`Broadcasted automatic debug mode disable to all clients in session ${channelId}`);
+            if (this.shouldDisableDebugMode(session, playerId)) {
+                this.disableAndBroadcastDebugMode(channelId);
             }
         } catch (error) {
             this.handleError(`Error checking and disabling debug mode for session ${channelId}`, error);
+        }
+    }
+
+    private shouldDisableDebugMode(session: { hostId: string; state: { debugModeEnabled: boolean } }, playerId: string): boolean {
+        return session.hostId === playerId && session.state.debugModeEnabled;
+    }
+
+    private disableAndBroadcastDebugMode(channelId: string): void {
+        try {
+            const session = this.sessionOrchestrator.getSession(channelId);
+            if (!session) {
+                return;
+            }
+
+            this.logger.log(`Admin ${session.hostId} abandoned game with debug mode enabled. Automatically disabling debug mode.`);
+
+            session.state.debugModeEnabled = false;
+
+            const event: DebugModeChangedEventDto = {
+                channelId,
+                debugModeEnabled: false,
+            };
+
+            this.server.to(channelId).emit(DebugModeEventType.DebugModeChanged, event);
+            this.logger.log(`Broadcasted automatic debug mode disable to all clients in session ${channelId}`);
+        } catch (error) {
+            this.handleError(`Error disabling and broadcasting debug mode for session ${channelId}`, error);
         }
     }
 }

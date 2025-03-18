@@ -1,6 +1,6 @@
 import { RoomEventType } from '@app/modules/live-session/events/event-types';
 import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { LobbyCreationParams } from '@app/modules/live-session/models/lobby';
 import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -15,13 +15,10 @@ import { WaitingRoomService } from './waiting-room.service';
 
 describe('WaitingRoomService', () => {
     let service: WaitingRoomService;
-    let avatarManagerMock: Partial<AvatarManagerService>;
-    let nameManagerMock: Partial<NameManagerService>;
-    let sessionRegistryMock: Partial<SessionRegistryService>;
-    let sessionFactoryMock: Partial<SessionFactoryService>;
-    let eventEmitterMock: Partial<EventEmitter2>;
-    let loggerMock: Partial<Logger>;
-    let mockLobby: GameLobby;
+    let avatarManager: AvatarManagerService;
+    let nameManager: NameManagerService;
+    let sessionRegistry: SessionRegistryService;
+    let sessionFactory: SessionFactoryService;
 
     const mockChannelId = 'test-channel-id';
     const mockHostId = 'host-id';

@@ -79,3 +79,11 @@ export const WAITING_ROOM_MESSAGES = {
         },
     },
 } as const;
+
+/**
+ * Messages displayed when a game is disconnected due to page refresh
+ */
+export const GAME_DISCONNECTED_MESSAGES = {
+    title: 'Game Disconnected',
+    message: 'You were disconnected from the game because the page was refreshed.',
+} as const;
