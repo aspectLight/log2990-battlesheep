@@ -38,13 +38,9 @@ export class AvatarRendererService implements OnDestroy {
         effect(() => {
             const dirtyPositions = this.playerService.getDirtyPositions();
             if (dirtyPositions.size > 0) {
-                this.processPositions(dirtyPositions)
-                    .catch(() => {
-                        // Silently handle rendering errors during transitions
-                    })
-                    .finally(() => {
-                        this.playerService.clearDirtyPositions();
-                    });
+                this.processPositions(dirtyPositions).finally(() => {
+                    this.playerService.clearDirtyPositions();
+                });
             }
         });
     }
@@ -54,46 +50,28 @@ export class AvatarRendererService implements OnDestroy {
             return;
         }
 
-        try {
-            this.baseRenderer.validateInitialization();
-        } catch (error) {
-            // Canvas not ready yet, exit silently
-            return;
-        }
+        this.baseRenderer.validateInitialization();
 
-        try {
-            this.clearPositions(positions);
-            const players = this.playerService.getPlayers();
-            await this.renderPlayers(players);
-        } catch (error: unknown) {
-            // Silent failure for rendering errors is the preferred approach
-            return;
-        }
+        this.clearPositions(positions);
+        const players = this.playerService.getPlayers();
+        await this.renderPlayers(players);
     }
 
     private clearPositions(positions: Set<Position>): void {
         for (const position of positions) {
-            try {
-                this.baseRenderer.validatePosition(position);
-                this.baseRenderer.clearCellAtPosition(position);
-            } catch (error) {
-                // Silently handle rendering errors during transitions
-            }
+            this.baseRenderer.validatePosition(position);
+            this.baseRenderer.clearCellAtPosition(position);
         }
     }
 
     private async renderPlayers(players: Player[]): Promise<void> {
         for (const player of players) {
-            try {
-                this.baseRenderer.validatePosition(player.position);
+            this.baseRenderer.validatePosition(player.position);
 
-                if (player.hasAbandoned) continue;
+            if (player.hasAbandoned) continue;
 
-                const avatarImage = await this.getAvatarImage(player.avatar);
-                this.baseRenderer.drawImageAtPosition(player.position, avatarImage);
-            } catch (error) {
-                // Silently handle rendering errors during transitions
-            }
+            const avatarImage = await this.getAvatarImage(player.avatar);
+            this.baseRenderer.drawImageAtPosition(player.position, avatarImage);
         }
     }
 

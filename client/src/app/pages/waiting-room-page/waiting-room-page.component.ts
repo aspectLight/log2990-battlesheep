@@ -202,28 +202,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         this.lobbyFacade.roomEvents$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => this.handleRoomEvent(event));
     }
 
-    private handleRoomEvent(event: { type: RoomEventType }): void {
-        switch (event.type) {
-            case RoomEventType.AdminLeft:
-                this.handleRoomEnded(RoomEndReason.HostLeft);
-                break;
-            case RoomEventType.PlayerKicked:
-                this.handleError(WaitingRoomError.PlayerKicked);
-                break;
-            case RoomEventType.RoomClosed:
-                this.handleError(WaitingRoomError.RoomClosed);
-                break;
-            case RoomEventType.GameStarted:
-                this.pageState.update((state) => ({ ...state, isStartingGame: true }));
-                break;
-            case RoomEventType.Error:
-                if (this.pageState().isStartingGame) {
-                    this.handleError(WaitingRoomError.StartGameFailed);
-                }
-                break;
-        }
-    }
-
     private handleRoomEnded(roomEndReason: RoomEndReason): void {
         sessionStorage.removeItem(WaitingRoomPageComponent.refreshFlagKey);
         this.notificationService.showRoomEndedNotificationAndNavigate(roomEndReason, ROUTES.home);
@@ -273,5 +251,27 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
                     this.handleError(WaitingRoomError.StartGameFailed);
                 },
             });
+    }
+
+    private handleRoomEvent(event: { type: RoomEventType }): void {
+        switch (event.type) {
+            case RoomEventType.AdminLeft:
+                this.handleRoomEnded(RoomEndReason.HostLeft);
+                break;
+            case RoomEventType.PlayerKicked:
+                this.handleError(WaitingRoomError.PlayerKicked);
+                break;
+            case RoomEventType.RoomClosed:
+                this.handleError(WaitingRoomError.RoomClosed);
+                break;
+            case RoomEventType.GameStarted:
+                this.pageState.update((state) => ({ ...state, isStartingGame: true }));
+                break;
+            case RoomEventType.Error:
+                if (this.pageState().isStartingGame) {
+                    this.handleError(WaitingRoomError.StartGameFailed);
+                }
+                break;
+        }
     }
 }

@@ -103,6 +103,22 @@ export class CharacterCreationService implements OnDestroy {
         return this.completeCharacterCreation(params).pipe(map(() => true));
     }
 
+    confirmCharacter(): Observable<boolean> {
+        this.isLoadingSignal.set(true);
+        this.errorMessageSignal.set(null);
+
+        const roomId = this.lobbyFacade.roomId();
+        const character = this.characterBuilderService.getCurrentCharacter();
+
+        if (!roomId) {
+            this.isLoadingSignal.set(false);
+            this.errorMessageSignal.set('Missing room information');
+            return from([false]);
+        }
+
+        return this.claimAvatarAndUpdateState(roomId, character.avatar);
+    }
+
     isRoomFull(): boolean {
         return this.errorReason() === RoomFailureReason.RoomFull;
     }
@@ -188,22 +204,6 @@ export class CharacterCreationService implements OnDestroy {
         } else {
             this.errorReasonSignal.set(null);
         }
-    }
-
-    confirmCharacter(): Observable<boolean> {
-        this.isLoadingSignal.set(true);
-        this.errorMessageSignal.set(null);
-
-        const roomId = this.lobbyFacade.roomId();
-        const character = this.characterBuilderService.getCurrentCharacter();
-
-        if (!roomId) {
-            this.isLoadingSignal.set(false);
-            this.errorMessageSignal.set('Missing room information');
-            return from([false]);
-        }
-
-        return this.claimAvatarAndUpdateState(roomId, character.avatar);
     }
 
     private claimAvatarAndUpdateState(roomId: string, avatar: Avatar): Observable<boolean> {

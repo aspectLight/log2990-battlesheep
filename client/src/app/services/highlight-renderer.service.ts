@@ -74,7 +74,6 @@ export class HighlightRendererService implements OnDestroy {
                 }
             });
 
-            // Ensure the canvas is cleared before adding new highlights
             this.baseRenderer.clearCanvas();
 
             return new Promise<void>((resolve, reject) => {
