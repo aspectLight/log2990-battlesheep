@@ -35,9 +35,9 @@ describe('PlayerAttributeGateway', () => {
         } as unknown as jest.Mocked<Server>;
 
         // Create mock for Logger
-        loggerMock = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-        jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
-        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+        loggerMock = jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -73,7 +73,7 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle errors during initialization', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             const error = new Error('Initialization error');
             jest.spyOn(gateway as any, 'setupEventListeners').mockImplementation(() => {
                 throw error;
@@ -89,8 +89,9 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle errors with no stack trace', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-            const error = { message: 'No stack error' };
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
+            const error = new Error('No stack error');
+            Object.defineProperty(error, 'stack', { value: undefined });
             jest.spyOn(gateway as any, 'setupEventListeners').mockImplementation(() => {
                 throw error;
             });
@@ -119,7 +120,7 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle errors during cleanup', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             const error = new Error('Cleanup error');
             jest.spyOn(gateway as any, 'cleanupEventListeners').mockImplementation(() => {
                 throw error;
@@ -157,7 +158,7 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle subscription error', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             eventBusMock.on.mockImplementation(() => {
                 throw new Error('Subscription error');
             });
@@ -196,7 +197,7 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle errors during event processing', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             const mockEvent: PlayerAttributesUpdatedEvent = {
                 type: PlayerEventType.AttributeUpdated,
                 channelId: 'channel-1',
@@ -219,7 +220,7 @@ describe('PlayerAttributeGateway', () => {
     describe('broadcastAttributeUpdate', () => {
         it('should emit attribute update event to the channel', () => {
             // Arrange
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
+            const debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
             const context = {
                 channelId: 'channel-1',
                 playerId: 'player-1',
@@ -243,7 +244,7 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle errors during broadcast', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             const context = {
                 channelId: 'channel-1',
                 playerId: 'player-1',
@@ -266,7 +267,7 @@ describe('PlayerAttributeGateway', () => {
         it('should unsubscribe from all events', () => {
             // Arrange
             (gateway as any).eventSubscriptions.add(eventSubscriptionMock);
-            const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+            const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
 
             // Act
             (gateway as any).cleanupEventListeners();
@@ -280,9 +281,10 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle errors during cleanup', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             (gateway as any).eventSubscriptions.add(eventSubscriptionMock);
-            eventSubscriptionMock.unsubscribe.mockImplementation(() => {
+            const unsubscribeFn = eventSubscriptionMock.unsubscribe as jest.Mock;
+            unsubscribeFn.mockImplementation(() => {
                 throw new Error('Unsubscribe error');
             });
 
@@ -297,7 +299,7 @@ describe('PlayerAttributeGateway', () => {
     describe('handleError', () => {
         it('should log error message with stack trace', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             const error = new Error('Test error');
 
             // Act
@@ -310,8 +312,9 @@ describe('PlayerAttributeGateway', () => {
 
         it('should log error message without stack trace', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-            const error = { message: 'Test error without stack' };
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
+            const error = new Error('Test error without stack');
+            Object.defineProperty(error, 'stack', { value: undefined });
 
             // Act
             (gateway as any).handleError('Error message', error);
@@ -323,7 +326,7 @@ describe('PlayerAttributeGateway', () => {
 
         it('should handle unknown error types', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
             const error = 'string error';
 
             // Act
@@ -376,6 +379,48 @@ describe('PlayerAttributeGateway', () => {
                 playerId: 'player-1',
                 attributeType: Attribute.Attack,
                 newValue: 25,
+            });
+        });
+
+        it('should handle speed attribute updates', () => {
+            // Arrange
+            const context = {
+                channelId: 'channel-1',
+                playerId: 'player-1',
+                attributeType: Attribute.Speed,
+                newValue: 40,
+            };
+
+            // Act
+            (gateway as any).broadcastAttributeUpdate(context);
+
+            // Assert
+            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
+                channelId: 'channel-1',
+                playerId: 'player-1',
+                attributeType: Attribute.Speed,
+                newValue: 40,
+            });
+        });
+
+        it('should handle defense attribute updates', () => {
+            // Arrange
+            const context = {
+                channelId: 'channel-1',
+                playerId: 'player-1',
+                attributeType: Attribute.Defense,
+                newValue: 60,
+            };
+
+            // Act
+            (gateway as any).broadcastAttributeUpdate(context);
+
+            // Assert
+            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
+                channelId: 'channel-1',
+                playerId: 'player-1',
+                attributeType: Attribute.Defense,
+                newValue: 60,
             });
         });
     });
