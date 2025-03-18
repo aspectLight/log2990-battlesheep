@@ -18,17 +18,26 @@ export class BoardStateService implements OnDestroy {
 
     readonly tiles = computed(() => {
         const currentState = this.state();
-        return currentState?.tiles ?? [];
+        if (!currentState) {
+            throw new Error('Board state has not been initialized');
+        }
+        return currentState.tiles;
     });
 
     readonly items = computed(() => {
         const currentState = this.state();
-        return currentState?.items ?? [];
+        if (!currentState) {
+            throw new Error('Board state has not been initialized');
+        }
+        return currentState.items;
     });
 
     readonly gameSize = computed(() => {
         const currentConfig = this.config();
-        return currentConfig?.gameSize ?? GameSize.Small;
+        if (!currentConfig) {
+            throw new Error('Board config has not been initialized');
+        }
+        return currentConfig.gameSize;
     });
 
     readonly isInitialized = computed(() => this.state() !== null && this.config() !== null);
@@ -77,11 +86,8 @@ export class BoardStateService implements OnDestroy {
         }
 
         this.clearDirtyRegions();
-
-        setTimeout(() => {
-            this.dirtyTiles.set(allPositions);
-            this.dirtyItems.set(new Set(allPositions));
-        }, 0);
+        this.dirtyTiles.set(allPositions);
+        this.dirtyItems.set(new Set(allPositions));
     }
 
     findItemAtPosition(position: Position): CanvasItem | undefined {

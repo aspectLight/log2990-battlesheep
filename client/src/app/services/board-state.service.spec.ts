@@ -147,6 +147,13 @@ describe('BoardStateService', () => {
                 expect(tile.position).toEqual({ row: 0, col: 0 });
             });
 
+            it('should get default tile when position is out of bounds', () => {
+                const outOfBoundsTile = service.getTileAt({ row: 100, col: 100 });
+                expect(outOfBoundsTile).toBeTruthy();
+                expect(outOfBoundsTile.type).toBe(DEFAULT_TILE);
+                expect(outOfBoundsTile.position).toEqual({ row: 100, col: 100 });
+            });
+
             it('should find item at position', () => {
                 const mockItem: CanvasItem = { type: ItemType.Flag, position: { row: 1, col: 1 } };
                 const state = service.getStateSnapshot();
@@ -171,11 +178,24 @@ describe('BoardStateService', () => {
                 expect(service.dirtyTiles().size).toBe(TOTAL_TILES_SMALL); // 10x10 grid for small game
             });
 
+            it('should not mark positions as dirty when not initialized', async () => {
+                service.reset();
+                await service.markAllPositionsDirty();
+                expect(service.dirtyTiles().size).toBe(0);
+            });
+
             it('should mark tile position as dirty', async () => {
                 service.dirtyTiles.set(new Set());
                 const position: Position = { row: 0, col: 0 };
                 await service.markTileDirty(position);
                 expect(service.dirtyTiles().has(position)).toBe(true);
+            });
+
+            it('should not mark tile position as dirty when not initialized', async () => {
+                service.reset();
+                const position: Position = { row: 0, col: 0 };
+                await service.markTileDirty(position);
+                expect(service.dirtyTiles().size).toBe(0);
             });
 
             it('should mark item position as dirty', async () => {
@@ -184,10 +204,22 @@ describe('BoardStateService', () => {
                 await service.markItemDirty(position);
                 expect(service.dirtyItems().has(position)).toBe(true);
             });
+
+            it('should not mark item position as dirty when not initialized', async () => {
+                service.reset();
+                const position: Position = { row: 0, col: 0 };
+                await service.markItemDirty(position);
+                expect(service.dirtyItems().size).toBe(0);
+            });
         });
 
         describe('Grid Size', () => {
             it('should return correct grid size for Small game', () => {
+                expect(service.getGridSize()).toBe(GRID_SIZE_SMALL);
+            });
+
+            it('should return correct grid size when not initialized', () => {
+                service.reset();
                 expect(service.getGridSize()).toBe(GRID_SIZE_SMALL);
             });
 
@@ -317,6 +349,16 @@ describe('BoardStateService', () => {
             await service.initialize(mockConfig);
             const state = service.getStateOrDefault();
             expect(state.tiles.length).toBe(GRID_SIZE_SMALL);
+        });
+
+        it('should correctly reset state', async () => {
+            await service.initialize(mockConfig);
+            expect(service.isInitialized()).toBe(true);
+
+            service.reset();
+            expect(service.isInitialized()).toBe(false);
+            expect(service.dirtyTiles().size).toBe(0);
+            expect(service.dirtyItems().size).toBe(0);
         });
     });
 

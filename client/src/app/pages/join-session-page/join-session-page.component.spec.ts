@@ -8,7 +8,7 @@ import { JoinFormControl } from '@app/enums/validation.enum';
 import { ConnectionStatus } from '@app/interfaces/session.interface';
 import { JoinSessionService } from '@app/services/join-session.service';
 import { UserRoleService } from '@app/services/user-role.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { JoinSessionPageComponent } from './join-session-page.component';
 

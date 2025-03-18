@@ -16,8 +16,8 @@
 // import { GameInitializationSocketService } from '@app/services/websockets/game-initialization-socket.service';
 // import { SocketClientService } from '@app/services/websockets/socket-client.service';
 // import { WaitingRoomSocketService } from '@app/services/websockets/waiting-room-socket.service';
-// import { GameInitializationResponseDto } from '@common/dto/game-event.dto';
-// import { RoomLockStatusChangedDto } from '@common/dto/room-event.dto';
+// import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
+// import { RoomLockStatusChangedDto } from '@common/dtos/room-event.dto';
 // import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 // import { WaitingRoomPageComponent } from './waiting-room-page.component';
 
