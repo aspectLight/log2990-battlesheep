@@ -1,6 +1,6 @@
 export const API_PATHS = {
     games: {
-        base: '/api/games',
+        base: '/games',
         visibility: 'visibility',
         queryParams: {
             visibility: 'visibility',
