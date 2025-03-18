@@ -24,7 +24,7 @@ const bootstrap = async () => {
     SwaggerModule.setup('api/docs', app, document);
     SwaggerModule.setup('', app, document);
 
-    await app.listen(3000); // process.env.PORT
+    await app.listen(process.env.PORT, '0.0.0.0');
 };
 
 bootstrap();
