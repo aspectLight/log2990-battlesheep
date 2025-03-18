@@ -16,6 +16,24 @@ import {
     PlayerSocketEvent,
 } from '@common/dto/player-event.dto';
 
+/**
+ * @interface ValidationResult
+ * @description Result of validating a movement request
+ */
+interface ValidationResult {
+    readonly isValid: boolean;
+    readonly message?: string;
+}
+
+/**
+ * @interface GridPosition
+ * @description Position coordinates on the game grid
+ */
+interface GridPosition {
+    readonly row: number;
+    readonly col: number;
+}
+
 @WebSocketGateway({
     cors: true,
 })
@@ -40,12 +58,11 @@ export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
 
             const validationResult = this.validateMovementRequest(playerId, data);
             if (!validationResult.isValid) {
-                this.logger.warn(`Movement request rejected: ${validationResult.message}`);
+                this.logMovementRejection(validationResult.message);
                 return { success: false };
             }
 
-            this.playerSockets.set(playerId, client.id);
-
+            this.storePlayerSocket(playerId, client.id);
             const success = this.processMovementRequest(channelId, playerId, destination);
 
             return { success };
@@ -73,37 +90,69 @@ export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
         }
     }
 
-    private validateMovementRequest(playerId: string, data: PlayerMovementRequestDto): { isValid: boolean; message?: string } {
-        if (!playerId) {
+    private logMovementRejection(message?: string): void {
+        this.logger.warn(`Movement request rejected: ${message}`);
+    }
+
+    private storePlayerSocket(playerId: string, socketId: string): void {
+        this.playerSockets.set(playerId, socketId);
+    }
+
+    private validateMovementRequest(playerId: string, data: PlayerMovementRequestDto): ValidationResult {
+        if (!this.isPlayerIdValid(playerId)) {
             return { isValid: false, message: 'No socket ID available' };
         }
 
-        if (!data.channelId) {
+        if (!this.isChannelIdValid(data.channelId)) {
             return { isValid: false, message: 'Missing channelId' };
         }
 
-        if (!data.destination || typeof data.destination.row !== 'number' || typeof data.destination.col !== 'number') {
+        if (!this.isDestinationValid(data.destination)) {
             return { isValid: false, message: 'Invalid destination coordinates' };
         }
 
         return { isValid: true };
     }
 
-    private processMovementRequest(channelId: string, playerId: string, destination: { row: number; col: number }): boolean {
+    private isPlayerIdValid(playerId: string): boolean {
+        return !!playerId;
+    }
+
+    private isChannelIdValid(channelId: string): boolean {
+        return !!channelId;
+    }
+
+    private isDestinationValid(destination: GridPosition): boolean {
+        return !!destination && typeof destination.row === 'number' && typeof destination.col === 'number';
+    }
+
+    private processMovementRequest(channelId: string, playerId: string, destination: GridPosition): boolean {
         try {
-            const moveResult = this.playerMovementService.movePlayer(channelId, playerId, destination);
+            const moveResult = this.executeMovement(channelId, playerId, destination);
 
             if (!moveResult) {
-                this.logger.warn(`Movement failed for player ${playerId} to destination: row ${destination.row}, col ${destination.col}`);
+                this.logMovementFailure(playerId, destination);
                 return false;
             }
 
-            this.logger.log(`Movement request accepted for player ${playerId}`);
+            this.logMovementSuccess(playerId);
             return true;
         } catch (error) {
             this.handleError(`Error in player movement service for player ${playerId}`, error);
             return false;
         }
+    }
+
+    private executeMovement(channelId: string, playerId: string, destination: GridPosition): boolean {
+        return this.playerMovementService.movePlayer(channelId, playerId, destination);
+    }
+
+    private logMovementFailure(playerId: string, destination: GridPosition): void {
+        this.logger.warn(`Movement failed for player ${playerId} to destination: row ${destination.row}, col ${destination.col}`);
+    }
+
+    private logMovementSuccess(playerId: string): void {
+        this.logger.log(`Movement request accepted for player ${playerId}`);
     }
 
     private setupEventListeners(): void {
@@ -127,11 +176,7 @@ export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
         try {
             const positionUpdateDto = this.createPositionUpdateDto(event);
             this.broadcastPositionUpdate(event.channelId, positionUpdateDto);
-
-            this.logger.log(
-                `Broadcast position update for player ${positionUpdateDto.playerId} ` +
-                    `in channel ${positionUpdateDto.channelId}, type: ${positionUpdateDto.updateType}`,
-            );
+            this.logPositionUpdate(positionUpdateDto);
         } catch (error) {
             this.handleError(`Error handling position update for player ${event.playerId}`, error);
         }
@@ -147,7 +192,13 @@ export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
     }
 
     private broadcastPositionUpdate(channelId: string, updateDto: PlayerPositionEventDto): void {
-        this.server.to(channelId).emit(PlayerSocketEvent.PositionUpdated, updateDto);
+        this.emitToChannel(channelId, PlayerSocketEvent.PositionUpdated, updateDto);
+    }
+
+    private logPositionUpdate(updateDto: PlayerPositionEventDto): void {
+        this.logger.log(
+            `Broadcast position update for player ${updateDto.playerId} ` + `in channel ${updateDto.channelId}, type: ${updateDto.updateType}`,
+        );
     }
 
     private handleMovementCompleted(event: MovementCompletedEvent): void {
@@ -177,13 +228,37 @@ export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
         const socketId = this.playerSockets.get(playerId);
 
         if (socketId) {
-            this.server.to(socketId).emit(PlayerSocketEvent.MovementComplete, completionDto);
-            this.logger.log(`Notified player ${playerId} of movement completion to ${JSON.stringify(completionDto.finalPosition)}`);
-            this.playerSockets.delete(playerId);
+            this.notifySpecificPlayer(socketId, playerId, completionDto);
+            this.cleanupPlayerSocket(playerId);
         } else {
-            this.server.to(channelId).emit(PlayerSocketEvent.MovementComplete, completionDto);
-            this.logger.warn(`Player socket not found, broadcasting movement completion to channel ${channelId}`);
+            this.notifyAllPlayers(channelId, completionDto);
         }
+    }
+
+    private notifySpecificPlayer(socketId: string, playerId: string, completionDto: MovementCompletionDto): void {
+        this.emitToSpecificClient(socketId, PlayerSocketEvent.MovementComplete, completionDto);
+        this.logMovementCompletionNotification(playerId, completionDto.finalPosition);
+    }
+
+    private notifyAllPlayers(channelId: string, completionDto: MovementCompletionDto): void {
+        this.emitToChannel(channelId, PlayerSocketEvent.MovementComplete, completionDto);
+        this.logger.warn(`Player socket not found, broadcasting movement completion to channel ${channelId}`);
+    }
+
+    private cleanupPlayerSocket(playerId: string): void {
+        this.playerSockets.delete(playerId);
+    }
+
+    private logMovementCompletionNotification(playerId: string, position: GridPosition): void {
+        this.logger.log(`Notified player ${playerId} of movement completion to ${JSON.stringify(position)}`);
+    }
+
+    private emitToChannel<T>(channelId: string, eventType: string, payload: T): void {
+        this.server.to(channelId).emit(eventType, payload);
+    }
+
+    private emitToSpecificClient<T>(socketId: string, eventType: string, payload: T): void {
+        this.server.to(socketId).emit(eventType, payload);
     }
 
     private cleanupEventListeners(): void {

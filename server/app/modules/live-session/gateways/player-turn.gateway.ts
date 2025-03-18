@@ -6,6 +6,15 @@ import { TurnHandlerService } from '@app/modules/live-session/services/turn-hand
 
 import { PlayerEndTurnRequestDto, PlayerEndTurnResponseDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
 
+/**
+ * @interface ValidationResult
+ * @description Result of validating an end turn request
+ */
+interface ValidationResult {
+    readonly isValid: boolean;
+    readonly message?: string;
+}
+
 @UsePipes(new ValidationPipe({ transform: true }))
 @WebSocketGateway({
     cors: true,
@@ -20,20 +29,19 @@ export class PlayerTurnGateway implements OnGatewayInit {
     @SubscribeMessage(PlayerSocketEvent.EndTurn)
     handleEndTurn(@ConnectedSocket() client: Socket, @MessageBody() endTurnRequest: PlayerEndTurnRequestDto): PlayerEndTurnResponseDto {
         try {
-            this.logger.log(`Received end turn request from player ${endTurnRequest.playerId} in channel ${endTurnRequest.channelId}`);
+            this.logEndTurnRequest(endTurnRequest);
 
             const validationResult = this.validateEndTurnRequest(endTurnRequest);
             if (!validationResult.isValid) {
-                this.logger.warn(`Invalid end turn request: ${validationResult.message}`);
-                return { success: false };
+                this.logValidationFailure(validationResult.message);
+                return this.createEndTurnResponse(false);
             }
 
             const success = this.processEndTurnRequest(endTurnRequest);
-
             return this.createEndTurnResponse(success);
         } catch (error) {
             this.handleError(`Error processing end turn request for player ${endTurnRequest.playerId}`, error);
-            return { success: false };
+            return this.createEndTurnResponse(false);
         }
     }
 
@@ -41,33 +49,59 @@ export class PlayerTurnGateway implements OnGatewayInit {
         this.logger.log('PlayerTurnGateway initialized');
     }
 
-    private validateEndTurnRequest(request: PlayerEndTurnRequestDto): { isValid: boolean; message?: string } {
-        if (!request.channelId) {
+    private logEndTurnRequest(request: PlayerEndTurnRequestDto): void {
+        this.logger.log(`Received end turn request from player ${request.playerId} in channel ${request.channelId}`);
+    }
+
+    private logValidationFailure(message?: string): void {
+        this.logger.warn(`Invalid end turn request: ${message}`);
+    }
+
+    private validateEndTurnRequest(request: PlayerEndTurnRequestDto): ValidationResult {
+        if (!this.isChannelIdValid(request.channelId)) {
             return { isValid: false, message: 'Missing channelId' };
         }
 
-        if (!request.playerId) {
+        if (!this.isPlayerIdValid(request.playerId)) {
             return { isValid: false, message: 'Missing playerId' };
         }
 
         return { isValid: true };
     }
 
+    private isChannelIdValid(channelId: string): boolean {
+        return !!channelId;
+    }
+
+    private isPlayerIdValid(playerId: string): boolean {
+        return !!playerId;
+    }
+
     private processEndTurnRequest(request: PlayerEndTurnRequestDto): boolean {
         try {
-            const success = this.turnHandlerService.handleForwardTurn(request.channelId, request.playerId);
-
+            const success = this.endPlayerTurn(request.channelId, request.playerId);
             if (success) {
-                this.logger.log(`Successfully ended turn for player ${request.playerId} in channel ${request.channelId}`);
+                this.logEndTurnSuccess(request.playerId, request.channelId);
             } else {
-                this.logger.warn(`Failed to end turn for player ${request.playerId} in channel ${request.channelId}`);
+                this.logEndTurnFailure(request.playerId, request.channelId);
             }
-
             return success;
         } catch (error) {
             this.handleError(`Error in turn handler service for player ${request.playerId}`, error);
             return false;
         }
+    }
+
+    private endPlayerTurn(channelId: string, playerId: string): boolean {
+        return this.turnHandlerService.handleForwardTurn(channelId, playerId);
+    }
+
+    private logEndTurnSuccess(playerId: string, channelId: string): void {
+        this.logger.log(`Successfully ended turn for player ${playerId} in channel ${channelId}`);
+    }
+
+    private logEndTurnFailure(playerId: string, channelId: string): void {
+        this.logger.warn(`Failed to end turn for player ${playerId} in channel ${channelId}`);
     }
 
     private createEndTurnResponse(success: boolean): PlayerEndTurnResponseDto {

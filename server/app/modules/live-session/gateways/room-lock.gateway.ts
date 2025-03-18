@@ -5,6 +5,7 @@ import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocke
 import { Server, Socket } from 'socket.io';
 
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
+import { GameLobby } from '@app/modules/live-session/models/lobby';
 import {
     RoomFailureReason,
     RoomLockStatusChangedDto,
@@ -40,20 +41,7 @@ export class RoomLockGateway implements OnGatewayInit {
     handleLockRoom(@ConnectedSocket() client: Socket, @MessageBody() data: ToggleRoomLockRequestDto): ToggleRoomLockResponseDto {
         try {
             this.logger.log(`Lock room request from ${client.id} for room ${data.roomId}`);
-
-            const result = this.processRoomLock(client.id, data.roomId, true);
-
-            if (result.success) {
-                this.broadcastLockStatusChange(data.roomId, true);
-                this.logger.log(`Room ${data.roomId} has been locked by ${client.id}`);
-            } else {
-                this.logger.warn(`Failed to lock room ${data.roomId}: ${result.errorReason}`);
-            }
-
-            return {
-                success: result.success,
-                isLocked: result.isLocked,
-            };
+            return this.executeLockRoom(client.id, data.roomId);
         } catch (error) {
             this.handleError('Error locking room', error);
             return {
@@ -67,20 +55,7 @@ export class RoomLockGateway implements OnGatewayInit {
     handleUnlockRoom(@ConnectedSocket() client: Socket, @MessageBody() data: ToggleRoomLockRequestDto): ToggleRoomLockResponseDto {
         try {
             this.logger.log(`Unlock room request from ${client.id} for room ${data.roomId}`);
-
-            const result = this.processRoomLock(client.id, data.roomId, false);
-
-            if (result.success) {
-                this.broadcastLockStatusChange(data.roomId, false);
-                this.logger.log(`Room ${data.roomId} has been unlocked by ${client.id}`);
-            } else {
-                this.logger.warn(`Failed to unlock room ${data.roomId}: ${result.errorReason}`);
-            }
-
-            return {
-                success: result.success,
-                isLocked: result.isLocked,
-            };
+            return this.executeUnlockRoom(client.id, data.roomId);
         } catch (error) {
             this.handleError('Error unlocking room', error);
             return {
@@ -94,47 +69,116 @@ export class RoomLockGateway implements OnGatewayInit {
         this.logger.log('Room Lock Gateway initialized');
     }
 
-    private processRoomLock(clientId: string, roomId: string, lock: boolean): LockOperationResult {
-        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+    private executeUnlockRoom(clientId: string, roomId: string): ToggleRoomLockResponseDto {
+        const result = this.processRoomLock(clientId, roomId, false);
 
-        if (!lobby) {
-            return {
-                success: false,
-                isLocked: false,
-                errorReason: RoomFailureReason.RoomNotFound,
-            };
-        }
-
-        if (lobby.hostId !== clientId) {
-            return {
-                success: false,
-                isLocked: !!lobby.isLocked,
-                errorReason: RoomFailureReason.NotAdmin,
-            };
-        }
-
-        if (lock) {
-            const locked = this.waitingRoomService.lockLobby(roomId);
-            return {
-                success: locked,
-                isLocked: true,
-            };
+        if (result.success) {
+            this.broadcastLockStatusChange(roomId, false);
+            this.logger.log(`Room ${roomId} has been unlocked by ${clientId}`);
         } else {
-            const completedPlayersCount = countCompletedParticipants(lobby.players);
-            if (completedPlayersCount >= lobby.maxPlayers) {
-                this.logger.log(`Cannot unlock room ${roomId}: ${completedPlayersCount} completed players, max is ${lobby.maxPlayers}`);
-                return {
-                    success: false,
-                    isLocked: true,
-                };
-            }
-
-            const unlocked = this.waitingRoomService.unlockLobby(roomId);
-            return {
-                success: unlocked,
-                isLocked: !unlocked,
-            };
+            this.logger.warn(`Failed to unlock room ${roomId}: ${result.errorReason}`);
         }
+
+        return {
+            success: result.success,
+            isLocked: result.isLocked,
+        };
+    }
+
+    private executeLockRoom(clientId: string, roomId: string): ToggleRoomLockResponseDto {
+        const result = this.processRoomLock(clientId, roomId, true);
+
+        if (result.success) {
+            this.broadcastLockStatusChange(roomId, true);
+            this.logger.log(`Room ${roomId} has been locked by ${clientId}`);
+        } else {
+            this.logger.warn(`Failed to lock room ${roomId}: ${result.errorReason}`);
+        }
+
+        return {
+            success: result.success,
+            isLocked: result.isLocked,
+        };
+    }
+
+    private processRoomLock(clientId: string, roomId: string, lock: boolean): LockOperationResult {
+        const lobby = this.fetchLobby(roomId);
+        if (!lobby) {
+            return this.createRoomNotFoundResult();
+        }
+
+        if (!this.isClientRoomHost(clientId, lobby)) {
+            return this.createNotAdminResult(lobby);
+        }
+
+        return lock ? this.handleRoomLock(roomId) : this.handleRoomUnlock(roomId, lobby);
+    }
+
+    private fetchLobby(roomId: string): GameLobby | null {
+        return this.dependencies.sessionRegistry.getSession(roomId) as GameLobby | null;
+    }
+
+    private isClientRoomHost(clientId: string, lobby: GameLobby): boolean {
+        return lobby.hostId === clientId;
+    }
+
+    private createRoomNotFoundResult(): LockOperationResult {
+        return {
+            success: false,
+            isLocked: false,
+            errorReason: RoomFailureReason.RoomNotFound,
+        };
+    }
+
+    private createNotAdminResult(lobby: GameLobby): LockOperationResult {
+        return {
+            success: false,
+            isLocked: !!lobby.isLocked,
+            errorReason: RoomFailureReason.NotAdmin,
+        };
+    }
+
+    private handleRoomLock(roomId: string): LockOperationResult {
+        const locked = this.waitingRoomService.lockLobby(roomId);
+        return {
+            success: locked,
+            isLocked: true,
+        };
+    }
+
+    private handleRoomUnlock(roomId: string, lobby: GameLobby): LockOperationResult {
+        const completedPlayersCount = countCompletedParticipants(lobby.players);
+
+        if (this.isRoomAtCapacity(completedPlayersCount, lobby.maxPlayers, roomId)) {
+            return this.createCapacityReachedResult();
+        }
+
+        return this.performRoomUnlock(roomId);
+    }
+
+    private isRoomAtCapacity(completedPlayersCount: number, maxPlayers: number, roomId: string): boolean {
+        const atCapacity = completedPlayersCount >= maxPlayers;
+
+        if (atCapacity) {
+            this.logger.log(`Cannot unlock room ${roomId}: ${completedPlayersCount} completed players, max is ${maxPlayers}`);
+        }
+
+        return atCapacity;
+    }
+
+    private createCapacityReachedResult(): LockOperationResult {
+        return {
+            success: false,
+            isLocked: true,
+        };
+    }
+
+    private performRoomUnlock(roomId: string): LockOperationResult {
+        const unlocked = this.waitingRoomService.unlockLobby(roomId);
+        return {
+            success: unlocked,
+            isLocked: !unlocked,
+        };
     }
 
     private broadcastLockStatusChange(roomId: string, isLocked: boolean): void {
