@@ -121,71 +121,98 @@ export class RoomManagementGateway implements OnGatewayInit, OnGatewayConnection
     private processKickPlayer(adminId: string, data: KickPlayerRequestDto): KickPlayerResult {
         const { playerId, roomId } = data;
 
-        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
-        if (!lobby) {
+        const validationResult = this.validateKickOperation(adminId, roomId);
+        if (!validationResult.valid) {
             return {
                 success: false,
                 playerId,
             };
         }
 
-        if (lobby.hostId !== adminId) {
-            return {
-                success: false,
-                playerId,
-            };
-        }
+        const kickSuccess = this.executeKickOperation(adminId, playerId, roomId);
 
+        return {
+            success: kickSuccess,
+            playerId,
+        };
+    }
+
+    private executeKickOperation(adminId: string, playerId: string, roomId: string): boolean {
         const isAdminLeaving = playerId === adminId;
 
         if (isAdminLeaving) {
-            this.server.to(roomId).emit(WaitingRoomEvent.AdminLeftNotification, {
-                roomId,
-            });
-
-            const playersToDisconnect = lobby.players.filter((p) => p.id !== adminId);
-            playersToDisconnect.forEach((p) => {
-                const socket = this.findSocketById(p.id);
-                if (socket) {
-                    socket.leave(roomId);
-                    this.gatewayServices.clientRoomMapping.removeClientRoomMapping(p.id);
-                    this.waitingRoomService.removePlayer({ id: p.id });
-                }
-            });
-
-            this.waitingRoomService.removePlayer({ id: adminId });
-            const adminSocket = this.findSocketById(adminId);
-            if (adminSocket) {
-                adminSocket.leave(roomId);
-            }
-            this.gatewayServices.clientRoomMapping.removeClientRoomMapping(adminId);
-        } else {
-            const removed = this.waitingRoomService.removePlayer({ id: playerId });
-            if (!removed) {
-                return {
-                    success: false,
-                    playerId,
-                };
-            }
-
-            const playerSocket = this.findSocketById(playerId);
-            if (playerSocket) {
-                playerSocket.leave(roomId);
-            }
-            this.gatewayServices.clientRoomMapping.removeClientRoomMapping(playerId);
-
-            this.server.to(playerId).emit(WaitingRoomEvent.PlayerKickedNotification, {
-                roomId,
-                playerId,
-            });
-
-            this.broadcastUpdatedParticipants(roomId);
+            this.handleAdminLeaving(adminId, roomId);
+            return true;
         }
 
-        return {
-            success: true,
+        return this.handlePlayerKick(playerId, roomId);
+    }
+
+    private validateKickOperation(adminId: string, roomId: string): { valid: boolean; lobby?: unknown } {
+        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+        if (!lobby) {
+            return { valid: false };
+        }
+
+        if (lobby.hostId !== adminId) {
+            return { valid: false };
+        }
+
+        return { valid: true, lobby };
+    }
+
+    private handleAdminLeaving(adminId: string, roomId: string): void {
+        this.server.to(roomId).emit(WaitingRoomEvent.AdminLeftNotification, {
+            roomId,
+        });
+
+        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+
+        const playersToDisconnect = lobby.players.filter((p) => p.id !== adminId);
+        this.disconnectPlayers(playersToDisconnect, roomId);
+
+        this.waitingRoomService.removePlayer({ id: adminId });
+        const adminSocket = this.findSocketById(adminId);
+        if (adminSocket) {
+            adminSocket.leave(roomId);
+        }
+        this.gatewayServices.clientRoomMapping.removeClientRoomMapping(adminId);
+    }
+
+    private disconnectPlayers(players: { id: string }[], roomId: string): void {
+        players.forEach((player) => {
+            this.disconnectSinglePlayer(player.id, roomId);
+        });
+    }
+
+    private disconnectSinglePlayer(playerId: string, roomId: string): void {
+        const socket = this.findSocketById(playerId);
+        if (socket) {
+            socket.leave(roomId);
+            this.gatewayServices.clientRoomMapping.removeClientRoomMapping(playerId);
+            this.waitingRoomService.removePlayer({ id: playerId });
+        }
+    }
+
+    private handlePlayerKick(playerId: string, roomId: string): boolean {
+        const removed = this.waitingRoomService.removePlayer({ id: playerId });
+        if (!removed) {
+            return false;
+        }
+
+        const playerSocket = this.findSocketById(playerId);
+        if (playerSocket) {
+            playerSocket.leave(roomId);
+        }
+        this.gatewayServices.clientRoomMapping.removeClientRoomMapping(playerId);
+
+        this.server.to(playerId).emit(WaitingRoomEvent.PlayerKickedNotification, {
+            roomId,
             playerId,
-        };
+        });
+
+        this.broadcastUpdatedParticipants(roomId);
+        return true;
     }
 
     private handleClientDisconnect(clientId: string, roomId: string): void {
@@ -195,41 +222,50 @@ export class RoomManagementGateway implements OnGatewayInit, OnGatewayConnection
         if (!lobby) return;
 
         if (lobby.isInLiveMode) {
-            this.logger.log(`Room ${roomId} is in live mode, skipping waiting room disconnect logic for ${clientId}`);
-            this.gatewayServices.clientRoomMapping.removeClientRoomMapping(clientId);
+            this.handleLiveModeLobbyDisconnect(clientId, roomId);
             return;
         }
 
+        this.logLobbyPlayerState(clientId, roomId, lobby);
+
+        if (clientId === lobby.hostId) {
+            this.handleHostDisconnect(clientId, roomId, lobby);
+        } else {
+            this.handlePlayerDisconnect(clientId, roomId);
+        }
+    }
+
+    private handleLiveModeLobbyDisconnect(clientId: string, roomId: string): void {
+        this.logger.log(`Room ${roomId} is in live mode, skipping waiting room disconnect logic for ${clientId}`);
+        this.gatewayServices.clientRoomMapping.removeClientRoomMapping(clientId);
+    }
+
+    private logLobbyPlayerState(clientId: string, roomId: string, lobby: { players: { id: string }[]; maxPlayers: number }): void {
         const playerIds = lobby.players.map((p) => p.id).join(', ');
         this.logger.log(
             `Player ${clientId} disconnected from room ${roomId}. ` +
                 `Current player state - players: ${lobby.players.length}/${lobby.maxPlayers}, player IDs: [${playerIds}]`,
         );
+    }
 
-        if (clientId === lobby.hostId) {
-            this.logger.log(`Host ${clientId} disconnected from room ${roomId} - closing room`);
-            this.server.to(roomId).emit(WaitingRoomEvent.AdminLeftNotification, {
-                roomId,
-            });
+    private handleHostDisconnect(clientId: string, roomId: string, lobby: { players: { id: string }[] }): void {
+        this.logger.log(`Host ${clientId} disconnected from room ${roomId} - closing room`);
+        this.server.to(roomId).emit(WaitingRoomEvent.AdminLeftNotification, {
+            roomId,
+        });
 
-            const playersToDisconnect = lobby.players.filter((p) => p.id !== clientId);
-            playersToDisconnect.forEach((p) => {
-                const socket = this.findSocketById(p.id);
-                if (socket) {
-                    socket.leave(roomId);
-                    this.gatewayServices.clientRoomMapping.removeClientRoomMapping(p.id);
-                    this.waitingRoomService.removePlayer({ id: p.id });
-                }
-            });
+        const playersToDisconnect = lobby.players.filter((p) => p.id !== clientId);
+        this.disconnectPlayers(playersToDisconnect, roomId);
 
-            this.waitingRoomService.removePlayer({ id: clientId });
-        } else {
-            this.logger.log(`Removing player ${clientId} from room ${roomId} due to refresh/navigation`);
-            this.waitingRoomService.removePlayer({ id: clientId });
-            this.gatewayServices.clientRoomMapping.removeClientRoomMapping(clientId);
+        this.waitingRoomService.removePlayer({ id: clientId });
+    }
 
-            this.broadcastUpdatedParticipants(roomId);
-        }
+    private handlePlayerDisconnect(clientId: string, roomId: string): void {
+        this.logger.log(`Removing player ${clientId} from room ${roomId} due to refresh/navigation`);
+        this.waitingRoomService.removePlayer({ id: clientId });
+        this.gatewayServices.clientRoomMapping.removeClientRoomMapping(clientId);
+
+        this.broadcastUpdatedParticipants(roomId);
     }
 
     private broadcastUpdatedParticipants(roomId: string): void {

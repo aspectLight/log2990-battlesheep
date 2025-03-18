@@ -43,6 +43,51 @@ interface AbandonmentAttributes {
 }
 
 /**
+ * @interface PlayerAbandonedEvent
+ * @description Event emitted when a player abandons the game
+ */
+interface PlayerAbandonedEvent {
+    readonly playerId: string;
+    readonly channelId: string;
+}
+
+/**
+ * @interface JoinRoomData
+ * @description Data for a client joining a room
+ */
+interface JoinRoomData {
+    readonly channelId: string;
+    readonly playerId: string;
+}
+
+/**
+ * @interface GameSession
+ * @description Represents an active game session
+ */
+interface GameSession {
+    readonly participants: {
+        readonly id: string;
+    }[];
+}
+
+/**
+ * @interface GameSessionRegistry
+ * @description Registry of active game sessions
+ */
+interface GameSessionRegistry {
+    readonly [channelId: string]: GameSession | undefined;
+}
+
+/**
+ * @interface EventListenerSetupResult
+ * @description Result of setting up event listeners
+ */
+interface EventListenerSetupResult {
+    readonly subscription: EventSubscription;
+    readonly eventType: string;
+}
+
+/**
  * @class PlayerDisconnectGateway
  * @description Gateway responsible for handling automatic player disconnections and treating them as abandonment
  */
@@ -107,22 +152,44 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
     }
 
     private setupClientRoomHandlers(client: Socket): void {
-        client.on('joinRoom', (roomData: { channelId: string; playerId: string }) => {
-            try {
-                const { channelId, playerId } = roomData;
-
-                if (!channelId || !playerId) {
-                    this.logger.warn(`Invalid room join data from client ${client.id}: missing channelId or playerId`);
-                    return;
-                }
-
-                this.registerClientMappings({ socketId: client.id, playerId, channelId });
-                client.join(channelId);
-                this.logger.debug(`Client ${client.id} joined room ${channelId} as player ${playerId}`);
-            } catch (error) {
-                this.handleError(`Error in joinRoom handler for client ${client.id}`, error);
-            }
+        client.on('joinRoom', (roomData: JoinRoomData) => {
+            this.handleJoinRoomEvent(client, roomData);
         });
+    }
+
+    private handleJoinRoomEvent(client: Socket, roomData: JoinRoomData): void {
+        try {
+            const { channelId, playerId } = roomData;
+
+            if (!this.validateJoinRoomData(roomData, client.id)) {
+                return;
+            }
+
+            this.registerClientMappings({ socketId: client.id, playerId, channelId });
+            this.addClientToRoom(client, channelId, playerId);
+        } catch (error) {
+            this.handleError(`Error in joinRoom handler for client ${client.id}`, error);
+        }
+    }
+
+    private validateJoinRoomData(data: JoinRoomData, clientId: string): boolean {
+        const { channelId, playerId } = data;
+
+        if (!this.isJoinRoomDataValid(channelId, playerId)) {
+            this.logger.warn(`Invalid room join data from client ${clientId}: missing channelId or playerId`);
+            return false;
+        }
+
+        return true;
+    }
+
+    private isJoinRoomDataValid(channelId?: string, playerId?: string): boolean {
+        return !!channelId && !!playerId;
+    }
+
+    private addClientToRoom(client: Socket, channelId: string, playerId: string): void {
+        client.join(channelId);
+        this.logger.debug(`Client ${client.id} joined room ${channelId} as player ${playerId}`);
     }
 
     private registerClientMappings(mapping: ClientMapping): void {
@@ -136,19 +203,32 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
         const playerId = this.socketPlayerMap.get(client.id);
 
         if (!playerId) {
-            this.logger.debug(`No player mapping found for socket ${client.id}, checking active sessions`);
-            return this.tryFindAndAbandonPlayerFromActiveSessions(client.id);
-        }
-
-        const channelId = this.playerRoomMap.get(playerId);
-
-        if (!channelId) {
-            this.logger.warn(`No channel found for player ${playerId} (socket ${client.id})`);
+            this.handleUnmappedClientDisconnect(client.id);
             return;
         }
 
-        this.logger.log(`Found mappings for disconnection: Socket ${client.id} -> Player ${playerId} -> Channel ${channelId}`);
-        this.handlePlayerDisconnectionAbandonment({ socketId: client.id, playerId, channelId });
+        this.handleMappedClientDisconnect(client.id, playerId);
+    }
+
+    private handleUnmappedClientDisconnect(socketId: string): void {
+        this.logger.debug(`No player mapping found for socket ${socketId}, checking active sessions`);
+        this.tryFindAndAbandonPlayerFromActiveSessions(socketId);
+    }
+
+    private handleMappedClientDisconnect(socketId: string, playerId: string): void {
+        const channelId = this.playerRoomMap.get(playerId);
+
+        if (!this.isChannelIdValid(channelId)) {
+            this.logger.warn(`No channel found for player ${playerId} (socket ${socketId})`);
+            return;
+        }
+
+        this.logger.log(`Found mappings for disconnection: Socket ${socketId} -> Player ${playerId} -> Channel ${channelId}`);
+        this.handlePlayerDisconnectionAbandonment({ socketId, playerId, channelId: channelId as string });
+    }
+
+    private isChannelIdValid(channelId?: string): boolean {
+        return !!channelId;
     }
 
     private handlePlayerDisconnectionAbandonment(context: DisconnectionContext): void {
@@ -164,16 +244,21 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
     }
 
     private setupEventListeners(): void {
-        const playerAbandonedSub = this.eventBus.on(
-            PlayerAbandonmentType.PlayerAbandoned,
-            this.handlePlayerAbandonedEvent.bind(this),
-            this.subscriberId,
-        );
-        this.eventSubscriptions.add(playerAbandonedSub);
-        this.logger.debug('Subscribed to player abandoned events');
+        const playerAbandonedSub = this.setupPlayerAbandonedEventListener();
+        this.eventSubscriptions.add(playerAbandonedSub.subscription);
+        this.logger.debug(`Subscribed to ${playerAbandonedSub.eventType}`);
     }
 
-    private handlePlayerAbandonedEvent(event: { playerId: string; channelId: string }): void {
+    private setupPlayerAbandonedEventListener(): EventListenerSetupResult {
+        const subscription = this.eventBus.on(PlayerAbandonmentType.PlayerAbandoned, this.handlePlayerAbandonedEvent.bind(this), this.subscriberId);
+
+        return {
+            subscription,
+            eventType: 'player abandoned events',
+        };
+    }
+
+    private handlePlayerAbandonedEvent(event: PlayerAbandonedEvent): void {
         try {
             this.logger.log(`Received player abandoned event for player ${event.playerId} in channel ${event.channelId}`);
 
@@ -189,16 +274,24 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
         }
     }
 
-    private getAbandonedPlayerContext(event: { playerId: string; channelId: string }): AbandonmentAttributes | null {
+    private getAbandonedPlayerContext(event: PlayerAbandonedEvent): AbandonmentAttributes | null {
         const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
 
         if (!player) {
             return null;
         }
 
+        return this.createAbandonmentAttributes(event.channelId, event.playerId, player);
+    }
+
+    private createAbandonmentAttributes(
+        channelId: string,
+        playerId: string,
+        player: { attributes: Record<Attribute, number>; hasAbandoned: boolean },
+    ): AbandonmentAttributes {
         return {
-            channelId: event.channelId,
-            playerId: event.playerId,
+            channelId,
+            playerId,
             attributes: player.attributes,
             hasAbandoned: player.hasAbandoned,
         };
@@ -221,25 +314,40 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
 
     private tryFindAndAbandonPlayerFromActiveSessions(socketId: string): void {
         try {
-            const activeSessions = this.sessionOrchestrator.getAllSessions();
-
-            for (const channelId of Object.keys(activeSessions)) {
-                const session = activeSessions[channelId];
-                if (!session) continue;
-
-                const player = session.participants.find((p) => p.id === socketId);
-
-                if (player) {
-                    this.logger.log(`Found player ${player.id} in session ${channelId} via socket ID lookup`);
-                    this.handlePlayerDisconnectionAbandonment({ socketId, playerId: player.id, channelId });
-                    return;
-                }
-            }
-
-            this.logger.debug(`No player found with socket ID ${socketId} in any active sessions`);
+            const activeSessions = this.getActiveSessions();
+            this.findAndProcessPlayerInSessions(socketId, activeSessions);
         } catch (error) {
             this.handleError(`Error finding player in active sessions for socket ${socketId}`, error);
         }
+    }
+
+    private getActiveSessions(): GameSessionRegistry {
+        return this.sessionOrchestrator.getAllSessions();
+    }
+
+    private findAndProcessPlayerInSessions(socketId: string, sessions: GameSessionRegistry): void {
+        for (const channelId of Object.keys(sessions)) {
+            const session = sessions[channelId];
+            if (!this.isSessionValid(session)) continue;
+
+            const player = this.findPlayerBySocketId(session, socketId);
+
+            if (player) {
+                this.logger.log(`Found player ${player.id} in session ${channelId} via socket ID lookup`);
+                this.handlePlayerDisconnectionAbandonment({ socketId, playerId: player.id, channelId });
+                return;
+            }
+        }
+
+        this.logger.debug(`No player found with socket ID ${socketId} in any active sessions`);
+    }
+
+    private isSessionValid(session?: GameSession): boolean {
+        return !!session;
+    }
+
+    private findPlayerBySocketId(session: GameSession, socketId: string): { id: string } | undefined {
+        return session.participants.find((p) => p.id === socketId);
     }
 
     private cleanupPlayerMappings(params: { socketId: string; playerId: string }): void {
@@ -252,11 +360,15 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
     private broadcastAbandonmentAttributes(attributes: AbandonmentAttributes): void {
         try {
             const eventPayload = this.createAbandonmentEventDto(attributes);
-            this.server.to(attributes.channelId).emit(PlayerSocketEvent.AbandonmentUpdated, eventPayload);
+            this.emitToChannel(attributes.channelId, PlayerSocketEvent.AbandonmentUpdated, eventPayload);
             this.logger.log(`Broadcast abandonment attributes for player ${attributes.playerId} in channel ${attributes.channelId}`);
         } catch (error) {
             this.handleError(`Error broadcasting abandonment attributes for player ${attributes.playerId}`, error);
         }
+    }
+
+    private emitToChannel<T>(channelId: string, eventType: string, payload: T): void {
+        this.server.to(channelId).emit(eventType, payload);
     }
 
     private createAbandonmentEventDto(attributes: AbandonmentAttributes): PlayerAbandonmentEventDto {
