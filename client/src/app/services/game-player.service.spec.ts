@@ -1,7 +1,16 @@
-/* eslint-disable max-lines */
 import { TestBed } from '@angular/core/testing';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
+import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
+import { GameInitializationResponseDto, SessionParticipantDto } from '@common/dtos/game-event.dto';
+import {
+    PlayerAbandonmentEventDto,
+    PlayerAbandonmentResponseDto,
+    PlayerAttributeUpdatedEventDto,
+    PlayerEndTurnResponseDto,
+    PlayerPositionEventDto,
+    PositionUpdateType,
+} from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { BehaviorSubject, Subject, of } from 'rxjs';
@@ -11,16 +20,6 @@ import { GamePlayerService } from './game-player.service';
 import { PlayerSocketService } from './player-socket.service';
 import { PlayerMapper } from './player.mapper';
 import { SocketClientService } from './socket-client.service';
-import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
-import { SessionParticipantDto } from '@common/dtos/game-event.dto';
-import {
-    PlayerPositionEventDto,
-    PlayerAbandonmentEventDto,
-    PlayerAttributeUpdatedEventDto,
-    PlayerAbandonmentResponseDto,
-    PlayerEndTurnResponseDto,
-    PositionUpdateType,
-} from '@common/dtos/player-event.dto';
 
 // Constants to avoid magic numbers
 const healthValues = {
@@ -40,7 +39,7 @@ describe('GamePlayerService', () => {
     let playerAbandonmentUpdatedSubject: Subject<PlayerAbandonmentEventDto>;
     let playerAttributeUpdatedSubject: Subject<PlayerAttributeUpdatedEventDto>;
     let socketIdSubject: BehaviorSubject<string | null>;
-    let gameInitializedSubject: Subject<unknown>;
+    let gameInitializedSubject: Subject<GameInitializationResponseDto>;
     let combatCompletedSubject: Subject<CombatCompletedEventDto>;
 
     const mockPosition: Position = { row: 1, col: 1 };

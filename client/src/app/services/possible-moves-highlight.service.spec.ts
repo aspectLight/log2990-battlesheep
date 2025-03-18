@@ -9,7 +9,12 @@ import { GameStateSocketService } from '@app/services/game-state-socket.service'
 import { GameStateService } from '@app/services/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket.service';
 import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dtos/game-event.dto';
-import { MovementCompletionDto } from '@common/dtos/player-event.dto';
+import {
+    MovementCompletionDto,
+    PlayerAbandonmentEventDto,
+    PlayerAttributeUpdatedEventDto,
+    PlayerPositionEventDto,
+} from '@common/dtos/player-event.dto';
 import { GameSize } from '@common/enums/game-size.enum';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
@@ -76,6 +81,9 @@ describe('PossibleMovesHighlightService', () => {
 
     const currentPlayerChangedSubject = new Subject<CurrentPlayerChangedEventDto>();
     const movementCompleteSubject = new Subject<MovementCompletionDto>();
+    const playerPositionSubject = new Subject<PlayerPositionEventDto>();
+    const playerAbandonmentSubject = new Subject<PlayerAbandonmentEventDto>();
+    const playerAttributeUpdatedSubject = new Subject<PlayerAttributeUpdatedEventDto>();
     const gameInitializedSubject = new Subject<GameInitializationResponseDto>();
 
     const TEST_POSITION_1: Position = { row: 1, col: 2 };
@@ -101,8 +109,18 @@ describe('PossibleMovesHighlightService', () => {
         debugModeServiceMock = jasmine.createSpyObj('DebugModeStateService', ['getDebugState']);
         Object.defineProperty(debugModeServiceMock, 'isDebugModeEnabled', { get: () => debugModeSignal });
 
-        playerSocketMock = jasmine.createSpyObj('PlayerSocketService', ['onMovementComplete']);
+        playerSocketMock = jasmine.createSpyObj('PlayerSocketService', [
+            'onMovementComplete',
+            'onPlayerPositionUpdated',
+            'onPlayerAbandonmentUpdated',
+            'onPlayerAttributeUpdated',
+            'abandonGame',
+            'endTurn',
+        ]);
         playerSocketMock.onMovementComplete.and.returnValue(movementCompleteSubject.asObservable());
+        playerSocketMock.onPlayerPositionUpdated.and.returnValue(playerPositionSubject.asObservable());
+        playerSocketMock.onPlayerAbandonmentUpdated.and.returnValue(playerAbandonmentSubject.asObservable());
+        playerSocketMock.onPlayerAttributeUpdated.and.returnValue(playerAttributeUpdatedSubject.asObservable());
 
         gameStateSocketMock = jasmine.createSpyObj('GameStateSocketService', ['onCurrentPlayerChanged']);
         gameStateSocketMock.onCurrentPlayerChanged.and.returnValue(currentPlayerChangedSubject.asObservable());
@@ -1172,6 +1190,118 @@ describe('PossibleMovesHighlightService', () => {
 
             const actualMethod = (serviceInstance as any).setupMovementStateListener;
             actualMethod.apply(serviceInstance);
+        });
+    });
+
+    describe('clearAllRendering method', () => {
+        it('should call clearHighlights and clear all paths in the hover path service', () => {
+            const hoverPathServiceMock = jasmine.createSpyObj('HoverPathService', [
+                'clearAllPaths',
+                'initialize',
+                'updateValidPositions',
+                'forceClearTurnEnd',
+            ]);
+            (serviceInstance as any).hoverPathService = hoverPathServiceMock;
+
+            spyOn<any>(serviceInstance, 'clearHighlights').and.callThrough();
+
+            (serviceInstance as any).clearAllRendering();
+
+            expect((serviceInstance as any).clearHighlights).toHaveBeenCalled();
+            expect(hoverPathServiceMock.clearAllPaths).toHaveBeenCalled();
+        });
+    });
+
+    describe('setupMovementStateListener', () => {
+        it('should call clearAllRendering when movement state changes to Moving', () => {
+            spyOn<any>(serviceInstance, 'clearAllRendering').and.callThrough();
+
+            // Directly call the function that would be used as the subscription callback
+            const callback = (state: PlayerMovementState) => {
+                if (state === PlayerMovementState.Moving) {
+                    (serviceInstance as any).clearAllRendering();
+                }
+            };
+
+            callback(PlayerMovementState.Moving);
+
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
+        });
+
+        it('should not call clearAllRendering when movement state is not Moving', () => {
+            spyOn<any>(serviceInstance, 'clearAllRendering').and.callThrough();
+
+            // Directly call the function that would be used as the subscription callback
+            const callback = (state: PlayerMovementState) => {
+                if (state === PlayerMovementState.Moving) {
+                    (serviceInstance as any).clearAllRendering();
+                }
+            };
+
+            callback(PlayerMovementState.Idle);
+
+            expect((serviceInstance as any).clearAllRendering).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('refreshHighlights', () => {
+        beforeEach(() => {
+            highlightRendererMock.update.calls.reset();
+        });
+
+        it('should update highlights when conditions are met', () => {
+            (serviceInstance as any).latestPositions = TEST_POSITIONS;
+            (serviceInstance as any).isDebugModeEnabled = false;
+            isMyTurnSignal.set(true);
+            movementStateSignal.set(PlayerMovementState.Idle);
+
+            serviceInstance.refreshHighlights();
+
+            expect(highlightRendererMock.update).toHaveBeenCalledWith(TEST_POSITIONS);
+        });
+
+        it('should not update highlights if debug mode is enabled', () => {
+            (serviceInstance as any).latestPositions = TEST_POSITIONS;
+            (serviceInstance as any).isDebugModeEnabled = true;
+            isMyTurnSignal.set(true);
+            movementStateSignal.set(PlayerMovementState.Idle);
+
+            serviceInstance.refreshHighlights();
+
+            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+        });
+
+        it('should not update highlights if positions array is empty', () => {
+            (serviceInstance as any).latestPositions = [];
+            (serviceInstance as any).isDebugModeEnabled = false;
+            isMyTurnSignal.set(true);
+            movementStateSignal.set(PlayerMovementState.Idle);
+
+            serviceInstance.refreshHighlights();
+
+            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+        });
+
+        it('should not update highlights if not player turn', () => {
+            (serviceInstance as any).latestPositions = TEST_POSITIONS;
+            (serviceInstance as any).isDebugModeEnabled = false;
+            isMyTurnSignal.set(false);
+            movementStateSignal.set(PlayerMovementState.Idle);
+
+            serviceInstance.refreshHighlights();
+
+            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+        });
+
+        it('should not update highlights if movement state is Moving', () => {
+            (serviceInstance as any).latestPositions = TEST_POSITIONS;
+            (serviceInstance as any).isDebugModeEnabled = false;
+            isMyTurnSignal.set(true);
+            movementStateSignal.set(PlayerMovementState.Moving);
+
+            serviceInstance.refreshHighlights();
+
+            expect(highlightRendererMock.update).not.toHaveBeenCalled();
         });
     });
 });

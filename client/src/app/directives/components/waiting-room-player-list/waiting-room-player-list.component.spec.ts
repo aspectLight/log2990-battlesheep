@@ -2,7 +2,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PLAYER_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { WaitingRoomPlayerCardComponent } from '@app/directives/components/waiting-room-player-card/waiting-room-player-card.component';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { NotificationService } from '@app/services/notification.service';
 import { Attribute } from '@common/enums/attribute.enum';

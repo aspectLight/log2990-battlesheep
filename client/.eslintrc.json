@@ -32,6 +32,13 @@
             }
         },
         {
+            "files": ["*.spec.ts"],
+            "rules": {
+                "max-lines": "off",
+                "@typescript-eslint/no-explicit-any": "off"
+            }
+        },
+        {
             "files": ["*.html"],
             "extends": ["plugin:@angular-eslint/template/recommended"],
             "rules": {}

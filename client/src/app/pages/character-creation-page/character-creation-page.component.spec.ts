@@ -8,7 +8,7 @@ import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterCreationService } from '@app/services/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
 import { NotificationService } from '@app/services/notification.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { of, throwError } from 'rxjs';
 import { CharacterCreationPageComponent } from './character-creation-page.component';
 
