@@ -107,7 +107,18 @@ describe('GameStateService', () => {
         socketClientMock.getSocketId$.and.returnValue(socketIdSubject.asObservable());
         gameInitSocketMock.onGameInitialized.and.returnValue(gameInitializedSubject.asObservable());
 
-        (gamePlayerServiceMock.players as any) = jasmine.createSpy().and.returnValue(mockPlayers);
+        // Mock players with proper set method by overriding property descriptor
+        const playersFn = jasmine.createSpy('players').and.returnValue(mockPlayers);
+        (playersFn as any).set = jasmine.createSpy('set');
+
+        // Override the property descriptor to allow setting players
+        Object.defineProperty(gamePlayerServiceMock, 'players', {
+            get: () => playersFn,
+            configurable: true,
+        });
+
+        // Add mock for getPlayers method that returns the same as the players signal
+        gamePlayerServiceMock.getPlayers = jasmine.createSpy('getPlayers').and.callFake(() => playersFn());
 
         TestBed.configureTestingModule({
             providers: [

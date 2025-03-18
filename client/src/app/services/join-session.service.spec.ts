@@ -1,4 +1,3 @@
-/* eslint-disable max-lines */
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { SESSION_JOIN_ERROR_MESSAGES } from '@app/constants/game-session.constants';
 import { CONNECTION_ERROR_MESSAGES, SERVER_ERROR_MESSAGES } from '@app/constants/network-errors.constants';

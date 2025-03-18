@@ -246,5 +246,81 @@ describe('NotificationNavigationService', () => {
 
             flush();
         }));
+
+        it('should handle the complete notification dismissal flow', fakeAsync(() => {
+            const targetRoute = '/test-route';
+            const testNotification: NotificationMessage = {
+                title: 'Test',
+                message: 'Test message',
+                type: NotificationType.Info,
+                dismissable: true,
+            };
+
+            // Show notification
+            notificationWritableSignal.set(testNotification);
+
+            // Setup navigation
+            (service as any).setupNavigationAfterNotificationDismiss(targetRoute);
+
+            // Wait for the initial delay
+            tick(NOTIFICATION_TIMING.displayDelay);
+
+            // User dismisses notification
+            notificationWritableSignal.set(null);
+
+            // Wait for check interval
+            tick(NOTIFICATION_TIMING.displayDelay);
+
+            // Navigation should have happened
+            expect(router.navigate).toHaveBeenCalledWith([targetRoute]);
+
+            flush();
+        }));
+
+        it('should handle multiple notifications during the dismissal process', fakeAsync(() => {
+            const targetRoute = '/test-route';
+            const testNotification1: NotificationMessage = {
+                title: 'Test 1',
+                message: 'Test message 1',
+                type: NotificationType.Info,
+                dismissable: true,
+            };
+
+            const testNotification2: NotificationMessage = {
+                title: 'Test 2',
+                message: 'Test message 2',
+                type: NotificationType.Warning,
+                dismissable: true,
+            };
+
+            // Show first notification
+            notificationWritableSignal.set(testNotification1);
+
+            // Setup navigation
+            (service as any).setupNavigationAfterNotificationDismiss(targetRoute);
+
+            // Wait for the initial delay
+            tick(NOTIFICATION_TIMING.displayDelay);
+
+            // Change to a different notification
+            notificationWritableSignal.set(testNotification2);
+
+            // Wait for check interval
+            tick(NOTIFICATION_TIMING.displayDelay);
+
+            // No navigation should have happened yet
+            expect(router.navigate).not.toHaveBeenCalled();
+
+            // User dismisses notification
+            notificationWritableSignal.set(null);
+
+            // Wait for check interval
+            tick(NOTIFICATION_TIMING.displayDelay);
+
+            // Navigation should have happened
+            expect(router.navigate).toHaveBeenCalledWith([targetRoute]);
+
+            flush();
+        }));
     });
 });
