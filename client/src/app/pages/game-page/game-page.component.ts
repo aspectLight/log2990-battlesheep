@@ -11,8 +11,8 @@ import { DebugModeIndicatorComponent } from '@app/directives/components/debug-mo
 import { GameActionsComponent } from '@app/directives/components/game-actions/game-actions.component';
 import { GameCanvasComponent } from '@app/directives/components/game-canvas/game-canvas.component';
 import { GameInfoPanelComponent } from '@app/directives/components/game-info-panel/game-info-panel.component';
+import { GamePlayerListComponent } from '@app/directives/components/game-player-list/game-player-list.component';
 import { GamePlayerPanelComponent } from '@app/directives/components/game-player-panel/game-player-panel.component';
-import { GamePlayersListComponent } from '@app/directives/components/game-players-list/game-players-list.component';
 import { GameTimerComponent } from '@app/directives/components/game-timer/game-timer.component';
 import { InventoryComponent } from '@app/directives/components/inventory/inventory.component';
 import { NextPlayerNotificationComponent } from '@app/directives/components/next-player-notification/next-player-notification.component';
@@ -31,7 +31,7 @@ import { Subject, takeUntil } from 'rxjs';
         CommonModule,
         GameCanvasComponent,
         GameInfoPanelComponent,
-        GamePlayersListComponent,
+        GamePlayerListComponent,
         GameTimerComponent,
         GamePlayerPanelComponent,
         GameActionsComponent,

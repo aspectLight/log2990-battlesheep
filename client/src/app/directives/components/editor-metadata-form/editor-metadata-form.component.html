@@ -1,6 +1,13 @@
 @if (hasError()) {
 <div class="form-error-container">
     <div class="form-error-message" role="alert">
+        <!-- 
+            Error icon SVG: Creates a circle with an exclamation mark inside
+            Used to visually indicate an error state to the user
+            The icon has a circle (radius 10) and two lines forming an exclamation mark:
+            - First line goes from y=8 to y=12 (the vertical part)
+            - Second small dot at y=16 (the bottom dot of the exclamation mark)
+        -->
         <svg
             xmlns="http://www.w3.org/2000/svg"
             width="20"

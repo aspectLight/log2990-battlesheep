@@ -6,7 +6,7 @@
  */
 import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, Injector, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { PlayerMovementState } from '@app/enums/game.enum';
+import { DebugKeys, PlayerMovementState } from '@app/enums/game.enum';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
@@ -90,7 +90,7 @@ export class GameCanvasComponent implements AfterViewInit {
 
     @HostListener('document:keydown', ['$event'])
     onKeyDown(event: KeyboardEvent): void {
-        if (event.key.toLowerCase() === 'd' && this.isInitialized()) {
+        if (event.key.toLowerCase() === DebugKeys.ToggleDebugMode && this.isInitialized()) {
             this.debugModeService.toggleDebugMode();
             event.preventDefault();
         }
@@ -160,16 +160,17 @@ export class GameCanvasComponent implements AfterViewInit {
     }
 
     private isMouseOverCanvas(event: MouseEvent): boolean {
-        const isTargetCanvas =
-            this.isEventTargetOnCanvas(event, this.interactionCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.tilesCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.itemsCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.highlightCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.infoCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.pathCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.avatarCanvasRef);
+        const canvasRefs = [
+            this.interactionCanvasRef,
+            this.tilesCanvasRef,
+            this.itemsCanvasRef,
+            this.highlightCanvasRef,
+            this.infoCanvasRef,
+            this.pathCanvasRef,
+            this.avatarCanvasRef,
+        ];
 
-        return isTargetCanvas;
+        return canvasRefs.some((ref) => this.isEventTargetOnCanvas(event, ref));
     }
 
     private isEventTargetOnCanvas(event: MouseEvent, canvasRef: ElementRef<HTMLCanvasElement> | null): boolean {
@@ -178,6 +179,13 @@ export class GameCanvasComponent implements AfterViewInit {
         const canvas = canvasRef.nativeElement;
         const rect = canvas.getBoundingClientRect();
 
-        return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+        return this.isPointInRectangle(event.clientX, event.clientY, rect);
+    }
+
+    private isPointInRectangle(x: number, y: number, rect: DOMRect): boolean {
+        const isXInBounds = x >= rect.left && x <= rect.right;
+        const isYInBounds = y >= rect.top && y <= rect.bottom;
+
+        return isXInBounds && isYInBounds;
     }
 }

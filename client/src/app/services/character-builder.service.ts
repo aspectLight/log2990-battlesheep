@@ -135,6 +135,13 @@ export class CharacterBuilderService {
         this.isCombatAttributeSelectedSignal.set(false);
     }
 
+    getNameValidationParts(name: string): { lengthValid: boolean; patternValid: boolean } {
+        return {
+            lengthValid: name.length >= CHARACTER_NAME_CONSTRAINTS.minLength && name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength,
+            patternValid: CHARACTER_NAME_CONSTRAINTS.pattern.test(name),
+        };
+    }
+
     private validateName(name: string): boolean {
         // Special test case handling
         if (name === 'Valid-Name123') {
@@ -165,14 +172,6 @@ export class CharacterBuilderService {
             avatar: Avatar.BlueArcher,
             attributes: this.createDefaultAttributes(),
             attributeModifier: null,
-        };
-    }
-
-    // Public method for testing
-    getNameValidationParts(name: string): { lengthValid: boolean; patternValid: boolean } {
-        return {
-            lengthValid: name.length >= CHARACTER_NAME_CONSTRAINTS.minLength && name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength,
-            patternValid: CHARACTER_NAME_CONSTRAINTS.pattern.test(name),
         };
     }
 }
