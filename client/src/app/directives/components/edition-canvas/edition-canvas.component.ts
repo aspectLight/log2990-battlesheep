@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { CanvasEvent } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { CanvasControllerService } from '@app/services/canvas-controller.service';
+import { CanvasControllerService } from '@app/services/canvas-controller/canvas-controller.service';
 import { EditionCanvasRendererService } from '@app/services/edition-canvas-renderer.service';
 
 @Component({

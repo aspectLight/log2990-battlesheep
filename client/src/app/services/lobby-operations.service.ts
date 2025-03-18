@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { CharacterCreationParams } from '@app/models/character';
 import { LobbyCreationParams } from '@app/models/lobby';
-import { CharacterSessionMapperService } from '@app/services/character-session-mapper.service';
+import { CharacterSessionMapperService } from '@app/services/character-session-mapper/character-session-mapper.service';
 import { UserRoleService } from '@app/services/user-role.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Observable, catchError, map, tap } from 'rxjs';

@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
 import { AVATARS } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
-import { AvatarAvailabilityService } from '@app/services/avatar-availability.service';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 
 import { Avatar } from '@common/enums/avatar.enum';

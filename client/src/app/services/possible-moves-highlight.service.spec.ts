@@ -3,7 +3,7 @@ import { DestroyRef, Signal, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
-import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameStateSocketService } from '@app/services/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state.service';

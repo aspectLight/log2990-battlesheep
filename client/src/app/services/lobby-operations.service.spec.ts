@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { CharacterCreationParams } from '@app/models/character';
 import { LobbyCreationParams } from '@app/models/lobby';
 import { CompleteLobbyParticipant } from '@app/models/participants';
-import { CharacterSessionMapperService } from '@app/services/character-session-mapper.service';
+import { CharacterSessionMapperService } from '@app/services/character-session-mapper/character-session-mapper.service';
 import { UserRoleService } from '@app/services/user-role.service';
 import { RoomFailureReason, StartGameFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';

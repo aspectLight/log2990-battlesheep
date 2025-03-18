@@ -2,8 +2,8 @@
 import { NgZone, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { BaseRenderer } from './base-renderer.service';
-import { BoardStateService } from './board-state.service';
+import { BaseRenderer } from './base-renderer/base-renderer.service';
+import { BoardStateService } from './board-state/board-state.service';
 import { PathRendererService } from './path-renderer.service';
 
 import { DEFAULT_PATH_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';

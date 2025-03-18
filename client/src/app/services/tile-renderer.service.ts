@@ -4,9 +4,9 @@ import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
 import { isDoor, isOpenDoor } from '@app/guards/door.guard';
 import { CanvasTile, TileRenderOptions } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { BaseRenderer } from './base-renderer.service';
+import { BaseRenderer } from './base-renderer/base-renderer.service';
 
 @Injectable({
     providedIn: 'root',

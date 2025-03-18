@@ -25,12 +25,12 @@ import {
 import { CanvasTile, TileValueMap } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { SelectedTileService } from '@app/services/selected-tile.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject, Subscription } from 'rxjs';
-import { BaseRenderer } from './base-renderer.service';
+import { BaseRenderer } from './base-renderer/base-renderer.service';
 
 @Injectable({
     providedIn: 'root',

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { COMBAT_NOTIFICATION_TIMEOUT, getCombatVictoryMessage } from '@app/constants/combat.constants';
-import { CombatSocketService } from '@app/services/combat-socket.service';
+import { CombatSocketService } from '@app/services/combat-socket.service/combat-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { SocketClientService } from '@app/services/socket-client.service';
 import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';

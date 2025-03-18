@@ -1,10 +1,10 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { HIDDEN_STYLE_VALUE, HIGHLIGHT_COLOR } from '@app/constants/canvas-core.constants';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { BaseRenderer } from './base-renderer.service';
+import { BaseRenderer } from './base-renderer/base-renderer.service';
 
 @Injectable({
     providedIn: 'root',

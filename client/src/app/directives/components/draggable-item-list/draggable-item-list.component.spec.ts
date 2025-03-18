@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ITEM_TRACKING } from '@app/constants/canvas-core.constants';
 import { ContainerItem } from '@app/interfaces/game.interface';
-import { ContainerService } from '@app/services/container.service';
+import { ContainerService } from '@app/services/container.service/container.service';
 import { ItemType } from '@common/enums/item.enum';
 import { DraggableItemListComponent } from './draggable-item-list.component';
 

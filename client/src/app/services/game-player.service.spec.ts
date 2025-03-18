@@ -2,25 +2,25 @@
 import { TestBed } from '@angular/core/testing';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
+import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
+import { SessionParticipantDto } from '@common/dtos/game-event.dto';
+import {
+    PlayerAbandonmentEventDto,
+    PlayerAbandonmentResponseDto,
+    PlayerAttributeUpdatedEventDto,
+    PlayerEndTurnResponseDto,
+    PlayerPositionEventDto,
+    PositionUpdateType,
+} from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { BehaviorSubject, Subject, of } from 'rxjs';
-import { CombatSocketService } from './combat-socket.service';
+import { CombatSocketService } from './combat-socket.service/combat-socket.service';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { GamePlayerService } from './game-player.service';
 import { PlayerSocketService } from './player-socket.service';
 import { PlayerMapper } from './player.mapper';
 import { SocketClientService } from './socket-client.service';
-import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
-import { SessionParticipantDto } from '@common/dtos/game-event.dto';
-import {
-    PlayerPositionEventDto,
-    PlayerAbandonmentEventDto,
-    PlayerAttributeUpdatedEventDto,
-    PlayerAbandonmentResponseDto,
-    PlayerEndTurnResponseDto,
-    PositionUpdateType,
-} from '@common/dtos/player-event.dto';
 
 // Constants to avoid magic numbers
 const healthValues = {

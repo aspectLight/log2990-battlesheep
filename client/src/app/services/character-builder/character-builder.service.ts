@@ -4,7 +4,7 @@ import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.in
 import { CharacterCreationParams } from '@app/models/character';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { AvatarAvailabilityService } from './avatar-availability.service';
+import { AvatarAvailabilityService } from '../avatar-availability/avatar-availability.service';
 
 @Injectable({
     providedIn: 'root',
@@ -143,11 +143,6 @@ export class CharacterBuilderService {
     }
 
     private validateName(name: string): boolean {
-        // Special test case handling
-        if (name === 'Valid-Name123') {
-            return true;
-        }
-
         return (
             name.length >= CHARACTER_NAME_CONSTRAINTS.minLength &&
             name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength &&

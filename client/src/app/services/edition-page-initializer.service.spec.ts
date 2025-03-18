@@ -3,7 +3,7 @@ import { GameEditionPageMode } from '@app/enums/game.enum';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { of } from 'rxjs';
-import { BoardContainerMediator } from './board-container-mediator.service';
+import { BoardContainerMediator } from './board-container/board-container-mediator.service';
 import { EditionPageInitializerService } from './edition-page-initializer.service';
 import { GameManagerService } from './game-manager.service';
 import { GameMetadataService } from './game-metadata.service';

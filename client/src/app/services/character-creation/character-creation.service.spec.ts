@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { ROUTES } from '@app/constants/routes.constants';
 import { UserRole } from '@app/enums/connection.enum';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
+import { GameSelectionService } from '@app/services/game-selection.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
+import { UserRoleService } from '@app/services/user-role.service';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { of, throwError } from 'rxjs';
-import { CharacterBuilderService } from './character-builder.service';
 import { CharacterCreationService } from './character-creation.service';
-import { GameSelectionService } from './game-selection.service';
-import { LobbyFacadeService } from './lobby-facade.service';
-import { UserRoleService } from './user-role.service';
 
 describe('CharacterCreationService', () => {
     let service: CharacterCreationService;

@@ -9,7 +9,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DebugKeys, PlayerMovementState } from '@app/enums/game.enum';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
 import { GameStateService } from '@app/services/game-state.service';

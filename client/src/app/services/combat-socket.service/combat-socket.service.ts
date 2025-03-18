@@ -2,6 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
+import { SocketClientService } from '@app/services/socket-client.service';
 import {
     CombatCompletedEventDto,
     CombatInitializeRequestDto,
@@ -9,7 +10,6 @@ import {
     CombatResponseStatus,
     CombatSocketEvent,
 } from '@common/dtos/combat-event.dto';
-import { SocketClientService } from './socket-client.service';
 
 @Injectable({
     providedIn: 'root',

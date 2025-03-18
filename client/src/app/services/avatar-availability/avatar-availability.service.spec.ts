@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
+import { LobbyStateService } from '@app/services/lobby-state.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { AvatarAvailabilityService } from './avatar-availability.service';
-import { LobbyStateService } from './lobby-state.service';
 
 describe('AvatarAvailabilityService', () => {
     let service: AvatarAvailabilityService;

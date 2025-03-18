@@ -11,7 +11,7 @@ import {
 } from '@app/constants/canvas-core.constants';
 import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { calculateGridIndex } from '@app/utils/grid-utils';
 import { ItemRendererService } from './item-renderer.service';
 import { TileRendererService } from './tile-renderer.service';
@@ -128,7 +128,6 @@ export class EditionCanvasRendererService implements OnDestroy {
         runInInjectionContext(this.injector, () => {
             effect(() => {
                 this.boardReady.set(this.boardService.isInitialized());
-
                 if (this.isInitialized() && this.boardReady()) {
                     this.redrawCanvas();
                 }

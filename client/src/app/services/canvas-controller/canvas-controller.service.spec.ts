@@ -4,13 +4,13 @@ import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
 import { MouseButton } from '@app/enums/game.enum';
 import { TileSelection } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardContainerMediator } from '@app/services/board-container/board-container-mediator.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { CanvasControllerService } from '@app/services/canvas-controller/canvas-controller.service';
+import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
+import { TileSelectionService } from '@app/services/tile-selection.service';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
-import { BoardContainerMediator } from './board-container-mediator.service';
-import { CanvasControllerService } from './canvas-controller.service';
-import { EditionBoardService } from './edition-board.service';
-import { TileSelectionService } from './tile-selection.service';
 
 describe('CanvasControllerService', () => {
     let service: CanvasControllerService;

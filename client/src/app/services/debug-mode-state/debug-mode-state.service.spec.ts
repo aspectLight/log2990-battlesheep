@@ -1,10 +1,10 @@
 import { DestroyRef, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { DebugModeSocketService } from '@app/services/debug-mode-socket/debug-mode-socket.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { DebugModeChangedEventDto } from '@common/dtos/debug-event.dto';
 import { Subject } from 'rxjs';
-import { DebugModeSocketService } from './debug-mode-socket.service';
 import { DebugModeStateService } from './debug-mode-state.service';
-import { GameStateService } from './game-state.service';
 
 describe('DebugModeStateService', () => {
     let service: DebugModeStateService;

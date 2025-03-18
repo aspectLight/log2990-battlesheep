@@ -3,7 +3,7 @@ import { TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { VALIDATION_MESSAGES } from '@app/constants/game-validation-messages.constants';
 import { BoardValidationState, GameMetadataValidation } from '@app/interfaces/game.interface';
 import { of } from 'rxjs';
-import { EditionBoardService } from './edition-board.service';
+import { EditionBoardService } from './edition-board/edition-board.service';
 import { GameMetadataService } from './game-metadata.service';
 import { GameValidationService } from './game-validation.service';
 

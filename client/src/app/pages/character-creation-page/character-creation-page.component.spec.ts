@@ -5,7 +5,7 @@ import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.con
 import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationType, UserRole } from '@app/enums/connection.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
-import { CharacterCreationService } from '@app/services/character-creation.service';
+import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
 import { NotificationService } from '@app/services/notification.service';
 import { RoomFailureReason } from '@common/dto/room-event.dto';

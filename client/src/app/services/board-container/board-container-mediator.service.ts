@@ -1,5 +1,5 @@
 import { inject, Injectable, Signal } from '@angular/core';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 
 import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
 import { BoardConfig, ContainerConfig, ContainerItem, GameEditionConfig, Position } from '@app/interfaces/game.interface';
@@ -7,8 +7,8 @@ import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
-import { ContainerService } from './container.service';
-import { EditionBoardService } from './edition-board.service';
+import { ContainerService } from '../container.service/container.service';
+import { EditionBoardService } from '../edition-board/edition-board.service';
 
 @Injectable({
     providedIn: 'root',

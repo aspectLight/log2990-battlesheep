@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ATTRIBUTE_BONUS } from '@app/constants/character-config.constants';
 import { DiceTypeOverview } from '@app/enums/game.enum';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { AttributeToggleButtonsComponent } from './attribute-toggle-buttons.component';
 

@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_MESSAGES } from '@app/constants/game-state.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { CombatSocketService } from '@app/services/combat-socket.service';
+import { CombatSocketService } from '@app/services/combat-socket.service/combat-socket.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';

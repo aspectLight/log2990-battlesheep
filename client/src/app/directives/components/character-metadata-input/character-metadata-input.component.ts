@@ -8,7 +8,7 @@ import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messag
 import { ValidationErrorType } from '@app/enums/validation.enum';
 import { NameForm } from '@app/interfaces/player.interface';
 import { CharacterInputValidationError } from '@app/interfaces/validation.interface';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 
 @Component({
     selector: 'app-character-metadata-input',

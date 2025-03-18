@@ -4,8 +4,8 @@ import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, LAYER_STACK_ORDER, STANDARD_CO
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { calculateGridIndex } from '@app/utils/grid-utils';
-import { AvatarRendererService } from './avatar-renderer.service';
-import { BoardStateService } from './board-state.service';
+import { AvatarRendererService } from './avatar-renderer/avatar-renderer.service';
+import { BoardStateService } from './board-state/board-state.service';
 import { GamePlayerService } from './game-player.service';
 import { HighlightRendererService } from './highlight-renderer.service';
 import { InfoRendererService } from './info-renderer.service';

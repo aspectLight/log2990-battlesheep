@@ -4,10 +4,10 @@ import { DEFAULT_PATH_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/
 import { Direction, LineParameters, PATH_RENDERER_CONFIG, PathRendererConfig } from '@app/constants/canvas-renderers.constants';
 import { CanvasCoordinate, PathRenderOptions } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { BehaviorSubject, merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { BaseRenderer } from './base-renderer.service';
+import { BaseRenderer } from './base-renderer/base-renderer.service';
 
 @Injectable({
     providedIn: 'root',

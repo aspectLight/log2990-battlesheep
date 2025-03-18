@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { CellDimensions } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
 import { BaseRenderer } from './base-renderer.service';

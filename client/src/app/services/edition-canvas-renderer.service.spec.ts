@@ -8,7 +8,7 @@ import {
 } from '@app/constants/canvas-core.constants';
 import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameSize } from '@common/enums/game-size.enum';
 import { EditionCanvasRendererService } from './edition-canvas-renderer.service';
 import { ItemRendererService } from './item-renderer.service';

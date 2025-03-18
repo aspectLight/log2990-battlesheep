@@ -2,7 +2,7 @@ import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
-import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateService } from '@app/services/game-state.service';

@@ -4,7 +4,7 @@ import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -13,7 +13,6 @@ import { AvatarRendererService } from './avatar-renderer.service';
 
 class MockBaseRenderer {
     canvas: HTMLCanvasElement | null = null;
-    private readonly imageCacheMap: Map<string, HTMLImageElement> = new Map();
 
     initializeCanvas = jasmine.createSpy('initializeCanvas').and.callFake((canvas: HTMLCanvasElement) => {
         this.canvas = canvas;
@@ -44,6 +43,8 @@ class MockBaseRenderer {
     setCachedImage = jasmine.createSpy('setCachedImage').and.callFake((url: string, image: HTMLImageElement) => {
         this.imageCacheMap.set(url, image);
     });
+
+    private readonly imageCacheMap: Map<string, HTMLImageElement> = new Map();
 
     get canvas_() {
         return this.canvas;

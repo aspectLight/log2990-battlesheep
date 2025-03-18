@@ -4,11 +4,11 @@ import { MouseButton } from '@app/enums/game.enum';
 import { isValidItemType } from '@app/guards/item.guard';
 import { DragState } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
+import { BoardContainerMediator } from '@app/services/board-container/board-container-mediator.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
+import { TileSelectionService } from '@app/services/tile-selection.service';
 import { TileType } from '@common/enums/tile.enum';
-import { BoardContainerMediator } from './board-container-mediator.service';
-import { BoardStateService } from './board-state.service';
-import { EditionBoardService } from './edition-board.service';
-import { TileSelectionService } from './tile-selection.service';
 
 @Injectable({
     providedIn: 'root',
@@ -39,24 +39,16 @@ export class CanvasControllerService {
     }
 
     async onMouseMove(event: MouseEvent, position: Position): Promise<void> {
-        if (event.buttons === 0) {
+        if (this.shouldResetDragState(event)) {
             this.resetDragState();
             return;
         }
 
-        if (!this.dragState.isMouseDown) {
+        if (!this.shouldProcessMouseMovement(position)) {
             return;
         }
 
-        if (this.dragState.lastPosition && this.boardService.isSamePosition(this.dragState.lastPosition, position)) {
-            return;
-        }
-
-        if (this.dragState.button === MouseButton.Right) {
-            await this.handleRightDrag(position);
-        } else if (this.dragState.button === MouseButton.Left) {
-            await this.handleLeftDrag(position);
-        }
+        await this.handleMouseDragByButton(position);
 
         this.dragState.lastPosition = position;
     }
@@ -74,6 +66,30 @@ export class CanvasControllerService {
         }
 
         await this.gameMediator.dropItem(itemType, position);
+    }
+
+    private shouldResetDragState(event: MouseEvent): boolean {
+        return event.buttons === 0;
+    }
+
+    private shouldProcessMouseMovement(position: Position): boolean {
+        if (!this.dragState.isMouseDown) {
+            return false;
+        }
+
+        if (this.dragState.lastPosition && this.boardService.isSamePosition(this.dragState.lastPosition, position)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private async handleMouseDragByButton(position: Position): Promise<void> {
+        if (this.dragState.button === MouseButton.Right) {
+            await this.handleRightDrag(position);
+        } else if (this.dragState.button === MouseButton.Left) {
+            await this.handleLeftDrag(position);
+        }
     }
 
     private async handleRightClick(position: Position): Promise<void> {

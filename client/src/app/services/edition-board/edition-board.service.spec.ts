@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
 import { BoardState, Position } from '@app/interfaces/game.interface';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { BoardVerifierService } from '@app/services/board-verifier/board-verifier.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { BoardStateService } from './board-state.service';
-import { BoardVerifierService } from './board-verifier.service';
 import { EditionBoardService } from './edition-board.service';
 
 describe('EditionBoardService', () => {

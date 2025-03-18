@@ -7,7 +7,7 @@ import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dt
 import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject, takeUntil } from 'rxjs';
-import { BoardStateService } from './board-state.service';
+import { BoardStateService } from './board-state/board-state.service';
 
 @Injectable({
     providedIn: 'root',

@@ -4,8 +4,8 @@ import { HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-cor
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
 import { CanvasItem } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
-import { BaseRenderer } from './base-renderer.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { BaseRenderer } from './base-renderer/base-renderer.service';
 
 @Injectable({
     providedIn: 'root',

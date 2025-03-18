@@ -4,7 +4,7 @@ import { METADATA_VALIDATION_MESSAGES, VALIDATION_MESSAGES } from '@app/constant
 import { BoardValidationState, GameMetadataValidation } from '@app/interfaces/game.interface';
 import { ValidationResult } from '@app/interfaces/validation.interface';
 import { combineLatest } from 'rxjs';
-import { EditionBoardService } from './edition-board.service';
+import { EditionBoardService } from './edition-board/edition-board.service';
 import { GameMetadataService } from './game-metadata.service';
 
 @Injectable({

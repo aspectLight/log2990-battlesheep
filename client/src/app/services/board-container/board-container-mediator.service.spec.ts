@@ -1,16 +1,17 @@
+/* eslint-disable max-lines */
 import { signal, Signal } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { CanvasItem } from '@app/interfaces/canvas.interface';
 import { ContainerItem, Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 
+import { ContainerService } from '@app/services/container.service/container.service';
+import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { BoardContainerMediator } from './board-container-mediator.service';
-import { ContainerService } from './container.service';
-import { EditionBoardService } from './edition-board.service';
 
 const GRID_SIZE = 8;
 const MAX_DISTANCE = 2;
@@ -38,7 +39,6 @@ describe('BoardContainerMediator', () => {
 
         containerServiceSpy = jasmine.createSpyObj('ContainerService', ['initialize', 'addItem', 'removeItem']);
 
-        // Create a mock signal for containerService.items
         const itemsSignal = signal(mockContainerItems);
         Object.defineProperty(containerServiceSpy, 'items', {
             get: () => itemsSignal as Signal<ContainerItem[]>,
@@ -46,7 +46,6 @@ describe('BoardContainerMediator', () => {
 
         boardStateServiceSpy = jasmine.createSpyObj('BoardStateService', ['initialize', 'findItemAtPosition', 'getTileAt', 'gameSize']);
 
-        // Mock default behaviors
         boardStateServiceSpy.gameSize.and.returnValue(GameSize.Small);
         boardStateServiceSpy.initialize.and.returnValue(Promise.resolve());
         boardServiceSpy.addItemToBoard.and.returnValue(Promise.resolve());
@@ -97,7 +96,6 @@ describe('BoardContainerMediator', () => {
 
     describe('removeItem', () => {
         it('should handle item removal scenarios', fakeAsync(() => {
-            // Scenario 1: Item exists and is successfully removed
             boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
             boardServiceSpy.removeItemAtPosition.and.returnValue(Promise.resolve(true));
 
@@ -107,11 +105,9 @@ describe('BoardContainerMediator', () => {
             expect(boardServiceSpy.removeItemAtPosition).toHaveBeenCalledWith(mockPosition);
             expect(containerServiceSpy.addItem).toHaveBeenCalledWith(ItemType.Bone);
 
-            // Reset spies
             boardServiceSpy.removeItemAtPosition.calls.reset();
             containerServiceSpy.addItem.calls.reset();
 
-            // Scenario 2: No item at position
             boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
 
             mediator.removeItem(mockPosition);
@@ -120,10 +116,8 @@ describe('BoardContainerMediator', () => {
             expect(boardServiceSpy.removeItemAtPosition).not.toHaveBeenCalled();
             expect(containerServiceSpy.addItem).not.toHaveBeenCalled();
 
-            // Reset spies
             boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
 
-            // Scenario 3: Removal fails
             boardServiceSpy.removeItemAtPosition.and.returnValue(Promise.resolve(false));
 
             mediator.removeItem(mockPosition);
@@ -155,7 +149,6 @@ describe('BoardContainerMediator', () => {
         }));
 
         it('should handle invalid move scenarios', fakeAsync(() => {
-            // Scenario 1: No item at source
             boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
 
             mediator.moveItem(sourcePosition, targetPosition);
@@ -164,11 +157,9 @@ describe('BoardContainerMediator', () => {
             expect(boardServiceSpy.removeItemAtPosition).not.toHaveBeenCalled();
             expect(boardServiceSpy.addItemToBoard).not.toHaveBeenCalled();
 
-            // Reset spies
             boardServiceSpy.removeItemAtPosition.calls.reset();
             boardServiceSpy.addItemToBoard.calls.reset();
 
-            // Scenario 2: Invalid target with no valid alternatives
             boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
             boardStateServiceSpy.getTileAt.and.returnValue({ type: TileType.Wall, position: targetPosition });
             spyOn<any>(mediator, 'findNearestValidPosition').and.returnValue(null);
@@ -179,11 +170,9 @@ describe('BoardContainerMediator', () => {
             expect(boardServiceSpy.removeItemAtPosition).not.toHaveBeenCalled();
             expect(boardServiceSpy.addItemToBoard).not.toHaveBeenCalled();
 
-            // Reset spies
             boardServiceSpy.removeItemAtPosition.calls.reset();
             boardServiceSpy.addItemToBoard.calls.reset();
 
-            // Scenario 3: Invalid target with valid alternative
             (mediator as any).findNearestValidPosition.and.returnValue(validPosition);
             boardStateServiceSpy.getTileAt.withArgs(validPosition).and.returnValue({ type: TileType.Grass, position: validPosition });
 
@@ -196,11 +185,9 @@ describe('BoardContainerMediator', () => {
                 position: validPosition,
             });
 
-            // Reset spies
             boardServiceSpy.removeItemAtPosition.calls.reset();
             boardServiceSpy.addItemToBoard.calls.reset();
 
-            // Scenario 4: Valid target but removal fails
             spyOn<any>(mediator, 'isValidPosition').and.returnValue(true);
             boardServiceSpy.removeItemAtPosition.and.returnValue(Promise.resolve(false));
 
@@ -216,7 +203,6 @@ describe('BoardContainerMediator', () => {
         it('should handle item drop scenarios', fakeAsync(() => {
             const position: Position = { row: MOCK_ROW, col: MOCK_COL };
 
-            // Scenario 1: Valid drop
             boardStateServiceSpy.getTileAt.and.returnValue({ type: TileType.Grass, position });
             boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
 
@@ -229,11 +215,9 @@ describe('BoardContainerMediator', () => {
             });
             expect(containerServiceSpy.removeItem).toHaveBeenCalledWith(ItemType.Bone);
 
-            // Reset spies
             boardServiceSpy.addItemToBoard.calls.reset();
             containerServiceSpy.removeItem.calls.reset();
 
-            // Test invalid scenarios with different tile types and existing items
             const invalidScenarios = [
                 { tileType: TileType.Wall, hasItem: false },
                 { tileType: TileType.Door, hasItem: false },
@@ -274,7 +258,6 @@ describe('BoardContainerMediator', () => {
 
                     expect(result.items.length).toBeGreaterThan(0);
 
-                    // Check specific items based on game mode
                     const boneItem = result.items.find((item: ContainerItem) => item.type === ItemType.Bone);
                     expect(boneItem).toBeDefined();
 
@@ -307,7 +290,6 @@ describe('BoardContainerMediator', () => {
                 expect(result.get(ItemType.SpawnPoint)).toBe(1);
                 expect(result.get(ItemType.Trap)).toBe(0);
 
-                // Test with undefined items
                 const emptyConfig = { gameMode: GameMode.Classic, gameSize: GameSize.Small };
                 const emptyResult = (mediator as any).countExistingItems(emptyConfig);
 
@@ -316,7 +298,6 @@ describe('BoardContainerMediator', () => {
                 });
             });
 
-            // Nouveaux tests pour countExistingItems
             it('should handle null or invalid item types in countExistingItems', () => {
                 const boardConfig = {
                     gameMode: GameMode.Classic,
@@ -330,7 +311,6 @@ describe('BoardContainerMediator', () => {
 
                 const result = (mediator as any).countExistingItems(boardConfig);
 
-                // Vérifier que tous les types d'items valides sont initialisés à 0
                 Object.values(ItemType).forEach((type) => {
                     expect(result.get(type as ItemType)).toBe(0);
                 });
@@ -381,7 +361,6 @@ describe('BoardContainerMediator', () => {
                 ];
 
                 configs.forEach((config) => {
-                    // Test with no existing items
                     const emptyCounts = new Map<ItemType, number>();
                     itemTypes.forEach((type) => emptyCounts.set(type as ItemType, 0));
 
@@ -395,10 +374,9 @@ describe('BoardContainerMediator', () => {
                         }
                     });
 
-                    // Test with existing items
                     const fullCounts = new Map<ItemType, number>();
                     const MAX_TEST_ITEM_COUNT = 3;
-                    itemTypes.forEach((type) => fullCounts.set(type as ItemType, MAX_TEST_ITEM_COUNT)); // More than max
+                    itemTypes.forEach((type) => fullCounts.set(type as ItemType, MAX_TEST_ITEM_COUNT));
 
                     itemTypes.forEach((type) => {
                         const stock = (mediator as any).getItemStock(type, fullCounts, config);
@@ -407,38 +385,31 @@ describe('BoardContainerMediator', () => {
                 });
             });
 
-            // Nouveaux tests pour getItemStock avec focus sur SpawnPoint
             it('should calculate SpawnPoint stock correctly for different game sizes', () => {
                 const gameSizes = [GameSize.Small, GameSize.Large];
                 const itemCounts = new Map<ItemType, number>();
                 const MAX_SPAWN_POINTS = 10;
 
                 gameSizes.forEach((gameSize) => {
-                    // Test avec 0 SpawnPoint existant
                     itemCounts.set(ItemType.SpawnPoint, 0);
                     const boardConfig = { gameMode: GameMode.Classic, gameSize };
 
                     const result = (mediator as any).getItemStock(ItemType.SpawnPoint, itemCounts, boardConfig);
 
-                    // La valeur attendue dépend de la taille du jeu
                     if (gameSize === GameSize.Small) {
-                        expect(result).toBe(2); // Pour Small, max est 2
+                        expect(result).toBe(2);
                     } else {
-                        expect(result).toBeGreaterThan(2); // Pour Large, max est supérieur à 2
+                        expect(result).toBeGreaterThan(2);
                     }
 
-                    // Test avec 1 SpawnPoint existant
                     itemCounts.set(ItemType.SpawnPoint, 1);
                     const resultWithOne = (mediator as any).getItemStock(ItemType.SpawnPoint, itemCounts, boardConfig);
 
-                    // Vérifier que le stock est réduit de 1
                     expect(resultWithOne).toBe(result - 1);
 
-                    // Test avec nombre maximum de SpawnPoints
-                    itemCounts.set(ItemType.SpawnPoint, MAX_SPAWN_POINTS); // Plus que le maximum possible
+                    itemCounts.set(ItemType.SpawnPoint, MAX_SPAWN_POINTS);
                     const resultWithMax = (mediator as any).getItemStock(ItemType.SpawnPoint, itemCounts, boardConfig);
 
-                    // Le stock devrait être 0
                     expect(resultWithMax).toBe(0);
                 });
             });
@@ -446,10 +417,8 @@ describe('BoardContainerMediator', () => {
             it('should handle undefined itemCounts for SpawnPoint in getItemStock', () => {
                 const boardConfig = { gameMode: GameMode.Classic, gameSize: GameSize.Small };
 
-                // Cas où itemCounts est undefined ou ne contient pas le type
                 const result = (mediator as any).getItemStock(ItemType.SpawnPoint, new Map<ItemType, number>(), boardConfig);
 
-                // Pour Small, max est 2
                 expect(result).toBe(2);
             });
         });
@@ -458,13 +427,11 @@ describe('BoardContainerMediator', () => {
             it('should validate positions correctly', () => {
                 const position: Position = { row: MOCK_ROW, col: MOCK_COL };
 
-                // Valid position
                 boardStateServiceSpy.getTileAt.and.returnValue({ type: TileType.Grass, position });
                 boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
 
                 expect((mediator as any).isValidPosition(position)).toBeTrue();
 
-                // Invalid scenarios
                 const invalidScenarios = [
                     { tileType: TileType.Wall, hasItem: false },
                     { tileType: TileType.Door, hasItem: false },
@@ -478,7 +445,6 @@ describe('BoardContainerMediator', () => {
                     expect((mediator as any).isValidPosition(position)).toBeFalse();
                 });
 
-                // Special case for ice tiles
                 boardStateServiceSpy.getTileAt.and.returnValue({ type: TileType.Ice, position });
                 boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
                 expect((mediator as any).isValidPosition(position)).toBeTrue();
@@ -490,17 +456,14 @@ describe('BoardContainerMediator', () => {
             it('should find valid target positions', () => {
                 const position: Position = { row: MOCK_ROW, col: MOCK_COL };
 
-                // Direct valid position
                 spyOn<any>(mediator, 'isValidPosition').and.returnValue(true);
                 expect((mediator as any).findValidTargetPosition(position)).toEqual(position);
 
-                // Need to find nearby position
                 (mediator as any).isValidPosition.and.returnValue(false);
                 const validPosition: Position = { row: VALID_ROW, col: VALID_COL };
                 spyOn<any>(mediator, 'findNearestValidPosition').and.returnValue(validPosition);
                 expect((mediator as any).findValidTargetPosition(position)).toEqual(validPosition);
 
-                // No valid position found
                 (mediator as any).findNearestValidPosition.and.returnValue(null);
                 expect((mediator as any).findValidTargetPosition(position)).toBeNull();
             });
@@ -533,7 +496,6 @@ describe('BoardContainerMediator', () => {
             it('should find valid positions at distance', () => {
                 const position: Position = { row: MOCK_ROW, col: MOCK_COL };
 
-                // Valid position found
                 boardServiceSpy.isWithinGrid.and.returnValue(true);
                 spyOn<any>(mediator, 'isValidPosition').and.callFake((pos: Position) => {
                     return pos.row === MOCK_ROW && pos.col === MOCK_COL + 1;
@@ -542,11 +504,9 @@ describe('BoardContainerMediator', () => {
                 const result = (mediator as any).findValidPositionAtDistance(position, 1, GRID_SIZE);
                 expect(result).toEqual({ row: MOCK_ROW, col: MOCK_COL + 1 });
 
-                // No valid position
                 (mediator as any).isValidPosition.and.returnValue(false);
                 expect((mediator as any).findValidPositionAtDistance(position, 1, GRID_SIZE)).toBeNull();
 
-                // Outside grid
                 boardServiceSpy.isWithinGrid.and.returnValue(false);
                 expect((mediator as any).findValidPositionAtDistance(position, 1, GRID_SIZE)).toBeNull();
             });
@@ -557,7 +517,6 @@ describe('BoardContainerMediator', () => {
                 const from: Position = { row: MOCK_ROW, col: MOCK_COL };
                 const to: Position = { row: VALID_ROW, col: VALID_COL };
 
-                // Successful move
                 boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
                 boardServiceSpy.removeItemAtPosition.and.returnValue(Promise.resolve(true));
 
@@ -570,11 +529,9 @@ describe('BoardContainerMediator', () => {
                     position: to,
                 });
 
-                // Reset spies
                 boardServiceSpy.removeItemAtPosition.calls.reset();
                 boardServiceSpy.addItemToBoard.calls.reset();
 
-                // No item found
                 boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
 
                 (mediator as any).performItemMove(from, to);
@@ -583,11 +540,9 @@ describe('BoardContainerMediator', () => {
                 expect(boardServiceSpy.removeItemAtPosition).not.toHaveBeenCalled();
                 expect(boardServiceSpy.addItemToBoard).not.toHaveBeenCalled();
 
-                // Reset spies
                 boardServiceSpy.removeItemAtPosition.calls.reset();
                 boardServiceSpy.addItemToBoard.calls.reset();
 
-                // Removal fails
                 boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
                 boardServiceSpy.removeItemAtPosition.and.returnValue(Promise.resolve(false));
 

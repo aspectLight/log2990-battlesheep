@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
 import { ATTRIBUTE_BONUS, COMBAT_ATTRIBUTES, VITALITY_ATTRIBUTES } from '@app/constants/character-config.constants';
 import { DiceTypeOverview } from '@app/enums/game.enum';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { Attribute } from '@common/enums/attribute.enum';
 
 @Component({

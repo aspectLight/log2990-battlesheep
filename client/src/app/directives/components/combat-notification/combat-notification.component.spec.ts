@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { COMBAT_NOTIFICATION_TIMEOUT } from '@app/constants/combat.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { CombatSocketService } from '@app/services/combat-socket.service';
+import { CombatSocketService } from '@app/services/combat-socket.service/combat-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { SocketClientService } from '@app/services/socket-client.service';
 import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';

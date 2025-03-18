@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { SocketClientService } from '@app/services/socket-client.service';
 import {
     CombatCompletedEventDto,
     CombatInitializeRequestDto,
@@ -8,7 +9,6 @@ import {
 } from '@common/dtos/combat-event.dto';
 import { Subject, of } from 'rxjs';
 import { CombatSocketService } from './combat-socket.service';
-import { SocketClientService } from './socket-client.service';
 
 describe('CombatSocketService', () => {
     let service: CombatSocketService;

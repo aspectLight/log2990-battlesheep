@@ -4,8 +4,8 @@ import { CompleteLobbyParticipant } from '@app/models/participants';
 import { ClaimAvatarRequestDto } from '@common/dtos/room-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject, firstValueFrom, takeUntil } from 'rxjs';
-import { LobbyStateService } from './lobby-state.service';
-import { WaitingRoomSocketService } from './waiting-room-socket.service';
+import { LobbyStateService } from '../lobby-state.service';
+import { WaitingRoomSocketService } from '../waiting-room-socket.service';
 
 @Injectable({
     providedIn: 'root',

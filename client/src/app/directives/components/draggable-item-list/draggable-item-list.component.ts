@@ -3,7 +3,7 @@ import { Component, Signal, computed, inject } from '@angular/core';
 import { ITEM_TRACKING } from '@app/constants/canvas-core.constants';
 import { DraggableItemComponent } from '@app/directives/components/draggable-item/draggable-item.component';
 import { ContainerItem } from '@app/interfaces/game.interface';
-import { ContainerService } from '@app/services/container.service';
+import { ContainerService } from '@app/services/container.service/container.service';
 
 @Component({
     selector: 'app-draggable-item-list',

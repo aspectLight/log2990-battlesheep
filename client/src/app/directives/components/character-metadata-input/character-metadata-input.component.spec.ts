@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messages.constants';
 import { ValidationErrorType } from '@app/enums/validation.enum';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 
 import { CharacterMetadataInputComponent } from './character-metadata-input.component';
 
