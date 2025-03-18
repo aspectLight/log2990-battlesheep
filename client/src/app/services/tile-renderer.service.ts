@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy, effect, inject } from '@angular/core';
+import { Injectable, OnDestroy, effect, inject } from '@angular/core';
 import { DEFAULT_TILE_RENDER_OPTIONS, HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
 import { isDoor, isOpenDoor } from '@app/guards/door.guard';
@@ -12,7 +12,6 @@ import { BaseRenderer } from './base-renderer.service';
     providedIn: 'root',
 })
 export class TileRendererService implements OnDestroy {
-    private readonly ngZone = inject(NgZone);
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
 
@@ -132,26 +131,28 @@ export class TileRendererService implements OnDestroy {
         effect(() => {
             const dirtyRegions = this.boardService.dirtyTiles();
             if (dirtyRegions.size > 0) {
-                this.ngZone.runOutsideAngular(async () => {
-                    const positions = Array.from(dirtyRegions);
-                    try {
-                        if (positions.length > RENDER_BATCH_SIZE) {
-                            const tileImageMap = await this.preloadTileImages(positions);
-                            this.renderTileBatch(positions, tileImageMap);
-                        } else {
-                            await Promise.all(
-                                positions.map(async (position) => {
-                                    const tile = this.boardService.getTileAt(position);
-                                    await this.updateTileView(tile);
-                                }),
-                            );
-                        }
-                    } finally {
-                        this.boardService.dirtyTiles.set(new Set());
-                    }
-                });
+                this.processDirtyTiles(dirtyRegions);
             }
         });
+    }
+
+    private async processDirtyTiles(dirtyRegions: Set<Position>): Promise<void> {
+        const positions = Array.from(dirtyRegions);
+        try {
+            if (positions.length > RENDER_BATCH_SIZE) {
+                const tileImageMap = await this.preloadTileImages(positions);
+                this.renderTileBatch(positions, tileImageMap);
+            } else {
+                await Promise.all(
+                    positions.map(async (position) => {
+                        const tile = this.boardService.getTileAt(position);
+                        await this.updateTileView(tile);
+                    }),
+                );
+            }
+        } finally {
+            this.boardService.dirtyTiles.set(new Set());
+        }
     }
 
     private async preloadTileImages(positions: Position[]): Promise<Map<string, HTMLImageElement>> {

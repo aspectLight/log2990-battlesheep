@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
-import { GameInitializationResponseDto } from '@common/dto/game-event.dto';
-import { GameStartedNotificationDto, StartGameFailureReason, StartLiveSessionResponseDto } from '@common/dto/room-event.dto';
+import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
+import { GameStartedNotificationDto, StartGameFailureReason, StartLiveSessionResponseDto } from '@common/dtos/room-event.dto';
 import { GameSize } from '@common/enums/game-size.enum';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { GameSessionService } from './game-session.service';

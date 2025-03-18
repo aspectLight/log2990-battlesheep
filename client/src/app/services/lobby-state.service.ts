@@ -1,8 +1,8 @@
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { LobbyState } from '@app/interfaces/session.interface';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 

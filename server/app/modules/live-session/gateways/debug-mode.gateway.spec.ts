@@ -1,201 +1,283 @@
-import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
-import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto } from '@common/dto/debug-event.dto';
-import { GameSize } from '@common/enums/game-size.enum';
+import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto } from '@common/dtos/debug-event.dto';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 import { DebugModeGateway } from './debug-mode.gateway';
 
+// Mock types
+type MockType<T> = {
+    [P in keyof T]?: jest.Mock;
+};
+
+// Create mock session object
+const createMockSession = (hostId: string = 'host-id') => ({
+    channelId: 'test-channel',
+    roomId: 'test-channel',
+    hostId,
+    state: {
+        debugModeEnabled: false,
+        currentTurnPlayerId: 'player-1',
+        nextPlayerId: 'player-2',
+        turnTimeRemaining: 60,
+        activeParticipantCount: 2,
+    },
+    participants: [
+        { id: hostId, name: 'Host', hasAbandoned: false },
+        { id: 'player-2', name: 'Player 2', hasAbandoned: false },
+    ],
+    config: {
+        size: 'MEDIUM',
+        numberOfPlayers: 2,
+    },
+    worldMap: { size: 'MEDIUM', terrain: [], objects: [] },
+});
+
 describe('DebugModeGateway', () => {
     let gateway: DebugModeGateway;
-    let sessionOrchestrator: jest.Mocked<LiveSessionOrchestrator>;
-    let server: jest.Mocked<Server>;
-    let mockSocket: Socket;
-    let logger: { log: jest.Mock; warn: jest.Mock; error: jest.Mock };
-
-    // Mock data
-    const mockChannelId = 'test-channel';
-    const mockHostId = 'host-id';
-    const mockPlayerId = 'player-id';
-    const mockNonHostId = 'not-host-id';
-
-    const mockDebugModeRequest: DebugModeToggleRequestDto = {
-        channelId: mockChannelId,
-        enabled: true,
-    };
-
-    const mockSession: LiveSession = {
-        channelId: mockChannelId,
-        roomId: mockChannelId,
-        hostId: mockHostId,
-        config: {
-            size: GameSize.Medium,
-            numberOfPlayers: 2,
-        },
-        state: {
-            currentTurnPlayerId: mockPlayerId,
-            nextPlayerId: null,
-            turnTimeRemaining: 30,
-            activeParticipantCount: 1,
-            debugModeEnabled: false,
-        },
-        participants: [],
-        worldMap: {
-            size: GameSize.Medium,
-            terrain: [],
-            objects: [],
-        },
-    };
+    let orchestratorMock: MockType<LiveSessionOrchestrator>;
+    let serverMock: MockType<Server>;
+    let socketMock: Partial<Socket>;
 
     beforeEach(async () => {
-        logger = {
-            log: jest.fn(),
-            warn: jest.fn(),
-            error: jest.fn(),
+        jest.clearAllMocks();
+
+        // Mock logger
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+        jest.spyOn(Logger.prototype, 'error').mockImplementation();
+
+        // Mock implementations
+        orchestratorMock = {
+            getSession: jest.fn(),
         };
 
-        jest.spyOn(Logger.prototype, 'log').mockImplementation(logger.log);
-        jest.spyOn(Logger.prototype, 'warn').mockImplementation(logger.warn);
-        jest.spyOn(Logger.prototype, 'error').mockImplementation(logger.error);
-
-        mockSocket = {
-            id: mockHostId, // Default to host ID
-            join: jest.fn(),
-            emit: jest.fn(),
-            to: jest.fn().mockReturnThis(),
-            handshake: {},
-            rooms: new Set(),
-            data: {},
-            disconnect: jest.fn(),
-        } as unknown as Socket;
-
-        server = {
+        serverMock = {
             to: jest.fn().mockReturnThis(),
             emit: jest.fn(),
-        } as unknown as jest.Mocked<Server>;
+        };
 
-        sessionOrchestrator = {
-            getSession: jest.fn().mockReturnValue({ ...mockSession }),
-            updateSession: jest.fn(),
-        } as unknown as jest.Mocked<LiveSessionOrchestrator>;
+        socketMock = {
+            id: 'host-id',
+        };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 DebugModeGateway,
                 {
                     provide: LiveSessionOrchestrator,
-                    useValue: sessionOrchestrator,
+                    useValue: orchestratorMock,
                 },
             ],
         }).compile();
 
         gateway = module.get<DebugModeGateway>(DebugModeGateway);
-        // Inject the server
-        (gateway as any).server = server;
-
-        jest.clearAllMocks();
-    });
-
-    it('should be defined', () => {
-        expect(gateway).toBeDefined();
+        // Set the mock server manually since it's not injected through the constructor
+        (gateway as any).server = serverMock;
     });
 
     describe('handleToggleDebugMode', () => {
-        it('should successfully enable debug mode for host', () => {
-            // Using mockSocket with default host ID
-            const response = gateway.handleToggleDebugMode(mockSocket, mockDebugModeRequest);
+        it('should enable debug mode successfully for host', () => {
+            // Arrange
+            const mockSession = createMockSession('host-id');
+            orchestratorMock.getSession.mockReturnValue(mockSession);
 
-            expect(response).toEqual({
+            const payload: DebugModeToggleRequestDto = {
+                channelId: 'test-channel',
+                enabled: true,
+            };
+
+            // Act
+            const result = gateway.handleToggleDebugMode(socketMock as unknown as Socket, payload);
+
+            // Assert
+            expect(result).toEqual({
                 success: true,
                 debugModeEnabled: true,
             });
-
-            // Verify session was updated
-            expect(sessionOrchestrator.getSession(mockChannelId).state.debugModeEnabled).toBe(true);
-
-            // Verify broadcast was sent
-            expect(server.to).toHaveBeenCalledWith(mockChannelId);
-            expect(server.emit).toHaveBeenCalledWith(
+            expect(orchestratorMock.getSession).toHaveBeenCalledWith('test-channel');
+            expect(mockSession.state.debugModeEnabled).toBe(true);
+            expect(serverMock.to).toHaveBeenCalledWith('test-channel');
+            expect(serverMock.emit).toHaveBeenCalledWith(
                 DebugModeEventType.DebugModeChanged,
-                expect.objectContaining<DebugModeChangedEventDto>({
-                    channelId: mockChannelId,
+                expect.objectContaining({
+                    channelId: 'test-channel',
                     debugModeEnabled: true,
+                } as DebugModeChangedEventDto),
+            );
+        });
+
+        it('should disable debug mode successfully for host', () => {
+            // Arrange
+            const mockSession = createMockSession('host-id');
+            mockSession.state.debugModeEnabled = true; // Already enabled
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+
+            const payload: DebugModeToggleRequestDto = {
+                channelId: 'test-channel',
+                enabled: false,
+            };
+
+            // Act
+            const result = gateway.handleToggleDebugMode(socketMock as unknown as Socket, payload);
+
+            // Assert
+            expect(result).toEqual({
+                success: true,
+                debugModeEnabled: false,
+            });
+            expect(mockSession.state.debugModeEnabled).toBe(false);
+            expect(serverMock.emit).toHaveBeenCalledWith(
+                DebugModeEventType.DebugModeChanged,
+                expect.objectContaining({
+                    channelId: 'test-channel',
+                    debugModeEnabled: false,
+                } as DebugModeChangedEventDto),
+            );
+        });
+
+        it('should fail when session does not exist', () => {
+            // Arrange
+            orchestratorMock.getSession.mockReturnValue(null);
+
+            const payload: DebugModeToggleRequestDto = {
+                channelId: 'non-existent-channel',
+                enabled: true,
+            };
+
+            // Act
+            const result = gateway.handleToggleDebugMode(socketMock as unknown as Socket, payload);
+
+            // Assert
+            expect(result).toEqual({
+                success: false,
+            });
+            expect(orchestratorMock.getSession).toHaveBeenCalledWith('non-existent-channel');
+            expect(serverMock.to).not.toHaveBeenCalled();
+            expect(serverMock.emit).not.toHaveBeenCalled();
+        });
+
+        it('should fail when user is not the host', () => {
+            // Arrange
+            const mockSession = createMockSession('different-host-id');
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+
+            const payload: DebugModeToggleRequestDto = {
+                channelId: 'test-channel',
+                enabled: true,
+            };
+
+            // Act
+            const result = gateway.handleToggleDebugMode(socketMock as unknown as Socket, payload);
+
+            // Assert
+            expect(result).toEqual({
+                success: false,
+            });
+            expect(mockSession.state.debugModeEnabled).toBe(false); // Not changed
+            expect(serverMock.to).not.toHaveBeenCalled();
+            expect(serverMock.emit).not.toHaveBeenCalled();
+        });
+
+        it('should handle errors thrown during processing', () => {
+            // Arrange
+            orchestratorMock.getSession.mockImplementation(() => {
+                throw new Error('Test error');
+            });
+
+            const payload: DebugModeToggleRequestDto = {
+                channelId: 'test-channel',
+                enabled: true,
+            };
+
+            // Act
+            const result = gateway.handleToggleDebugMode(socketMock as unknown as Socket, payload);
+
+            // Assert
+            expect(result).toEqual({
+                success: false,
+            });
+            expect(orchestratorMock.getSession).toHaveBeenCalledWith('test-channel');
+            expect(serverMock.to).not.toHaveBeenCalled();
+            expect(serverMock.emit).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('private methods', () => {
+        it('should validate session and permissions correctly', () => {
+            // Setup for direct testing of private method
+            const mockSession = createMockSession('host-id');
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+
+            // Access and test private method
+            const result = (gateway as any).validateSessionAndPermissions('test-channel', 'host-id');
+            expect(result).toEqual({ success: true });
+        });
+
+        it('should fail validation when session not found', () => {
+            // Setup
+            orchestratorMock.getSession.mockReturnValue(null);
+
+            // Access and test private method
+            const result = (gateway as any).validateSessionAndPermissions('test-channel', 'host-id');
+            expect(result).toEqual({ success: false });
+        });
+
+        it('should fail validation when user is not host', () => {
+            // Setup
+            const mockSession = createMockSession('different-host-id');
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+
+            // Access and test private method
+            const result = (gateway as any).validateSessionAndPermissions('test-channel', 'host-id');
+            expect(result).toEqual({ success: false });
+        });
+
+        it('should update session debug mode correctly', () => {
+            // Setup
+            const mockSession = createMockSession();
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+
+            // Test enabling
+            (gateway as any).updateSessionDebugMode('test-channel', true);
+            expect(mockSession.state.debugModeEnabled).toBe(true);
+
+            // Test disabling
+            (gateway as any).updateSessionDebugMode('test-channel', false);
+            expect(mockSession.state.debugModeEnabled).toBe(false);
+        });
+
+        it('should broadcast debug mode change correctly', () => {
+            // Setup
+            const channelId = 'test-channel';
+            const enabled = true;
+
+            // Test broadcast
+            (gateway as any).broadcastDebugModeChange(channelId, enabled);
+            expect(serverMock.to).toHaveBeenCalledWith(channelId);
+            expect(serverMock.emit).toHaveBeenCalledWith(
+                DebugModeEventType.DebugModeChanged,
+                expect.objectContaining({
+                    channelId,
+                    debugModeEnabled: enabled,
                 }),
             );
         });
 
-        it('should successfully disable debug mode for host', () => {
-            // Start with debug mode enabled
-            const session = sessionOrchestrator.getSession(mockChannelId);
-            session.state.debugModeEnabled = true;
+        it('should handle errors correctly', () => {
+            // Test with Error object
+            const error = new Error('Test error');
+            const result = (gateway as any).handleError(error);
+            expect(result).toEqual({ success: false });
 
-            const request: DebugModeToggleRequestDto = {
-                channelId: mockChannelId,
-                enabled: false,
-            };
-
-            const response = gateway.handleToggleDebugMode(mockSocket, request);
-
-            expect(response).toEqual({
-                success: true,
-                debugModeEnabled: false,
-            });
-
-            // Verify session was updated
-            expect(sessionOrchestrator.getSession(mockChannelId).state.debugModeEnabled).toBe(false);
+            // Test with non-Error object
+            const nonErrorResult = (gateway as any).handleError('string error');
+            expect(nonErrorResult).toEqual({ success: false });
         });
 
-        it('should fail when session does not exist', () => {
-            // Mock session not found
-            sessionOrchestrator.getSession.mockReturnValue(null);
-
-            const response = gateway.handleToggleDebugMode(mockSocket, mockDebugModeRequest);
-
-            expect(response).toEqual({
-                success: false,
-            });
-
-            expect(server.emit).not.toHaveBeenCalled();
-            expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('not found'));
-        });
-
-        it('should fail when player is not the host', () => {
-            // Create a non-host socket
-            const nonHostSocket = {
-                id: mockNonHostId,
-                join: jest.fn(),
-                emit: jest.fn(),
-                to: jest.fn().mockReturnThis(),
-                handshake: {},
-                rooms: new Set(),
-                data: {},
-                disconnect: jest.fn(),
-            } as unknown as Socket;
-
-            const response = gateway.handleToggleDebugMode(nonHostSocket, mockDebugModeRequest);
-
-            expect(response).toEqual({
-                success: false,
-            });
-
-            expect(server.emit).not.toHaveBeenCalled();
-            expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Only the session admin'));
-        });
-
-        it('should handle errors gracefully', () => {
-            // Force an error
-            sessionOrchestrator.getSession.mockImplementation(() => {
-                throw new Error('Test error');
-            });
-
-            const response = gateway.handleToggleDebugMode(mockSocket, mockDebugModeRequest);
-
-            expect(response).toEqual({
-                success: false,
-            });
-
-            expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Error toggling debug mode'));
+        it('should create error response correctly', () => {
+            const message = 'Test error message';
+            const result = (gateway as any).createErrorResponse(message);
+            expect(result).toEqual({ success: false });
         });
     });
 });

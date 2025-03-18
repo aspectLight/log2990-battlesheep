@@ -1,6 +1,11 @@
+/* eslint-disable max-lines */
+import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
+import { SessionRegistryService } from '@app/modules/live-session/services/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
-import { ToggleRoomLockRequestDto, WaitingRoomEvent } from '@common/dto/room-event.dto';
+import { RoomFailureReason, ToggleRoomLockRequestDto, WaitingRoomEvent } from '@common/dtos/room-event.dto';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
@@ -8,127 +13,178 @@ import { RoomLockGateway } from './room-lock.gateway';
 
 describe('RoomLockGateway', () => {
     let gateway: RoomLockGateway;
-    let waitingRoomService: WaitingRoomService;
-    let dependencies: SessionDependencies;
-    let server: jest.Mocked<Server>;
-    let mockSocket: Socket;
-    let logger: { log: jest.Mock; warn: jest.Mock; error: jest.Mock };
+    let mockSessionDependencies: Partial<SessionDependencies>;
+    let mockWaitingRoomService: Partial<WaitingRoomService>;
+    let mockLogger: Partial<Logger>;
+    let mockSessionRegistry: Partial<SessionRegistryService>;
+    let mockServer: Partial<Server>;
 
-    // Mock data
     const mockRoomId = 'test-room-id';
     const mockClientId = 'test-client-id';
-    const mockHostId = 'test-host-id';
-    const mockNonHostId = 'not-host-id';
-    const mockLockRequest: ToggleRoomLockRequestDto = {
-        roomId: mockRoomId,
-    };
+    const mockHostClientId = 'test-host-id';
+    const mockNonAdminId = 'non-admin-id';
 
-    // Mock lobby/session
-    const mockLobby = {
-        hostId: mockHostId,
+    // Room capacity constants
+    const MAX_PLAYERS = 5;
+    const BELOW_CAPACITY_PLAYERS = 3;
+
+    // Create socket factory function
+    const createMockSocket = (id: string): Partial<Socket> => ({
+        id,
+        emit: jest.fn(),
+    });
+
+    // Sample mock data
+    const mockLobby: GameLobby = {
+        channelId: mockRoomId,
+        gameTemplateId: 'test-game-template',
+        hostId: mockHostClientId,
+        players: [{ id: mockHostClientId }, { id: 'player-1' }, { id: 'player-2' }],
+        maxPlayers: MAX_PLAYERS,
         isLocked: false,
-        maxPlayers: 4,
-        players: [
-            { id: mockHostId, name: 'Host', avatar: 1 },
-            { id: 'player1', name: 'Player 1', avatar: 2 },
-        ],
-        channelId: 'mock-channel-id',
-        gameTemplateId: 'mock-game-template-id',
     };
 
-    // Create socket factory
-    const createMockSocket = (id: string): Socket => {
-        return {
-            id,
-            join: jest.fn(),
-            emit: jest.fn(),
-            to: jest.fn().mockReturnThis(),
-            handshake: {},
-            rooms: new Set(),
-            data: {},
-            disconnect: jest.fn(),
-        } as unknown as Socket;
+    const mockLockedLobby: GameLobby = {
+        ...mockLobby,
+        isLocked: true,
+    };
+
+    const mockFullLobby: GameLobby = {
+        ...mockLobby,
+        players: [
+            {
+                id: mockHostClientId,
+                name: 'Host',
+                avatar: Avatar.BluePawn,
+                attributeModifier: Attribute.Health,
+                attributes: { [Attribute.Health]: 10, [Attribute.Speed]: 5, [Attribute.Attack]: 7, [Attribute.Defense]: 8 },
+            },
+            {
+                id: 'player-1',
+                name: 'Player1',
+                avatar: Avatar.RedPawn,
+                attributeModifier: Attribute.Attack,
+                attributes: { [Attribute.Health]: 8, [Attribute.Speed]: 7, [Attribute.Attack]: 10, [Attribute.Defense]: 5 },
+            },
+            {
+                id: 'player-2',
+                name: 'Player2',
+                avatar: Avatar.YellowPawn,
+                attributeModifier: Attribute.Speed,
+                attributes: { [Attribute.Health]: 7, [Attribute.Speed]: 10, [Attribute.Attack]: 6, [Attribute.Defense]: 7 },
+            },
+            {
+                id: 'player-3',
+                name: 'Player3',
+                avatar: Avatar.BlueWarrior,
+                attributeModifier: Attribute.Defense,
+                attributes: { [Attribute.Health]: 9, [Attribute.Speed]: 6, [Attribute.Attack]: 8, [Attribute.Defense]: 10 },
+            },
+            {
+                id: 'player-4',
+                name: 'Player4',
+                avatar: Avatar.RedWarrior,
+                attributeModifier: Attribute.Health,
+                attributes: { [Attribute.Health]: 10, [Attribute.Speed]: 8, [Attribute.Attack]: 7, [Attribute.Defense]: 6 },
+            },
+        ],
+        maxPlayers: MAX_PLAYERS,
+        isLocked: true,
     };
 
     beforeEach(async () => {
-        logger = {
+        // Mock server
+        mockServer = {
+            to: jest.fn().mockReturnThis(),
+            emit: jest.fn(),
+        };
+
+        // Mock logger
+        mockLogger = {
             log: jest.fn(),
             warn: jest.fn(),
             error: jest.fn(),
         };
 
-        jest.spyOn(Logger.prototype, 'log').mockImplementation(logger.log);
-        jest.spyOn(Logger.prototype, 'warn').mockImplementation(logger.warn);
-        jest.spyOn(Logger.prototype, 'error').mockImplementation(logger.error);
-
-        // Default socket (non-host)
-        mockSocket = createMockSocket(mockClientId);
-
-        server = {
-            to: jest.fn().mockReturnThis(),
-            emit: jest.fn(),
-        } as unknown as jest.Mocked<Server>;
-
-        // Create mock implementations with proper typing
-        const mockSessionRegistry = {
-            getSession: jest.fn().mockImplementation(() => ({ ...mockLobby })),
+        // Mock session registry service
+        mockSessionRegistry = {
+            getSession: jest.fn().mockImplementation((roomId: string) => {
+                if (roomId === mockRoomId) return mockLobby;
+                return null;
+            }),
         };
 
-        dependencies = {
-            sessionRegistry: mockSessionRegistry,
-        } as unknown as SessionDependencies;
+        // Mock session dependencies
+        mockSessionDependencies = {
+            sessionRegistry: mockSessionRegistry as SessionRegistryService,
+        };
 
-        waitingRoomService = {
-            lockLobby: jest.fn().mockImplementation(() => true),
-            unlockLobby: jest.fn().mockImplementation(() => true),
-        } as unknown as WaitingRoomService;
+        // Mock waiting room service
+        mockWaitingRoomService = {
+            lockLobby: jest.fn().mockReturnValue(true),
+            unlockLobby: jest.fn().mockReturnValue(true),
+            isLobbyLocked: jest.fn().mockReturnValue(false),
+        };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 RoomLockGateway,
                 {
                     provide: SessionDependencies,
-                    useValue: dependencies,
+                    useValue: mockSessionDependencies,
                 },
                 {
                     provide: WaitingRoomService,
-                    useValue: waitingRoomService,
+                    useValue: mockWaitingRoomService,
                 },
             ],
         }).compile();
 
         gateway = module.get<RoomLockGateway>(RoomLockGateway);
-        // Inject the server
-        (gateway as any).server = server;
 
+        // Override the logger
+        (gateway as any).logger = mockLogger;
+
+        // Set the server property
+        (gateway as any).server = mockServer;
+    });
+
+    afterEach(() => {
         jest.clearAllMocks();
     });
 
-    it('should be defined', () => {
-        expect(gateway).toBeDefined();
+    // Utility method to create room lock request data
+    const createRoomLockRequest = (roomId: string = mockRoomId): ToggleRoomLockRequestDto => ({
+        roomId,
     });
 
-    it('should initialize correctly', () => {
-        gateway.afterInit();
-        expect(logger.log).toHaveBeenCalledWith('Room Lock Gateway initialized');
+    describe('Gateway initialization', () => {
+        it('should be defined', () => {
+            expect(gateway).toBeDefined();
+        });
+
+        it('should log when afterInit is called', () => {
+            gateway.afterInit();
+            expect(mockLogger.log).toHaveBeenCalledWith('Room Lock Gateway initialized');
+        });
     });
 
     describe('handleLockRoom', () => {
-        it('should successfully lock a room when client is host', () => {
-            // Create a host socket
-            const hostSocket = createMockSocket(mockHostId);
+        it('should successfully lock a room when request is valid', () => {
+            // Setup
+            const mockHostSocket = createMockSocket(mockHostClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLobby);
 
-            const response = gateway.handleLockRoom(hostSocket, mockLockRequest);
+            // Execute
+            const result = gateway.handleLockRoom(mockHostSocket as Socket, request);
 
-            expect(response).toEqual({
-                success: true,
-                isLocked: true,
-            });
-
-            expect(dependencies.sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
-            expect(waitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
-            expect(server.to).toHaveBeenCalledWith(mockRoomId);
-            expect(server.emit).toHaveBeenCalledWith(
+            // Verify
+            expect(result.success).toBe(true);
+            expect(result.isLocked).toBe(true);
+            expect(mockWaitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockRoomId);
+            expect(mockServer.emit).toHaveBeenCalledWith(
                 WaitingRoomEvent.RoomLockStatusChanged,
                 expect.objectContaining({
                     roomId: mockRoomId,
@@ -137,76 +193,88 @@ describe('RoomLockGateway', () => {
             );
         });
 
-        it('should fail to lock a room when client is not host', () => {
-            // Create a non-host socket
-            const nonHostSocket = createMockSocket(mockNonHostId);
-
-            const response = gateway.handleLockRoom(nonHostSocket, mockLockRequest);
-
-            expect(response).toEqual({
-                success: false,
-                isLocked: false,
-            });
-
-            expect(dependencies.sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
-            expect(waitingRoomService.lockLobby).not.toHaveBeenCalled();
-            expect(server.emit).not.toHaveBeenCalled();
-        });
-
-        it('should fail when room does not exist', () => {
-            // Set up getSession to return null
-            jest.spyOn(dependencies.sessionRegistry, 'getSession').mockImplementation(() => null);
-
-            const response = gateway.handleLockRoom(mockSocket, mockLockRequest);
-
-            expect(response).toEqual({
-                success: false,
-                isLocked: false,
-            });
-
-            expect(waitingRoomService.lockLobby).not.toHaveBeenCalled();
-        });
-
-        it('should handle errors gracefully', () => {
-            // Force an error
-            jest.spyOn(dependencies.sessionRegistry, 'getSession').mockImplementation(() => {
+        it('should handle errors during room locking', () => {
+            // Setup
+            const mockClientSocket = createMockSocket(mockClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockImplementation(() => {
                 throw new Error('Test error');
             });
 
-            const response = gateway.handleLockRoom(mockSocket, mockLockRequest);
+            // Execute
+            const result = gateway.handleLockRoom(mockClientSocket as Socket, request);
 
-            expect(response).toEqual({
-                success: false,
-                isLocked: false,
-            });
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(false);
+            expect(mockLogger.error).toHaveBeenCalled();
+        });
 
-            expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Error locking room'));
+        it('should fail to lock room when room not found', () => {
+            // Setup
+            const mockClientSocket = createMockSocket(mockClientId);
+            const request = createRoomLockRequest('non-existent-room');
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(null);
+
+            // Execute
+            const result = gateway.handleLockRoom(mockClientSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(mockWaitingRoomService.lockLobby).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalled();
+        });
+
+        it('should fail to lock room when client is not admin', () => {
+            // Setup
+            const mockNonAdminSocket = createMockSocket(mockNonAdminId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLobby);
+
+            // Execute
+            const result = gateway.handleLockRoom(mockNonAdminSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(false);
+            expect(mockWaitingRoomService.lockLobby).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalled();
+        });
+
+        it('should return failure when waiting room service fails to lock lobby', () => {
+            // Setup
+            const mockHostSocket = createMockSocket(mockHostClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLobby);
+            jest.spyOn(mockWaitingRoomService, 'lockLobby').mockReturnValue(false);
+
+            // Execute
+            const result = gateway.handleLockRoom(mockHostSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(true);
+            expect(mockWaitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+            expect(mockLogger.warn).toHaveBeenCalled();
         });
     });
 
     describe('handleUnlockRoom', () => {
-        it('should successfully unlock a room when client is host', () => {
-            // Create a host socket
-            const hostSocket = createMockSocket(mockHostId);
+        it('should successfully unlock a room when request is valid', () => {
+            // Setup
+            const mockHostSocket = createMockSocket(mockHostClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLockedLobby);
 
-            // Create a locked lobby
-            const lockedLobby = {
-                ...mockLobby,
-                isLocked: true,
-            };
-            jest.spyOn(dependencies.sessionRegistry, 'getSession').mockImplementation(() => lockedLobby);
+            // Execute
+            const result = gateway.handleUnlockRoom(mockHostSocket as Socket, request);
 
-            const response = gateway.handleUnlockRoom(hostSocket, mockLockRequest);
-
-            expect(response).toEqual({
-                success: true,
-                isLocked: false,
-            });
-
-            expect(dependencies.sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
-            expect(waitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
-            expect(server.to).toHaveBeenCalledWith(mockRoomId);
-            expect(server.emit).toHaveBeenCalledWith(
+            // Verify
+            expect(result.success).toBe(true);
+            expect(result.isLocked).toBe(false);
+            expect(mockWaitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockRoomId);
+            expect(mockServer.emit).toHaveBeenCalledWith(
                 WaitingRoomEvent.RoomLockStatusChanged,
                 expect.objectContaining({
                     roomId: mockRoomId,
@@ -215,67 +283,470 @@ describe('RoomLockGateway', () => {
             );
         });
 
-        it('should fail to unlock a room when client is not host', () => {
-            // Create a non-host socket
-            const nonHostSocket = createMockSocket(mockNonHostId);
-
-            const response = gateway.handleUnlockRoom(nonHostSocket, mockLockRequest);
-
-            expect(response).toEqual({
-                success: false,
-                isLocked: false,
-            });
-
-            expect(dependencies.sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
-            expect(waitingRoomService.unlockLobby).not.toHaveBeenCalled();
-            expect(server.emit).not.toHaveBeenCalled();
-        });
-
-        it('should fail when room is at max capacity', () => {
-            // Create a host socket
-            const hostSocket = createMockSocket(mockHostId);
-
-            // Create a room at max capacity
-            const fullLobby = {
-                ...mockLobby,
-                isLocked: true,
-                maxPlayers: 3,
-                players: [
-                    { id: mockHostId, name: 'Host', avatar: 1 },
-                    { id: 'player1', name: 'Player 1', avatar: 2, completed: true },
-                    { id: 'player2', name: 'Player 2', avatar: 3, completed: true },
-                    { id: 'player3', name: 'Player 3', avatar: 4, completed: true },
-                ],
-            };
-            jest.spyOn(dependencies.sessionRegistry, 'getSession').mockImplementation(() => fullLobby);
-
-            // Mock a successful unlock for a max capacity room
-            jest.spyOn(waitingRoomService, 'unlockLobby').mockReturnValueOnce(true);
-
-            const response = gateway.handleUnlockRoom(hostSocket, mockLockRequest);
-
-            expect(response).toEqual({
-                success: true,
-                isLocked: false,
-            });
-
-            expect(waitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
-        });
-
-        it('should handle errors gracefully', () => {
-            // Force an error
-            jest.spyOn(dependencies.sessionRegistry, 'getSession').mockImplementation(() => {
+        it('should handle errors during room unlocking', () => {
+            // Setup
+            const mockClientSocket = createMockSocket(mockClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockImplementation(() => {
                 throw new Error('Test error');
             });
 
-            const response = gateway.handleUnlockRoom(mockSocket, mockLockRequest);
+            // Execute
+            const result = gateway.handleUnlockRoom(mockClientSocket as Socket, request);
 
-            expect(response).toEqual({
-                success: false,
-                isLocked: true,
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(true);
+            expect(mockLogger.error).toHaveBeenCalled();
+        });
+
+        it('should fail to unlock room when room not found', () => {
+            // Setup
+            const mockClientSocket = createMockSocket(mockClientId);
+            const request = createRoomLockRequest('non-existent-room');
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(null);
+
+            // Execute
+            const result = gateway.handleUnlockRoom(mockClientSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(mockWaitingRoomService.unlockLobby).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalled();
+        });
+
+        it('should fail to unlock room when client is not admin', () => {
+            // Setup
+            const mockNonAdminSocket = createMockSocket(mockNonAdminId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLockedLobby);
+
+            // Execute
+            const result = gateway.handleUnlockRoom(mockNonAdminSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(true);
+            expect(mockWaitingRoomService.unlockLobby).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalled();
+        });
+
+        it('should fail to unlock room when room is at capacity', () => {
+            // Setup
+            const mockHostSocket = createMockSocket(mockHostClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockFullLobby);
+
+            // Execute
+            const result = gateway.handleUnlockRoom(mockHostSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(true);
+            expect(mockWaitingRoomService.unlockLobby).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalled();
+        });
+
+        it('should return failure when waiting room service fails to unlock lobby', () => {
+            // Setup
+            const mockHostSocket = createMockSocket(mockHostClientId);
+            const request = createRoomLockRequest();
+            jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLockedLobby);
+            jest.spyOn(mockWaitingRoomService, 'unlockLobby').mockReturnValue(false);
+
+            // Execute
+            const result = gateway.handleUnlockRoom(mockHostSocket as Socket, request);
+
+            // Verify
+            expect(result.success).toBe(false);
+            expect(result.isLocked).toBe(true);
+            expect(mockWaitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
+            expect(mockLogger.warn).toHaveBeenCalled();
+        });
+    });
+
+    // Tests for private methods using type casting
+    describe('Private Methods', () => {
+        describe('processRoomLock', () => {
+            it('should return success for a valid lock operation', () => {
+                // Type cast to access private method
+                const processRoomLock = (gateway as any).processRoomLock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLobby);
+
+                // Execute
+                const result = processRoomLock(mockHostClientId, mockRoomId, true);
+
+                // Verify
+                expect(result.success).toBe(true);
+                expect(result.isLocked).toBe(true);
             });
 
-            expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Error unlocking room'));
+            it('should return failure when room is not found', () => {
+                // Type cast to access private method
+                const processRoomLock = (gateway as any).processRoomLock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(null);
+
+                // Execute
+                const result = processRoomLock(mockClientId, 'non-existent-room', true);
+
+                // Verify
+                expect(result.success).toBe(false);
+                expect(result.errorReason).toBe(RoomFailureReason.RoomNotFound);
+            });
+
+            it('should return failure when client is not the room host', () => {
+                // Type cast to access private method
+                const processRoomLock = (gateway as any).processRoomLock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLobby);
+
+                // Execute
+                const result = processRoomLock('non-host-id', mockRoomId, true);
+
+                // Verify
+                expect(result.success).toBe(false);
+                expect(result.errorReason).toBe(RoomFailureReason.NotAdmin);
+            });
+        });
+
+        describe('fetchLobby', () => {
+            it('should return a lobby when it exists', () => {
+                // Type cast to access private method
+                const fetchLobby = (gateway as any).fetchLobby.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(mockLobby);
+
+                // Execute
+                const result = fetchLobby(mockRoomId);
+
+                // Verify
+                expect(result).toBe(mockLobby);
+            });
+
+            it('should return null when lobby does not exist', () => {
+                // Type cast to access private method
+                const fetchLobby = (gateway as any).fetchLobby.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockSessionRegistry, 'getSession').mockReturnValue(null);
+
+                // Execute
+                const result = fetchLobby('non-existent-room');
+
+                // Verify
+                expect(result).toBeNull();
+            });
+        });
+
+        describe('isClientRoomHost', () => {
+            it('should return true when client is the room host', () => {
+                // Type cast to access private method
+                const isClientRoomHost = (gateway as any).isClientRoomHost.bind(gateway);
+
+                // Execute
+                const result = isClientRoomHost(mockHostClientId, mockLobby);
+
+                // Verify
+                expect(result).toBe(true);
+            });
+
+            it('should return false when client is not the room host', () => {
+                // Type cast to access private method
+                const isClientRoomHost = (gateway as any).isClientRoomHost.bind(gateway);
+
+                // Execute
+                const result = isClientRoomHost('non-host-id', mockLobby);
+
+                // Verify
+                expect(result).toBe(false);
+            });
+        });
+
+        describe('createRoomNotFoundResult', () => {
+            it('should return the correct result object', () => {
+                // Type cast to access private method
+                const createRoomNotFoundResult = (gateway as any).createRoomNotFoundResult.bind(gateway);
+
+                // Execute
+                const result = createRoomNotFoundResult();
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: false,
+                    errorReason: RoomFailureReason.RoomNotFound,
+                });
+            });
+        });
+
+        describe('createNotAdminResult', () => {
+            it('should return the correct result object with locked status from lobby', () => {
+                // Type cast to access private method
+                const createNotAdminResult = (gateway as any).createNotAdminResult.bind(gateway);
+
+                // Execute
+                const result = createNotAdminResult(mockLockedLobby);
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: true,
+                    errorReason: RoomFailureReason.NotAdmin,
+                });
+            });
+
+            it('should return the correct result object with unlocked status from lobby', () => {
+                // Type cast to access private method
+                const createNotAdminResult = (gateway as any).createNotAdminResult.bind(gateway);
+
+                // Execute
+                const result = createNotAdminResult(mockLobby);
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: false,
+                    errorReason: RoomFailureReason.NotAdmin,
+                });
+            });
+        });
+
+        describe('handleRoomLock', () => {
+            it('should return success when room is locked successfully', () => {
+                // Type cast to access private method
+                const handleRoomLock = (gateway as any).handleRoomLock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockWaitingRoomService, 'lockLobby').mockReturnValue(true);
+
+                // Execute
+                const result = handleRoomLock(mockRoomId);
+
+                // Verify
+                expect(result).toEqual({
+                    success: true,
+                    isLocked: true,
+                });
+                expect(mockWaitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+            });
+
+            it('should return failure when room lock fails', () => {
+                // Type cast to access private method
+                const handleRoomLock = (gateway as any).handleRoomLock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockWaitingRoomService, 'lockLobby').mockReturnValue(false);
+
+                // Execute
+                const result = handleRoomLock(mockRoomId);
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: true,
+                });
+                expect(mockWaitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+            });
+        });
+
+        describe('handleRoomUnlock', () => {
+            it('should return failure when room is at capacity', () => {
+                // Type cast to access private method
+                const handleRoomUnlock = (gateway as any).handleRoomUnlock.bind(gateway);
+
+                // Execute
+                const result = handleRoomUnlock(mockRoomId, mockFullLobby);
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: true,
+                });
+            });
+
+            it('should return success when room is unlocked successfully', () => {
+                // Type cast to access private method
+                const handleRoomUnlock = (gateway as any).handleRoomUnlock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockWaitingRoomService, 'unlockLobby').mockReturnValue(true);
+
+                // Execute
+                const result = handleRoomUnlock(mockRoomId, mockLobby);
+
+                // Verify
+                expect(result).toEqual({
+                    success: true,
+                    isLocked: false,
+                });
+                expect(mockWaitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
+            });
+
+            it('should return failure when room unlock fails', () => {
+                // Type cast to access private method
+                const handleRoomUnlock = (gateway as any).handleRoomUnlock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockWaitingRoomService, 'unlockLobby').mockReturnValue(false);
+
+                // Execute
+                const result = handleRoomUnlock(mockRoomId, mockLobby);
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: true,
+                });
+                expect(mockWaitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
+            });
+        });
+
+        describe('isRoomAtCapacity', () => {
+            it('should return true when room is at capacity', () => {
+                // Type cast to access private method
+                const isRoomAtCapacity = (gateway as any).isRoomAtCapacity.bind(gateway);
+
+                // Execute
+                const result = isRoomAtCapacity(MAX_PLAYERS, MAX_PLAYERS, mockRoomId);
+
+                // Verify
+                expect(result).toBe(true);
+                expect(mockLogger.log).toHaveBeenCalled();
+            });
+
+            it('should return false when room is not at capacity', () => {
+                // Type cast to access private method
+                const isRoomAtCapacity = (gateway as any).isRoomAtCapacity.bind(gateway);
+
+                // Execute
+                const result = isRoomAtCapacity(BELOW_CAPACITY_PLAYERS, MAX_PLAYERS, mockRoomId);
+
+                // Verify
+                expect(result).toBe(false);
+                expect(mockLogger.log).not.toHaveBeenCalled();
+            });
+        });
+
+        describe('createCapacityReachedResult', () => {
+            it('should return the correct result object', () => {
+                // Type cast to access private method
+                const createCapacityReachedResult = (gateway as any).createCapacityReachedResult.bind(gateway);
+
+                // Execute
+                const result = createCapacityReachedResult();
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: true,
+                });
+            });
+        });
+
+        describe('performRoomUnlock', () => {
+            it('should return success when unlock is successful', () => {
+                // Type cast to access private method
+                const performRoomUnlock = (gateway as any).performRoomUnlock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockWaitingRoomService, 'unlockLobby').mockReturnValue(true);
+
+                // Execute
+                const result = performRoomUnlock(mockRoomId);
+
+                // Verify
+                expect(result).toEqual({
+                    success: true,
+                    isLocked: false,
+                });
+            });
+
+            it('should return failure when unlock fails', () => {
+                // Type cast to access private method
+                const performRoomUnlock = (gateway as any).performRoomUnlock.bind(gateway);
+
+                // Setup
+                jest.spyOn(mockWaitingRoomService, 'unlockLobby').mockReturnValue(false);
+
+                // Execute
+                const result = performRoomUnlock(mockRoomId);
+
+                // Verify
+                expect(result).toEqual({
+                    success: false,
+                    isLocked: true,
+                });
+            });
+        });
+
+        describe('broadcastLockStatusChange', () => {
+            it('should broadcast the lock status change', () => {
+                // Type cast to access private method
+                const broadcastLockStatusChange = (gateway as any).broadcastLockStatusChange.bind(gateway);
+
+                // Execute
+                broadcastLockStatusChange(mockRoomId, true);
+
+                // Verify
+                expect(mockServer.to).toHaveBeenCalledWith(mockRoomId);
+                expect(mockServer.emit).toHaveBeenCalledWith(WaitingRoomEvent.RoomLockStatusChanged, {
+                    roomId: mockRoomId,
+                    isLocked: true,
+                });
+                expect(mockLogger.log).toHaveBeenCalled();
+            });
+        });
+
+        describe('handleError', () => {
+            it('should log error message and stack trace when error object has stack', () => {
+                // Type cast to access private method
+                const handleError = (gateway as any).handleError.bind(gateway);
+
+                // Setup
+                const errorWithStack = new Error('Test error');
+
+                // Execute
+                handleError('Error message', errorWithStack);
+
+                // Verify
+                expect(mockLogger.error).toHaveBeenCalledWith('Error message: Test error');
+                expect(mockLogger.error).toHaveBeenCalledWith(errorWithStack.stack);
+            });
+
+            it('should log error message and default message when error has no stack', () => {
+                // Type cast to access private method
+                const handleError = (gateway as any).handleError.bind(gateway);
+
+                // Setup
+                // Mock the implementation for this specific test
+                jest.spyOn(mockLogger, 'error').mockImplementation();
+                const errorObject = { message: 'Custom error' };
+
+                // Execute
+                handleError('Error message', errorObject);
+
+                // Verify - use nth call tracking
+                expect(mockLogger.error).toHaveBeenNthCalledWith(1, 'Error message: Custom error');
+                expect(mockLogger.error).toHaveBeenNthCalledWith(2, 'No stack trace available');
+            });
+
+            it('should handle non-Error objects', () => {
+                // Type cast to access private method
+                const handleError = (gateway as any).handleError.bind(gateway);
+
+                // Execute
+                handleError('Error message', 'String error');
+
+                // Verify
+                expect(mockLogger.error).toHaveBeenCalledWith('Error message: Unknown error');
+                expect(mockLogger.error).toHaveBeenCalledWith('No stack trace available');
+            });
         });
     });
 });

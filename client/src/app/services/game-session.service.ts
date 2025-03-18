@@ -2,8 +2,8 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { switchMap, takeUntil, tap } from 'rxjs/operators';
 
-import { GameInitializationResponseDto } from '@common/dto/game-event.dto';
-import { GameStartedNotificationDto, StartLiveSessionResponseDto } from '@common/dto/room-event.dto';
+import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
+import { GameStartedNotificationDto, StartLiveSessionResponseDto } from '@common/dtos/room-event.dto';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { SocketClientService } from './socket-client.service';
 import { WaitingRoomSocketService } from './waiting-room-socket.service';

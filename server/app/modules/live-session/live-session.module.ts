@@ -13,6 +13,7 @@ import { MongooseModule } from '@nestjs/mongoose';
  * internal organization through logical grouping of services and components.
  */
 
+import { AvatarClaimGateway } from './gateways/avatar-claim.gateway';
 import { CharacterCreationGateway } from './gateways/character-creation.gateway';
 import { CombatLifecycleGateway } from './gateways/combat-lifecycle.gateway';
 import { DebugModeGateway } from './gateways/debug-mode.gateway';
@@ -123,6 +124,7 @@ const GATEWAYS = [
         ...MOVEMENT_SERVICES,
         ...GATEWAY_SERVICES,
         ...GATEWAYS,
+        AvatarClaimGateway,
     ],
     exports: [
         ...CORE_SERVICES,

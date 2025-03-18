@@ -7,7 +7,7 @@ import { BasicLobbyParticipant } from '@app/modules/live-session/models/particip
 import { GatewayServicesConfig } from '@app/modules/live-session/services/gateway-services.config';
 import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
-import { JoinRoomRequestDto, RoomFailureReason, RoomJoinedResponseDto, WaitingRoomEvent, WaitingRoomPlayerDto } from '@common/dto/room-event.dto';
+import { JoinRoomRequestDto, RoomFailureReason, RoomJoinedResponseDto, WaitingRoomEvent, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 
 /**
  * @interface GameLobby

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
 import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
-import { CompleteLobbyParticipantDto, WaitingRoomPlayerDto } from '@common/dto/room-event.dto';
+import { CompleteLobbyParticipantDto, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 
 /**
  * Service responsible for mapping between domain models and DTOs

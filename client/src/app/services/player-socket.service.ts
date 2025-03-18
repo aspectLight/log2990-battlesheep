@@ -16,7 +16,7 @@ import {
     PlayerMovementResponseDto,
     PlayerPositionEventDto,
     PlayerSocketEvent,
-} from '@common/dto/player-event.dto';
+} from '@common/dtos/player-event.dto';
 import { SocketClientService } from './socket-client.service';
 
 @Injectable({
@@ -58,8 +58,6 @@ export class PlayerSocketService implements OnDestroy {
             channelId,
             destination,
         };
-
-        console.log('moveToPosition', payload);
 
         return this.socketClient.sendObservable<typeof PlayerSocketEvent.MoveToPosition, PlayerMovementRequestDto, PlayerMovementResponseDto>(
             PlayerSocketEvent.MoveToPosition,

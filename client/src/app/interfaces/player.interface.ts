@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Position } from './game.interface';

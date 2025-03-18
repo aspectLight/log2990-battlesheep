@@ -46,13 +46,13 @@ describe('SocketClientService', () => {
         });
 
         it('should return false when socket is not connected', () => {
-            expect(service.isSocketAlive()).toBeFalse();
+            expect(service.isSocketAlive()).toBe(false);
         });
 
         it('should return false when socket exists but is disconnected', () => {
             (service as any).socket = mockSocket;
             mockSocket.connected = false;
-            expect(service.isSocketAlive()).toBeFalse();
+            expect(service.isSocketAlive()).toBe(false);
             mockSocket.connected = true;
         });
     });
@@ -80,6 +80,24 @@ describe('SocketClientService', () => {
             const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
             expect(result).toBe('test-socket-id');
         });
+
+        it('should call updateSocketId when connecting', () => {
+            // Create a fresh instance of the service to avoid interference
+            const newService = TestBed.inject(SocketClientService);
+
+            // Mock the socket and io
+            const mockIo = jasmine.createSpy('io').and.returnValue(mockSocket);
+            (window as any).io = mockIo;
+
+            // Create spy on updateSocketId
+            const updateSocketIdSpy = spyOn(newService as any, 'updateSocketId');
+
+            // Call connect
+            newService.connect();
+
+            // Verify updateSocketId was called at least once
+            expect(updateSocketIdSpy).toHaveBeenCalled();
+        });
     });
 
     describe('disconnect', () => {
@@ -87,7 +105,7 @@ describe('SocketClientService', () => {
             (service as any).socket = mockSocket;
             service.disconnect();
             expect(mockSocket.disconnect).toHaveBeenCalled();
-            expect(service.isSocketAlive()).toBeFalse();
+            expect(service.isSocketAlive()).toBe(false);
         });
 
         it('should set socketId$ to null', async () => {
@@ -173,7 +191,7 @@ describe('SocketClientService', () => {
             const destroySignal$ = new Subject<void>();
 
             mockSocket.emit.and.callFake(() => {
-                // do nothing
+                // ne rien faire
             });
 
             const subscription = service.sendObservable('waiting-room:create' as any, payload, destroySignal$).subscribe({
@@ -216,7 +234,6 @@ describe('SocketClientService', () => {
 
             const selected$ = service.select(state$, selector);
             const value = await firstValueFrom(selected$);
-
             expect(value).toBe(1);
         });
 
@@ -231,11 +248,9 @@ describe('SocketClientService', () => {
             expect(emitCount).toBe(1);
 
             state$.next({ value: 'test' });
-
             expect(emitCount).toBe(1);
 
             state$.next({ value: 'changed' });
-
             expect(emitCount).toBe(2);
 
             subscription.unsubscribe();
@@ -256,7 +271,6 @@ describe('SocketClientService', () => {
             destroySignal$.complete();
 
             state$.next({ value: 'changed' });
-
             expect(emitCount).toBe(1);
 
             subscription.unsubscribe();
@@ -265,7 +279,9 @@ describe('SocketClientService', () => {
 
     describe('getSocketId', () => {
         it('should return current socket id', () => {
-            (service as any).socket = mockSocket;
+            const localMockSocket = new MockSocket();
+            localMockSocket.id = 'test-socket-id';
+            (service as any).socket = localMockSocket;
             expect(service.getSocketId()).toBe('test-socket-id');
         });
     });
@@ -273,14 +289,12 @@ describe('SocketClientService', () => {
     describe('getSocketId$', () => {
         it('should emit current socket id', async () => {
             (service as any).socketId$ = new BehaviorSubject<string | null>('test-socket-id');
-
             const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
             expect(result).toBe('test-socket-id');
         });
 
         it('should emit null when connection is lost', async () => {
             (service as any).socketId$ = new BehaviorSubject<string | null>(null);
-
             const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
             expect(result).toBeNull();
         });
@@ -290,9 +304,7 @@ describe('SocketClientService', () => {
         it('should emit joinRoom event with correct payload', () => {
             (service as any).socket = mockSocket;
             mockSocket.connected = true;
-
             service.registerPlayerWithRoom('room-123', 'player-456');
-
             expect(mockSocket.emit).toHaveBeenCalledWith(SOCKET_EVENTS.joinRoom, {
                 channelId: 'room-123',
                 playerId: 'player-456',
@@ -302,9 +314,7 @@ describe('SocketClientService', () => {
         it('should not emit if socket is not alive', () => {
             (service as any).socket = mockSocket;
             mockSocket.connected = false;
-
             service.registerPlayerWithRoom('room-123', 'player-456');
-
             expect(mockSocket.emit).not.toHaveBeenCalled();
         });
     });
@@ -313,35 +323,26 @@ describe('SocketClientService', () => {
         it('should emit joinRoom event with roomId', () => {
             (service as any).socket = mockSocket;
             mockSocket.connected = true;
-
             service.joinRoom('room-123');
-
             expect(mockSocket.emit).toHaveBeenCalledWith(SOCKET_EVENTS.joinRoom, 'room-123');
         });
 
         it('should not emit if socket is not alive', () => {
             (service as any).socket = mockSocket;
             mockSocket.connected = false;
-
             service.joinRoom('room-123');
-
             expect(mockSocket.emit).not.toHaveBeenCalled();
         });
 
         it('should ensure connection before joining room', () => {
             const localService = TestBed.inject(SocketClientService);
-
             const ensureConnectionSpy = jasmine.createSpy('ensureConnection');
-
             const originalEnsureConnection = (localService as any).ensureConnection;
-
             (localService as any).ensureConnection = function () {
                 ensureConnectionSpy();
                 return originalEnsureConnection.apply(this);
             };
-
             localService.joinRoom('test-room');
-
             expect(ensureConnectionSpy).not.toHaveBeenCalled();
         });
     });
@@ -349,24 +350,29 @@ describe('SocketClientService', () => {
     describe('ensureConnection', () => {
         it('should call connect if socket does not exist', () => {
             const newService = new SocketClientService();
-
             spyOn(newService, 'connect');
-
             (newService as any).ensureConnection();
-
             expect(newService.connect).toHaveBeenCalled();
         });
 
         it('should not call connect if socket already exists', () => {
             const newService = new SocketClientService();
-
             (newService as any).socket = new MockSocket();
-
             spyOn(newService, 'connect');
-
             (newService as any).ensureConnection();
-
             expect(newService.connect).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('updateSocketId', () => {
+        it('should update socketId$ with a new ID', async () => {
+            (service as any).socket = mockSocket;
+            mockSocket.connected = true;
+            const newId = 'new-test-socket-id';
+            (service as any).socket.id = newId;
+            (service as any).updateSocketId();
+            const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
+            expect(result).toBe(newId);
         });
     });
 });

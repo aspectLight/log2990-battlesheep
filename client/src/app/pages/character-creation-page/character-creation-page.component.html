@@ -19,10 +19,11 @@
             }
 
             <div class="actions">
+                <!-- Join Session Button - Enable when character is valid -->
                 <button
                     class="action-button create-button"
                     (click)="createCharacter()"
-                    [disabled]="!canCreateCharacter() || isRoomFull() || isRoomLocked()"
+                    [disabled]="isLoading() || sessionLoading() || isRoomFull() || isRoomLocked() || !isCharacterValid()"
                 >
                     @if (!isLoading() && userRole() === 'creator') {
                     <span>Créer la partie</span>

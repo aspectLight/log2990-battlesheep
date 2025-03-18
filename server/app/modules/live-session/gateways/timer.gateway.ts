@@ -8,7 +8,7 @@ import { TimerService } from '@app/modules/live-session/services/timer.service';
 
 import { TimerInitializedEvent, TimerStopEvent, TimerUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { TimerEventType } from '@app/modules/live-session/events/event-types';
-import { TimerEvent, TimerUpdateEventDto } from '@common/dto/time-event.dto';
+import { TimerEvent, TimerUpdateEventDto } from '@common/dtos/time-event.dto';
 
 @UsePipes(new ValidationPipe({ transform: true }))
 @WebSocketGateway({

@@ -9,7 +9,7 @@ import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
 import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.enum';
 import { ConnectionStatus, JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session.interface';
 import { LobbyFacadeService } from '@app/services/lobby-facade.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { BehaviorSubject, catchError, map, merge, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import { SocketClientService } from './socket-client.service';
 import { UserRoleService } from './user-role.service';

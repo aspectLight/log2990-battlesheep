@@ -16,7 +16,7 @@ import {
     RoomJoinedResponseDto,
     WaitingRoomEvent,
     WaitingRoomPlayerDto,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 
 /**
  * @interface ValidationResult
@@ -190,9 +190,9 @@ export class CharacterCreationGateway implements OnGatewayInit {
     }
 
     private validateSessionAndPlayer(params: SessionPlayerValidationParams): ValidationResult {
-        const { roomId, playerId, playerAvatar } = params;
+        const { roomId, playerId } = params;
 
-        const validations: ValidationResult[] = this.runValidationSequence(roomId, playerId, playerAvatar);
+        const validations: ValidationResult[] = this.runValidationSequence(roomId, playerId);
         const failedValidation = validations.find((result) => !result.isValid);
 
         if (failedValidation) {
@@ -203,7 +203,7 @@ export class CharacterCreationGateway implements OnGatewayInit {
         return { isValid: true, lobby: validLobby };
     }
 
-    private runValidationSequence(roomId: string, playerId: string, playerAvatar: Avatar): ValidationResult[] {
+    private runValidationSequence(roomId: string, playerId: string): ValidationResult[] {
         const lobbyResult = this.validateLobbyExists(roomId, playerId);
         if (!lobbyResult.isValid) {
             return [lobbyResult];
@@ -217,7 +217,6 @@ export class CharacterCreationGateway implements OnGatewayInit {
             this.validatePlayerInRoom(lobby, playerId, roomId),
             this.validateRoomCapacity(lobby, playerId, roomId),
             this.validateRoomNotLocked(lobby, playerId, roomId),
-            this.validateAvatarAvailability(roomId, playerAvatar, playerId),
         ];
     }
 
@@ -277,19 +276,6 @@ export class CharacterCreationGateway implements OnGatewayInit {
         }
 
         return { isValid: true, lobby };
-    }
-
-    private validateAvatarAvailability(roomId: string, playerAvatar: Avatar, playerId: string): ValidationResult {
-        if (!this.dependencies.avatarManager.isAvatarAvailable(roomId, playerAvatar)) {
-            return this.createErrorResponse({
-                roomId,
-                playerId,
-                reason: RoomFailureReason.PlayerAlreadyInRoom,
-                message: `Avatar ${playerAvatar} is not available in room ${roomId}`,
-            });
-        }
-
-        return { isValid: true };
     }
 
     private createErrorResponse(params: ErrorResponseParams): ValidationResult {

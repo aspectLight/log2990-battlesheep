@@ -4,7 +4,7 @@ import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { GridPositionService } from '@app/modules/live-session/services/grid-position.service';
 import { MovementCalculatorService, MovementOptions } from '@app/modules/live-session/services/movement-calculator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager.service';
-import { PlayerAttributeUpdatedEventDto } from '@common/dto/player-event.dto';
+import { PlayerAttributeUpdatedEventDto } from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Injectable, Logger } from '@nestjs/common';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';

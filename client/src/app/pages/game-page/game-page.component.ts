@@ -22,7 +22,7 @@ import { GameStateSocketService } from '@app/services/game-state-socket.service'
 import { NotificationNavigationService } from '@app/services/notification-navigation.service';
 import { NotificationService } from '@app/services/notification.service';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { GameEndReason } from '@common/dto/game-event.dto';
+import { GameEndReason } from '@common/dtos/game-event.dto';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -44,6 +44,7 @@ import { Subject, takeUntil } from 'rxjs';
     ],
     templateUrl: './game-page.component.html',
     styleUrls: ['./game-page.component.scss'],
+    standalone: true,
 })
 export class GamePageComponent implements OnInit, OnDestroy {
     private static readonly refreshFlagKey = 'gamePageRefreshFlag';

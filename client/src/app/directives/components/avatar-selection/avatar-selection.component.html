@@ -21,6 +21,13 @@
                     }
                 </div>
             </div>
+            } @else if(currentAvatarType() === selectedAvatar()) {
+            <div class="avatar-selection__claimed-overlay">
+                <div class="avatar-selection__claimed-icon">✓</div>
+                <div class="avatar-selection__claimed-message">
+                    <span>Votre sélection actuelle</span>
+                </div>
+            </div>
             }
         </div>
         }

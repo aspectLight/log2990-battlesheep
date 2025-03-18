@@ -1,4 +1,4 @@
-import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 
 import { DEFAULT_PATH_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { Direction, LineParameters, PATH_RENDERER_CONFIG, PathRendererConfig } from '@app/constants/canvas-renderers.constants';
@@ -18,16 +18,15 @@ export class PathRendererService implements OnDestroy {
     private readonly cancelOperation$: Subject<void>;
     private operationSubscription?: Subscription;
 
-    private readonly ngZone = inject(NgZone);
-    private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
 
-    constructor() {
+    constructor(boardService: BoardStateService) {
+        this.baseRenderer = new BaseRenderer(boardService);
+
         this.config = PATH_RENDERER_CONFIG;
         this.pathState$ = new BehaviorSubject<Position[]>([]);
         this.cancelOperation$ = new Subject<void>();
         this.operationSubscription = undefined;
-        this.baseRenderer = new BaseRenderer(this.boardService);
     }
 
     get canvas(): HTMLCanvasElement | null {
@@ -96,16 +95,14 @@ export class PathRendererService implements OnDestroy {
 
     private async createRenderingPromise(path: Position[]): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            this.ngZone.runOutsideAngular(() => {
-                this.operationSubscription = this.createPathRenderObservable(path)
-                    .pipe(
-                        takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
-                        finalize(() => resolve()),
-                    )
-                    .subscribe({
-                        error: (err) => reject(this.wrapError(err)),
-                    });
-            });
+            this.operationSubscription = this.createPathRenderObservable(path)
+                .pipe(
+                    takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
+                    finalize(() => resolve()),
+                )
+                .subscribe({
+                    error: (err) => reject(this.wrapError(err)),
+                });
         });
     }
 

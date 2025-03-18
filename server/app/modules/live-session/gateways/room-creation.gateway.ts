@@ -15,7 +15,7 @@ import {
     VerifyAccessCodeRequestDto,
     VerifyAccessCodeResponseDto,
     WaitingRoomEvent,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 
 /**
  * @interface CreateRoomResult

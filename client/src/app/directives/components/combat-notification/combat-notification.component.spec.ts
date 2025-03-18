@@ -5,13 +5,13 @@ import { Player } from '@app/interfaces/player.interface';
 import { CombatSocketService } from '@app/services/combat-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { CombatCompletedEventDto } from '@common/dto/combat-event.dto';
+import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject } from 'rxjs';
 import { CombatNotificationComponent } from './combat-notification.component';
 
-fdescribe('CombatNotificationComponent', () => {
+describe('CombatNotificationComponent', () => {
     let component: CombatNotificationComponent;
     let fixture: ComponentFixture<CombatNotificationComponent>;
     let mockCombatSocketService: jasmine.SpyObj<CombatSocketService>;
@@ -186,7 +186,7 @@ fdescribe('CombatNotificationComponent', () => {
     }));
 
     it('should clean up resources when destroyed', () => {
-        const clearTimeoutSpy = spyOn<any>(component, 'clearNotificationTimeout');
+        const clearTimeoutSpy = spyOn<unknown>(component, 'clearNotificationTimeout');
 
         fixture.destroy();
 

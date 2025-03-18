@@ -7,6 +7,10 @@ import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
 import { BaseRenderer } from './base-renderer.service';
 
+/**
+ * Test suite for BaseRenderer
+ * This service is used by PathRendererService and other rendering services
+ */
 describe('BaseRenderer', () => {
     let renderer: BaseRenderer;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
@@ -33,6 +37,13 @@ describe('BaseRenderer', () => {
         mockImage = new Image();
 
         renderer = new BaseRenderer(boardServiceMock);
+    });
+
+    // Minimal test to verify class exists and has basic functionality
+    describe('Class definition', () => {
+        it('should exist as a class', () => {
+            expect(BaseRenderer).toBeDefined();
+        });
     });
 
     describe('constructor', () => {

@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
 import { BoardConfig, Position } from '@app/interfaces/game.interface';
-import { GridCoordinateDto } from '@common/dto/board-event.dto';
-import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dto/game-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
+import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dtos/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';

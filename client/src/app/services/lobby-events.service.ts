@@ -4,7 +4,12 @@ import { RoomEvent } from '@app/interfaces/session.interface';
 import { ParticipantMapperService } from '@app/services/participant-mapper.service';
 import { WaitingRoomDtoMapperService } from '@app/services/waiting-room-dto-mapper.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
-import { AdminLeftNotificationDto, LobbyPlayersChangedEventDto, PlayerKickedNotificationDto, WaitingRoomPlayerDto } from '@common/dto/room-event.dto';
+import {
+    AdminLeftNotificationDto,
+    LobbyPlayersChangedEventDto,
+    PlayerKickedNotificationDto,
+    WaitingRoomPlayerDto,
+} from '@common/dtos/room-event.dto';
 import { Observable, Subject } from 'rxjs';
 import { LobbyStateService } from './lobby-state.service';
 

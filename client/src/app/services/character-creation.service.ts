@@ -2,10 +2,12 @@ import { computed, inject, Injectable, OnDestroy, Signal, signal } from '@angula
 import { ROUTES } from '@app/constants/routes.constants';
 import { UserRole } from '@app/enums/connection.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
-import { CharacterCreationParams } from '@app/model/character';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { CharacterCreationParams } from '@app/models/character';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
-import { catchError, map, Observable, Subject, tap } from 'rxjs';
+import { Avatar } from '@common/enums/avatar.enum';
+import { catchError, from, map, Observable, Subject, tap } from 'rxjs';
+import { AvatarAvailabilityService } from './avatar-availability.service';
 import { CharacterBuilderService } from './character-builder.service';
 import { GameSelectionService } from './game-selection.service';
 import { LobbyFacadeService } from './lobby-facade.service';
@@ -26,6 +28,7 @@ export class CharacterCreationService implements OnDestroy {
     readonly sessionErrorMessage: Signal<string | null>;
     readonly sessionLoading: Signal<boolean>;
     readonly errorReason: Signal<RoomFailureReason | null>;
+    readonly isCharacterConfirmed: Signal<boolean>;
 
     private readonly errorMessageSignal = signal<string | null>(null);
     private readonly isLoadingSignal = signal<boolean>(false);
@@ -33,12 +36,14 @@ export class CharacterCreationService implements OnDestroy {
     private readonly sessionErrorMessageSignal = signal<string | null>(null);
     private readonly sessionLoadingSignal = signal<boolean>(false);
     private readonly errorReasonSignal = signal<RoomFailureReason | null>(null);
+    private readonly isCharacterConfirmedSignal = signal<boolean>(false);
     private readonly destroy$ = new Subject<void>();
 
     private readonly characterBuilderService = inject(CharacterBuilderService);
     private readonly userRoleService = inject(UserRoleService);
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly gameSelection = inject(GameSelectionService);
+    private readonly avatarAvailability = inject(AvatarAvailabilityService);
 
     private readonly navigationRequest = new Subject<NavigationRequest>();
 
@@ -54,6 +59,7 @@ export class CharacterCreationService implements OnDestroy {
         this.sessionErrorMessage = computed(() => this.sessionErrorMessageSignal());
         this.sessionLoading = computed(() => this.sessionLoadingSignal());
         this.errorReason = computed(() => this.errorReasonSignal());
+        this.isCharacterConfirmed = computed(() => this.isCharacterConfirmedSignal());
     }
 
     get roomId(): Signal<string | null> {
@@ -74,15 +80,26 @@ export class CharacterCreationService implements OnDestroy {
 
     handleCharacterCreation(): Observable<boolean> {
         const socketId = this.lobbyFacade.currentPlayerId();
+        const character = this.characterBuilderService.getCurrentCharacter();
+
         if (!socketId) {
             throw new Error('Socket ID is missing');
         }
+
+        if (!character) {
+            throw new Error('Character data is missing');
+        }
+
+        // Automatically lock the character for all users
+        this.characterBuilderService.lockCharacter();
+        this.isCharacterConfirmedSignal.set(true);
 
         const params = this.characterBuilderService.getCharacterCreationParams(socketId);
 
         if (this.userRoleService.isCreator()) {
             return this.createRoomWithCharacter();
         }
+
         return this.completeCharacterCreation(params).pipe(map(() => true));
     }
 
@@ -171,5 +188,41 @@ export class CharacterCreationService implements OnDestroy {
         } else {
             this.errorReasonSignal.set(null);
         }
+    }
+
+    confirmCharacter(): Observable<boolean> {
+        this.isLoadingSignal.set(true);
+        this.errorMessageSignal.set(null);
+
+        const roomId = this.lobbyFacade.roomId();
+        const character = this.characterBuilderService.getCurrentCharacter();
+
+        if (!roomId) {
+            this.isLoadingSignal.set(false);
+            this.errorMessageSignal.set('Missing room information');
+            return from([false]);
+        }
+
+        return this.claimAvatarAndUpdateState(roomId, character.avatar);
+    }
+
+    private claimAvatarAndUpdateState(roomId: string, avatar: Avatar): Observable<boolean> {
+        return from(this.avatarAvailability.claimAvatar(roomId, avatar)).pipe(
+            tap((success) => {
+                this.isLoadingSignal.set(false);
+                if (success) {
+                    this.characterBuilderService.lockCharacter();
+                    this.isCharacterConfirmedSignal.set(true);
+                } else {
+                    this.errorMessageSignal.set('Failed to claim the selected avatar. It may have been chosen by another player.');
+                    this.isAvatarTakenSignal.set(true);
+                }
+            }),
+            catchError((error) => {
+                this.isLoadingSignal.set(false);
+                this.errorMessageSignal.set('Failed to confirm character: ' + (error.message || 'Unknown error'));
+                return from([false]);
+            }),
+        );
     }
 }

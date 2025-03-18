@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
 import { CharacterSessionBuilder } from '@app/interfaces/player.interface';
-import { LobbyCreationParams } from '@app/model/lobby';
-import { CompleteLobbyParticipant } from '@app/model/participants';
-import { CreateRoomRequestDto } from '@common/dto/room-event.dto';
+import { LobbyCreationParams } from '@app/models/lobby';
+import { CompleteLobbyParticipant } from '@app/models/participants';
+import { CreateRoomRequestDto } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { CharacterSessionMapperService } from './character-session-mapper.service';

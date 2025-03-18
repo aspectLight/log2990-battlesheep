@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { ROOM_ENDED_MESSAGES, ROOM_ENDED_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason, RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
 @Injectable({
     providedIn: 'root',

@@ -9,7 +9,7 @@ import { SessionTransitionService } from '@app/modules/live-session/services/ses
 
 import { PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
-import { GameEndedEventDto, GameEndReason, GameSocketEvent } from '@common/dto/game-event.dto';
+import { GameEndedEventDto, GameEndReason, GameSocketEvent } from '@common/dtos/game-event.dto';
 
 /**
  * @interface GameEndContext

@@ -1,58 +1,31 @@
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { GameDisplayService } from '@app/services/game-display.service';
-import { GameSelectionService } from '@app/services/game-selection.service';
-import { UserRoleService } from '@app/services/user-role.service';
-import { of } from 'rxjs';
+import { Router } from '@angular/router';
+import { ROUTES } from '@app/constants/routes.constants';
 import { AdminGamesPageComponent } from './admin-games-page.component';
 
 describe('AdminGamesPageComponent', () => {
     let component: AdminGamesPageComponent;
-    let fixture: ComponentFixture<AdminGamesPageComponent>;
+    let routerSpy: jasmine.SpyObj<Router>;
 
-    // Mocks pour les services
-    const gameDisplayServiceMock = {
-        displays: () => [],
-        getGameDisplays: () => {
-            /* Mock vide pour les tests */
-        },
-        getGameVisibility: () => of({}),
-        checkIfGameExists: () => of({}),
-        deleteGame: () => of({}),
-        toggleVisibility: () => of({}),
-    };
-
-    const userRoleServiceMock = {
-        setCreator: () => {
-            /* Mock vide pour les tests */
-        },
-    };
-
-    const gameSelectionServiceMock = {
-        selectGame: () => {
-            /* Mock vide pour les tests */
-        },
-    };
-
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [AdminGamesPageComponent],
-            providers: [
-                provideHttpClientTesting(),
-                provideRouter([]),
-                { provide: GameDisplayService, useValue: gameDisplayServiceMock },
-                { provide: UserRoleService, useValue: userRoleServiceMock },
-                { provide: GameSelectionService, useValue: gameSelectionServiceMock },
-            ],
-        }).compileComponents();
-
-        fixture = TestBed.createComponent(AdminGamesPageComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
+    beforeEach(() => {
+        routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+        component = new AdminGamesPageComponent(routerSpy);
     });
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should have isAdmin set to true', () => {
+        expect(component.isAdmin).toBeTrue();
+    });
+
+    it('should navigate to home page when onReturn is called', () => {
+        component.onReturn();
+        expect(routerSpy.navigate).toHaveBeenCalledWith([ROUTES.home]);
+    });
+
+    it('should navigate to setup game page when createGame is called', () => {
+        component.createGame();
+        expect(routerSpy.navigate).toHaveBeenCalledWith([ROUTES.admin.setupGame]);
     });
 });

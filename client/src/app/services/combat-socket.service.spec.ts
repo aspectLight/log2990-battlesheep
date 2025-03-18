@@ -5,7 +5,7 @@ import {
     CombatInitializeResponseDto,
     CombatResponseStatus,
     CombatSocketEvent,
-} from '@common/dto/combat-event.dto';
+} from '@common/dtos/combat-event.dto';
 import { Subject, of } from 'rxjs';
 import { CombatSocketService } from './combat-socket.service';
 import { SocketClientService } from './socket-client.service';

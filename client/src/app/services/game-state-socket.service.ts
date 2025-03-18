@@ -2,7 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { CurrentPlayerChangedEventDto, GameEndedEventDto, GameSocketEvent, NextPlayerChangedEventDto } from '@common/dto/game-event.dto';
+import { CurrentPlayerChangedEventDto, GameEndedEventDto, GameSocketEvent, NextPlayerChangedEventDto } from '@common/dtos/game-event.dto';
 
 import { SocketClientService } from './socket-client.service';
 

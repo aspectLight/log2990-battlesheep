@@ -15,7 +15,7 @@
                                 class="toggle-lock-button"
                                 [class.locked]="isRoomLocked()"
                                 (click)="toggleRoomLock()"
-                                [disabled]="isTogglingLock() || isStartingGame() || isLoading()"
+                                [disabled]="isTogglingLock() || isStartingGame() || isLoading() || (isRoomLocked() && isUnlockButtonDisabled())"
                             >
                                 @if (isTogglingLock()) {
                                 <span>En cours...</span>

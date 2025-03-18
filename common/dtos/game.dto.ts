@@ -1,4 +1,4 @@
-import { PositionDto } from '@common/dto/position.dto';
+import { PositionDto } from '@common/dtos/position.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';

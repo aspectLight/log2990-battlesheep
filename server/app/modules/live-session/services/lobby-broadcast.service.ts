@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Server } from 'socket.io';
 
-import { AvailableCharacterEventDto, WaitingRoomEvent } from '@common/dto/room-event.dto';
+import { AvailableCharacterEventDto, WaitingRoomEvent } from '@common/dtos/room-event.dto';
 
 import { AvatarManagerService } from './avatar-manager.service';
 import { PlayerDtoMapperService } from './player-dto-mapper.service';

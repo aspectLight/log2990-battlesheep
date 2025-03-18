@@ -4,7 +4,7 @@ import { COMBAT_NOTIFICATION_TIMEOUT, getCombatVictoryMessage } from '@app/const
 import { CombatSocketService } from '@app/services/combat-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { CombatCompletedEventDto } from '@common/dto/combat-event.dto';
+import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
