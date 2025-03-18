@@ -54,6 +54,17 @@ export class PossibleMovesHighlightService {
         }
     }
 
+    refreshHighlights(): void {
+        if (
+            this.latestPositions.length > 0 &&
+            this.gameState.isMyTurn() &&
+            this.canvasController.movementState() !== PlayerMovementState.Moving &&
+            !this.isDebugModeEnabled
+        ) {
+            this.highlightRenderer.update(this.latestPositions);
+        }
+    }
+
     isValidPosition(position: Position): boolean {
         return this.latestPositions.some((validPos) => validPos.row === position.row && validPos.col === position.col);
     }
@@ -185,17 +196,6 @@ export class PossibleMovesHighlightService {
             }
         } else {
             this.clearAllRendering();
-        }
-    }
-
-    refreshHighlights(): void {
-        if (
-            this.latestPositions.length > 0 &&
-            this.gameState.isMyTurn() &&
-            this.canvasController.movementState() !== PlayerMovementState.Moving &&
-            !this.isDebugModeEnabled
-        ) {
-            this.highlightRenderer.update(this.latestPositions);
         }
     }
 }

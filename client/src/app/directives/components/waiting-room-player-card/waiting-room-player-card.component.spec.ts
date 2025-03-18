@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PLAYER_LABELS } from '@app/constants/game-ui.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
-import { BasicLobbyParticipant, CompleteLobbyParticipant, LobbyParticipant } from '@app/model/participants';
+import { BasicLobbyParticipant, CompleteLobbyParticipant, LobbyParticipant } from '@app/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { WaitingRoomPlayerCardComponent } from './waiting-room-player-card.component';
@@ -118,7 +118,8 @@ describe('WaitingRoomPlayerCardComponent', () => {
     });
 
     it('should get avatar path for complete participant', () => {
-        expect(component.playerAvatar()).toBe(AVATAR_IMAGES_PATHS[mockCompletePlayer.avatar]);
+        const avatarKey = mockCompletePlayer.avatar as Avatar;
+        expect(component.playerAvatar()).toBe(AVATAR_IMAGES_PATHS[avatarKey]);
     });
 
     it('should return null avatar path for basic participant', () => {

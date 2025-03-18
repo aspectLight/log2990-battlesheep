@@ -98,6 +98,26 @@ describe('SocketClientService', () => {
             // Verify updateSocketId was called at least once
             expect(updateSocketIdSpy).toHaveBeenCalled();
         });
+
+        it('should setup socket event handlers for connect and disconnect', () => {
+            // Create a mock socket with the 'on' method that we can verify
+            const localSocket = jasmine.createSpyObj('socket', ['on', 'disconnect', 'emit']);
+            localSocket.id = 'test-id';
+            localSocket.connected = true;
+
+            // Setup io to return our mock socket
+            (window as any).io = jasmine.createSpy('io').and.returnValue(localSocket);
+
+            // Ensure we don't have a socket yet
+            (service as any).socket = undefined;
+
+            // Call connect
+            service.connect();
+
+            // Verify socket.on was called with the correct event names
+            expect(localSocket.on).toHaveBeenCalledWith(SOCKET_EVENTS.connect, jasmine.any(Function));
+            expect(localSocket.on).toHaveBeenCalledWith(SOCKET_EVENTS.disconnect, jasmine.any(Function));
+        });
     });
 
     describe('disconnect', () => {
@@ -365,14 +385,61 @@ describe('SocketClientService', () => {
     });
 
     describe('updateSocketId', () => {
-        it('should update socketId$ with a new ID', async () => {
-            (service as any).socket = mockSocket;
-            mockSocket.connected = true;
-            const newId = 'new-test-socket-id';
-            (service as any).socket.id = newId;
+        it('should update the socketId$ with the socket id', () => {
+            // Create a BehaviorSubject
+            (service as any).socketId$ = new BehaviorSubject<string | null>(null);
+
+            // Create a mock socket with an ID
+            (service as any).socket = { id: 'test-socket-id' };
+
+            // Call the method
             (service as any).updateSocketId();
-            const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
-            expect(result).toBe(newId);
+
+            // Verify the ID was updated
+            expect((service as any).socketId$.getValue()).toBe('test-socket-id');
+        });
+    });
+
+    describe('socket event handlers', () => {
+        it('should register event handlers for connect and disconnect', () => {
+            // Mock the socket and io
+            const socketMock = jasmine.createSpyObj('socket', ['on', 'disconnect', 'emit']);
+            socketMock.id = 'test-socket-id';
+            socketMock.connected = true;
+
+            const ioMock = jasmine.createSpy('io').and.returnValue(socketMock);
+            (window as any).io = ioMock;
+
+            // Create a new service instance
+            const testService = new SocketClientService();
+
+            // Connect to set up handlers
+            testService.connect();
+
+            // Verify the event handlers were registered
+            expect(socketMock.on).toHaveBeenCalledWith(SOCKET_EVENTS.connect, jasmine.any(Function));
+            expect(socketMock.on).toHaveBeenCalledWith(SOCKET_EVENTS.disconnect, jasmine.any(Function));
+        });
+    });
+
+    describe('socket-client event handlers', () => {
+        it('should test functions that would be triggered by socket events', () => {
+            const localService = TestBed.inject(SocketClientService);
+
+            // Create a BehaviorSubject for socketId$
+            (localService as any).socketId$ = new BehaviorSubject<string | null>('test-id');
+
+            // Create a mock socket with ID
+            const mockSocketLocal = { id: 'socket-id-123' };
+            (localService as any).socket = mockSocketLocal;
+
+            // Test the updateSocketId method which is called by connect event (line 28)
+            (localService as any).updateSocketId();
+            expect((localService as any).socketId$.getValue()).toBe('socket-id-123');
+
+            // Test setting socketId$ to null which is done by disconnect event (line 32)
+            (localService as any).socketId$.next(null);
+            expect((localService as any).socketId$.getValue()).toBeNull();
         });
     });
 });

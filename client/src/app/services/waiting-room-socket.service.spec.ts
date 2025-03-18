@@ -5,6 +5,9 @@ import { Observable } from 'rxjs';
 import {
     AdminLeftNotificationDto,
     AvailableCharacterEventDto,
+    AvatarClaimCountChangedDto,
+    ClaimAvatarRequestDto,
+    ClaimAvatarResponseDto,
     CompleteCharacterCreationRequestDto,
     CreateRoomRequestDto,
     GameStartedNotificationDto,
@@ -407,6 +410,52 @@ describe('WaitingRoomSocketService', () => {
             service.onGameStarted().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(WaitingRoomEvent.GameStartedNotification, jasmine.any(Function));
+            });
+        });
+    });
+
+    describe('claimAvatar', () => {
+        it('should send claim avatar request and return response observable', () => {
+            const request: ClaimAvatarRequestDto = {
+                roomId: 'room-123',
+                playerAvatar: Avatar.BlueWarrior,
+            };
+            const mockResponse: ClaimAvatarResponseDto = {
+                success: true,
+            };
+            const mockResponseObservable = new Observable<ClaimAvatarResponseDto>((observer) => {
+                observer.next(mockResponse);
+                observer.complete();
+            });
+
+            mockSocketClientService.sendObservable.and.returnValue(mockResponseObservable);
+
+            const result = service.claimAvatar(request);
+
+            expect(mockSocketClientService.sendObservable).toHaveBeenCalledWith(WaitingRoomEvent.ClaimAvatar, request, jasmine.any(Object));
+
+            result.subscribe((response) => {
+                expect(response).toEqual(mockResponse);
+            });
+        });
+    });
+
+    describe('onAvatarClaimCountChanged', () => {
+        it('should return observable that emits when avatar claim count changes', () => {
+            const mockEventData: AvatarClaimCountChangedDto = {
+                roomId: 'room-123',
+                avatars: [Avatar.BlueWarrior, Avatar.RedWarrior],
+            };
+
+            mockSocketClientService.on.and.callFake((event, handler) => {
+                if (event === WaitingRoomEvent.AvatarClaimCountChanged) {
+                    (handler as any)(mockEventData);
+                }
+            });
+
+            service.onAvatarClaimCountChanged().subscribe((data) => {
+                expect(data).toEqual(mockEventData);
+                expect(mockSocketClientService.on).toHaveBeenCalledWith(WaitingRoomEvent.AvatarClaimCountChanged, jasmine.any(Function));
             });
         });
     });

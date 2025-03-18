@@ -199,4 +199,52 @@ describe('GameInitializationSocketService', () => {
             expect((service as any).destroy$.complete).toHaveBeenCalled();
         });
     });
+
+    describe('reset', () => {
+        it('should reset gameInitialization$ to null', () => {
+            // Setup initial state
+            const validResponse: GameInitializationResponseDto = {
+                success: true,
+                sessionId: 'session123',
+                liveSession: {
+                    channelId: 'channel123',
+                    hostId: 'host123',
+                    config: {
+                        size: GameSize.Small,
+                        numberOfPlayers: 2,
+                    },
+                    state: {
+                        activePlayerId: 'player1',
+                        currentTurnPlayerId: 'player1',
+                        turnTimeRemaining: 30,
+                        activeParticipantCount: 2,
+                        possiblePositions: [],
+                    },
+                    participants: [],
+                    worldMap: {
+                        size: GameSize.Small,
+                        terrain: [],
+                        objects: [],
+                    },
+                },
+            };
+
+            const onHandler = mockSocketClientService.on.calls.mostRecent().args[1];
+            onHandler(validResponse);
+
+            // Verify initial state
+            const initialSpy = jasmine.createSpy('initialSubscriber');
+            service.onGameInitialized().subscribe(initialSpy);
+            expect(initialSpy).toHaveBeenCalledWith(validResponse);
+
+            // Call reset
+            service.reset();
+
+            // Subscribe again
+            const resetSpy = jasmine.createSpy('resetSubscriber');
+            service.onGameInitialized().subscribe(resetSpy);
+            // Verify that nothing is emitted after reset
+            expect(resetSpy).not.toHaveBeenCalled();
+        });
+    });
 });
