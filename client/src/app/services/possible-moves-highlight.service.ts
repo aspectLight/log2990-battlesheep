@@ -5,12 +5,15 @@ import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameStateSocketService } from '@app/services/game-state-socket.service';
+import { HoverPathService } from '@app/services/hover-path.service';
 import { PlayerSocketService } from '@app/services/player-socket.service';
-import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dto/game-event.dto';
-import { MovementCompletionDto } from '@common/dto/player-event.dto';
+import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dtos/game-event.dto';
+import { MovementCompletionDto } from '@common/dtos/player-event.dto';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { GameStateService } from './game-state.service';
 import { HighlightRendererService } from './highlight-renderer.service';
+
+const CLEAR_DELAY = 100;
 
 @Injectable({
     providedIn: 'root',
@@ -24,12 +27,16 @@ export class PossibleMovesHighlightService {
     private readonly highlightRenderer = inject(HighlightRendererService);
     private readonly gameInitSocket = inject(GameInitializationSocketService);
     private readonly debugModeService = inject(DebugModeStateService);
+    private readonly hoverPathService = inject(HoverPathService);
     private readonly injector = inject(Injector);
 
     private latestPositions: Position[] = [];
     private isDebugModeEnabled = false;
+    private previousTurnState = false;
 
     initialize(): void {
+        this.hoverPathService.initialize();
+
         this.setupTurnChangeListener();
         this.setupMovementStateListener();
         this.setupCurrentPlayerChangedListener();
@@ -38,6 +45,13 @@ export class PossibleMovesHighlightService {
         this.setupDebugModeListener();
 
         this.canvasController.validatePosition = this.isValidPosition.bind(this);
+
+        this.clearAllRendering();
+
+        this.previousTurnState = this.gameState.isMyTurn();
+        if (!this.previousTurnState) {
+            this.clearAllRendering();
+        }
     }
 
     isValidPosition(position: Position): boolean {
@@ -51,7 +65,7 @@ export class PossibleMovesHighlightService {
                 this.isDebugModeEnabled = isEnabled;
 
                 if (isEnabled) {
-                    this.clearHighlights();
+                    this.clearAllRendering();
                 } else if (
                     this.latestPositions.length > 0 &&
                     this.gameState.isMyTurn() &&
@@ -66,9 +80,26 @@ export class PossibleMovesHighlightService {
         toObservable(this.gameState.isMyTurn, { injector: this.injector })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((isMyTurn) => {
+                const turnChanged = this.previousTurnState !== isMyTurn;
+                this.previousTurnState = isMyTurn;
+
+                this.clearAllRendering();
+
                 if (!isMyTurn) {
-                    this.clearHighlights();
                     this.latestPositions = [];
+
+                    if (turnChanged) {
+                        this.hoverPathService.forceClearTurnEnd();
+
+                        setTimeout(() => {
+                            this.clearAllRendering();
+                            this.hoverPathService.forceClearTurnEnd();
+                        }, CLEAR_DELAY);
+                    }
+                } else if (turnChanged && this.latestPositions.length > 0) {
+                    setTimeout(() => {
+                        this.refreshHighlights();
+                    }, CLEAR_DELAY);
                 }
             });
     }
@@ -78,7 +109,7 @@ export class PossibleMovesHighlightService {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((movementState) => {
                 if (movementState === PlayerMovementState.Moving) {
-                    this.clearHighlights();
+                    this.clearAllRendering();
                 }
             });
     }
@@ -88,6 +119,8 @@ export class PossibleMovesHighlightService {
             .onCurrentPlayerChanged()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((event: CurrentPlayerChangedEventDto) => {
+                this.hoverPathService.clearAllPaths();
+
                 if (this.canvasController.movementState() !== PlayerMovementState.Moving) {
                     this.processAndDisplayMoves(event.possiblePositions);
                 }
@@ -99,6 +132,8 @@ export class PossibleMovesHighlightService {
             .onMovementComplete()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((event: MovementCompletionDto) => {
+                this.hoverPathService.clearAllPaths();
+
                 if (this.canvasController.movementState() !== PlayerMovementState.Moving) {
                     this.processAndDisplayMoves(event.possiblePositions);
                 }
@@ -113,8 +148,13 @@ export class PossibleMovesHighlightService {
                 if (response.success && response.liveSession?.state) {
                     const myId = this.gameState.myPlayerId();
                     const currentTurnPlayerId = response.liveSession.state.currentTurnPlayerId;
+
+                    this.clearAllRendering();
+
                     if (myId && myId === currentTurnPlayerId && this.canvasController.movementState() !== PlayerMovementState.Moving) {
                         this.processAndDisplayMoves(response.liveSession.state.possiblePositions);
+                    } else {
+                        this.hoverPathService.forceClearTurnEnd();
                     }
                 }
             });
@@ -122,6 +162,11 @@ export class PossibleMovesHighlightService {
 
     private clearHighlights(): void {
         this.highlightRenderer.clear();
+    }
+
+    private clearAllRendering(): void {
+        this.clearHighlights();
+        this.hoverPathService.clearAllPaths();
     }
 
     private processAndDisplayMoves(possiblePositions: { row: number; col: number }[]): void {
@@ -133,9 +178,24 @@ export class PossibleMovesHighlightService {
 
             this.latestPositions = positions;
 
+            this.hoverPathService.updateValidPositions(positions);
+
             if (!this.isDebugModeEnabled) {
                 this.highlightRenderer.update(positions);
             }
+        } else {
+            this.clearAllRendering();
+        }
+    }
+
+    refreshHighlights(): void {
+        if (
+            this.latestPositions.length > 0 &&
+            this.gameState.isMyTurn() &&
+            this.canvasController.movementState() !== PlayerMovementState.Moving &&
+            !this.isDebugModeEnabled
+        ) {
+            this.highlightRenderer.update(this.latestPositions);
         }
     }
 }

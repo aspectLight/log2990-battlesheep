@@ -75,12 +75,13 @@ export class PlayerManager {
                 return;
             }
 
-            if (player.spawnPoint.row === newPosition.row && player.spawnPoint.col === newPosition.col) {
+            if (player.position.row === newPosition.row && player.position.col === newPosition.col) {
+                this.logger.debug(`Position for player ${playerId} unchanged, skipping update`);
                 return session;
             }
 
             player.position = newPosition;
-            this.logger.log(`Updated position for player ${playerId}`);
+            this.logger.log(`Updated position for player ${playerId} to (${newPosition.row}, ${newPosition.col})`);
             return session;
         });
     }

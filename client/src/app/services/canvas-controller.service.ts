@@ -101,6 +101,13 @@ export class CanvasControllerService {
             return;
         }
 
+        const tile = this.boardStateService.getTileAt(position);
+        const selection = this.tileSelectionService.getSelectedTile()();
+        if (tile.type === TileType.Door && selection === TileType.Door) {
+            await this.boardService.toggleTileState(position);
+            return;
+        }
+
         await this.placeTileIfSelected(position);
     }
 

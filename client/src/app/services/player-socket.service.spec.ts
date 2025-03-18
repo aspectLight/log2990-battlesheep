@@ -3,7 +3,7 @@ import { Observable, Subject } from 'rxjs';
 
 import { Position } from '@app/interfaces/game.interface';
 
-import { GridCoordinateDto } from '@common/dto/board-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import {
     MovementCompletionDto,
     PlayerAbandonmentEventDto,
@@ -17,7 +17,7 @@ import {
     PlayerPositionEventDto,
     PlayerSocketEvent,
     PositionUpdateType,
-} from '@common/dto/player-event.dto';
+} from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
 import { PlayerSocketService } from './player-socket.service';

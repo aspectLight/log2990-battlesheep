@@ -5,7 +5,7 @@ import { PLAYER_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { WaitingRoomPlayerCardComponent } from '@app/directives/components/waiting-room-player-card/waiting-room-player-card.component';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { NotificationService } from '@app/services/notification.service';
 import { firstValueFrom } from 'rxjs';

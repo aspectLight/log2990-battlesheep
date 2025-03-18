@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy, effect, inject } from '@angular/core';
+import { Injectable, OnDestroy, effect, inject } from '@angular/core';
 
 import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -14,7 +14,6 @@ import { BaseRenderer } from './base-renderer.service';
 })
 export class AvatarRendererService implements OnDestroy {
     private readonly playerService = inject(GamePlayerService);
-    private readonly ngZone = inject(NgZone);
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
 
@@ -39,15 +38,13 @@ export class AvatarRendererService implements OnDestroy {
         effect(() => {
             const dirtyPositions = this.playerService.getDirtyPositions();
             if (dirtyPositions.size > 0) {
-                this.ngZone.runOutsideAngular(async () => {
-                    try {
-                        await this.processPositions(dirtyPositions);
-                    } catch (error) {
+                this.processPositions(dirtyPositions)
+                    .catch(() => {
                         // Silently handle rendering errors during transitions
-                    } finally {
+                    })
+                    .finally(() => {
                         this.playerService.clearDirtyPositions();
-                    }
-                });
+                    });
             }
         });
     }
@@ -57,7 +54,6 @@ export class AvatarRendererService implements OnDestroy {
             return;
         }
 
-        // Check if canvas is initialized without throwing
         try {
             this.baseRenderer.validateInitialization();
         } catch (error) {

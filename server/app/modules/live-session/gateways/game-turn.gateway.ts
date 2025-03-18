@@ -8,12 +8,42 @@ import { PlayerMovementFacadeService } from '@app/modules/live-session/services/
 
 import { CurrentPlayerChangedEvent, NextPlayerChangedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameTurnEventType } from '@app/modules/live-session/events/event-types';
-import { CurrentPlayerChangedEventDto, GameSocketEvent, NextPlayerChangedEventDto } from '@common/dto/game-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
+import { GameSocketEvent } from '@common/dtos/game-event.dto';
+
 /**
  * @interface PlayerChangeContext
  * @description Context for player change events
  */
 interface PlayerChangeContext {
+    readonly channelId: string;
+    readonly playerId: string;
+}
+
+/**
+ * @interface TurnTransitionResult
+ * @description Result of a player turn transition operation
+ */
+interface TurnTransitionResult {
+    readonly success: boolean;
+    readonly possibleMoves: GridCoordinateDto[];
+}
+
+/**
+ * @interface CurrentPlayerChangedPayload
+ * @description Event payload for current player changed
+ */
+interface CurrentPlayerChangedPayload {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly possiblePositions: GridCoordinateDto[];
+}
+
+/**
+ * @interface NextPlayerChangedPayload
+ * @description Event payload for next player changed
+ */
+interface NextPlayerChangedPayload {
     readonly channelId: string;
     readonly playerId: string;
 }
@@ -61,17 +91,23 @@ export class GameTurnGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
     }
 
     private setupEventListeners(): void {
+        this.setupCurrentPlayerListener();
+        this.setupNextPlayerListener();
+        this.logger.debug('All event listeners set up for game turn gateway');
+    }
+
+    private setupCurrentPlayerListener(): void {
         const currentPlayerSub = this.eventBus.on(
             GameTurnEventType.CurrentPlayerChanged,
             this.handleCurrentPlayerChangedEvent.bind(this),
             this.subscriberId,
         );
         this.eventSubscriptions.add(currentPlayerSub);
+    }
 
+    private setupNextPlayerListener(): void {
         const nextPlayerSub = this.eventBus.on(GameTurnEventType.NextPlayerChanged, this.handleNextPlayerChangedEvent.bind(this), this.subscriberId);
         this.eventSubscriptions.add(nextPlayerSub);
-
-        this.logger.debug('All event listeners set up for game turn gateway');
     }
 
     private handleCurrentPlayerChangedEvent(event: CurrentPlayerChangedEvent): void {
@@ -95,18 +131,10 @@ export class GameTurnGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
     private emitCurrentPlayerChanged(context: PlayerChangeContext): void {
         try {
             const { channelId, playerId } = context;
-            const turnTransition = this.playerMovementService.handlePlayerTurnTransition(channelId, playerId);
+            const turnTransition = this.handlePlayerTurnTransition(channelId, playerId);
 
-            if (turnTransition.success) {
-                const currentPlayerChangedPayload: CurrentPlayerChangedEventDto = {
-                    channelId,
-                    playerId,
-                    possiblePositions: turnTransition.possibleMoves,
-                };
-
-                this.server.to(channelId).emit(GameSocketEvent.CurrentPlayerChanged, currentPlayerChangedPayload);
-                this.logger.log(`Emitted current player changed with ${turnTransition.possibleMoves.length} possible moves for player ${playerId}`);
-
+            if (turnTransition) {
+                this.broadcastCurrentPlayerChanged(channelId, playerId, turnTransition.possibleMoves);
                 this.logger.log(`Successfully completed turn transition for player ${playerId}`);
             } else {
                 this.logger.error(`Failed to handle turn transition for player ${playerId} in channel ${channelId}`);
@@ -116,18 +144,63 @@ export class GameTurnGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
         }
     }
 
+    private handlePlayerTurnTransition(channelId: string, playerId: string): TurnTransitionResult | null {
+        try {
+            const turnTransition = this.playerMovementService.handlePlayerTurnTransition(channelId, playerId);
+
+            if (!turnTransition.success) {
+                return null;
+            }
+
+            return turnTransition;
+        } catch (error) {
+            this.handleError(`Error handling turn transition for player ${playerId} in channel ${channelId}`, error);
+            return null;
+        }
+    }
+
+    private broadcastCurrentPlayerChanged(channelId: string, playerId: string, possibleMoves: GridCoordinateDto[]): void {
+        try {
+            const payload = this.createCurrentPlayerChangedPayload(channelId, playerId, possibleMoves);
+            this.emitToChannel(channelId, GameSocketEvent.CurrentPlayerChanged, payload);
+            this.logCurrentPlayerChanged(playerId, possibleMoves);
+        } catch (error) {
+            this.handleError(`Error broadcasting current player changed event for channel ${channelId}`, error);
+        }
+    }
+
+    private createCurrentPlayerChangedPayload(channelId: string, playerId: string, possibleMoves: GridCoordinateDto[]): CurrentPlayerChangedPayload {
+        return {
+            channelId,
+            playerId,
+            possiblePositions: possibleMoves,
+        };
+    }
+
+    private logCurrentPlayerChanged(playerId: string, possibleMoves: GridCoordinateDto[]): void {
+        this.logger.log(`Emitted current player changed with ${possibleMoves.length} possible moves for player ${playerId}`);
+    }
+
     private emitNextPlayerChanged(context: PlayerChangeContext): void {
         try {
             const { channelId, playerId } = context;
-            const nextPlayerChangedPayload: NextPlayerChangedEventDto = {
-                channelId,
-                playerId,
-            };
-            this.server.to(channelId).emit(GameSocketEvent.NextPlayerChanged, nextPlayerChangedPayload);
+            const payload = this.createNextPlayerChangedPayload(channelId, playerId);
+            this.emitToChannel(channelId, GameSocketEvent.NextPlayerChanged, payload);
             this.logger.log(`Emitted next player changed event for player ${playerId} in channel ${channelId}`);
         } catch (error) {
             this.handleError(`Error emitting next player changed event for channel ${context.channelId}`, error);
         }
+    }
+
+    private createNextPlayerChangedPayload(channelId: string, playerId: string): NextPlayerChangedPayload {
+        return {
+            channelId,
+            playerId,
+        };
+    }
+
+    private emitToChannel<T>(channelId: string, eventType: string, payload: T): void {
+        this.server.to(channelId).emit(eventType, payload);
     }
 
     private cleanupEventListeners(): void {

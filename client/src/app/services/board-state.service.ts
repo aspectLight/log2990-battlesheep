@@ -33,7 +33,7 @@ export class BoardStateService implements OnDestroy {
 
     readonly isInitialized = computed(() => this.state() !== null && this.config() !== null);
 
-    private readonly destroy$ = new Subject<void>(); // Inutile à moins qu'on observe un truc
+    private readonly destroy$ = new Subject<void>();
 
     ngOnDestroy(): void {
         this.destroy$.next();
@@ -45,6 +45,13 @@ export class BoardStateService implements OnDestroy {
         const initialState = this.createInitialState(config);
         this.state.set(initialState);
         await this.markAllPositionsDirty();
+    }
+
+    reset(): void {
+        this.state.set(null);
+        this.config.set(null);
+        this.dirtyTiles.set(new Set<Position>());
+        this.dirtyItems.set(new Set<Position>());
     }
 
     getTileAt(position: Position): CanvasTile {

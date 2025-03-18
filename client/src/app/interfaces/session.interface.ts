@@ -1,8 +1,8 @@
 import { FormControl } from '@angular/forms';
 import { WaitingRoomError } from '@app/constants/game-session.constants';
 import { ConnectionState, NotificationType, RoomEventType } from '@app/enums/connection.enum';
-import { CompleteLobbyParticipant } from '@app/model/participants';
-import { RoomFailureReason, StartGameFailureReason } from '@common/dto/room-event.dto';
+import { CompleteLobbyParticipant } from '@app/models/participants';
+import { RoomFailureReason, StartGameFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -46,6 +46,7 @@ export interface JoinGameResponse {
  */
 export interface JoinGameState {
     readonly error: string | null;
+    errorReason?: RoomFailureReason;
 }
 
 /**
@@ -63,8 +64,6 @@ export interface VerifyAccessCodeResponse {
 export interface WaitingRoomPageState {
     isStartingGame: boolean;
     error: WaitingRoomError | null;
-    isRoomLocked: boolean;
-    isToggling: boolean;
     isLeavingRoom: boolean;
 }
 

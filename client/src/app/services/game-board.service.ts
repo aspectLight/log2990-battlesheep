@@ -3,8 +3,8 @@ import { Position } from '@app/interfaces/game.interface';
 import { GameInitMapper } from '@app/services/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { WorldGridSocketService } from '@app/services/world-grid-socket.service';
-import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dto/board-event.dto';
-import { GameInitializationResponseDto } from '@common/dto/game-event.dto';
+import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dtos/board-event.dto';
+import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject, takeUntil } from 'rxjs';
 import { BoardStateService } from './board-state.service';
@@ -26,6 +26,10 @@ export class GameBoardService implements OnDestroy {
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
+    }
+
+    reset(): void {
+        this.boardState.reset();
     }
 
     async initializeFromGameInit(gameInit: GameInitializationResponseDto): Promise<void> {

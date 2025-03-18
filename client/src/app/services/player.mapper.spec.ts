@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { GridCoordinateDto } from '@common/dto/board-event.dto';
-import { SessionParticipantDto } from '@common/dto/game-event.dto';
-import { PlayerPositionEventDto, PositionUpdateType } from '@common/dto/player-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
+import { SessionParticipantDto } from '@common/dtos/game-event.dto';
+import { PlayerPositionEventDto, PositionUpdateType } from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { PlayerMapper } from './player.mapper';

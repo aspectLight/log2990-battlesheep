@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { GameSocketEvent } from '@common/dto/game-event.dto';
+import { GameSocketEvent } from '@common/dtos/game-event.dto';
 
 import { GameService } from '@app/modules/game/services/game.service';
 import { countCompletedParticipants, isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
@@ -15,7 +15,7 @@ import {
     StartLiveSessionRequestDto,
     StartLiveSessionResponseDto,
     WaitingRoomEvent,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 
 /**
  * @interface LobbyValidationResult
@@ -71,38 +71,10 @@ export class SessionTransitionGateway implements OnGatewayInit {
     @SubscribeMessage(WaitingRoomEvent.StartLiveSession)
     async handleStartGame(@ConnectedSocket() client: Socket, @MessageBody() data: StartLiveSessionRequestDto): Promise<StartLiveSessionResponseDto> {
         try {
-            const { roomId } = data;
-            this.logger.log(`Request from client ${client.id} for room ${roomId}`);
-
-            const sessionParams: SessionStartParams = {
-                roomId,
-                clientId: client.id,
-            };
-
-            const validationResult = await this.validateLobby(sessionParams);
-            if (!validationResult.isValid) {
-                return validationResult.response;
-            }
-
-            const lobby = validationResult.lobby;
-
-            const playerCountResult = await this.validatePlayerCount(roomId, lobby);
-            if (!playerCountResult.isValid) {
-                return playerCountResult.response;
-            }
-
-            this.broadcastGameStartNotification(roomId);
-
-            const transitionResult = await this.performSessionTransition(roomId);
-            if (!transitionResult.success) {
-                return transitionResult.response;
-            }
-
-            this.logger.log(`Successfully started game for session ${roomId}`);
-            return { success: true };
+            const sessionParams = this.createSessionParams(client.id, data.roomId);
+            return await this.processGameStart(sessionParams);
         } catch (error) {
-            this.handleError('Error starting game', error);
-            return { success: false, reason: StartGameFailureReason.ServerError };
+            return this.handleGameStartError(error);
         }
     }
 
@@ -110,8 +82,83 @@ export class SessionTransitionGateway implements OnGatewayInit {
         this.logger.log('Session Transition Gateway initialized');
     }
 
+    private createSessionParams(clientId: string, roomId: string): SessionStartParams {
+        this.logger.log(`Request from client ${clientId} for room ${roomId}`);
+        return { roomId, clientId };
+    }
+
+    private async processGameStart(sessionParams: SessionStartParams): Promise<StartLiveSessionResponseDto> {
+        const { roomId } = sessionParams;
+
+        const validationResponse = await this.validateSessionConstraints(sessionParams);
+        if (validationResponse) {
+            return validationResponse;
+        }
+
+        return await this.initiateGameTransition(roomId);
+    }
+
+    private async validateSessionConstraints(params: SessionStartParams): Promise<StartLiveSessionResponseDto | null> {
+        const { roomId } = params;
+
+        const validationResult = await this.validateLobby(params);
+        if (!validationResult.isValid) {
+            return validationResult.response;
+        }
+
+        const lobby = validationResult.lobby;
+        const playerCountResult = await this.validatePlayerCount(roomId, lobby);
+        if (!playerCountResult.isValid) {
+            return playerCountResult.response;
+        }
+
+        return null;
+    }
+
+    private async initiateGameTransition(roomId: string): Promise<StartLiveSessionResponseDto> {
+        this.broadcastGameStartNotification(roomId);
+
+        const transitionResult = await this.performSessionTransition(roomId);
+        if (!transitionResult.success) {
+            return transitionResult.response;
+        }
+
+        this.logger.log(`Successfully started game for session ${roomId}`);
+        return { success: true };
+    }
+
+    private handleGameStartError(error: unknown): StartLiveSessionResponseDto {
+        this.handleError('Error starting game', error);
+        return {
+            success: false,
+            reason: StartGameFailureReason.ServerError,
+        };
+    }
+
     private async validateLobby(params: SessionStartParams): Promise<LobbyValidationResult> {
         const { roomId, clientId } = params;
+
+        const lobbyValidation = this.validateLobbyExists(roomId);
+        if (!lobbyValidation.isValid) {
+            return lobbyValidation;
+        }
+
+        const lobby = lobbyValidation.lobby;
+
+        const hostValidation = this.validateClientIsHost(clientId, lobby);
+        if (!hostValidation.isValid) {
+            return hostValidation;
+        }
+
+        const setupValidation = this.validateCharacterSetupComplete(roomId, lobby);
+        if (!setupValidation.isValid) {
+            return setupValidation;
+        }
+
+        return { isValid: true, lobby };
+    }
+
+    private validateLobbyExists(roomId: string): LobbyValidationResult {
         const lobby = this.dependencies.sessionRegistry.getSession(roomId);
 
         if (!lobby) {
@@ -122,17 +169,26 @@ export class SessionTransitionGateway implements OnGatewayInit {
             };
         }
 
-        this.logger.log(`Lobby found: ${roomId}, host: ${lobby.hostId}, client: ${clientId}`);
+        return { isValid: true, lobby };
+    }
+
+    private validateClientIsHost(clientId: string, lobby: GameLobby): LobbyValidationResult {
+        this.logger.log(`Lobby found: ${lobby.channelId}, host: ${lobby.hostId}, client: ${clientId}`);
 
         if (lobby.hostId !== clientId) {
-            this.logger.error(`Cannot start game: ${clientId} is not the host (${lobby.hostId}) of lobby ${roomId}`);
+            this.logger.error(`Cannot start game: ${clientId} is not the host (${lobby.hostId}) of lobby ${lobby.channelId}`);
             return {
                 isValid: false,
                 response: { success: false, reason: StartGameFailureReason.NotAdmin },
             };
         }
 
+        return { isValid: true, lobby };
+    }
+
+    private validateCharacterSetupComplete(roomId: string, lobby: GameLobby): LobbyValidationResult {
         const incompleteSetup = lobby.players.some((player) => !isCompleteParticipant(player));
+
         if (incompleteSetup) {
             this.logger.error(`Cannot start game: Not all players have completed character setup in lobby ${roomId}`);
             return {

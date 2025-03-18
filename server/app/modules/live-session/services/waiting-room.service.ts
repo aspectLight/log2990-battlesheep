@@ -121,18 +121,7 @@ export class WaitingRoomService {
             return false;
         }
 
-        if (!this.avatarManager.isAvatarAvailable(channelId, params.avatar)) {
-            this.logger.warn(`Avatar ${params.avatar} already in use in lobby ${channelId}`);
-            return false;
-        }
-
         const uniqueName = this.nameManager.suggestUniqueName(channelId, params.name);
-
-        const avatarClaimed = this.avatarManager.claimAvatar(channelId, params.avatar);
-        if (!avatarClaimed) {
-            this.logger.warn(`Failed to claim avatar ${params.avatar} for player ${params.playerId}`);
-            return false;
-        }
 
         const nameReserved = this.nameManager.reserveName(channelId, uniqueName);
         if (!nameReserved) {

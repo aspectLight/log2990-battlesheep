@@ -10,7 +10,6 @@
  * facilitates easier comprehension of the complete event system.
  */
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-import { AdminChangeReason } from '@common/dto/game-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { BaseEventPayload, BoardElement } from './event-models';
 import {
@@ -84,7 +83,6 @@ export interface AdminRoleTransferredEvent extends BaseEventPayload {
     readonly type: GameStateEventType.AdminRoleTransferred;
     readonly previousAdminId: string;
     readonly newAdminId: string;
-    readonly reason: AdminChangeReason;
 }
 
 export interface GameStateEventPayloadMap {

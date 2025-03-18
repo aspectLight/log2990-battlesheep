@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GameInitializationResponseDto, GameSocketEvent } from '@common/dto/game-event.dto';
+import { GameInitializationResponseDto, GameSocketEvent } from '@common/dtos/game-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';

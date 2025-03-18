@@ -16,7 +16,7 @@ import {
     PlayerMovementResponseDto,
     PlayerPositionEventDto,
     PlayerSocketEvent,
-} from '@common/dto/player-event.dto';
+} from '@common/dtos/player-event.dto';
 import { SocketClientService } from './socket-client.service';
 
 @Injectable({

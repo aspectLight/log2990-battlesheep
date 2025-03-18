@@ -4,12 +4,16 @@
  * to avoid tight coupling, allowing both components to develop independently
  * while providing more flexibility in the application architecture.
  */
-import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, Injector, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { PlayerMovementState } from '@app/enums/game.enum';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
+import { GameStateService } from '@app/services/game-state.service';
+import { HoverPathService } from '@app/services/hover-path.service';
 import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight.service';
 
 @Component({
@@ -29,12 +33,17 @@ export class GameCanvasComponent implements AfterViewInit {
 
     readonly gameRenderer = inject(GameCanvasRendererService);
     readonly gameCanvasController = inject(GameCanvasControllerService);
+    readonly gameStateService = inject(GameStateService);
     readonly highlightMediator = inject(PossibleMovesHighlightService);
     readonly debugModeService = inject(DebugModeStateService);
+    readonly hoverPathService = inject(HoverPathService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
+    readonly destroyRef = inject(DestroyRef);
+    readonly injector = inject(Injector);
 
     private readonly isInitializedSignal = signal<boolean>(false);
+    private lastHoverPosition: Position | null = null;
 
     @HostListener('mousedown', ['$event'])
     async onMouseDown(event: MouseEvent): Promise<void> {
@@ -43,6 +52,40 @@ export class GameCanvasComponent implements AfterViewInit {
         const position = this.getGridPosition(event);
         this.gameCanvasController.onMouseDown(event, position);
         event.preventDefault();
+    }
+
+    @HostListener('mousemove', ['$event'])
+    onMouseMove(event: MouseEvent): void {
+        if (!this.gameStateService.isMyTurn() || this.gameCanvasController.movementState() !== PlayerMovementState.Idle) {
+            if (this.lastHoverPosition) {
+                this.hoverPathService.onHoverEnd();
+                this.lastHoverPosition = null;
+            }
+            return;
+        }
+
+        if (!this.canHandleEvent(event)) {
+            if (this.lastHoverPosition) {
+                this.hoverPathService.onHoverEnd();
+                this.lastHoverPosition = null;
+            }
+            return;
+        }
+
+        const position = this.getGridPosition(event);
+
+        if (!this.lastHoverPosition || this.lastHoverPosition.row !== position.row || this.lastHoverPosition.col !== position.col) {
+            this.lastHoverPosition = position;
+            this.hoverPathService.onHover(position);
+        }
+    }
+
+    @HostListener('mouseleave')
+    onMouseLeave(): void {
+        if (this.lastHoverPosition) {
+            this.hoverPathService.onHoverEnd();
+            this.lastHoverPosition = null;
+        }
     }
 
     @HostListener('document:keydown', ['$event'])
@@ -62,7 +105,21 @@ export class GameCanvasComponent implements AfterViewInit {
     ngAfterViewInit(): void {
         if (this.hasCanvasReferences()) {
             this.initializeCanvasLayers();
+            this.setupTurnChangeEffect();
         }
+    }
+
+    private setupTurnChangeEffect(): void {
+        toObservable(this.gameStateService.isMyTurn, { injector: this.injector })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((isMyTurn) => {
+                if (!isMyTurn && this.lastHoverPosition) {
+                    this.hoverPathService.onHoverEnd();
+                    this.lastHoverPosition = null;
+                } else if (isMyTurn) {
+                    this.highlightMediator.refreshHighlights();
+                }
+            });
     }
 
     private initializeCanvasLayers(): void {

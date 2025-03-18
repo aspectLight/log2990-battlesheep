@@ -1,4 +1,4 @@
-import { Injectable, NgZone, effect, inject } from '@angular/core';
+import { Injectable, effect, inject } from '@angular/core';
 
 import { HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -11,7 +11,6 @@ import { BaseRenderer } from './base-renderer.service';
     providedIn: 'root',
 })
 export class ItemRendererService {
-    private readonly ngZone = inject(NgZone);
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
 
@@ -68,19 +67,21 @@ export class ItemRendererService {
             const dirtyRegions = this.boardService.dirtyItems();
             if (dirtyRegions.size === 0) return;
 
-            this.ngZone.runOutsideAngular(async () => {
-                const positions = Array.from(dirtyRegions);
-                try {
-                    if (positions.length > RENDER_BATCH_SIZE) {
-                        await this.batchRenderItems(positions);
-                    } else {
-                        await this.renderPositions(positions);
-                    }
-                } finally {
-                    this.boardService.dirtyItems.set(new Set());
-                }
-            });
+            this.processItems(dirtyRegions);
         });
+    }
+
+    private async processItems(dirtyRegions: Set<Position>): Promise<void> {
+        const positions = Array.from(dirtyRegions);
+        try {
+            if (positions.length > RENDER_BATCH_SIZE) {
+                await this.batchRenderItems(positions);
+            } else {
+                await this.renderPositions(positions);
+            }
+        } finally {
+            this.boardService.dirtyItems.set(new Set());
+        }
     }
 
     private async renderPositions(positions: Position[]): Promise<void> {

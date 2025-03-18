@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { RoomEventType } from '@app/enums/connection.enum';
-import { CharacterCreationParams } from '@app/model/character';
-import { LobbyCreationParams } from '@app/model/lobby';
-import { CompleteLobbyParticipant } from '@app/model/participants';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { CharacterCreationParams } from '@app/models/character';
+import { LobbyCreationParams } from '@app/models/lobby';
+import { CompleteLobbyParticipant } from '@app/models/participants';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Observable, of, Subject } from 'rxjs';

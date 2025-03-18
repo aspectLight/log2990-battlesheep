@@ -108,19 +108,21 @@ export class TurnHandlerService implements OnModuleInit {
 
         const hasNoSpeed = player.attributes[Attribute.Speed] <= 0;
         const hasNoActions = player.actionsPerRound <= 0;
-        const hasNoPlayersAround = !this.hasPlayersAround(session, playerId);
+        const hasPlayersAround = this.hasPlayersAround(session, playerId);
 
         this.logger.log(
             `Auto-end turn check for player ${playerId}: ` +
                 `Speed: ${player.attributes[Attribute.Speed]}, ` +
                 `Actions: ${player.actionsPerRound}, ` +
-                `Has players around: ${!hasNoPlayersAround}`,
+                `Has players around: ${hasPlayersAround}`,
         );
 
-        if (hasNoSpeed || (hasNoActions && hasNoPlayersAround)) {
+        const cannotDoAnything = hasNoSpeed && (hasNoActions || !hasPlayersAround);
+
+        if (cannotDoAnything) {
             this.logger.log(
                 `Auto-ending turn for player ${playerId} - ` +
-                    `No speed: ${hasNoSpeed}, No actions: ${hasNoActions}, No players around: ${hasNoPlayersAround}`,
+                    `No speed: ${hasNoSpeed}, No actions: ${hasNoActions}, Players around: ${hasPlayersAround}`,
             );
 
             this.handleForwardTurn(channelId, playerId);

@@ -12,7 +12,7 @@ import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterCreationService } from '@app/services/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
 import { NotificationService } from '@app/services/notification.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 
 @Component({
     selector: 'app-character-creation-page',
@@ -35,6 +35,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     readonly hasRoom: Signal<boolean>;
     readonly hasSelectedGame: Signal<boolean>;
     readonly errorReason: Signal<RoomFailureReason | null>;
+    readonly isCharacterConfirmed: Signal<boolean>;
 
     private readonly destroyRef = inject(DestroyRef);
     private readonly characterCreationService = inject(CharacterCreationService);
@@ -55,6 +56,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.hasRoom = this.characterCreationService.hasRoom;
         this.hasSelectedGame = computed(() => this.gameSelectionService.selectedGameId() !== null);
         this.errorReason = this.characterCreationService.errorReason;
+        this.isCharacterConfirmed = this.characterCreationService.isCharacterConfirmed;
 
         this.monitorSessionErrors();
     }

@@ -1,10 +1,11 @@
+/* eslint-disable max-lines */
 import { TestBed } from '@angular/core/testing';
-import { CharacterCreationParams } from '@app/model/character';
-import { LobbyCreationParams } from '@app/model/lobby';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CharacterCreationParams } from '@app/models/character';
+import { LobbyCreationParams } from '@app/models/lobby';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { CharacterSessionMapperService } from '@app/services/character-session-mapper.service';
 import { UserRoleService } from '@app/services/user-role.service';
-import { RoomFailureReason, StartGameFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason, StartGameFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';

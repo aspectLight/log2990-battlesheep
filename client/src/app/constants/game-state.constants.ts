@@ -1,7 +1,8 @@
 import { GameError } from '@app/enums/game.enum';
-import { GameEndReason } from '@common/dto/game-event.dto';
+import { GameEndReason } from '@common/dtos/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { NOTIFICATION_TIMING } from './notification.constants';
 
 /**
  * Game card error messages organized by user type
@@ -78,3 +79,5 @@ export const NEXT_PLAYER_NOTIFICATION_INTERVAL = {
     minValue: 0,
     maxValue: 3,
 } as const;
+
+export const GAME_END_NAVIGATION_DELAY = NOTIFICATION_TIMING.forcedNavigationDelay;

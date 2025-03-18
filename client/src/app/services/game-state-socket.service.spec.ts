@@ -1,15 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { GridCoordinateDto } from '@common/dto/board-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import {
-    AdminChangedEventDto,
-    AdminChangeReason,
     CurrentPlayerChangedEventDto,
     GameEndedEventDto,
     GameEndReason,
     GameSocketEvent,
-    GameStateSocketEvent,
     NextPlayerChangedEventDto,
-} from '@common/dto/game-event.dto';
+} from '@common/dtos/game-event.dto';
 import { GameStateSocketService } from './game-state-socket.service';
 import { SocketClientService } from './socket-client.service';
 
@@ -90,28 +87,6 @@ describe('GameStateSocketService', () => {
             service.onGameEnded().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(GameSocketEvent.GameEnded, jasmine.any(Function));
-            });
-        });
-    });
-
-    describe('onAdminRoleTransferred', () => {
-        it('should return an Observable that emits when admin role transferred events occur', () => {
-            const mockEventData: AdminChangedEventDto = {
-                channelId: 'channel123',
-                previousAdminId: 'admin456',
-                newAdminId: 'player123',
-                reason: AdminChangeReason.Disconnection,
-            };
-
-            mockSocketClientService.on.and.callFake((event, handler) => {
-                if (event === GameStateSocketEvent.AdminRoleTransferred) {
-                    (handler as any)(mockEventData);
-                }
-            });
-
-            service.onAdminRoleTransferred().subscribe((data) => {
-                expect(data).toEqual(mockEventData);
-                expect(mockSocketClientService.on).toHaveBeenCalledWith(GameStateSocketEvent.AdminRoleTransferred, jasmine.any(Function));
             });
         });
     });

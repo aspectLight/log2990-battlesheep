@@ -1,7 +1,7 @@
-import { getProjection } from '@app/common/mongo.utils';
+import { getProjection } from '@app/module-utils/mongo.utils';
 import { GAME_SIZE_TO_MAX_PLAYERS } from '@app/modules/game/constants/game-size-capacity.constants';
 import { Game, GameDocument } from '@app/modules/game/models/game.schema';
-import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, UpdateGameVisibilityDto } from '@common/dto/game.dto';
+import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, UpdateGameVisibilityDto } from '@common/dtos/game.dto';
 import { Visibility } from '@common/enums/visibility.enum';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';

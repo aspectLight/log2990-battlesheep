@@ -7,7 +7,7 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus.se
 
 import { PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType } from '@app/modules/live-session/events/event-types';
-import { PlayerAttributeUpdatedEventDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
+import { PlayerAttributeUpdatedEventDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
 /**

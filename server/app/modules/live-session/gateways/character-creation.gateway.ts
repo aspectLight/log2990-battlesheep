@@ -16,7 +16,7 @@ import {
     RoomJoinedResponseDto,
     WaitingRoomEvent,
     WaitingRoomPlayerDto,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 
 /**
  * @interface ValidationResult
@@ -87,48 +87,98 @@ export class CharacterCreationGateway implements OnGatewayInit {
         @MessageBody() data: CompleteCharacterCreationRequestDto,
     ): RoomJoinedResponseDto {
         try {
-            const { roomId, playerName, playerAvatar, attributeModifier, attributes } = data;
+            const { roomId, playerAvatar } = data;
             this.logger.log(`Character creation request from ${client.id} for session ${roomId}`);
 
-            const validationParams: SessionPlayerValidationParams = {
-                roomId,
-                playerId: client.id,
-                playerAvatar,
-            };
-
-            const validationResult = this.validateSessionAndPlayer(validationParams);
+            const validationResult = this.validateCharacterCreationRequest(roomId, client.id, playerAvatar);
             if (!validationResult.isValid) {
                 return validationResult.response;
             }
 
-            const characterParams: CharacterCreationParams = {
-                playerId: client.id,
-                name: playerName,
-                avatar: playerAvatar,
-                attributeModifier,
-                attributes,
-            };
-
-            const characterCreationResult = this.createCharacter(roomId, characterParams);
+            const characterParams = this.buildCharacterParams(client.id, data);
+            const characterCreationResult = this.processCharacterCreation(roomId, characterParams);
             if (!characterCreationResult.success) {
-                return { isJoined: false, reason: RoomFailureReason.RoomNotFound };
+                return this.createFailureResponse(RoomFailureReason.RoomNotFound);
             }
 
-            const broadcastResult = this.broadcastUpdatedState(roomId);
-            if (!broadcastResult.success) {
-                return { isJoined: false, reason: RoomFailureReason.RoomNotFound };
-            }
-
-            this.logger.log(`Character creation completed for player ${client.id} in session ${roomId}`);
-            return this.createSuccessResponse(broadcastResult);
+            return this.handleStateUpdate(roomId);
         } catch (error) {
-            this.handleGatewayError('Error completing character creation', error);
-            return { isJoined: false, reason: RoomFailureReason.RoomNotFound };
+            return this.handleCreationError(error);
         }
     }
 
     afterInit(): void {
         this.logger.log('Character Creation Gateway initialized');
+    }
+
+    private buildCharacterParams(playerId: string, data: CompleteCharacterCreationRequestDto): CharacterCreationParams {
+        const { playerName, playerAvatar, attributeModifier, attributes } = data;
+        return {
+            playerId,
+            name: playerName,
+            avatar: playerAvatar,
+            attributeModifier,
+            attributes,
+        };
+    }
+
+    private createFailureResponse(reason: RoomFailureReason): RoomJoinedResponseDto {
+        return { isJoined: false, reason };
+    }
+
+    private handleCreationError(error: unknown): RoomJoinedResponseDto {
+        this.handleGatewayError('Error completing character creation', error);
+        return this.createFailureResponse(RoomFailureReason.RoomNotFound);
+    }
+
+    private validateCharacterCreationRequest(roomId: string, playerId: string, playerAvatar: Avatar): ValidationResult {
+        const params: SessionPlayerValidationParams = {
+            roomId,
+            playerId,
+            playerAvatar,
+        };
+
+        return this.validateSessionAndPlayer(params);
+    }
+
+    private processCharacterCreation(roomId: string, characterParams: CharacterCreationParams): CharacterCreationResult {
+        this.logger.log(`Completing character creation for player ${characterParams.playerId} in room ${roomId}`);
+        const completed = this.waitingRoomService.completeCharacterCreation(characterParams);
+
+        if (!completed) {
+            this.logger.log(`Failed to complete character creation for player ${characterParams.playerId}`);
+            return { success: false };
+        }
+
+        this.logger.log(`Character creation completed successfully for player ${characterParams.playerId}`);
+        this.gatewayServices.lobbyBroadcast.broadcastAvailableCharacters(this.server, roomId);
+
+        this.checkRoomAutoLock(roomId);
+
+        return { success: true };
+    }
+
+    private handleStateUpdate(roomId: string): RoomJoinedResponseDto {
+        const broadcastResult = this.getUpdatedStateInfo(roomId);
+
+        if (!this.isStateUpdateSuccessful(broadcastResult)) {
+            return { isJoined: false, reason: RoomFailureReason.RoomNotFound };
+        }
+
+        return this.generateSuccessResponse(roomId, broadcastResult);
+    }
+
+    private getUpdatedStateInfo(roomId: string): BroadcastStateResult {
+        return this.broadcastUpdatedState(roomId);
+    }
+
+    private isStateUpdateSuccessful(result: BroadcastStateResult): boolean {
+        return result.success;
+    }
+
+    private generateSuccessResponse(roomId: string, broadcastResult: BroadcastStateResult): RoomJoinedResponseDto {
+        this.logger.log(`Character creation completed for session ${roomId}`);
+        return this.createSuccessResponse(broadcastResult);
     }
 
     private createSuccessResponse(broadcastResult: BroadcastStateResult): RoomJoinedResponseDto {
@@ -140,7 +190,37 @@ export class CharacterCreationGateway implements OnGatewayInit {
     }
 
     private validateSessionAndPlayer(params: SessionPlayerValidationParams): ValidationResult {
-        const { roomId, playerId, playerAvatar } = params;
+        const { roomId, playerId } = params;
+
+        const validations: ValidationResult[] = this.runValidationSequence(roomId, playerId);
+        const failedValidation = validations.find((result) => !result.isValid);
+
+        if (failedValidation) {
+            return failedValidation;
+        }
+
+        const validLobby = validations.find((result) => result.lobby !== undefined)?.lobby;
+        return { isValid: true, lobby: validLobby };
+    }
+
+    private runValidationSequence(roomId: string, playerId: string): ValidationResult[] {
+        const lobbyResult = this.validateLobbyExists(roomId, playerId);
+        if (!lobbyResult.isValid) {
+            return [lobbyResult];
+        }
+
+        const lobby = lobbyResult.lobby;
+        this.logRoomState(lobby);
+
+        return [
+            lobbyResult,
+            this.validatePlayerInRoom(lobby, playerId, roomId),
+            this.validateRoomCapacity(lobby, playerId, roomId),
+            this.validateRoomNotLocked(lobby, playerId, roomId),
+        ];
+    }
+
+    private validateLobbyExists(roomId: string, playerId: string): ValidationResult {
         const lobby = this.dependencies.sessionRegistry.getSession(roomId);
 
         if (!lobby) {
@@ -152,9 +232,12 @@ export class CharacterCreationGateway implements OnGatewayInit {
             });
         }
 
-        this.logRoomState(lobby);
+        return { isValid: true, lobby };
+    }
 
+    private validatePlayerInRoom(lobby: GameLobby, playerId: string, roomId: string): ValidationResult {
         const playerInRoom = lobby.players.some((p) => p.id === playerId);
+
         if (!playerInRoom) {
             return this.createErrorResponse({
                 roomId,
@@ -164,7 +247,12 @@ export class CharacterCreationGateway implements OnGatewayInit {
             });
         }
 
+        return { isValid: true, lobby };
+    }
+
+    private validateRoomCapacity(lobby: GameLobby, playerId: string, roomId: string): ValidationResult {
         const completedPlayersCount = countCompletedParticipants(lobby.players);
+
         if (completedPlayersCount >= lobby.maxPlayers) {
             return this.createErrorResponse({
                 roomId,
@@ -174,21 +262,16 @@ export class CharacterCreationGateway implements OnGatewayInit {
             });
         }
 
+        return { isValid: true, lobby };
+    }
+
+    private validateRoomNotLocked(lobby: GameLobby, playerId: string, roomId: string): ValidationResult {
         if (lobby.isLocked) {
             return this.createErrorResponse({
                 roomId,
                 playerId,
                 reason: RoomFailureReason.RoomLocked,
                 message: `Room ${roomId} is locked and does not accept new character completions`,
-            });
-        }
-
-        if (!this.dependencies.avatarManager.isAvatarAvailable(roomId, playerAvatar)) {
-            return this.createErrorResponse({
-                roomId,
-                playerId,
-                reason: RoomFailureReason.PlayerAlreadyInRoom,
-                message: `Avatar ${playerAvatar} is not available in room ${roomId}`,
             });
         }
 
@@ -204,30 +287,89 @@ export class CharacterCreationGateway implements OnGatewayInit {
         };
     }
 
-    private createCharacter(roomId: string, params: CharacterCreationParams): CharacterCreationResult {
-        this.logger.log(`Completing character creation for player ${params.playerId} in room ${roomId}`);
-        const completed = this.waitingRoomService.completeCharacterCreation(params);
+    private checkRoomAutoLock(roomId: string): void {
+        try {
+            const lobby = this.getLobbyForAutoLock(roomId);
+            if (!lobby) {
+                return;
+            }
 
-        if (!completed) {
-            this.logger.log(`Failed to complete character creation for player ${params.playerId}`);
-            return { success: false };
+            if (this.shouldLockRoom(lobby)) {
+                this.performRoomLock(roomId);
+            }
+        } catch (error) {
+            this.handleGatewayError('Error in auto-lock check', error);
+        }
+    }
+
+    private getLobbyForAutoLock(roomId: string): GameLobby | null {
+        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+        if (!lobby) {
+            this.logger.warn(`Cannot check auto-lock: Room ${roomId} not found`);
+            return null;
         }
 
-        this.logger.log(`Character creation completed successfully for player ${params.playerId}`);
-        this.gatewayServices.lobbyBroadcast.broadcastAvailableCharacters(this.server, roomId);
+        if (lobby.isLocked) {
+            this.logger.debug(`Room ${roomId} is already locked, skipping auto-lock check`);
+            return null;
+        }
 
-        return { success: true };
+        return lobby;
+    }
+
+    private shouldLockRoom(lobby: GameLobby): boolean {
+        const completedPlayersCount = countCompletedParticipants(lobby.players);
+        return completedPlayersCount >= lobby.maxPlayers;
+    }
+
+    private performRoomLock(roomId: string): void {
+        const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+        const completedPlayersCount = countCompletedParticipants(lobby.players);
+
+        this.logger.log(`Auto-locking room ${roomId}: ${completedPlayersCount}/${lobby.maxPlayers} players completed`);
+
+        if (this.tryLockRoom(roomId)) {
+            this.notifyRoomLockStatusChanged(roomId);
+        }
+    }
+
+    private tryLockRoom(roomId: string): boolean {
+        const locked = this.waitingRoomService.lockLobby(roomId);
+        if (!locked) {
+            this.logger.warn(`Failed to auto-lock room ${roomId}`);
+        }
+        return locked;
+    }
+
+    private notifyRoomLockStatusChanged(roomId: string): void {
+        this.server.to(roomId).emit(WaitingRoomEvent.RoomLockStatusChanged, {
+            roomId,
+            isLocked: true,
+        });
+
+        this.logger.log(`Room ${roomId} has been automatically locked (reached max players)`);
     }
 
     private broadcastUpdatedState(roomId: string): BroadcastStateResult {
+        const lobby = this.getLobbyForBroadcast(roomId);
+        if (!lobby) {
+            return { success: false };
+        }
+        return this.processBroadcastUpdates(roomId, lobby);
+    }
+
+    private getLobbyForBroadcast(roomId: string): GameLobby | null {
         const lobby = this.dependencies.sessionRegistry.getSession(roomId);
         if (!lobby) {
             this.logger.log(`Failed to get lobby ${roomId} after character creation`);
-            return { success: false };
+            return null;
         }
 
         this.logRoomState(lobby);
+        return lobby;
+    }
 
+    private processBroadcastUpdates(roomId: string, lobby: GameLobby): BroadcastStateResult {
         const playerDtos = this.gatewayServices.playerDtoMapper.mapPlayersToDto(lobby.players);
         this.broadcastPlayersChanged(roomId, playerDtos);
 

@@ -2,6 +2,9 @@ import { Injectable, OnDestroy } from '@angular/core';
 import {
     AdminLeftNotificationDto,
     AvailableCharacterEventDto,
+    AvatarClaimCountChangedDto,
+    ClaimAvatarRequestDto,
+    ClaimAvatarResponseDto,
     CompleteCharacterCreationRequestDto,
     CreateRoomRequestDto,
     GameStartedNotificationDto,
@@ -20,7 +23,7 @@ import {
     ToggleRoomLockResponseDto,
     WaitingRoomEvent,
     WaitingRoomEventMap,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
 import { SocketClientService } from './socket-client.service';
 
@@ -135,6 +138,21 @@ export class WaitingRoomSocketService implements OnDestroy {
             this.socketClient.on(
                 WaitingRoomEvent.GameStartedNotification,
                 (data: WaitingRoomEventMap[typeof WaitingRoomEvent.GameStartedNotification]) => {
+                    observer.next(data);
+                },
+            );
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    claimAvatar(data: ClaimAvatarRequestDto): Observable<ClaimAvatarResponseDto> {
+        return this.socketClient.sendObservable(WaitingRoomEvent.ClaimAvatar, data, this.destroy$);
+    }
+
+    onAvatarClaimCountChanged(): Observable<AvatarClaimCountChangedDto> {
+        return new Observable<AvatarClaimCountChangedDto>((observer) => {
+            this.socketClient.on(
+                WaitingRoomEvent.AvatarClaimCountChanged,
+                (data: WaitingRoomEventMap[typeof WaitingRoomEvent.AvatarClaimCountChanged]) => {
                     observer.next(data);
                 },
             );

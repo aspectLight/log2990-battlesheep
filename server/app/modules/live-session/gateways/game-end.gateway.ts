@@ -5,10 +5,11 @@ import { Server } from 'socket.io';
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
+import { SessionTransitionService } from '@app/modules/live-session/services/session-transition.service';
 
 import { PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
-import { GameEndedEventDto, GameEndReason, GameSocketEvent } from '@common/dto/game-event.dto';
+import { GameEndedEventDto, GameEndReason, GameSocketEvent } from '@common/dtos/game-event.dto';
 
 /**
  * @interface GameEndContext
@@ -18,6 +19,40 @@ interface GameEndContext {
     readonly channelId: string;
     readonly winnerId: string;
     readonly reason: GameEndReason;
+}
+
+/**
+ * @interface GameEndedEvent
+ * @description Event emitted when a game has ended
+ */
+interface GameEndedEvent {
+    readonly channelId: string;
+}
+
+/**
+ * @interface GameSessionParticipant
+ * @description Represents a participant in a game session
+ */
+interface GameSessionParticipant {
+    readonly id: string;
+    readonly hasAbandoned: boolean;
+}
+
+/**
+ * @interface GameSession
+ * @description Represents an active game session
+ */
+interface GameSession {
+    readonly participants: GameSessionParticipant[];
+}
+
+/**
+ * @interface SocketCleanupResult
+ * @description Result of socket cleanup operation
+ */
+interface SocketCleanupResult {
+    readonly success: boolean;
+    readonly error?: Error;
 }
 
 /**
@@ -39,6 +74,7 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
     constructor(
         private readonly eventBus: EventBusService,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly sessionTransitionService: SessionTransitionService,
     ) {}
 
     onModuleInit(): void {
@@ -75,26 +111,30 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
                 reason: GameEndReason.CombatDomination,
             });
 
-            this.eventBus.emit(GameStateEventType.GameEnded, {
-                channelId,
-            });
+            this.notifyGameEnded(channelId);
         } catch (error) {
             this.handleError(`Error handling game end by combat for session ${context.channelId}`, error);
         }
     }
 
     private setupEventListeners(): void {
+        this.setupPlayerAbandonedListener();
+        this.setupGameEndedListener();
+        this.logger.debug('All event listeners set up for game end gateway');
+    }
+
+    private setupPlayerAbandonedListener(): void {
         const playerAbandonedSub = this.eventBus.on(
             PlayerAbandonmentType.PlayerAbandoned,
             this.handlePlayerAbandonedEvent.bind(this),
             this.subscriberId,
         );
         this.eventSubscriptions.add(playerAbandonedSub);
+    }
 
+    private setupGameEndedListener(): void {
         const gameEndedSub = this.eventBus.on(GameStateEventType.GameEnded, this.handleGameEndedEvent.bind(this), this.subscriberId);
         this.eventSubscriptions.add(gameEndedSub);
-
-        this.logger.debug('All event listeners set up for game end gateway');
     }
 
     private handlePlayerAbandonedEvent(event: PlayerAbandonedEvent): void {
@@ -105,7 +145,7 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
         }
     }
 
-    private handleGameEndedEvent(event: { channelId: string }): void {
+    private handleGameEndedEvent(event: GameEndedEvent): void {
         try {
             this.logger.log(`Game ended in channel ${event.channelId}, performing comprehensive cleanup`);
             this.performGameEndCleanup(event.channelId);
@@ -116,54 +156,57 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
 
     private checkLastPlayerRemaining(channelId: string): void {
         try {
-            const session = this.sessionOrchestrator.getSession(channelId);
+            const session = this.getGameSession(channelId);
+            if (!session) return;
 
-            if (!session) {
-                this.logger.warn(`Cannot check last player: Session ${channelId} not found`);
-                return;
-            }
-
-            const activePlayers = session.participants.filter((player) => !player.hasAbandoned);
-
+            const activePlayers = this.getActivePlayers(session);
             if (activePlayers.length === 1) {
-                const winner = activePlayers[0];
-                this.logger.log(`Game ended - player ${winner.id} wins by default (last player standing) in session ${channelId}`);
-
-                this.emitGameEnded({
-                    channelId,
-                    winnerId: winner.id,
-                    reason: GameEndReason.DefaultWin,
-                });
-
-                this.eventBus.emit(GameStateEventType.GameEnded, {
-                    channelId,
-                });
+                this.handleSinglePlayerVictory(channelId, activePlayers[0]);
             }
         } catch (error) {
             this.handleError(`Error checking last player remaining for channel ${channelId}`, error);
         }
     }
 
+    private getGameSession(channelId: string): GameSession | null {
+        const session = this.sessionOrchestrator.getSession(channelId);
+
+        if (!session) {
+            this.logger.warn(`Cannot check last player: Session ${channelId} not found`);
+            return null;
+        }
+
+        return session;
+    }
+
+    private getActivePlayers(session: GameSession): GameSessionParticipant[] {
+        return session.participants.filter((player) => !player.hasAbandoned);
+    }
+
+    private handleSinglePlayerVictory(channelId: string, winner: GameSessionParticipant): void {
+        this.logger.log(`Game ended - player ${winner.id} wins by default (last player standing) in session ${channelId}`);
+
+        this.emitGameEnded({
+            channelId,
+            winnerId: winner.id,
+            reason: GameEndReason.DefaultWin,
+        });
+
+        this.notifyGameEnded(channelId);
+    }
+
+    private notifyGameEnded(channelId: string): void {
+        this.eventBus.emit(GameStateEventType.GameEnded, {
+            channelId,
+        });
+    }
+
     private performGameEndCleanup(channelId: string): void {
         try {
-            this.eventBus.emit(TimerEventType.TimerStop, {
-                channelId,
-            });
-
-            const room = this.server.in(channelId);
-
-            room.fetchSockets()
-                .then((sockets) => {
-                    this.logger.log(`Disconnecting ${sockets.length} clients from room ${channelId}`);
-
-                    sockets.forEach((socket) => {
-                        socket.leave(channelId);
-                        this.logger.log(`Socket ${socket.id} left room ${channelId}`);
-                    });
-
-                    this.sessionOrchestrator.removeSession(channelId);
-                    this.activeRooms.delete(channelId);
-                    this.logger.log(`Cleanup complete for channel ${channelId}`);
+            this.stopGameTimers(channelId);
+            this.cleanupRoomSockets(channelId)
+                .then(() => {
+                    this.cleanupGameSession(channelId);
                 })
                 .catch((err: Error) => {
                     this.logger.error(`Error cleaning up sockets for channel ${channelId}: ${err.message}`);
@@ -171,6 +214,36 @@ export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDest
         } catch (error) {
             this.handleError(`Error during game end cleanup for channel ${channelId}`, error);
         }
+    }
+
+    private stopGameTimers(channelId: string): void {
+        this.eventBus.emit(TimerEventType.TimerStop, {
+            channelId,
+        });
+    }
+
+    private async cleanupRoomSockets(channelId: string): Promise<SocketCleanupResult> {
+        try {
+            const room = this.server.in(channelId);
+            const sockets = await room.fetchSockets();
+
+            sockets.forEach((socket) => {
+                socket.leave(channelId);
+                this.logger.log(`Socket ${socket.id} left room ${channelId}`);
+            });
+
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error : new Error('Unknown error'),
+            };
+        }
+    }
+
+    private cleanupGameSession(channelId: string): void {
+        this.sessionTransitionService.cleanupAfterGameEnd(channelId);
+        this.activeRooms.delete(channelId);
     }
 
     private cleanupAllRooms(): void {

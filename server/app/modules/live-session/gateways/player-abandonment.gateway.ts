@@ -8,9 +8,9 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus.se
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment.service';
 
-import { DebugModeChangedEventDto, DebugModeEventType } from '@common/dto/debug-event.dto';
+import { DebugModeEventType } from '@common/dtos/debug-event.dto';
 
-import { PlayerAbandonmentEventDto, PlayerAbandonmentRequestDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
+import { PlayerAbandonmentEventDto, PlayerAbandonmentRequestDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
 /**
@@ -34,6 +34,44 @@ interface AbandonmentAttributes {
     readonly hasAbandoned: boolean;
 }
 
+/**
+ * @interface ValidationResult
+ * @description Result of validating an abandonment request
+ */
+interface ValidationResult {
+    readonly isValid: boolean;
+    readonly message?: string;
+}
+
+/**
+ * @interface PlayerAbandonedEvent
+ * @description Event emitted when a player abandons the game
+ */
+interface PlayerAbandonedEvent {
+    readonly playerId: string;
+    readonly channelId: string;
+}
+
+/**
+ * @interface GameSession
+ * @description Represents an active game session with debug mode state
+ */
+interface GameSession {
+    readonly hostId: string;
+    readonly state: {
+        debugModeEnabled: boolean;
+    };
+}
+
+/**
+ * @interface DebugModeEvent
+ * @description Event payload for debug mode changes
+ */
+interface DebugModeEvent {
+    readonly channelId: string;
+    readonly debugModeEnabled: boolean;
+}
+
 @UsePipes(new ValidationPipe({ transform: true }))
 @WebSocketGateway({
     cors: true,
@@ -55,9 +93,7 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
     @SubscribeMessage(PlayerSocketEvent.Abandon)
     handlePlayerAbandon(@ConnectedSocket() client: Socket, @MessageBody() abandonmentRequest: PlayerAbandonmentRequestDto): boolean {
         try {
-            this.logger.log(
-                `Received voluntary abandon request for player: ${abandonmentRequest.playerId} in channel: ${abandonmentRequest.channelId}`,
-            );
+            this.logAbandonmentRequest(abandonmentRequest);
 
             const validationResult = this.validateAbandonmentRequest(abandonmentRequest);
             if (!validationResult.isValid) {
@@ -66,8 +102,6 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
             }
 
             const { playerId, channelId } = abandonmentRequest;
-
-            this.logger.log(`Processing voluntary abandonment for player ${playerId} in channel ${channelId}`);
             return this.processVoluntaryAbandonment({ playerId, channelId, client });
         } catch (error) {
             this.handleError('Error processing voluntary abandonment request', error);
@@ -97,7 +131,11 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
         this.logger.log('Player Abandonment Gateway initialized');
     }
 
-    private validateAbandonmentRequest(request: PlayerAbandonmentRequestDto): { isValid: boolean; message?: string } {
+    private logAbandonmentRequest(request: PlayerAbandonmentRequestDto): void {
+        this.logger.log(`Received voluntary abandon request for player: ${request.playerId} in channel: ${request.channelId}`);
+    }
+
+    private validateAbandonmentRequest(request: PlayerAbandonmentRequestDto): ValidationResult {
         const { playerId, channelId } = request;
 
         if (!playerId) {
@@ -121,20 +159,13 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
         this.logger.debug('Subscribed to player abandoned events');
     }
 
-    private handlePlayerAbandonedEvent(event: { playerId: string; channelId: string }): void {
+    private handlePlayerAbandonedEvent(event: PlayerAbandonedEvent): void {
         try {
             this.logger.log(`Received player abandoned event for player ${event.playerId} in channel ${event.channelId}`);
 
-            const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
+            const abandonmentContext = this.getPlayerAbandonmentData(event.channelId, event.playerId);
 
-            if (player) {
-                const abandonmentContext: AbandonmentAttributes = {
-                    channelId: event.channelId,
-                    playerId: event.playerId,
-                    attributes: player.attributes,
-                    hasAbandoned: player.hasAbandoned,
-                };
-
+            if (abandonmentContext) {
                 this.broadcastAbandonmentAttributes(abandonmentContext);
             } else {
                 this.logger.warn(`Could not find abandoned player data for ${event.playerId} in channel ${event.channelId}`);
@@ -142,6 +173,34 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
         } catch (error) {
             this.handleError(`Error handling player abandoned event for ${event.playerId}`, error);
         }
+    }
+
+    private getPlayerAbandonmentData(channelId: string, playerId: string): AbandonmentAttributes | null {
+        try {
+            const player = this.playerAbandonmentService.getAbandonedPlayer(channelId, playerId);
+
+            if (!player) {
+                return null;
+            }
+
+            return this.createAbandonmentAttributes(channelId, playerId, player);
+        } catch (error) {
+            this.handleError(`Error retrieving abandonment data for player ${playerId} in channel ${channelId}`, error);
+            return null;
+        }
+    }
+
+    private createAbandonmentAttributes(
+        channelId: string,
+        playerId: string,
+        player: { attributes: Record<Attribute, number>; hasAbandoned: boolean },
+    ): AbandonmentAttributes {
+        return {
+            channelId,
+            playerId,
+            attributes: player.attributes,
+            hasAbandoned: player.hasAbandoned,
+        };
     }
 
     private cleanupEventListeners(): void {
@@ -159,17 +218,14 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
         try {
             const { playerId, channelId, client } = context;
 
+            this.logger.log(`Processing voluntary abandonment for player ${playerId} in channel ${channelId}`);
             this.checkAndDisableDebugMode(channelId, playerId);
 
-            const success = this.playerAbandonmentService.handlePlayerAbandonment(channelId, playerId);
-
-            if (!success) {
-                this.logger.warn(`Failed to process voluntary abandonment for player ${playerId} in channel ${channelId}`);
+            if (!this.executeAbandonmentProcess(channelId, playerId)) {
                 return false;
             }
 
-            client.leave(channelId);
-            this.logger.log(`Successfully processed voluntary abandonment for player ${playerId} in channel ${channelId}`);
+            this.disconnectPlayerFromChannel(client, channelId);
             return true;
         } catch (error) {
             this.handleError(`Error processing voluntary abandonment for player ${context.playerId}`, error);
@@ -177,14 +233,38 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
         }
     }
 
+    private executeAbandonmentProcess(channelId: string, playerId: string): boolean {
+        const success = this.playerAbandonmentService.handlePlayerAbandonment(channelId, playerId);
+
+        if (!success) {
+            this.logger.warn(`Failed to process voluntary abandonment for player ${playerId} in channel ${channelId}`);
+            return false;
+        }
+
+        return true;
+    }
+
+    private disconnectPlayerFromChannel(client: Socket, channelId: string): void {
+        client.leave(channelId);
+        this.logger.log(`Player ${client.id} disconnected from channel ${channelId} due to abandonment`);
+    }
+
     private broadcastAbandonmentAttributes(attributes: AbandonmentAttributes): void {
         try {
             const eventPayload = this.createAbandonmentEventDto(attributes);
-            this.server.to(attributes.channelId).emit(PlayerSocketEvent.AbandonmentUpdated, eventPayload);
-            this.logger.log(`Broadcast abandonment attributes for player ${attributes.playerId} in channel ${attributes.channelId}`);
+            this.emitToChannel(attributes.channelId, PlayerSocketEvent.AbandonmentUpdated, eventPayload);
+            this.logAbandonmentBroadcast(attributes);
         } catch (error) {
             this.handleError(`Error broadcasting abandonment attributes for player ${attributes.playerId}`, error);
         }
+    }
+
+    private emitToChannel<T>(channelId: string, eventType: string, payload: T): void {
+        this.server.to(channelId).emit(eventType, payload);
+    }
+
+    private logAbandonmentBroadcast(attributes: AbandonmentAttributes): void {
+        this.logger.log(`Broadcast abandonment attributes for player ${attributes.playerId} in channel ${attributes.channelId}`);
     }
 
     private createAbandonmentEventDto(attributes: AbandonmentAttributes): PlayerAbandonmentEventDto {
@@ -210,26 +290,51 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
 
     private checkAndDisableDebugMode(channelId: string, playerId: string): void {
         try {
-            const session = this.sessionOrchestrator.getSession(channelId);
+            const session = this.getGameSession(channelId);
             if (!session) {
                 return;
             }
 
-            if (session.hostId === playerId && session.state.debugModeEnabled) {
-                this.logger.log(`Admin ${playerId} abandoned game with debug mode enabled. Automatically disabling debug mode.`);
-
-                session.state.debugModeEnabled = false;
-
-                const event: DebugModeChangedEventDto = {
-                    channelId,
-                    debugModeEnabled: false,
-                };
-
-                this.server.to(channelId).emit(DebugModeEventType.DebugModeChanged, event);
-                this.logger.log(`Broadcasted automatic debug mode disable to all clients in session ${channelId}`);
+            if (this.shouldDisableDebugMode(session, playerId)) {
+                this.disableAndBroadcastDebugMode(channelId);
             }
         } catch (error) {
             this.handleError(`Error checking and disabling debug mode for session ${channelId}`, error);
         }
+    }
+
+    private getGameSession(channelId: string): GameSession | null {
+        return this.sessionOrchestrator.getSession(channelId);
+    }
+
+    private shouldDisableDebugMode(session: GameSession, playerId: string): boolean {
+        return session.hostId === playerId && session.state.debugModeEnabled;
+    }
+
+    private disableAndBroadcastDebugMode(channelId: string): void {
+        try {
+            const session = this.getGameSession(channelId);
+            if (!session) {
+                return;
+            }
+            this.updateDebugModeState(session, false);
+            this.broadcastDebugModeChange(channelId, false);
+        } catch (error) {
+            this.handleError(`Error disabling and broadcasting debug mode for session ${channelId}`, error);
+        }
+    }
+
+    private updateDebugModeState(session: GameSession, enabled: boolean): void {
+        session.state.debugModeEnabled = enabled;
+    }
+
+    private broadcastDebugModeChange(channelId: string, enabled: boolean): void {
+        const event: DebugModeEvent = {
+            channelId,
+            debugModeEnabled: enabled,
+        };
+
+        this.emitToChannel(channelId, DebugModeEventType.DebugModeChanged, event);
+        this.logger.log(`Broadcasted automatic debug mode disable to all clients in session ${channelId}`);
     }
 }

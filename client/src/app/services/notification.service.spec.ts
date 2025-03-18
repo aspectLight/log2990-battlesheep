@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ROOM_ENDED_MESSAGES, ROOM_ENDED_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { NotificationType } from '@app/enums/connection.enum';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason } from '@common/dto/room-event.dto';
+import { RoomEndReason } from '@common/dtos/room-event.dto';
 import { NotificationService } from './notification.service';
 
 describe('NotificationService', () => {

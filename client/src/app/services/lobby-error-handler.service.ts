@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SocketClientService } from '@app/services/socket-client.service';
 import { ValidationResult } from '@app/types/lobby-validation.type';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Observable, throwError } from 'rxjs';
 import { LobbyStateService } from './lobby-state.service';
 

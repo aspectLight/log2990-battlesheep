@@ -9,9 +9,9 @@
  * it into more focused modules.
  */
 
-import { PositionDto } from '@common/dto/position.dto';
+import { PositionDto } from '@common/dtos/position.dto';
 
-import { GridCoordinateDto } from '@common/dto/board-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
 export enum PlayerSocketEvent {

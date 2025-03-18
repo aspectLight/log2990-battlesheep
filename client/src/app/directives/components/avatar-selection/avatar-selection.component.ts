@@ -4,6 +4,7 @@ import { AVATARS } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability.service';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -26,6 +27,7 @@ export class AvatarSelectionComponent {
 
     private readonly currentIndexSignal: WritableSignal<number> = signal(0);
     private readonly avatarAvailability = inject(AvatarAvailabilityService);
+    private readonly lobbyFacade = inject(LobbyFacadeService);
 
     constructor(private readonly characterBuilderService: CharacterBuilderService) {
         this.initializeSelectedAvatar();
@@ -60,6 +62,31 @@ export class AvatarSelectionComponent {
     private selectAvatar(avatar: Avatar): void {
         if (this.avatarAvailability.isAvatarAvailable(avatar)) {
             this.characterBuilderService.updateAvatar(avatar);
+
+            const roomId = this.lobbyFacade.roomId();
+            if (roomId) {
+                this.avatarAvailability.claimAvatar(roomId, avatar).then((success) => {
+                    if (!success) {
+                        this.findAndSelectNextAvailableAvatar();
+                    }
+                });
+            }
+        } else {
+            this.findAndSelectNextAvailableAvatar();
+        }
+    }
+
+    private findAndSelectNextAvailableAvatar(): void {
+        const startIndex = this.currentIndex();
+        let index = this.getNextIndex();
+
+        while (index !== startIndex) {
+            const avatar = this.avatars[index];
+            if (this.avatarAvailability.isAvatarAvailable(avatar)) {
+                this.moveToIndex(index);
+                return;
+            }
+            index = (index + 1) % this.avatars.length;
         }
     }
 

@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { SOCKET_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
 import { SOCKET_CONFIG, SOCKET_EVENTS } from '@app/constants/network-socket.constants';
-import { EventPayloadMap } from '@common/dto/index';
+import { EventPayloadMap } from '@common/dtos/index';
 import { BehaviorSubject, from, Observable, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs/operators';
 import { io, Socket } from 'socket.io-client';

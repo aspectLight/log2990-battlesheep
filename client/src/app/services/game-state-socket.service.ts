@@ -2,14 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import {
-    AdminChangedEventDto,
-    CurrentPlayerChangedEventDto,
-    GameEndedEventDto,
-    GameSocketEvent,
-    GameStateSocketEvent,
-    NextPlayerChangedEventDto,
-} from '@common/dto/game-event.dto';
+import { CurrentPlayerChangedEventDto, GameEndedEventDto, GameSocketEvent, NextPlayerChangedEventDto } from '@common/dtos/game-event.dto';
 
 import { SocketClientService } from './socket-client.service';
 
@@ -40,14 +33,6 @@ export class GameStateSocketService implements OnDestroy {
     onGameEnded(): Observable<GameEndedEventDto> {
         return new Observable<GameEndedEventDto>((observer) => {
             this.socketClient.on(GameSocketEvent.GameEnded, (data: GameEndedEventDto) => {
-                observer.next(data);
-            });
-        }).pipe(takeUntil(this.destroy$));
-    }
-
-    onAdminRoleTransferred(): Observable<AdminChangedEventDto> {
-        return new Observable<AdminChangedEventDto>((observer) => {
-            this.socketClient.on(GameStateSocketEvent.AdminRoleTransferred, (data: AdminChangedEventDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));

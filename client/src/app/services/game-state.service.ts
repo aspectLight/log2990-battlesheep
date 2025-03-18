@@ -32,7 +32,7 @@ export class GameStateService {
     private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly destroyRef = inject(DestroyRef);
-    private readonly defaultActionsPerRound = 1; // Default number of actions per round
+    private readonly defaultActionsPerRound = 1;
 
     constructor(
         private readonly gameStateSocket: GameStateSocketService,
@@ -53,7 +53,6 @@ export class GameStateService {
         this.otherPlayers = this.createOtherPlayersSignal();
         this.setupPlayerUpdateSubscriptions();
         this.setupGameInitSubscription();
-        this.setupAdminRoleTransferSubscription();
     }
 
     private setupPlayerUpdateSubscriptions(): void {
@@ -104,15 +103,6 @@ export class GameStateService {
                     this.activeParticipantCount.set(state.activeParticipantCount);
                     this.isInitialized.set(true);
                 }
-            });
-    }
-
-    private setupAdminRoleTransferSubscription(): void {
-        this.gameStateSocket
-            .onAdminRoleTransferred()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((event) => {
-                this.adminId.set(event.newAdminId);
             });
     }
 

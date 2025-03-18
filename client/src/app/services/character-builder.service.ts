@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { BASE_ATTRIBUTE_POINTS, CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
 import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.interface';
-import { CharacterCreationParams } from '@app/model/character';
+import { CharacterCreationParams } from '@app/models/character';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { AvatarAvailabilityService } from './avatar-availability.service';

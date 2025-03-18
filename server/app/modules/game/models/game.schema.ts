@@ -30,7 +30,7 @@ export class Game {
     @Prop({ required: true })
     mapImageUrl: string;
 
-    @Prop({ required: true, default: true })
+    @Prop({ required: true, default: false })
     visibility: boolean;
 
     @Prop({ required: true, default: Date.now })

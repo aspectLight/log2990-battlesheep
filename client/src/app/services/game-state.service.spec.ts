@@ -5,15 +5,8 @@ import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateSocketService } from '@app/services/game-state-socket.service';
 import { SocketClientService } from '@app/services/socket-client.service';
 import { TimerSocketService } from '@app/services/timer-socket.service';
-import {
-    AdminChangedEventDto,
-    AdminChangeReason,
-    CurrentPlayerChangedEventDto,
-    GameInitializationResponseDto,
-    NextPlayerChangedEventDto,
-    TerrainTileDto,
-} from '@common/dto/game-event.dto';
-import { TimerUpdateEventDto } from '@common/dto/time-event.dto';
+import { CurrentPlayerChangedEventDto, GameInitializationResponseDto, NextPlayerChangedEventDto, TerrainTileDto } from '@common/dtos/game-event.dto';
+import { TimerUpdateEventDto } from '@common/dtos/time-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
@@ -34,7 +27,6 @@ describe('GameStateService', () => {
     const nextPlayerChangedSubject = new Subject<NextPlayerChangedEventDto>();
     const socketIdSubject = new Subject<string | null>();
     const gameInitializedSubject = new Subject<GameInitializationResponseDto>();
-    const adminRoleTransferredSubject = new Subject<AdminChangedEventDto>();
 
     const mockPlayers: Player[] = [
         {
@@ -102,7 +94,6 @@ describe('GameStateService', () => {
 
         gameStateSocketMock.onCurrentPlayerChanged.and.returnValue(currentPlayerChangedSubject.asObservable());
         gameStateSocketMock.onNextPlayerChanged.and.returnValue(nextPlayerChangedSubject.asObservable());
-        gameStateSocketMock.onAdminRoleTransferred.and.returnValue(adminRoleTransferredSubject.asObservable());
         timerSocketMock.onTimerUpdated.and.returnValue(timerUpdateSubject.asObservable());
         socketClientMock.getSocketId$.and.returnValue(socketIdSubject.asObservable());
         gameInitSocketMock.onGameInitialized.and.returnValue(gameInitializedSubject.asObservable());
@@ -279,17 +270,6 @@ describe('GameStateService', () => {
         expect(service.turnTimeRemaining()).toBeUndefined();
         expect(service.activeParticipantCount()).toBeUndefined();
         expect(service.isInitialized()).toBeFalse();
-    });
-
-    it('should update adminId when admin role is transferred', () => {
-        const newAdminId = 'newAdmin123';
-        adminRoleTransferredSubject.next({
-            newAdminId,
-            channelId: 'channel1',
-            previousAdminId: 'oldAdmin',
-            reason: AdminChangeReason.Manual,
-        });
-        expect(service.adminId()).toBe(newAdminId);
     });
 
     it('should correctly compute currentPlayerName signal', () => {

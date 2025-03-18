@@ -2,7 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 
-import { GameInitializationResponseDto, GameSocketEvent } from '@common/dto/game-event.dto';
+import { GameInitializationResponseDto, GameSocketEvent } from '@common/dtos/game-event.dto';
 
 import { SocketClientService } from './socket-client.service';
 
@@ -23,6 +23,10 @@ export class GameInitializationSocketService implements OnDestroy {
             filter((data): data is GameInitializationResponseDto => data !== null),
             takeUntil(this.destroy$),
         );
+    }
+
+    reset(): void {
+        this.gameInitialization$.next(null);
     }
 
     ngOnDestroy(): void {
