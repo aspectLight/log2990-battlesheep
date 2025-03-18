@@ -25,6 +25,12 @@ export interface PathCost {
 @Injectable()
 export class MovementCalculatorService {
     private readonly logger = new Logger(MovementCalculatorService.name);
+    private readonly directions: GridCoordinate[] = [
+        { row: -1, col: 0 }, // Up
+        { row: 1, col: 0 }, // Down
+        { row: 0, col: -1 }, // Left
+        { row: 0, col: 1 }, // Right
+    ];
 
     constructor(
         private readonly pathFinder: PathFinderService,
@@ -124,7 +130,7 @@ export class MovementCalculatorService {
 
     private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number): GridCoordinate[] {
         const { terrain, objects } = mapContext;
-        const directions = this.gridPosition.getDirections();
+        const directions = this.directions;
 
         while (bfs.queue.length > 0) {
             const [position, cost] = bfs.queue.shift();

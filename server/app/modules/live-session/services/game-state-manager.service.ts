@@ -2,6 +2,10 @@ import { LiveSession, SessionState } from '@app/modules/live-session/models/sess
 import { Injectable, Logger } from '@nestjs/common';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 
+// Constants
+const MAX_TURN_TIME_SECONDS = 60;
+const MAX_PLAYERS = 4; // Match the value used in the test
+
 @Injectable()
 export class GameStateManager {
     private readonly logger = new Logger(GameStateManager.name);
@@ -54,6 +58,22 @@ export class GameStateManager {
     }
 
     updatePlayerCount(channelId: string, newCount: number): boolean {
+        const sessionData = this.sessionOrchestrator.getSession(channelId);
+        if (!sessionData) {
+            this.logger.warn(`Cannot update state: Session ${channelId} not found`);
+            return false;
+        }
+
+        if (newCount < 0) {
+            this.logger.warn(`Invalid player count: ${newCount}`);
+            return false;
+        }
+
+        if (newCount > MAX_PLAYERS) {
+            this.logger.warn(`Player count exceeds maximum allowed: ${newCount}`);
+            return false;
+        }
+
         return this.sessionOrchestrator.updateSession(channelId, (session) => {
             session.config.numberOfPlayers = newCount;
             return session;

@@ -1,260 +1,372 @@
-// import { GameService } from '@app/modules/game/services/game.service';
-// import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
-// import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-// import { ParticipantInitialState } from '@app/modules/live-session/models/participant.model';
-// import { SessionCreationParams } from '@app/modules/live-session/models/session.model';
-// import { WorldObject } from '@app/modules/live-session/models/world-map.model';
-// import { SessionFactory } from '@app/modules/live-session/services/session.factory';
-// import { Attribute } from '@common/enums/attribute.enum';
-// import { Avatar } from '@common/enums/avatar.enum';
-// import { GameSize } from '@common/enums/game-size.enum';
-// import { ItemType } from '@common/enums/item.enum';
-// import { Logger } from '@nestjs/common';
-// import { Test, TestingModule } from '@nestjs/testing';
-// import { Subject } from 'rxjs';
-// import { LiveSessionFactory } from './live-session-factory.service';
+import { Game } from '@app/modules/game/models/game.schema';
+import { ParticipantInitialState } from '@app/modules/live-session/models/participant.model';
+import { SessionCreationParams } from '@app/modules/live-session/models/session.model';
+import { LiveSessionFactory } from '@app/modules/live-session/services/live-session-factory.service';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
+import { GameSize } from '@common/enums/game-size.enum';
+import { ItemType } from '@common/enums/item.enum';
+import { TileType } from '@common/enums/tile.enum';
+import { Logger } from '@nestjs/common';
+import { getModelToken } from '@nestjs/mongoose';
+import { Test, TestingModule } from '@nestjs/testing';
+import { Model } from 'mongoose';
 
-// describe('LiveSessionFactory', () => {
-//     let service: LiveSessionFactory;
-//     let gameService: jest.Mocked<GameService>;
-//     let sessionFactory: jest.Mocked<SessionFactory>;
-//     let logger: jest.Mocked<Logger>;
+describe('LiveSessionFactory', () => {
+    let service: LiveSessionFactory;
+    let gameModelMock: Model<Game>;
+    let queryMock;
+    let leanMock;
 
-//     const mockSpawnPoints: GridCoordinate[] = [
-//         { row: 0, col: 0 },
-//         { row: 0, col: 5 },
-//         { row: 5, col: 0 },
-//         { row: 5, col: 5 },
-//     ];
+    // Test constants
+    const mockGameId = 'test-game-id';
+    const mockChannelId = 'test-channel';
+    const mockHostId = 'host-1';
+    const mockPlayerId = 'player-1';
 
-//     const mockGameTemplate = {
-//         size: GameSize.Medium,
-//         tiles: [
-//             [{ type: 'grass' }, { type: 'grass' }],
-//             [{ type: 'grass' }, { type: 'grass' }],
-//         ],
-//         items: [
-//             { type: ItemType.SpawnPoint, position: mockSpawnPoints[0] },
-//             { type: ItemType.SpawnPoint, position: mockSpawnPoints[1] },
-//             { type: ItemType.SpawnPoint, position: mockSpawnPoints[2] },
-//             { type: ItemType.SpawnPoint, position: mockSpawnPoints[3] },
-//         ] as WorldObject[],
-//     };
+    // Constants to avoid magic numbers
+    const MAX_PARTICIPANTS = 3;
+    const OBSTACLE_POSITION = 3;
 
-//     const mockParticipants: ParticipantInitialState[] = [
-//         {
-//             id: 'player1',
-//             name: 'Player 1',
-//             avatar: Avatar.BlueArcher,
-//             attributeModifier: Attribute.Attack,
-//             attributes: {
-//                 [Attribute.Health]: 100,
-//                 [Attribute.Attack]: 10,
-//                 [Attribute.Defense]: 10,
-//                 [Attribute.Speed]: 5,
-//             },
-//         },
-//         {
-//             id: 'player2',
-//             name: 'Player 2',
-//             avatar: Avatar.RedWarrior,
-//             attributeModifier: Attribute.Defense,
-//             attributes: {
-//                 [Attribute.Health]: 100,
-//                 [Attribute.Attack]: 10,
-//                 [Attribute.Defense]: 10,
-//                 [Attribute.Speed]: 5,
-//             },
-//         },
-//     ];
+    // Mock game data
+    const mockGameData = {
+        _id: mockGameId,
+        size: GameSize.Small,
+        tiles: [
+            [
+                { position: { row: 0, col: 0 }, type: TileType.Grass },
+                { position: { row: 0, col: 1 }, type: TileType.Grass },
+            ],
+            [
+                { position: { row: 1, col: 0 }, type: TileType.Grass },
+                { position: { row: 1, col: 1 }, type: TileType.Grass },
+            ],
+        ],
+        items: [
+            { position: { row: 0, col: 0 }, type: ItemType.SpawnPoint },
+            { position: { row: 1, col: 1 }, type: ItemType.SpawnPoint },
+            { position: { row: 0, col: 1 }, type: ItemType.Potion },
+        ],
+    };
 
-//     const mockCreationParams: SessionCreationParams = {
-//         gameTemplateId: 'template-1',
-//         roomId: 'room-1',
-//         hostId: 'player1',
-//         participantsInitialState: mockParticipants,
-//     };
+    // Mock participants
+    const mockParticipants: ParticipantInitialState[] = [
+        {
+            id: mockPlayerId,
+            name: 'Player 1',
+            avatar: Avatar.BlueWarrior,
+            attributeModifier: Attribute.Attack,
+            attributes: {
+                [Attribute.Attack]: 10,
+                [Attribute.Defense]: 10,
+                [Attribute.Health]: 100,
+                [Attribute.Speed]: 5,
+            },
+        },
+        {
+            id: mockHostId,
+            name: 'Host',
+            avatar: Avatar.BlueArcher,
+            attributeModifier: Attribute.Defense,
+            attributes: {
+                [Attribute.Attack]: 8,
+                [Attribute.Defense]: 12,
+                [Attribute.Health]: 100,
+                [Attribute.Speed]: 6,
+            },
+        },
+    ];
 
-//     beforeEach(async () => {
-//         // Create proper mocks for all dependencies
-//         logger = {
-//             log: jest.fn(),
-//             error: jest.fn(),
-//             warn: jest.fn(),
-//             debug: jest.fn(),
-//             verbose: jest.fn(),
-//         } as unknown as jest.Mocked<Logger>;
+    // Create mock session creation params
+    const createMockParams = (): SessionCreationParams => ({
+        roomId: mockChannelId,
+        hostId: mockHostId,
+        gameTemplateId: mockGameId,
+        participantsInitialState: mockParticipants,
+    });
 
-//         gameService = {
-//             findById: jest.fn(),
-//         } as unknown as jest.Mocked<GameService>;
+    beforeEach(async () => {
+        // Setup mongoose query mocks
+        queryMock = {
+            exec: jest.fn().mockResolvedValue(mockGameData),
+        };
 
-//         sessionFactory = {
-//             create: jest.fn(),
-//         } as unknown as jest.Mocked<SessionFactory>;
+        leanMock = jest.fn().mockReturnValue(queryMock);
 
-//         // Set up default mock responses
-//         gameService.findById.mockResolvedValue({
-//             id: 'template-1',
-//             name: 'Test Game',
-//             size: GameSize.Medium,
-//             tiles: [
-//                 { row: 0, col: 0, type: TileType.Spawn, item: null },
-//                 { row: 1, col: 1, type: TileType.Empty, item: null },
-//             ],
-//         });
+        // Create mock implementations for game model
+        gameModelMock = {
+            findById: jest.fn().mockReturnValue({
+                lean: leanMock,
+            }),
+        } as unknown as Model<Game>;
 
-//         sessionFactory.create.mockResolvedValue({
-//             roomId: 'room-1',
-//             channelId: 'room-1',
-//             hostId: 'host-1',
-//             participants: mockParticipants,
-//             config: { size: GameSize.Medium, numberOfPlayers: mockParticipants.length },
-//             state: {
-//                 currentTurnPlayerId: 'player-1',
-//                 nextPlayerId: 'player-2',
-//                 turnTimeRemaining: 30,
-//                 activeParticipantCount: mockParticipants.length,
-//             },
-//             worldMap: { size: GameSize.Medium, terrain: [], objects: [] },
-//             onGameEnd: new Subject(),
-//             endGame: jest.fn(),
-//         });
+        const module: TestingModule = await Test.createTestingModule({
+            providers: [
+                LiveSessionFactory,
+                {
+                    provide: getModelToken(Game.name),
+                    useValue: gameModelMock,
+                },
+            ],
+        }).compile();
 
-//         const module: TestingModule = await Test.createTestingModule({
-//             providers: [
-//                 LiveSessionFactory,
-//                 { provide: GameService, useValue: gameService },
-//                 { provide: SessionFactory, useValue: sessionFactory },
-//                 { provide: Logger, useValue: logger },
-//             ],
-//         }).compile();
+        service = module.get<LiveSessionFactory>(LiveSessionFactory);
 
-//         service = module.get<LiveSessionFactory>(LiveSessionFactory);
-//     });
+        // Mock logger to avoid console output during tests
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
+    });
 
-//     it('should be defined', () => {
-//         expect(service).toBeDefined();
-//     });
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
 
-//     describe('createLiveSession', () => {
-//         it('should create a live session successfully', async () => {
-//             const session = await service.createLiveSession(mockCreationParams);
+    it('should be defined', () => {
+        expect(service).toBeDefined();
+    });
 
-//             expect(session).toBeDefined();
-//             expect(session?.channelId).toBe(mockCreationParams.roomId);
-//             expect(session?.hostId).toBe(mockCreationParams.hostId);
-//             expect(session?.participants).toHaveLength(mockParticipants.length);
-//             expect(logger.log).toHaveBeenCalledWith(`Created new LiveSession with channelId: ${mockCreationParams.roomId}`);
-//         });
+    describe('createLiveSession', () => {
+        it('should return null if game template is not found', async () => {
+            // Setup mock to return null for the game
+            queryMock.exec.mockResolvedValueOnce(null);
 
-//         it('should return null when game template is not found', async () => {
-//             (gameService.findById as jest.Mock).mockReturnValue({
-//                 lean: jest.fn().mockReturnThis(),
-//                 exec: jest.fn().mockResolvedValue(null),
-//             });
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
 
-//             const session = await service.createLiveSession(mockCreationParams);
+            // Verify
+            expect(result).toBeNull();
+            expect(gameModelMock.findById).toHaveBeenCalledWith(mockGameId);
+            expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Game template not found'));
+        });
 
-//             expect(session).toBeNull();
-//             expect(logger.warn).toHaveBeenCalledWith(`Game template not found: ${mockCreationParams.gameTemplateId}`);
-//         });
+        it('should return null if not enough spawn points for players', async () => {
+            // Setup mock to return a game with only one spawn point
+            const gameWithFewSpawnPoints = {
+                ...mockGameData,
+                items: [
+                    { position: { row: 0, col: 0 }, type: ItemType.SpawnPoint },
+                    { position: { row: 0, col: 1 }, type: ItemType.Potion },
+                ],
+            };
 
-//         it('should return null when not enough spawn points', async () => {
-//             const templateWithFewSpawns = {
-//                 ...mockGameTemplate,
-//                 items: [{ type: ItemType.SpawnPoint, position: mockSpawnPoints[0] }],
-//             };
+            queryMock.exec.mockResolvedValueOnce(gameWithFewSpawnPoints);
 
-//             (gameService.findById as jest.Mock).mockReturnValue({
-//                 lean: jest.fn().mockReturnThis(),
-//                 exec: jest.fn().mockResolvedValue(templateWithFewSpawns),
-//             });
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
 
-//             const session = await service.createLiveSession(mockCreationParams);
+            // Verify
+            expect(result).toBeNull();
+            expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Not enough spawn points'));
+        });
 
-//             expect(session).toBeNull();
-//             expect(logger.warn).toHaveBeenCalledWith(`Not enough spawn points (1) for requested players (${mockParticipants.length})`);
-//         });
+        it('should create a valid live session', async () => {
+            // Reset mock to return default game data
+            queryMock.exec.mockResolvedValueOnce(mockGameData);
 
-//         it('should handle database errors', async () => {
-//             const error = new Error('Database error');
-//             (gameService.findById as jest.Mock).mockReturnValue({
-//                 lean: jest.fn().mockReturnThis(),
-//                 exec: jest.fn().mockRejectedValue(error),
-//             });
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
 
-//             const session = await service.createLiveSession(mockCreationParams);
+            // Verify
+            expect(result).not.toBeNull();
+            expect(result?.channelId).toBe(mockChannelId);
+            expect(result?.hostId).toBe(mockHostId);
+            expect(result?.participants).toHaveLength(2);
+            expect(result?.worldMap.size).toBe(GameSize.Small);
 
-//             expect(session).toBeNull();
-//             expect(logger.error).toHaveBeenCalledWith(`Failed to create live session: ${error.message}`);
-//         });
+            // Ensure spawn points were correctly assigned
+            const playerSpawnPoints = result?.participants.map((p) => p.spawnPoint);
+            expect(playerSpawnPoints?.length).toBe(2);
 
-//         it('should initialize participants with correct attributes', async () => {
-//             const session = await service.createLiveSession(mockCreationParams);
+            // Validate that the first player is current turn player
+            expect(result?.state.currentTurnPlayerId).toBe(mockPlayerId);
 
-//             expect(session?.participants[0]).toEqual(
-//                 expect.objectContaining({
-//                     id: mockParticipants[0].id,
-//                     name: mockParticipants[0].name,
-//                     avatar: mockParticipants[0].avatar,
-//                     attributeModifier: mockParticipants[0].attributeModifier,
-//                     attributes: mockParticipants[0].attributes,
-//                     maxAttributes: mockParticipants[0].attributes,
-//                     combatsWon: GAME_SESSION_CONSTANTS.initialCombatsWon,
-//                     hasAbandoned: false,
-//                 }),
-//             );
-//         });
+            // Validate that objects include spawn points used by players
+            const objectsWithSpawnPoints = result?.worldMap.objects.filter((obj) => obj.type === ItemType.SpawnPoint);
+            expect(objectsWithSpawnPoints?.length).toBe(playerSpawnPoints?.length);
 
-//         it('should set up correct initial game state', async () => {
-//             const session = await service.createLiveSession(mockCreationParams);
+            // Testing that maxAttributes is properly set
+            expect(result?.participants[0].maxAttributes).toEqual(result?.participants[0].attributes);
+        });
 
-//             expect(session?.state).toEqual({
-//                 currentTurnPlayerId: mockParticipants[0].id,
-//                 nextPlayerId: mockParticipants[1].id,
-//                 turnTimeRemaining: GAME_SESSION_CONSTANTS.defaultTurnTimeSeconds,
-//                 activeParticipantCount: mockParticipants.length,
-//             });
-//         });
+        it('should handle errors during session creation', async () => {
+            // Setup mock to throw an error
+            queryMock.exec.mockRejectedValueOnce(new Error('Database error'));
 
-//         it('should handle empty participants list', async () => {
-//             const emptyParams = {
-//                 ...mockCreationParams,
-//                 participantsInitialState: [],
-//             };
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
 
-//             const session = await service.createLiveSession(emptyParams);
+            // Verify
+            expect(result).toBeNull();
+            expect(Logger.prototype.error).toHaveBeenCalledWith(expect.stringContaining('Error fetching game template'));
+        });
 
-//             expect(session).toBeDefined();
-//             expect(session?.participants).toHaveLength(0);
-//             expect(session?.state.nextPlayerId).toBeNull();
-//         });
+        it('should set nextPlayerId to null for single player games', async () => {
+            // Reset mock to return default game data
+            queryMock.exec.mockResolvedValueOnce(mockGameData);
 
-//         it('should assign unique spawn points to each participant', async () => {
-//             const session = await service.createLiveSession(mockCreationParams);
+            // Create params with only one player
+            const singlePlayerParams = {
+                ...createMockParams(),
+                participantsInitialState: [mockParticipants[0]],
+            };
 
-//             const spawnPoints = session?.participants.map((p) => p.spawnPoint);
-//             const uniqueSpawnPoints = new Set(spawnPoints?.map((p) => `${p.row},${p.col}`));
-//             expect(uniqueSpawnPoints.size).toBe(mockParticipants.length);
-//         });
+            // Execute
+            const result = await service.createLiveSession(singlePlayerParams);
 
-//         it('should handle abandoned players when determining next player', async () => {
-//             const paramsWithAbandonedPlayer = {
-//                 ...mockCreationParams,
-//                 participantsInitialState: [
-//                     ...mockParticipants,
-//                     {
-//                         ...mockParticipants[0],
-//                         id: 'player3',
-//                         hasAbandoned: true,
-//                     },
-//                 ],
-//             };
+            // Verify
+            expect(result).not.toBeNull();
+            expect(result?.participants).toHaveLength(1);
+            expect(result?.state.nextPlayerId).toBeNull();
+        });
 
-//             const session = await service.createLiveSession(paramsWithAbandonedPlayer);
+        it('should determine nextPlayerId correctly for multiplayer games', async () => {
+            // Reset mock to return default game data
+            queryMock.exec.mockResolvedValueOnce(mockGameData);
 
-//             expect(session?.state.nextPlayerId).toBe(mockParticipants[1].id);
-//         });
-//     });
-// });
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
+
+            // Verify
+            expect(result).not.toBeNull();
+            expect(result?.state.nextPlayerId).toBe(mockHostId);
+        });
+
+        it('should handle missing game template data gracefully', async () => {
+            // Setup mock to return game with missing properties
+            const incompleteGameData = {
+                _id: mockGameId,
+                size: GameSize.Small,
+                // Missing tiles and items - service should return null
+            };
+
+            queryMock.exec.mockResolvedValueOnce(incompleteGameData);
+
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
+
+            // Verify that the service gracefully handles missing data by returning null
+            expect(result).toBeNull();
+            expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Not enough spawn points'));
+        });
+
+        it('should handle errors in fetchGameTemplate', async () => {
+            // Setup mock to throw an error during findById
+            const findByIdMock = gameModelMock.findById as jest.Mock;
+            findByIdMock.mockImplementationOnce(() => {
+                throw new Error('Model error');
+            });
+
+            // Execute
+            const result = await service.createLiveSession(createMockParams());
+
+            // Verify
+            expect(result).toBeNull();
+            expect(Logger.prototype.error).toHaveBeenCalledWith(expect.stringContaining('Error fetching game template'));
+        });
+    });
+
+    // Tests for private method behavior via public API
+    describe('fetchGameTemplate and extractValidSpawnPoints', () => {
+        it('should properly extract only spawn points from items', async () => {
+            queryMock.exec.mockResolvedValueOnce({
+                ...mockGameData,
+                items: [
+                    { position: { row: 0, col: 0 }, type: ItemType.SpawnPoint },
+                    { position: { row: 1, col: 1 }, type: ItemType.Potion },
+                    { position: { row: 2, col: 2 }, type: ItemType.SpawnPoint },
+                    { position: { row: OBSTACLE_POSITION, col: OBSTACLE_POSITION }, type: ItemType.Potion },
+                ],
+            });
+
+            const result = await service.createLiveSession(createMockParams());
+
+            // Verify that only spawn points were extracted
+            expect(result).not.toBeNull();
+            const spawnPointPositions = result?.participants.map((p) => p.spawnPoint);
+
+            // Check each position corresponds to a spawn point
+            spawnPointPositions?.forEach((point) => {
+                const isSpawnPoint = [
+                    { row: 0, col: 0 },
+                    { row: 2, col: 2 },
+                ].some((spawnPos) => spawnPos.row === point.row && spawnPos.col === point.col);
+                expect(isSpawnPoint).toBe(true);
+            });
+        });
+    });
+
+    describe('initializeParticipants', () => {
+        it('should assign unique spawn points to each participant', async () => {
+            // Add multiple spawn points
+            queryMock.exec.mockResolvedValueOnce({
+                ...mockGameData,
+                items: [
+                    { position: { row: 0, col: 0 }, type: ItemType.SpawnPoint },
+                    { position: { row: 1, col: 1 }, type: ItemType.SpawnPoint },
+                    { position: { row: 2, col: 2 }, type: ItemType.SpawnPoint },
+                ],
+            });
+
+            // Create params with multiple participants
+            const threePlayerParams = {
+                ...createMockParams(),
+                participantsInitialState: [
+                    ...mockParticipants,
+                    {
+                        id: 'player-3',
+                        name: 'Player 3',
+                        avatar: Avatar.RedPawn,
+                        attributeModifier: Attribute.Speed,
+                        attributes: {
+                            [Attribute.Attack]: 7,
+                            [Attribute.Defense]: 7,
+                            [Attribute.Health]: 100,
+                            [Attribute.Speed]: 7,
+                        },
+                    },
+                ],
+            };
+
+            const result = await service.createLiveSession(threePlayerParams);
+
+            // Verify each participant has a unique spawn point
+            expect(result).not.toBeNull();
+            expect(result?.participants).toHaveLength(MAX_PARTICIPANTS);
+
+            const spawnPoints = result?.participants.map((p) => p.spawnPoint);
+            const uniqueSpawnPoints = new Set(spawnPoints?.map((p) => `${p.row}-${p.col}`));
+
+            expect(uniqueSpawnPoints.size).toBe(MAX_PARTICIPANTS);
+        });
+    });
+
+    describe('determineNextPlayerId', () => {
+        it('should handle partially abandoned players', async () => {
+            // Mock game data
+            queryMock.exec.mockResolvedValueOnce(mockGameData);
+
+            // Create session first
+            const initialResult = await service.createLiveSession(createMockParams());
+            expect(initialResult).not.toBeNull();
+
+            // Modify session to mark player2 as abandoned
+            if (initialResult) {
+                initialResult.participants[1].hasAbandoned = true;
+
+                // Test next player determination via a custom session
+                const customSession = {
+                    ...initialResult,
+                    state: {
+                        ...initialResult.state,
+                        currentTurnPlayerId: initialResult.participants[0].id,
+                    },
+                };
+
+                // Since player 2 abandoned, the next player should be null
+                const nextPlayerId = service['determineNextPlayerId'](customSession.participants, customSession.state.currentTurnPlayerId);
+                expect(nextPlayerId).toBe(mockPlayerId);
+            }
+        });
+    });
+});
