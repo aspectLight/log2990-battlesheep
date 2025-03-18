@@ -15,6 +15,7 @@ describe('MovementCalculatorService', () => {
     let service: MovementCalculatorService;
     let pathFinderMock: jest.Mocked<PathFinderService>;
     let gridPositionMock: jest.Mocked<GridPositionService>;
+    let loggerMock: jest.SpyInstance;
 
     // Test constants
     const mockTerrain: TerrainTile[][] = [
@@ -50,71 +51,62 @@ describe('MovementCalculatorService', () => {
         id,
         name: `Player ${id}`,
         avatar: Avatar.BlueWarrior,
-        spawnPoint: { ...position },
         position,
-        attributeModifier: Attribute.Attack,
+        spawnPoint: position,
         attributes: {
-            [Attribute.Attack]: 10,
-            [Attribute.Defense]: 10,
             [Attribute.Health]: 100,
-            [Attribute.Speed]: 5,
+            [Attribute.Attack]: 10,
+            [Attribute.Defense]: 5,
+            [Attribute.Speed]: 3,
         },
         maxAttributes: {
-            [Attribute.Attack]: 20,
-            [Attribute.Defense]: 20,
-            [Attribute.Health]: 200,
-            [Attribute.Speed]: 10,
+            [Attribute.Health]: 100,
+            [Attribute.Attack]: 10,
+            [Attribute.Defense]: 5,
+            [Attribute.Speed]: 3,
         },
-        combatsWon: 0,
+        attributeModifier: Attribute.Attack,
         hasAbandoned: false,
+        combatsWon: 0,
         actionsPerRound: 1,
     });
 
     beforeEach(async () => {
-        // Create mocks for dependencies
+        // Mock logger for cleaner testing
+        loggerMock = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation(() => {});
+
         pathFinderMock = {
-            findShortestPath: jest.fn(),
-            calculateMovementCost: jest.fn(),
+            findPath: jest.fn(),
         } as unknown as jest.Mocked<PathFinderService>;
 
         gridPositionMock = {
-            isPositionOccupied: jest.fn(),
+            isOccupiedByPlayer: jest.fn(),
+            getPlayersAt: jest.fn(),
+            isPositionInBounds: jest.fn(),
             isPositionBlocked: jest.fn(),
-            isOutOfBounds: jest.fn(),
-            getTileCost: jest.fn(),
             getTileAt: jest.fn(),
-            getPositionKey: jest.fn(),
-            getDirections: jest.fn(),
+            getObjectsAt: jest.fn(),
         } as unknown as jest.Mocked<GridPositionService>;
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 MovementCalculatorService,
-                { provide: PathFinderService, useValue: pathFinderMock },
-                { provide: GridPositionService, useValue: gridPositionMock },
+                {
+                    provide: PathFinderService,
+                    useValue: pathFinderMock,
+                },
+                {
+                    provide: GridPositionService,
+                    useValue: gridPositionMock,
+                },
             ],
         }).compile();
 
         service = module.get<MovementCalculatorService>(MovementCalculatorService);
-
-        // Basic mock implementations
-        gridPositionMock.getPositionKey.mockImplementation((pos) => `${pos.row},${pos.col}`);
-        gridPositionMock.getDirections.mockReturnValue([
-            { row: -1, col: 0 }, // Up
-            { row: 0, col: 1 }, // Right
-            { row: 1, col: 0 }, // Down
-            { row: 0, col: -1 }, // Left
-        ]);
-
-        // Add default mock to prevent terrain access errors
-        // This is critical to prevent the error: TypeError: Cannot read properties of undefined (reading '0')
-        gridPositionMock.isOutOfBounds.mockImplementation((pos) => {
-            return pos.row < 0 || pos.row >= 3 || pos.col < 0 || pos.col >= 3;
-        });
-
-        // Mock logger to avoid console output during tests
-        jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
-        jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
     });
 
     afterEach(() => {

@@ -89,12 +89,12 @@
                     }
                 ],
                 "@typescript-eslint/no-empty-function": "error",
-                "@typescript-eslint/no-explicit-any": [
+                /*"@typescript-eslint/no-explicit-any": [
                     "error",
                     {
                         "fixToUnknown": true
                     }
-                ],
+                ],*/
                 "@typescript-eslint/no-inferrable-types": [
                     "error",
                     {

@@ -34,16 +34,17 @@ describe('AccessCodeService', () => {
         } as unknown as jest.Mocked<Logger>;
 
         const module: TestingModule = await Test.createTestingModule({
-            providers: [
-                AccessCodeService,
-                {
-                    provide: Logger,
-                    useValue: loggerMock,
-                },
-            ],
+            providers: [AccessCodeService],
         }).compile();
 
         service = module.get<AccessCodeService>(AccessCodeService);
+
+        // Replace the logger with our mock
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(loggerMock.log);
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(loggerMock.warn);
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(loggerMock.error);
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(loggerMock.debug);
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation(loggerMock.verbose);
     });
 
     describe('generateUniqueCode', () => {

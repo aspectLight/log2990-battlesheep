@@ -81,102 +81,76 @@ describe('WaitingRoomService', () => {
     };
 
     beforeEach(async () => {
-        // Reset mock lobby for each test
-        mockLobby = {
-            channelId: mockChannelId,
-            gameTemplateId: mockGameTemplateId,
-            hostId: mockHostId,
-            players: [mockHostParticipant],
-            maxPlayers: DEFAULT_MAX_PLAYERS,
-            isLocked: false,
-        };
+        // Create mock logger
+        class MockLogger {
+            static instances: MockLogger[] = [];
+            log = jest.fn();
+            error = jest.fn();
+            warn = jest.fn();
+            debug = jest.fn();
 
-        // Setup all mocks
-        avatarManagerMock = {
-            isAvatarAvailable: jest.fn().mockImplementation((channelId, avatar) => {
-                if (avatar === mockAvatar) return false;
-                return true;
-            }),
-            claimAvatar: jest.fn().mockImplementation((channelId, avatar) => {
-                if (avatar === mockAvatar) return false;
-                return true;
-            }),
-            releaseAvatar: jest.fn(),
-            getAvailableAvatars: jest.fn().mockReturnValue([Avatar.BluePawn, Avatar.RedPawn]),
-        };
+            constructor() {
+                MockLogger.instances.push(this);
+            }
+        }
 
-        nameManagerMock = {
-            reserveName: jest.fn().mockImplementation((channelId, name) => {
-                if (name === 'unavailable-name') return false;
-                return true;
-            }),
-            releaseName: jest.fn(),
-            suggestUniqueName: jest.fn().mockImplementation((_, name) => name),
-        };
+        // Reset mock logger instances
+        MockLogger.instances = [];
 
-        let getSessionCallCount = 0;
-        sessionRegistryMock = {
-            registerSession: jest.fn(),
-            getSession: jest.fn().mockImplementation(() => {
-                getSessionCallCount++;
-                // First call returns null for "not found" tests
-                if (getSessionCallCount === 1) return null;
-                // Second call returns a locked lobby
-                if (getSessionCallCount === 2) return { ...mockLobby, isLocked: true };
-                // Default behavior for other calls
-                return mockLobby;
-            }),
-            deleteSession: jest.fn(),
-            getAllSessions: jest.fn().mockImplementation(() => {
-                const otherLobby = {
-                    channelId: 'other-channel-id',
-                    gameTemplateId: mockGameTemplateId,
-                    hostId: mockHostId,
-                    players: [{ id: mockBasicParticipant.id }],
-                    maxPlayers: DEFAULT_MAX_PLAYERS,
-                    isLocked: false,
-                };
-                return [mockLobby, otherLobby];
-            }),
-        };
+        // Replace Logger with mock
+        jest.spyOn(Logger, 'prototype', 'get').mockImplementation(() => new MockLogger());
 
-        let createLobbyCallCount = 0;
-        sessionFactoryMock = {
-            createLobby: jest.fn().mockImplementation(() => {
-                createLobbyCallCount++;
-                if (createLobbyCallCount === 2) {
-                    throw new Error('Failed to create lobby');
-                }
-                return mockLobby;
-            }),
-        };
-
-        eventEmitterMock = {
-            emit: jest.fn(),
-        };
-
-        loggerMock = {
-            log: jest.fn(),
-            warn: jest.fn(),
-            error: jest.fn(),
-        };
-
+        // Create test module
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 WaitingRoomService,
-                { provide: AvatarManagerService, useValue: avatarManagerMock },
-                { provide: NameManagerService, useValue: nameManagerMock },
-                { provide: SessionRegistryService, useValue: sessionRegistryMock },
-                { provide: SessionFactoryService, useValue: sessionFactoryMock },
-                { provide: EventEmitter2, useValue: eventEmitterMock },
-                { provide: Logger, useValue: loggerMock },
+                {
+                    provide: AvatarManagerService,
+                    useValue: {
+                        isAvatarAvailable: jest.fn().mockReturnValue(true),
+                        registerAvatar: jest.fn(),
+                        releaseAvatar: jest.fn(),
+                        getAvailableAvatars: jest.fn().mockReturnValue([Avatar.BluePawn, Avatar.RedPawn]),
+                    },
+                },
+                {
+                    provide: NameManagerService,
+                    useValue: {
+                        isNameAvailable: jest.fn().mockReturnValue(true),
+                        registerName: jest.fn(),
+                        releaseName: jest.fn(),
+                    },
+                },
+                {
+                    provide: SessionRegistryService,
+                    useValue: {
+                        registerSession: jest.fn(),
+                        getSession: jest.fn(),
+                        unregisterSession: jest.fn(),
+                        listSessions: jest.fn().mockReturnValue([]),
+                    },
+                },
+                {
+                    provide: SessionFactoryService,
+                    useValue: {
+                        createLobby: jest.fn(),
+                    },
+                },
+                {
+                    provide: EventEmitter2,
+                    useValue: {
+                        emit: jest.fn(),
+                    },
+                },
             ],
         }).compile();
 
+        // Get services
         service = module.get<WaitingRoomService>(WaitingRoomService);
-
-        // Clear previous mock calls
-        jest.clearAllMocks();
+        avatarManager = module.get<AvatarManagerService>(AvatarManagerService);
+        nameManager = module.get<NameManagerService>(NameManagerService);
+        sessionRegistry = module.get<SessionRegistryService>(SessionRegistryService);
+        sessionFactory = module.get<SessionFactoryService>(SessionFactoryService);
     });
 
     it('should be defined', () => {

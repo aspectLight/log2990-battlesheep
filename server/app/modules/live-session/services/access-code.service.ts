@@ -9,8 +9,6 @@ export class AccessCodeService {
     private readonly logger = new Logger(AccessCodeService.name);
     private readonly usedCodes = new Set<string>();
 
-    constructor(private readonly logger: Logger) {}
-
     /**
      * Generate a unique access code
      */

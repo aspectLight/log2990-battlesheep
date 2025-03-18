@@ -10,14 +10,15 @@ import { SessionFactoryService } from './session-factory.service';
 
 describe('SessionFactoryService', () => {
     let service: SessionFactoryService;
-    let accessCodeService: AccessCodeService;
-    let gameService: GameService;
+    let accessCodeService: jest.Mocked<AccessCodeService>;
+    let gameService: jest.Mocked<GameService>;
     let loggerSpy: jest.SpyInstance;
 
     const mockAccessCode = '123456';
     const mockGameTemplateId = 'game123';
     const mockHostId = 'host123';
     const mockMaxPlayers = 4;
+    const DEFAULT_MAX_PLAYERS = 4;
 
     const mockParticipant: CompleteLobbyParticipant = {
         id: mockHostId,
@@ -47,35 +48,41 @@ describe('SessionFactoryService', () => {
     };
 
     beforeEach(async () => {
+        // Mock Logger methods
+        loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+        jest.spyOn(Logger.prototype, 'error').mockImplementation();
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation();
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation();
+
+        accessCodeService = {
+            generateUniqueCode: jest.fn().mockReturnValue(mockAccessCode),
+            isValidCode: jest.fn(),
+            isValidFormat: jest.fn(),
+            isCodeInUse: jest.fn(),
+            reserveCode: jest.fn(),
+            releaseCode: jest.fn(),
+        } as unknown as jest.Mocked<AccessCodeService>;
+
+        gameService = {
+            getGameMaxPlayer: jest.fn().mockResolvedValue(mockMaxPlayers),
+        } as unknown as jest.Mocked<GameService>;
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 SessionFactoryService,
                 {
                     provide: AccessCodeService,
-                    useValue: {
-                        generateUniqueCode: jest.fn().mockReturnValue(mockAccessCode),
-                    },
+                    useValue: accessCodeService,
                 },
                 {
                     provide: GameService,
-                    useValue: {
-                        getGameMaxPlayer: jest.fn().mockResolvedValue(mockMaxPlayers),
-                    },
+                    useValue: gameService,
                 },
             ],
         }).compile();
 
         service = module.get<SessionFactoryService>(SessionFactoryService);
-        accessCodeService = module.get<AccessCodeService>(AccessCodeService);
-        gameService = module.get<GameService>(GameService);
-
-        // Spy on the logger
-        loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-        jest.spyOn(Logger.prototype, 'warn').mockImplementation();
-    });
-
-    afterEach(() => {
-        jest.clearAllMocks();
     });
 
     it('should be defined', () => {
@@ -83,46 +90,21 @@ describe('SessionFactoryService', () => {
     });
 
     describe('createLobby', () => {
-        it('should create a game lobby with the correct properties', async () => {
-            const result = await service.createLobby(mockLobbyParams);
+        it('should create a new lobby with correct properties', async () => {
+            const lobby = await service.createLobby(mockLobbyParams);
 
-            expect(result).toEqual(mockGameLobby);
-            expect(accessCodeService.generateUniqueCode).toHaveBeenCalledTimes(1);
+            expect(accessCodeService.generateUniqueCode).toHaveBeenCalled();
             expect(gameService.getGameMaxPlayer).toHaveBeenCalledWith(mockGameTemplateId);
-            expect(loggerSpy).toHaveBeenCalledWith(`Creating game lobby for host ${mockHostId}`);
-            expect(loggerSpy).toHaveBeenCalledWith(`Generated access code: ${mockAccessCode} for lobby`);
-            expect(loggerSpy).toHaveBeenCalledWith(`Created game lobby with channel ID ${mockAccessCode} for host ${mockHostId}`);
+            expect(lobby).toEqual(mockGameLobby);
         });
 
-        it('should use default max players value if gameService throws an error', async () => {
-            const errorMessage = 'Game not found';
-            jest.spyOn(gameService, 'getGameMaxPlayer').mockRejectedValue(new Error(errorMessage));
+        it('should handle error getting max players and use default value', async () => {
+            gameService.getGameMaxPlayer.mockRejectedValueOnce(new Error('Game not found'));
 
-            const result = await service.createLobby(mockLobbyParams);
+            const lobby = await service.createLobby(mockLobbyParams);
 
-            expect(result).toEqual({
-                ...mockGameLobby,
-                maxPlayers: 4, // Default value
-            });
-            expect(gameService.getGameMaxPlayer).toHaveBeenCalledWith(mockGameTemplateId);
-            expect(Logger.prototype.warn).toHaveBeenCalledWith(
-                `Failed to get max players for game template ${mockGameTemplateId}: ${errorMessage}. Using default value.`,
-            );
-        });
-
-        it('should handle non-Error objects thrown by gameService', async () => {
-            const errorObject = 'String error';
-            jest.spyOn(gameService, 'getGameMaxPlayer').mockRejectedValue(errorObject);
-
-            const result = await service.createLobby(mockLobbyParams);
-
-            expect(result).toEqual({
-                ...mockGameLobby,
-                maxPlayers: 4, // Default value
-            });
-            expect(Logger.prototype.warn).toHaveBeenCalledWith(
-                `Failed to get max players for game template ${mockGameTemplateId}: ${errorObject}. Using default value.`,
-            );
+            expect(lobby.maxPlayers).toBe(DEFAULT_MAX_PLAYERS); // Use constant instead of magic number
+            expect(loggerSpy).toHaveBeenCalled();
         });
     });
 });

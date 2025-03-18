@@ -1,28 +1,40 @@
-import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/types/player.event-type';
+import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
-import { Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventBusService } from './event-bus.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
-import { MovementCalculationService } from './movement-calculation.service';
+import { MovementAnimationService } from './movement-animation.service';
+import { MovementCalculatorService } from './movement-calculator.service';
 import { PlayerManager } from './player-manager.service';
-import { PlayerMovementService } from './player-movement.service';
+import { PlayerMovementCoreService } from './player-movement-core.service';
+import { PlayerMovementFacadeService } from './player-movement-facade.service';
 
-describe('PlayerMovementService', () => {
-    let service: PlayerMovementService;
-    let sessionOrchestrator: LiveSessionOrchestrator;
-    let playerManager: PlayerManager;
-    let eventBus: EventBusService;
-    let movementCalculator: MovementCalculationService;
-    let loggerSpy: jest.SpyInstance;
+// Mock Logger implementation that matches NestJS Logger behavior
+@Injectable()
+class MockLogger {
+    warn = jest.fn();
+    log = jest.fn();
+    error = jest.fn();
+    debug = jest.fn();
+    verbose = jest.fn();
+    fatal = jest.fn();
+}
+
+describe('PlayerMovementFacadeService', () => {
+    let service: PlayerMovementFacadeService;
+    let sessionOrchestrator: jest.Mocked<LiveSessionOrchestrator>;
+    let eventBus: jest.Mocked<EventBusService>;
+    let movementAnimation: jest.Mocked<MovementAnimationService>;
+    let playerMovementCore: jest.Mocked<PlayerMovementCoreService>;
 
     // Constants
-    const MOVEMENT_DELAY_MS = 150; // Same as in the service
+    // No need for MOVEMENT_DELAY_MS as we're not testing timers anymore
 
     // Mock channel and player IDs
     const mockChannelId = 'channel-123';
@@ -83,56 +95,95 @@ describe('PlayerMovementService', () => {
     };
 
     beforeEach(async () => {
+        // Create mocks
+        const mockSessionOrchestrator = {
+            getSession: jest.fn(),
+            updateSession: jest.fn(),
+        };
+
+        const mockPlayerManager = {
+            updatePosition: jest.fn(),
+            getPlayer: jest.fn(),
+            updateMovementPoints: jest.fn(),
+        };
+
+        const mockEventBus = {
+            emit: jest.fn(),
+        };
+
+        const mockMovementCalculator = {
+            calculatePossibleMoves: jest.fn(),
+            findPath: jest.fn(),
+        };
+
+        const mockMovementAnimation = {
+            startMovementAnimation: jest.fn(),
+            cancelExistingMovement: jest.fn(),
+            emitPositionUpdated: jest.fn(),
+            emitMovementCompleted: jest.fn(),
+        };
+
+        const mockPlayerMovementCore = {
+            calculatePossibleMovesForPlayer: jest.fn(),
+            findRespawnPosition: jest.fn(),
+            validateAndCalculateMovementPath: jest.fn(),
+            updatePlayerPosition: jest.fn(),
+            updateMovementPoints: jest.fn(),
+            handlePlayerTurnTransition: jest.fn(),
+        };
+
+        // Mock the Logger class
+        const mockLoggerInstance = new MockLogger();
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(mockLoggerInstance.warn);
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(mockLoggerInstance.log);
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(mockLoggerInstance.error);
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(mockLoggerInstance.debug);
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation(mockLoggerInstance.verbose);
+        jest.spyOn(Logger.prototype, 'fatal').mockImplementation(mockLoggerInstance.fatal);
+
         // Create the test module with mocked dependencies
         const module: TestingModule = await Test.createTestingModule({
             providers: [
-                PlayerMovementService,
+                PlayerMovementFacadeService,
+                {
+                    provide: Logger,
+                    useClass: MockLogger,
+                },
                 {
                     provide: LiveSessionOrchestrator,
-                    useValue: {
-                        getSession: jest.fn(),
-                        updateSession: jest.fn(),
-                    },
+                    useValue: mockSessionOrchestrator,
                 },
                 {
                     provide: PlayerManager,
-                    useValue: {
-                        updatePosition: jest.fn(),
-                        getPlayer: jest.fn(),
-                        updateMovementPoints: jest.fn(() => true),
-                    },
+                    useValue: mockPlayerManager,
                 },
                 {
                     provide: EventBusService,
-                    useValue: {
-                        emit: jest.fn(),
-                    },
+                    useValue: mockEventBus,
                 },
                 {
-                    provide: MovementCalculationService,
-                    useValue: {
-                        calculatePossibleMoves: jest.fn(() => []),
-                        findShortestPath: jest.fn(),
-                        findValidRespawnPosition: jest.fn(),
-                        calculateMovementCost: jest.fn(() => 1),
-                    },
+                    provide: MovementCalculatorService,
+                    useValue: mockMovementCalculator,
+                },
+                {
+                    provide: MovementAnimationService,
+                    useValue: mockMovementAnimation,
+                },
+                {
+                    provide: PlayerMovementCoreService,
+                    useValue: mockPlayerMovementCore,
                 },
             ],
         }).compile();
 
         // Get services from the test module
-        service = module.get<PlayerMovementService>(PlayerMovementService);
-        sessionOrchestrator = module.get<LiveSessionOrchestrator>(LiveSessionOrchestrator);
-        playerManager = module.get<PlayerManager>(PlayerManager);
-        eventBus = module.get<EventBusService>(EventBusService);
-        movementCalculator = module.get<MovementCalculationService>(MovementCalculationService);
+        service = module.get<PlayerMovementFacadeService>(PlayerMovementFacadeService);
+        sessionOrchestrator = module.get(LiveSessionOrchestrator) as jest.Mocked<LiveSessionOrchestrator>;
+        eventBus = module.get(EventBusService) as jest.Mocked<EventBusService>;
+        movementAnimation = module.get(MovementAnimationService) as jest.Mocked<MovementAnimationService>;
+        playerMovementCore = module.get(PlayerMovementCoreService) as jest.Mocked<PlayerMovementCoreService>;
 
-        // Spy on logger
-        loggerSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
-        jest.spyOn(Logger.prototype, 'log').mockImplementation();
-        jest.spyOn(Logger.prototype, 'error').mockImplementation();
-
-        // Clear all timeouts after each test
+        // Set up fake timers for testing
         jest.useFakeTimers();
         jest.spyOn(global, 'setTimeout');
     });
@@ -148,155 +199,141 @@ describe('PlayerMovementService', () => {
     });
 
     describe('calculatePossibleMovesForPlayer', () => {
-        it('should return empty array if session does not exist', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
-
-            const result = service.calculatePossibleMovesForPlayer(mockChannelId, mockPlayerId);
-
-            expect(result).toEqual([]);
-            expect(loggerSpy).toHaveBeenCalledWith(`Cannot calculate possible moves: Session ${mockChannelId} not found`);
-        });
-
-        it('should calculate and return possible moves for player', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
-
+        it('should delegate to the core service', () => {
             const expectedMoves: GridCoordinate[] = [
                 { row: 4, col: 5 },
                 { row: 5, col: 6 },
             ];
 
-            // Mock the calculation service
-            jest.spyOn(movementCalculator, 'calculatePossibleMoves').mockReturnValue(expectedMoves);
+            playerMovementCore.calculatePossibleMovesForPlayer.mockReturnValue(expectedMoves);
 
             const result = service.calculatePossibleMovesForPlayer(mockChannelId, mockPlayerId);
 
             expect(result).toEqual(expectedMoves);
-            expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(movementCalculator.calculatePossibleMoves).toHaveBeenCalled();
+            expect(playerMovementCore.calculatePossibleMovesForPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
         });
     });
 
     describe('handleCombatRespawn', () => {
-        it('should return { success: false } if session does not exist', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
-
-            const result = service.handleCombatRespawn(mockChannelId, mockPlayerId, []);
-
-            expect(result).toEqual({ success: false });
-            expect(loggerSpy).toHaveBeenCalledWith(`Player ${mockPlayerId} not found for combat respawn`);
-        });
-
-        it('should return { success: false } if player does not exist in session', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
-            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
-
-            const result = service.handleCombatRespawn(mockChannelId, 'non-existent-player', []);
-
-            expect(result).toEqual({ success: false });
-            expect(loggerSpy).toHaveBeenCalledWith('Player non-existent-player not found for combat respawn');
-        });
-
         it('should find valid respawn position and update player position', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
-            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer);
-
             const newPosition: GridCoordinate = { row: 0, col: 0 };
-            jest.spyOn(movementCalculator, 'findValidRespawnPosition').mockReturnValue(newPosition);
-            jest.spyOn(playerManager, 'updatePosition').mockReturnValue(true);
+
+            playerMovementCore.findRespawnPosition.mockReturnValue({ success: true, newPosition });
+            playerMovementCore.updatePlayerPosition.mockReturnValue(true);
+            playerMovementCore.calculatePossibleMovesForPlayer.mockReturnValue([]);
 
             const allPlayers: SessionParticipant[] = [mockPlayer];
             const result = service.handleCombatRespawn(mockChannelId, mockPlayerId, allPlayers);
 
             expect(result).toEqual({ success: true, newPosition });
-            expect(movementCalculator.findValidRespawnPosition).toHaveBeenCalledWith(mockPlayer.spawnPoint, allPlayers);
-            expect(playerManager.updatePosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, newPosition);
-
-            // Test that emit was called with correct event type
-            expect(eventBus.emit).toHaveBeenCalledWith(
-                PlayerEventType.PositionUpdated,
-                expect.objectContaining({
-                    type: PlayerEventType.PositionUpdated,
-                    channelId: mockChannelId,
-                    playerId: mockPlayerId,
-                    positionUpdate: newPosition,
-                    updateType: PositionUpdateType.CombatRespawn,
-                }),
+            expect(playerMovementCore.findRespawnPosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, allPlayers);
+            expect(playerMovementCore.updatePlayerPosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, newPosition);
+            expect(movementAnimation.emitPositionUpdated).toHaveBeenCalledWith(
+                mockChannelId,
+                mockPlayerId,
+                newPosition,
+                PositionUpdateType.CombatRespawn,
             );
+            expect(movementAnimation.emitMovementCompleted).toHaveBeenCalled();
+        });
+
+        it('should return failure if respawn position cannot be found', () => {
+            playerMovementCore.findRespawnPosition.mockReturnValue({ success: false });
+
+            const result = service.handleCombatRespawn(mockChannelId, mockPlayerId, [mockPlayer]);
+
+            expect(result).toEqual({ success: false });
+        });
+
+        it('should return failure if player position update fails', () => {
+            const newPosition: GridCoordinate = { row: 0, col: 0 };
+
+            playerMovementCore.findRespawnPosition.mockReturnValue({ success: true, newPosition });
+            playerMovementCore.updatePlayerPosition.mockReturnValue(false);
+
+            const result = service.handleCombatRespawn(mockChannelId, mockPlayerId, [mockPlayer]);
+
+            expect(result).toEqual({ success: false });
         });
     });
 
     describe('movePlayer', () => {
-        it('should return false if session does not exist', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
+        it('should process regular movement and return true when path exists', () => {
+            // Define values to avoid magic numbers
+            const mockMovementCost = 2;
+            const mockRemainingMovementPoints = 3;
 
-            const result = service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
+            sessionOrchestrator.getSession.mockReturnValue(mockSession);
 
-            expect(result).toBe(false);
-            expect(loggerSpy).toHaveBeenCalledWith(`Session ${mockChannelId} not found`);
-        });
+            playerMovementCore.validateAndCalculateMovementPath.mockReturnValue({
+                valid: true,
+                path: mockPath,
+                cost: mockMovementCost,
+                newMovementPoints: mockRemainingMovementPoints,
+            });
 
-        it('should return false if player does not exist in session', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
-            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
-
-            const result = service.movePlayer(mockChannelId, 'non-existent-player', mockDestination);
-
-            expect(result).toBe(false);
-            expect(loggerSpy).toHaveBeenCalledWith(`Player non-existent-player not found in session ${mockChannelId}`);
-        });
-
-        it('should return false if no path found to destination', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
-            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer);
-            // Mock that we have valid destinations including the target
-            jest.spyOn(movementCalculator, 'calculatePossibleMoves').mockReturnValue([mockDestination]);
-            // But no path can be found
-            jest.spyOn(movementCalculator, 'findShortestPath').mockReturnValue([]);
-
-            const result = service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
-
-            expect(result).toBe(false);
-            expect(loggerSpy).toHaveBeenCalledWith(`No path found for player ${mockPlayerId} to ${JSON.stringify(mockDestination)}`);
-        });
-
-        it('should process the movement and return true when path exists', () => {
-            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
-            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer);
-            // Mock valid destinations including target
-            jest.spyOn(movementCalculator, 'calculatePossibleMoves').mockReturnValue([mockDestination]);
-            jest.spyOn(movementCalculator, 'findShortestPath').mockReturnValue(mockPath);
-            jest.spyOn(playerManager, 'updatePosition').mockReturnValue(true);
+            playerMovementCore.updateMovementPoints.mockReturnValue(true);
 
             const result = service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
 
             expect(result).toBe(true);
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
-            expect(movementCalculator.findShortestPath).toHaveBeenCalled();
-            expect(playerManager.updateMovementPoints).toHaveBeenCalled();
-
-            // First position update - service starts at index 1 in the path
-            expect(playerManager.updatePosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockPath[1]);
-
-            // We can test the timer functionality
-            expect(global.setTimeout).toHaveBeenCalledTimes(1);
-
-            // Advance time to trigger the final position update
-            jest.advanceTimersByTime(MOVEMENT_DELAY_MS);
-
-            // Final position should be updated
-            expect(playerManager.updatePosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockPath[2]);
-
-            // Should emit movement completed event
+            expect(playerMovementCore.validateAndCalculateMovementPath).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
+            expect(playerMovementCore.updateMovementPoints).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockRemainingMovementPoints);
+            expect(movementAnimation.startMovementAnimation).toHaveBeenCalled();
             expect(eventBus.emit).toHaveBeenCalledWith(
-                PlayerEventType.MovementCompleted,
+                PlayerEventType.AttributeUpdated,
                 expect.objectContaining({
-                    type: PlayerEventType.MovementCompleted,
                     channelId: mockChannelId,
                     playerId: mockPlayerId,
-                    finalPosition: mockPath[2],
+                    attributeType: Attribute.Speed,
+                    newValue: mockRemainingMovementPoints,
                 }),
             );
+        });
+
+        it('should return false if session does not exist', () => {
+            sessionOrchestrator.getSession.mockReturnValue(null);
+
+            const result = service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            expect(result).toBe(false);
+        });
+
+        it('should return false if path validation fails', () => {
+            sessionOrchestrator.getSession.mockReturnValue(mockSession);
+
+            playerMovementCore.validateAndCalculateMovementPath.mockReturnValue({
+                valid: false,
+                path: undefined,
+                cost: undefined,
+                newMovementPoints: undefined,
+            });
+
+            const result = service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            expect(result).toBe(false);
+        });
+
+        it('should return false if movement points update fails', () => {
+            // Define values to avoid magic numbers
+            const mockMovementCost = 2;
+            const mockRemainingMovementPoints = 3;
+
+            sessionOrchestrator.getSession.mockReturnValue(mockSession);
+
+            playerMovementCore.validateAndCalculateMovementPath.mockReturnValue({
+                valid: true,
+                path: mockPath,
+                cost: mockMovementCost,
+                newMovementPoints: mockRemainingMovementPoints,
+            });
+
+            playerMovementCore.updateMovementPoints.mockReturnValue(false);
+
+            const result = service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            expect(result).toBe(false);
         });
     });
 });

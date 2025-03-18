@@ -6,7 +6,7 @@ export class AvatarManagerService {
     private readonly logger = new Logger(AvatarManagerService.name);
     private readonly usedAvatarsMap = new Map<string, Set<Avatar>>();
 
-    constructor(private readonly logger: Logger) {}
+    constructor() {}
 
     getAvailableAvatars(roomId: string): Avatar[] {
         const usedAvatars = this.usedAvatarsMap.get(roomId) || new Set<Avatar>();
@@ -39,14 +39,19 @@ export class AvatarManagerService {
     releaseAvatar(roomId: string, avatar: Avatar): boolean {
         const usedAvatars = this.usedAvatarsMap.get(roomId);
 
-        if (usedAvatars?.has(avatar)) {
-            usedAvatars.delete(avatar);
-            this.logger.debug(`Avatar ${avatar} released from room ${roomId}`);
-
-            if (usedAvatars.size === 0) {
-                this.usedAvatarsMap.delete(roomId);
-            }
+        if (!usedAvatars || !usedAvatars.has(avatar)) {
+            return false;
         }
+
+        usedAvatars.delete(avatar);
+        this.logger.debug(`Avatar ${avatar} released from room ${roomId}`);
+
+        // If this was the last avatar, remove the room entry
+        if (usedAvatars.size === 0) {
+            this.usedAvatarsMap.delete(roomId);
+        }
+
+        return true;
     }
 
     cleanupRoom(roomId: string): void {
