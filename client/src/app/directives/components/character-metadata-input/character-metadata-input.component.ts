@@ -69,15 +69,23 @@ export class CharacterMetadataInputComponent {
     private collectValidationErrors(control: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
         if (!control.errors) return;
 
-        const controlErrors = control.errors;
+        this.checkForSpaceErrors(control, errors);
+        this.collectStandardErrors(control, errors);
+    }
 
+    private checkForSpaceErrors(control: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
         if (control.value?.includes(' ')) {
             errors.push({
                 type: ValidationErrorType.ContainsSpace,
                 message: CHARACTER_NAME_ERRORS[ValidationErrorType.ContainsSpace],
             });
-            return;
         }
+    }
+
+    private collectStandardErrors(control: AbstractControl<string>, errors: CharacterInputValidationError[]): void {
+        if (!control.errors) return;
+
+        const controlErrors = control.errors;
 
         Object.values(ValidationErrorType).forEach((errorType) => {
             if (errorType in controlErrors) {

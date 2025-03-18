@@ -49,3 +49,10 @@ export enum PlayerMovementState {
     Idle = 'IDLE',
     Moving = 'MOVING',
 }
+
+/**
+ * Keyboard shortcuts for debug mode
+ */
+export enum DebugKeys {
+    ToggleDebugMode = 'd',
+}

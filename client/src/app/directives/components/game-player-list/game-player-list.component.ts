@@ -6,12 +6,12 @@ import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateService } from '@app/services/game-state.service';
 
 @Component({
-    selector: 'app-game-players-list',
+    selector: 'app-game-player-list',
     imports: [CommonModule, GamePlayerDisplayComponent],
-    templateUrl: './game-players-list.component.html',
-    styleUrls: ['./game-players-list.component.scss'],
+    templateUrl: './game-player-list.component.html',
+    styleUrls: ['./game-player-list.component.scss'],
 })
-export class GamePlayersListComponent {
+export class GamePlayerListComponent {
     readonly gamePlayerService = inject(GamePlayerService);
     readonly gameState = inject(GameStateService);
 

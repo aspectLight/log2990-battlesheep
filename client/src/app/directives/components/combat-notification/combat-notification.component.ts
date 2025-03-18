@@ -58,7 +58,7 @@ export class CombatNotificationComponent implements OnDestroy {
     }
 
     private handleCombatCompletion(event: CombatCompletedEventDto): void {
-        if (this.currentPlayerId === event.winnerId || this.currentPlayerId === event.loserId) {
+        if (this.isPlayerInCombat(event)) {
             const winner = this.playerService.getPlayers().find((p) => p.id === event.winnerId);
 
             if (winner) {
@@ -70,6 +70,10 @@ export class CombatNotificationComponent implements OnDestroy {
                 }, COMBAT_NOTIFICATION_TIMEOUT);
             }
         }
+    }
+
+    private isPlayerInCombat(event: CombatCompletedEventDto): boolean {
+        return this.currentPlayerId === event.winnerId || this.currentPlayerId === event.loserId;
     }
 
     private clearNotificationTimeout(): void {
