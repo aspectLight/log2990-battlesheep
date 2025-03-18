@@ -13,8 +13,18 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 describe('MovementCalculatorService', () => {
     let service: MovementCalculatorService;
-    let pathFinderMock: jest.Mocked<PathFinderService>;
-    let gridPositionMock: jest.Mocked<GridPositionService>;
+    let pathFinderMock: { findShortestPath: jest.Mock };
+    let gridPositionMock: {
+        isPositionOccupied: jest.Mock;
+        isOutOfBounds: jest.Mock;
+        isPositionBlocked: jest.Mock;
+        getTileAt: jest.Mock;
+        getTileCost: jest.Mock;
+        getPositionKey: jest.Mock;
+        createObjectMap: jest.Mock;
+        findRespawnPosition: jest.Mock;
+        getDirections: jest.Mock;
+    };
     let loggerMock: jest.SpyInstance;
 
     // Test constants
@@ -80,17 +90,27 @@ describe('MovementCalculatorService', () => {
         jest.spyOn(Logger.prototype, 'verbose').mockImplementation(() => {});
 
         pathFinderMock = {
-            findPath: jest.fn(),
-        } as unknown as jest.Mocked<PathFinderService>;
-
+            findShortestPath: jest.fn().mockReturnValue([
+                { row: 0, col: 1 },
+                { row: 0, col: 2 },
+            ]),
+        };
         gridPositionMock = {
-            isOccupiedByPlayer: jest.fn(),
-            getPlayersAt: jest.fn(),
-            isPositionInBounds: jest.fn(),
-            isPositionBlocked: jest.fn(),
-            getTileAt: jest.fn(),
-            getObjectsAt: jest.fn(),
-        } as unknown as jest.Mocked<GridPositionService>;
+            isPositionOccupied: jest.fn().mockReturnValue(false),
+            isOutOfBounds: jest.fn().mockReturnValue(false),
+            isPositionBlocked: jest.fn().mockReturnValue(false),
+            getTileAt: jest.fn().mockReturnValue({ type: 'grass', cost: 1 }),
+            getTileCost: jest.fn().mockReturnValue(1),
+            getPositionKey: jest.fn().mockReturnValue('0,0'),
+            createObjectMap: jest.fn().mockReturnValue(new Map()),
+            findRespawnPosition: jest.fn().mockReturnValue({ row: 0, col: 0 }),
+            getDirections: jest.fn().mockReturnValue([
+                { row: -1, col: 0 },
+                { row: 1, col: 0 },
+                { row: 0, col: -1 },
+                { row: 0, col: 1 },
+            ]),
+        };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -124,25 +144,9 @@ describe('MovementCalculatorService', () => {
         });
 
         it('should call findPath for validation of positions', () => {
-            // Set up proper mocks to allow BFS to execute without errors
-            gridPositionMock.isOutOfBounds.mockImplementation((pos) => {
-                return pos.row < 0 || pos.row >= 3 || pos.col < 0 || pos.col >= 3;
-            });
-            gridPositionMock.isPositionBlocked.mockReturnValue(false);
-            gridPositionMock.getTileAt.mockImplementation((pos) => {
-                // Return the actual tile if it exists in our mock terrain
-                if (pos.row >= 0 && pos.row < 3 && pos.col >= 0 && pos.col < 3) {
-                    return mockTerrain[pos.row][pos.col];
-                }
-                // Return a default tile otherwise
-                return { position: { row: 0, col: 0 }, type: TileType.Grass };
-            });
-            gridPositionMock.getTileCost.mockReturnValue(1);
-
-            // Set up pathFinder to validate positions
-            pathFinderMock.findShortestPath.mockImplementation((params) => {
-                return [params.start, params.destination];
-            });
+            const mockTerrain = Array(3).fill(Array(3).fill(0));
+            const mockObjects = [];
+            const mockStartPosition = { row: 0, col: 0 };
 
             const result = service.calculatePossibleMoves(mockTerrain, mockObjects, mockStartPosition, { maxPoints: 2 });
 

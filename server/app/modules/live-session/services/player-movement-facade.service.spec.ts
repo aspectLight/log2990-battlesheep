@@ -9,6 +9,7 @@ import { PlayerMovementCoreService } from '@app/modules/live-session/services/pl
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlayerMovementFacadeService } from './player-movement-facade.service';
@@ -324,27 +325,52 @@ describe('PlayerMovementFacadeService', () => {
             });
 
             it('should successfully teleport a player in debug mode', () => {
-                const destination = { row: 3, col: 3 };
-                const possibleMoves = [{ row: 4, col: 4 }];
+                const destination = { row: 2, col: 2 };
 
-                // Make sure terrain array is properly mocked for bounds checking
+                // Clone the mock player and session to update for this test
+                const debugPlayer = { ...mockPlayer };
+
                 const debugSession = {
                     ...mockSession,
-                    state: { ...mockSession.state, debugModeEnabled: true },
+                    state: {
+                        ...mockSession.state,
+                        debugModeEnabled: true,
+                    },
                     worldMap: {
                         ...mockSession.worldMap,
                         terrain: [
-                            [null, null, null, null],
-                            [null, null, null, null],
-                            [null, null, null, null],
-                            [null, null, null, null],
+                            [
+                                { position: { row: 0, col: 0 }, type: TileType.Grass },
+                                { position: { row: 0, col: 1 }, type: TileType.Grass },
+                                { position: { row: 0, col: 2 }, type: TileType.Grass },
+                                { position: { row: 0, col: 3 }, type: TileType.Grass },
+                            ],
+                            [
+                                { position: { row: 1, col: 0 }, type: TileType.Grass },
+                                { position: { row: 1, col: 1 }, type: TileType.Grass },
+                                { position: { row: 1, col: 2 }, type: TileType.Grass },
+                                { position: { row: 1, col: 3 }, type: TileType.Grass },
+                            ],
+                            [
+                                { position: { row: 2, col: 0 }, type: TileType.Grass },
+                                { position: { row: 2, col: 1 }, type: TileType.Grass },
+                                { position: { row: 2, col: 2 }, type: TileType.Grass },
+                                { position: { row: 2, col: 3 }, type: TileType.Grass },
+                            ],
+                            [
+                                { position: { row: 3, col: 0 }, type: TileType.Grass },
+                                { position: { row: 3, col: 1 }, type: TileType.Grass },
+                                { position: { row: 3, col: 2 }, type: TileType.Grass },
+                                { position: { row: 3, col: 3 }, type: TileType.Grass },
+                            ],
                         ],
+                        objects: [],
                     },
+                    participants: [debugPlayer],
                 };
-                sessionOrchestrator.getSession.mockReturnValue(debugSession);
 
+                sessionOrchestrator.getSession.mockReturnValue(debugSession);
                 movementCore.updatePlayerPosition.mockReturnValue(true);
-                movementCore.calculatePossibleMovesForPlayer.mockReturnValue(possibleMoves);
 
                 const result = service.movePlayer(mockChannelId, mockPlayerId, destination);
 

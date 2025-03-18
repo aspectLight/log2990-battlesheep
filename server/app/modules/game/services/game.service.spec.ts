@@ -1,7 +1,7 @@
 import { getProjection } from '@app/module-utils/mongo.utils';
 import { GAME_SIZE_TO_MAX_PLAYERS } from '@app/modules/game/constants/game-size-capacity.constants';
 import { Game, GameDocument } from '@app/modules/game/models/game.schema';
-import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dto/game.dto';
+import { CreateGameDto, UpdateGameDto } from '@common/dto/game.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Visibility } from '@common/enums/visibility.enum';
@@ -31,14 +31,16 @@ describe('GameService', () => {
         tiles: [],
         items: [],
     };
-    const mockGameDto: GameDto = {
-        id: gameId,
+    const mockGameDto = {
+        id: '507f1f77bcf86cd799439011',
         name: 'Test Game',
         description: 'Test Description',
-        mode: GameMode.Classic,
-        size: GameSize.Small,
+        mode: 'classic',
+        size: 'small',
         tiles: [],
         items: [],
+        mapImageUrl: 'test-image.png',
+        visibility: true,
     };
     const mockUpdateGameDto: UpdateGameDto = {
         name: 'Updated Game',
@@ -130,15 +132,16 @@ describe('GameService', () => {
 
     describe('getGamesDisplay', () => {
         it('should retrieve all games for display', async () => {
-            const expectedDisplayDto: DisplayGameDto = {
-                id: gameId,
+            const expectedDisplayDto = {
+                id: '507f1f77bcf86cd799439011',
                 name: 'Test Game',
                 description: 'Test Description',
-                mode: GameMode.Classic,
-                size: GameSize.Small,
-                visibility: true,
+                mode: 'classic',
+                size: 'small',
+                tiles: [],
+                items: [],
                 mapImageUrl: 'http://localhost:3000/uploads/images/test-image.png',
-                lastModified: expect.any(Date),
+                visibility: true,
             };
 
             const games = await service.getGamesDisplay();

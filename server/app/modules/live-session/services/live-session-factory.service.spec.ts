@@ -11,6 +11,8 @@ import { Logger } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Model } from 'mongoose';
+import { GameTemplateService } from '../../../game/services/game-template.service';
+import { SessionRegistryService } from './session-registry.service';
 
 describe('LiveSessionFactory', () => {
     let service: LiveSessionFactory;
@@ -18,6 +20,8 @@ describe('LiveSessionFactory', () => {
     let loggerSpy: jest.SpyInstance;
     let queryMock;
     let leanMock;
+    let gameTemplateServiceMock: jest.Mocked<GameTemplateService>;
+    let sessionRegistryMock: jest.Mocked<SessionRegistryService>;
 
     // Test constants
     const mockGameId = 'test-game-id';
@@ -113,6 +117,26 @@ describe('LiveSessionFactory', () => {
         loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
+
+        gameTemplateServiceMock = {
+            getGameTemplate: jest.fn().mockResolvedValue({
+                id: 'test-template',
+                name: 'Test Game',
+                description: 'Test Description',
+                mode: 'classic',
+                size: 'small',
+                tiles: [],
+                items: [],
+            }),
+        } as unknown as jest.Mocked<GameTemplateService>;
+
+        sessionRegistryMock = {
+            registerSession: jest.fn(),
+            getSession: jest.fn(),
+            deleteSession: jest.fn(),
+            sessionExists: jest.fn(),
+            getAllSessions: jest.fn(),
+        } as unknown as jest.Mocked<SessionRegistryService>;
     });
 
     afterEach(() => {

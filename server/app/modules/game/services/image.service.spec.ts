@@ -29,12 +29,9 @@ describe('ImageService', () => {
     const mockImageId = 'test-image.png';
     const mockDateTimeValue = 123456789;
 
-    beforeEach(async () => {
-        jest.clearAllMocks();
-
-        configService = {
-            get: jest.fn(),
-        } as unknown as jest.Mocked<ConfigService>;
+    beforeEach(() => {
+        const mockDate = new Date('2024-01-01T00:00:00.000Z');
+        jest.spyOn(global, 'Date').mockImplementation(() => mockDate);
 
         loggerMock = {
             log: jest.fn(),
@@ -42,7 +39,21 @@ describe('ImageService', () => {
             warn: jest.fn(),
             debug: jest.fn(),
             verbose: jest.fn(),
+            timestamp: jest.fn(() => mockDate.toISOString()),
         } as unknown as jest.Mocked<Logger>;
+
+        jest.spyOn(fs, 'existsSync').mockReturnValue(false);
+        jest.spyOn(fs.promises, 'writeFile').mockResolvedValue(undefined);
+        jest.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
+        jest.spyOn(fs, 'mkdirSync').mockImplementation(() => undefined);
+    });
+
+    beforeEach(async () => {
+        jest.clearAllMocks();
+
+        configService = {
+            get: jest.fn(),
+        } as unknown as jest.Mocked<ConfigService>;
 
         // Mock path.join to return predictable paths
         (path.join as jest.Mock).mockImplementation((...args) => {

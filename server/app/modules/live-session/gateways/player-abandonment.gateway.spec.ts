@@ -169,7 +169,7 @@ describe('PlayerAbandonmentGateway', () => {
             expect(result).toBe(true);
             expect(playerAbandonmentService.handlePlayerAbandonment).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(mockSocket.leave).toHaveBeenCalledWith(mockChannelId);
-            expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('Successfully processed voluntary abandonment'));
+            expect(logger.log).toHaveBeenCalledWith(`Player ${mockPlayerId} disconnected from channel ${mockChannelId} due to abandonment`);
         });
 
         it('should fail with invalid request - missing playerId', () => {

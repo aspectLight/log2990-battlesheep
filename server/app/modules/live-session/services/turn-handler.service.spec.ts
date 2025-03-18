@@ -13,7 +13,6 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { PlayerManager } from './player-manager.service';
@@ -26,9 +25,9 @@ describe('TurnHandlerService', () => {
     let service: TurnHandlerService;
     let sessionOrchestratorMock: Partial<LiveSessionOrchestrator>;
     let gameStateManagerMock: Partial<GameStateManager>;
-    let eventBusMock: Partial<EventBusService>;
+    let eventBusMock: { emit: jest.Mock; on: jest.Mock };
     let playerManagerMock: Partial<PlayerManager>;
-    let eventCallbacks: Record<string, ((event: unknown) => void)[]> = {};
+    let eventCallbacks: Record<string, Function[]>;
 
     const mockChannelId = 'test-channel-id';
     const players: SessionParticipant[] = [
@@ -88,6 +87,18 @@ describe('TurnHandlerService', () => {
 
     beforeEach(async () => {
         eventCallbacks = {};
+        eventBusMock = {
+            emit: jest.fn(),
+            on: jest.fn((event, callback) => {
+                if (!eventCallbacks[event]) {
+                    eventCallbacks[event] = [];
+                }
+                eventCallbacks[event].push(callback);
+            }),
+        };
+        gameStateManagerMock = {
+            updateSessionState: jest.fn(),
+        };
 
         // Mock LiveSessionOrchestrator
         sessionOrchestratorMock = {
@@ -107,33 +118,6 @@ describe('TurnHandlerService', () => {
             }),
         };
 
-        // Mock GameStateManager
-        gameStateManagerMock = {
-            updateSessionState: jest.fn().mockImplementation((channelId, updateFn) => {
-                if (channelId === mockChannelId) {
-                    const state = { ...mockSession.state };
-                    updateFn(state);
-                    return true;
-                }
-                return false;
-            }),
-        };
-
-        // Mock EventBusService
-        eventBusMock = {
-            emit: jest.fn(),
-            on: jest.fn().mockImplementation((eventType, callback) => {
-                if (!eventCallbacks[eventType]) {
-                    eventCallbacks[eventType] = [];
-                }
-                eventCallbacks[eventType].push(callback);
-
-                return {
-                    unsubscribe: jest.fn(),
-                };
-            }),
-        };
-
         // Mock PlayerManager
         playerManagerMock = {
             getPlayer: jest.fn().mockImplementation((channelId, playerId) => {
@@ -148,9 +132,15 @@ describe('TurnHandlerService', () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 TurnHandlerService,
+                {
+                    provide: 'EVENT_BUS',
+                    useValue: eventBusMock,
+                },
+                {
+                    provide: GameStateManagerService,
+                    useValue: gameStateManagerMock,
+                },
                 { provide: LiveSessionOrchestrator, useValue: sessionOrchestratorMock },
-                { provide: GameStateManager, useValue: gameStateManagerMock },
-                { provide: EventBusService, useValue: eventBusMock },
                 { provide: PlayerManager, useValue: playerManagerMock },
                 { provide: Logger, useValue: { log: jest.fn(), warn: jest.fn(), debug: jest.fn(), error: jest.fn() } },
             ],

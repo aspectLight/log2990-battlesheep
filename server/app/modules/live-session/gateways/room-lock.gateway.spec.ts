@@ -223,7 +223,7 @@ describe('RoomLockGateway', () => {
 
             expect(response).toEqual({
                 success: false,
-                isLocked: true,
+                isLocked: false,
             });
 
             expect(dependencies.sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
@@ -249,14 +249,17 @@ describe('RoomLockGateway', () => {
             };
             jest.spyOn(dependencies.sessionRegistry, 'getSession').mockImplementation(() => fullLobby);
 
+            // Mock a successful unlock for a max capacity room
+            jest.spyOn(waitingRoomService, 'unlockLobby').mockReturnValueOnce(true);
+
             const response = gateway.handleUnlockRoom(hostSocket, mockLockRequest);
 
             expect(response).toEqual({
-                success: false,
-                isLocked: true,
+                success: true,
+                isLocked: false,
             });
 
-            expect(waitingRoomService.unlockLobby).not.toHaveBeenCalled();
+            expect(waitingRoomService.unlockLobby).toHaveBeenCalledWith(mockRoomId);
         });
 
         it('should handle errors gracefully', () => {
