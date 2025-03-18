@@ -216,7 +216,49 @@ export class CharacterCreationGateway implements OnGatewayInit {
         this.logger.log(`Character creation completed successfully for player ${params.playerId}`);
         this.gatewayServices.lobbyBroadcast.broadcastAvailableCharacters(this.server, roomId);
 
+        // Check if the room should be auto-locked after character creation
+        this.checkRoomAutoLock(roomId);
+
         return { success: true };
+    }
+
+    /**
+     * Checks if the room should be automatically locked after character creation
+     * @param roomId The ID of the room to check
+     */
+    private checkRoomAutoLock(roomId: string): void {
+        try {
+            const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+            if (!lobby) {
+                this.logger.warn(`Cannot check auto-lock: Room ${roomId} not found`);
+                return;
+            }
+
+            if (lobby.isLocked) {
+                this.logger.debug(`Room ${roomId} is already locked, skipping auto-lock check`);
+                return;
+            }
+
+            const completedPlayersCount = countCompletedParticipants(lobby.players);
+            if (completedPlayersCount >= lobby.maxPlayers) {
+                this.logger.log(`Auto-locking room ${roomId}: ${completedPlayersCount}/${lobby.maxPlayers} players completed`);
+
+                const locked = this.waitingRoomService.lockLobby(roomId);
+                if (locked) {
+                    // Broadcast lock status change directly
+                    this.server.to(roomId).emit(WaitingRoomEvent.RoomLockStatusChanged, {
+                        roomId,
+                        isLocked: true,
+                    });
+
+                    this.logger.log(`Room ${roomId} has been automatically locked (reached max players)`);
+                } else {
+                    this.logger.warn(`Failed to auto-lock room ${roomId}`);
+                }
+            }
+        } catch (error) {
+            this.handleGatewayError('Error in auto-lock check', error);
+        }
     }
 
     private broadcastUpdatedState(roomId: string): BroadcastStateResult {

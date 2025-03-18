@@ -32,7 +32,7 @@ export class GameStateService {
     private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly destroyRef = inject(DestroyRef);
-    private readonly defaultActionsPerRound = 1; // Default number of actions per round
+    private readonly defaultActionsPerRound = 1;
 
     constructor(
         private readonly gameStateSocket: GameStateSocketService,

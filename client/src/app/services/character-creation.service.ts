@@ -5,16 +5,11 @@ import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterCreationParams } from '@app/model/character';
 import { RoomFailureReason } from '@common/dto/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
-import { catchError, map, Observable, Subject, switchMap, tap, timer } from 'rxjs';
+import { catchError, map, Observable, Subject, tap } from 'rxjs';
 import { CharacterBuilderService } from './character-builder.service';
 import { GameSelectionService } from './game-selection.service';
 import { LobbyFacadeService } from './lobby-facade.service';
-import { LobbyStateService } from './lobby-state.service';
-import { SocketClientService } from './socket-client.service';
 import { UserRoleService } from './user-role.service';
-
-// Define constants
-const SOCKET_RECONNECT_DELAY_MS = 300;
 
 @Injectable({
     providedIn: 'root',
@@ -44,8 +39,6 @@ export class CharacterCreationService implements OnDestroy {
     private readonly userRoleService = inject(UserRoleService);
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly gameSelection = inject(GameSelectionService);
-    private readonly socketClient = inject(SocketClientService);
-    private readonly lobbyState = inject(LobbyStateService);
 
     private readonly navigationRequest = new Subject<NavigationRequest>();
 
@@ -80,41 +73,11 @@ export class CharacterCreationService implements OnDestroy {
     }
 
     handleCharacterCreation(): Observable<boolean> {
-        let socketId = this.lobbyFacade.currentPlayerId();
-
-        // If socketId is missing, try to get it directly from SocketClientService
+        const socketId = this.lobbyFacade.currentPlayerId();
         if (!socketId) {
-            // This is a safety fallback in case the lobbyFacade doesn't have the ID
-            socketId = this.socketClient.getSocketId() || null;
-
-            if (socketId) {
-                // If we found a socketId, update the lobby state
-                this.lobbyState.updateCurrentPlayerId(socketId);
-            } else {
-                // If still no socketId, check if socket is connected
-                if (!this.socketClient.isSocketAlive()) {
-                    // Try reconnecting
-                    this.socketClient.connect();
-                    // Wait for a brief period to allow connection
-                    return timer(SOCKET_RECONNECT_DELAY_MS).pipe(
-                        switchMap(() => {
-                            socketId = this.socketClient.getSocketId() || null;
-                            if (socketId) {
-                                this.lobbyState.updateCurrentPlayerId(socketId);
-                                return this.continueCharacterCreation(socketId);
-                            }
-                            throw new Error('Socket ID is missing. Please try again.');
-                        }),
-                    );
-                }
-                throw new Error('Socket ID is missing. Please try again.');
-            }
+            throw new Error('Socket ID is missing');
         }
 
-        return this.continueCharacterCreation(socketId);
-    }
-
-    private continueCharacterCreation(socketId: string): Observable<boolean> {
         const params = this.characterBuilderService.getCharacterCreationParams(socketId);
 
         if (this.userRoleService.isCreator()) {
@@ -158,19 +121,10 @@ export class CharacterCreationService implements OnDestroy {
         if (!character) {
             throw new Error('Character data is missing');
         }
-
-        // Get socket ID with fallback mechanism
-        let socketId = this.lobbyFacade.currentPlayerId();
+        const socketId = this.lobbyFacade.currentPlayerId();
         if (!socketId) {
-            socketId = this.socketClient.getSocketId() || null;
-            if (socketId) {
-                this.lobbyState.updateCurrentPlayerId(socketId);
-            } else {
-                this.sessionLoadingSignal.set(false);
-                throw new Error('Socket ID is missing. Please try again.');
-            }
+            throw new Error('Socket ID is missing');
         }
-
         const lobbyParams = {
             gameTemplateId,
             participant: {

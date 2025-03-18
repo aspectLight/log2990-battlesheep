@@ -16,7 +16,6 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { CharacterCreationGateway } from './gateways/character-creation.gateway';
 import { CombatLifecycleGateway } from './gateways/combat-lifecycle.gateway';
 import { DebugModeGateway } from './gateways/debug-mode.gateway';
-import { GameAdminGateway } from './gateways/game-admin.gateway';
 import { GameEndGateway } from './gateways/game-end.gateway';
 import { GameTurnGateway } from './gateways/game-turn.gateway';
 import { PlayerAbandonmentGateway } from './gateways/player-abandonment.gateway';
@@ -98,7 +97,6 @@ const GATEWAYS = [
     CharacterCreationGateway,
     CombatLifecycleGateway,
     DebugModeGateway,
-    GameAdminGateway,
     GameEndGateway,
     GameTurnGateway,
     PlayerAbandonmentGateway,

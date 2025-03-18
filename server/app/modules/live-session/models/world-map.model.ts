@@ -1,6 +1,6 @@
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { GridCoordinate } from './coordinates.model';
 
 /**
@@ -23,6 +23,8 @@ export interface TerrainTile {
     position: GridCoordinate;
     /** @property Category of terrain */
     type: TileType;
+    /** @property State of the door (if applicable) */
+    doorState?: DoorState;
 }
 
 /**

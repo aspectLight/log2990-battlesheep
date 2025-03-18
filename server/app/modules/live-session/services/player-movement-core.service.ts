@@ -87,7 +87,11 @@ export class PlayerMovementCoreService {
             return { success: false };
         }
 
-        const newPosition = this.gridPosition.findRespawnPosition(player.spawnPoint, allPlayers);
+        const activePlayers = allPlayers.filter((p) => !p.hasAbandoned);
+
+        this.logger.log(`Finding respawn position for player ${playerId} at spawn point ${JSON.stringify(player.spawnPoint)}`);
+        const newPosition = this.gridPosition.findRespawnPosition(player.spawnPoint, activePlayers);
+
         return { success: true, newPosition };
     }
 

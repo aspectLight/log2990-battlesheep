@@ -8,6 +8,8 @@ import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live
 import { MovementAnimationService } from '@app/modules/live-session/services/movement-animation.service';
 import { PlayerMovementCoreService } from '@app/modules/live-session/services/player-movement-core.service';
 import { Attribute } from '@common/enums/attribute.enum';
+import { ItemType } from '@common/enums/item.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Injectable, Logger } from '@nestjs/common';
 
 @Injectable()
@@ -111,6 +113,31 @@ export class PlayerMovementFacadeService {
 
         if (isPositionOccupied) {
             this.logger.warn(`Invalid teleport destination: position (${destination.row},${destination.col}) is occupied by another player`);
+            return false;
+        }
+
+        const terrainTile = session.worldMap.terrain[destination.row][destination.col];
+        if (terrainTile.type === TileType.Wall) {
+            this.logger.warn(`Invalid teleport destination: position (${destination.row},${destination.col}) is a wall`);
+            return false;
+        }
+
+        if (terrainTile.type === TileType.Door) {
+            if (terrainTile.doorState === DoorState.Closed) {
+                this.logger.warn(`Invalid teleport destination: position (${destination.row},${destination.col}) is a closed door`);
+                return false;
+            }
+        }
+
+        const blockingObjects = session.worldMap.objects.filter(
+            (obj) =>
+                obj.position.row === destination.row &&
+                obj.position.col === destination.col &&
+                (obj.type === ItemType.Trap || obj.type === ItemType.Gate),
+        );
+
+        if (blockingObjects.length > 0) {
+            this.logger.warn(`Invalid teleport destination: position (${destination.row},${destination.col}) has blocking objects`);
             return false;
         }
 

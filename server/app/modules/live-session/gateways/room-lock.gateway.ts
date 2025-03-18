@@ -1,12 +1,9 @@
 import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
 import { Injectable, Logger } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { RoomLockChangedPayload } from '@app/modules/live-session/events/event-payloads';
-import { RoomEventType } from '@app/modules/live-session/events/event-types';
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
 import {
     RoomFailureReason,
@@ -18,12 +15,21 @@ import {
 
 /**
  * @interface LockOperationResult
- * @description
+ * @description Result of a room lock operation
  */
 interface LockOperationResult {
     readonly success: boolean;
     readonly isLocked: boolean;
     readonly errorReason?: RoomFailureReason;
+}
+
+/**
+ * @interface AutoLockResult
+ * @description Result of an automatic room lock operation
+ */
+interface AutoLockResult {
+    readonly wasLocked: boolean;
+    readonly reason?: string;
 }
 
 @WebSocketGateway({
@@ -37,10 +43,7 @@ export class RoomLockGateway implements OnGatewayInit {
     constructor(
         private readonly dependencies: SessionDependencies,
         private readonly waitingRoomService: WaitingRoomService,
-        private readonly eventEmitter: EventEmitter2,
-    ) {
-        this.eventEmitter.on(RoomEventType.RoomLockChanged, this.handleRoomLockChanged.bind(this));
-    }
+    ) {}
 
     @SubscribeMessage(WaitingRoomEvent.LockRoom)
     handleLockRoom(@ConnectedSocket() client: Socket, @MessageBody() data: ToggleRoomLockRequestDto): ToggleRoomLockResponseDto {
@@ -50,7 +53,7 @@ export class RoomLockGateway implements OnGatewayInit {
             const result = this.processRoomLock(client.id, data.roomId, true);
 
             if (result.success) {
-                this.emitRoomLockChanged(data.roomId, true);
+                this.broadcastLockStatusChange(data.roomId, true);
                 this.logger.log(`Room ${data.roomId} has been locked by ${client.id}`);
             } else {
                 this.logger.warn(`Failed to lock room ${data.roomId}: ${result.errorReason}`);
@@ -77,7 +80,7 @@ export class RoomLockGateway implements OnGatewayInit {
             const result = this.processRoomLock(client.id, data.roomId, false);
 
             if (result.success) {
-                this.emitRoomLockChanged(data.roomId, false);
+                this.broadcastLockStatusChange(data.roomId, false);
                 this.logger.log(`Room ${data.roomId} has been unlocked by ${client.id}`);
             } else {
                 this.logger.warn(`Failed to unlock room ${data.roomId}: ${result.errorReason}`);
@@ -98,6 +101,59 @@ export class RoomLockGateway implements OnGatewayInit {
 
     afterInit(): void {
         this.logger.log('Room Lock Gateway initialized');
+    }
+
+    /**
+     * Checks if a room should be automatically locked because it's full
+     * @param roomId The ID of the room to check
+     * @returns Result indicating if the room was locked
+     */
+    checkAndAutoLockRoom(roomId: string): AutoLockResult {
+        try {
+            const lobby = this.dependencies.sessionRegistry.getSession(roomId);
+
+            if (!lobby) {
+                return {
+                    wasLocked: false,
+                    reason: 'Room not found',
+                };
+            }
+
+            if (lobby.isLocked) {
+                return {
+                    wasLocked: false,
+                    reason: 'Room already locked',
+                };
+            }
+
+            const completedPlayersCount = countCompletedParticipants(lobby.players);
+            if (completedPlayersCount >= lobby.maxPlayers) {
+                this.logger.log(`Auto-locking room ${roomId}: ${completedPlayersCount}/${lobby.maxPlayers} players completed`);
+
+                const locked = this.waitingRoomService.lockLobby(roomId);
+                if (locked) {
+                    this.broadcastLockStatusChange(roomId, true);
+                    this.logger.log(`Room ${roomId} has been automatically locked (reached max players)`);
+                    return { wasLocked: true };
+                } else {
+                    return {
+                        wasLocked: false,
+                        reason: 'Failed to lock room',
+                    };
+                }
+            }
+
+            return {
+                wasLocked: false,
+                reason: `Room not full (${completedPlayersCount}/${lobby.maxPlayers})`,
+            };
+        } catch (error) {
+            this.handleError('Error in auto-lock check', error);
+            return {
+                wasLocked: false,
+                reason: 'Error during auto-lock check',
+            };
+        }
     }
 
     private processRoomLock(clientId: string, roomId: string, lock: boolean): LockOperationResult {
@@ -141,22 +197,6 @@ export class RoomLockGateway implements OnGatewayInit {
                 isLocked: !unlocked,
             };
         }
-    }
-
-    private emitRoomLockChanged(roomId: string, isLocked: boolean): void {
-        const payload: RoomLockChangedPayload = {
-            type: RoomEventType.RoomLockChanged,
-            channelId: roomId,
-            isLocked,
-        };
-
-        this.eventEmitter.emit(RoomEventType.RoomLockChanged, payload);
-        this.logger.log(`Emitted ${RoomEventType.RoomLockChanged} event for room ${roomId}, locked=${isLocked}`);
-    }
-
-    private handleRoomLockChanged(payload: RoomLockChangedPayload): void {
-        const { channelId: roomId, isLocked } = payload;
-        this.broadcastLockStatusChange(roomId, isLocked);
     }
 
     private broadcastLockStatusChange(roomId: string, isLocked: boolean): void {
