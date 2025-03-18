@@ -8,6 +8,7 @@ import { PlayerMovementFacadeService } from '@app/modules/live-session/services/
 
 import { CurrentPlayerChangedEvent, NextPlayerChangedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameTurnEventType } from '@app/modules/live-session/events/event-types';
+import { GridCoordinateDto } from '@common/dto/board-event.dto';
 import { CurrentPlayerChangedEventDto, GameSocketEvent, NextPlayerChangedEventDto } from '@common/dto/game-event.dto';
 /**
  * @interface PlayerChangeContext
@@ -95,24 +96,46 @@ export class GameTurnGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
     private emitCurrentPlayerChanged(context: PlayerChangeContext): void {
         try {
             const { channelId, playerId } = context;
-            const turnTransition = this.playerMovementService.handlePlayerTurnTransition(channelId, playerId);
+            const turnTransition = this.handlePlayerTurnTransition(channelId, playerId);
 
-            if (turnTransition.success) {
-                const currentPlayerChangedPayload: CurrentPlayerChangedEventDto = {
-                    channelId,
-                    playerId,
-                    possiblePositions: turnTransition.possibleMoves,
-                };
-
-                this.server.to(channelId).emit(GameSocketEvent.CurrentPlayerChanged, currentPlayerChangedPayload);
-                this.logger.log(`Emitted current player changed with ${turnTransition.possibleMoves.length} possible moves for player ${playerId}`);
-
+            if (turnTransition) {
+                this.broadcastCurrentPlayerChanged(channelId, playerId, turnTransition.possibleMoves);
                 this.logger.log(`Successfully completed turn transition for player ${playerId}`);
             } else {
                 this.logger.error(`Failed to handle turn transition for player ${playerId} in channel ${channelId}`);
             }
         } catch (error) {
             this.handleError(`Error emitting current player changed event for channel ${context.channelId}`, error);
+        }
+    }
+
+    private handlePlayerTurnTransition(channelId: string, playerId: string): { success: boolean; possibleMoves: GridCoordinateDto[] } | null {
+        try {
+            const turnTransition = this.playerMovementService.handlePlayerTurnTransition(channelId, playerId);
+
+            if (!turnTransition.success) {
+                return null;
+            }
+
+            return turnTransition;
+        } catch (error) {
+            this.handleError(`Error handling turn transition for player ${playerId} in channel ${channelId}`, error);
+            return null;
+        }
+    }
+
+    private broadcastCurrentPlayerChanged(channelId: string, playerId: string, possibleMoves: GridCoordinateDto[]): void {
+        try {
+            const currentPlayerChangedPayload: CurrentPlayerChangedEventDto = {
+                channelId,
+                playerId,
+                possiblePositions: possibleMoves,
+            };
+
+            this.server.to(channelId).emit(GameSocketEvent.CurrentPlayerChanged, currentPlayerChangedPayload);
+            this.logger.log(`Emitted current player changed with ${possibleMoves.length} possible moves for player ${playerId}`);
+        } catch (error) {
+            this.handleError(`Error broadcasting current player changed event for channel ${channelId}`, error);
         }
     }
 

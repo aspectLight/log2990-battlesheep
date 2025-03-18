@@ -8,7 +8,6 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus.se
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment.service';
 
-import { DebugModeChangedEventDto, DebugModeEventType } from '@common/dto/debug-event.dto';
 import { PlayerAbandonmentEventDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
@@ -164,31 +163,6 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
         }
     }
 
-    private checkAndDisableDebugMode(channelId: string, playerId: string): void {
-        try {
-            const session = this.sessionOrchestrator.getSession(channelId);
-            if (!session) {
-                return;
-            }
-
-            if (session.hostId === playerId && session.state.debugModeEnabled) {
-                this.logger.log(`Admin ${playerId} disconnected with debug mode enabled. Automatically disabling debug mode.`);
-
-                session.state.debugModeEnabled = false;
-
-                const event: DebugModeChangedEventDto = {
-                    channelId,
-                    debugModeEnabled: false,
-                };
-
-                this.server.to(channelId).emit(DebugModeEventType.DebugModeChanged, event);
-                this.logger.log(`Broadcasted automatic debug mode disable to all clients in session ${channelId}`);
-            }
-        } catch (error) {
-            this.handleError(`Error checking and disabling debug mode for session ${channelId}`, error);
-        }
-    }
-
     private setupEventListeners(): void {
         const playerAbandonedSub = this.eventBus.on(
             PlayerAbandonmentType.PlayerAbandoned,
@@ -203,23 +177,35 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
         try {
             this.logger.log(`Received player abandoned event for player ${event.playerId} in channel ${event.channelId}`);
 
-            const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
+            const abandonmentContext = this.getAbandonedPlayerContext(event);
 
-            if (player) {
-                const abandonmentContext: AbandonmentAttributes = {
-                    channelId: event.channelId,
-                    playerId: event.playerId,
-                    attributes: player.attributes,
-                    hasAbandoned: player.hasAbandoned,
-                };
-
-                this.broadcastAbandonmentAttributes(abandonmentContext);
+            if (abandonmentContext) {
+                this.processPlayerAbandonment(abandonmentContext);
             } else {
                 this.logger.warn(`Could not find abandoned player data for ${event.playerId} in channel ${event.channelId}`);
             }
         } catch (error) {
             this.handleError(`Error handling player abandoned event for ${event.playerId}`, error);
         }
+    }
+
+    private getAbandonedPlayerContext(event: { playerId: string; channelId: string }): AbandonmentAttributes | null {
+        const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
+
+        if (!player) {
+            return null;
+        }
+
+        return {
+            channelId: event.channelId,
+            playerId: event.playerId,
+            attributes: player.attributes,
+            hasAbandoned: player.hasAbandoned,
+        };
+    }
+
+    private processPlayerAbandonment(abandonmentContext: AbandonmentAttributes): void {
+        this.broadcastAbandonmentAttributes(abandonmentContext);
     }
 
     private cleanupEventListeners(): void {

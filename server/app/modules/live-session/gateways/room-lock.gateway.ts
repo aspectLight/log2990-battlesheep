@@ -23,15 +23,6 @@ interface LockOperationResult {
     readonly errorReason?: RoomFailureReason;
 }
 
-/**
- * @interface AutoLockResult
- * @description Result of an automatic room lock operation
- */
-interface AutoLockResult {
-    readonly wasLocked: boolean;
-    readonly reason?: string;
-}
-
 @WebSocketGateway({
     cors: true,
 })
@@ -101,59 +92,6 @@ export class RoomLockGateway implements OnGatewayInit {
 
     afterInit(): void {
         this.logger.log('Room Lock Gateway initialized');
-    }
-
-    /**
-     * Checks if a room should be automatically locked because it's full
-     * @param roomId The ID of the room to check
-     * @returns Result indicating if the room was locked
-     */
-    checkAndAutoLockRoom(roomId: string): AutoLockResult {
-        try {
-            const lobby = this.dependencies.sessionRegistry.getSession(roomId);
-
-            if (!lobby) {
-                return {
-                    wasLocked: false,
-                    reason: 'Room not found',
-                };
-            }
-
-            if (lobby.isLocked) {
-                return {
-                    wasLocked: false,
-                    reason: 'Room already locked',
-                };
-            }
-
-            const completedPlayersCount = countCompletedParticipants(lobby.players);
-            if (completedPlayersCount >= lobby.maxPlayers) {
-                this.logger.log(`Auto-locking room ${roomId}: ${completedPlayersCount}/${lobby.maxPlayers} players completed`);
-
-                const locked = this.waitingRoomService.lockLobby(roomId);
-                if (locked) {
-                    this.broadcastLockStatusChange(roomId, true);
-                    this.logger.log(`Room ${roomId} has been automatically locked (reached max players)`);
-                    return { wasLocked: true };
-                } else {
-                    return {
-                        wasLocked: false,
-                        reason: 'Failed to lock room',
-                    };
-                }
-            }
-
-            return {
-                wasLocked: false,
-                reason: `Room not full (${completedPlayersCount}/${lobby.maxPlayers})`,
-            };
-        } catch (error) {
-            this.handleError('Error in auto-lock check', error);
-            return {
-                wasLocked: false,
-                reason: 'Error during auto-lock check',
-            };
-        }
     }
 
     private processRoomLock(clientId: string, roomId: string, lock: boolean): LockOperationResult {
