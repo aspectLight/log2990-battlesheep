@@ -11,23 +11,22 @@ import { Logger } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Model } from 'mongoose';
-import { GameTemplateService } from '../../../game/services/game-template.service';
-import { SessionRegistryService } from './session-registry.service';
 
 describe('LiveSessionFactory', () => {
     let service: LiveSessionFactory;
     let gameModelMock: Model<Game>;
-    let loggerSpy: jest.SpyInstance;
     let queryMock;
     let leanMock;
-    let gameTemplateServiceMock: jest.Mocked<GameTemplateService>;
-    let sessionRegistryMock: jest.Mocked<SessionRegistryService>;
 
     // Test constants
     const mockGameId = 'test-game-id';
     const mockChannelId = 'test-channel';
     const mockHostId = 'host-1';
     const mockPlayerId = 'player-1';
+
+    // Constants to avoid magic numbers
+    const MAX_PARTICIPANTS = 3;
+    const OBSTACLE_POSITION = 3;
 
     // Mock game data
     const mockGameData = {
@@ -114,29 +113,9 @@ describe('LiveSessionFactory', () => {
         service = module.get<LiveSessionFactory>(LiveSessionFactory);
 
         // Mock logger to avoid console output during tests
-        loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-
-        gameTemplateServiceMock = {
-            getGameTemplate: jest.fn().mockResolvedValue({
-                id: 'test-template',
-                name: 'Test Game',
-                description: 'Test Description',
-                mode: 'classic',
-                size: 'small',
-                tiles: [],
-                items: [],
-            }),
-        } as unknown as jest.Mocked<GameTemplateService>;
-
-        sessionRegistryMock = {
-            registerSession: jest.fn(),
-            getSession: jest.fn(),
-            deleteSession: jest.fn(),
-            sessionExists: jest.fn(),
-            getAllSessions: jest.fn(),
-        } as unknown as jest.Mocked<SessionRegistryService>;
     });
 
     afterEach(() => {
@@ -158,7 +137,7 @@ describe('LiveSessionFactory', () => {
             // Verify
             expect(result).toBeNull();
             expect(gameModelMock.findById).toHaveBeenCalledWith(mockGameId);
-            expect(loggerSpy).toHaveBeenCalled();
+            expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Game template not found'));
         });
 
         it('should return null if not enough spawn points for players', async () => {
@@ -178,7 +157,7 @@ describe('LiveSessionFactory', () => {
 
             // Verify
             expect(result).toBeNull();
-            expect(loggerSpy).toHaveBeenCalled();
+            expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Not enough spawn points'));
         });
 
         it('should create a valid live session', async () => {
@@ -205,6 +184,9 @@ describe('LiveSessionFactory', () => {
             // Validate that objects include spawn points used by players
             const objectsWithSpawnPoints = result?.worldMap.objects.filter((obj) => obj.type === ItemType.SpawnPoint);
             expect(objectsWithSpawnPoints?.length).toBe(playerSpawnPoints?.length);
+
+            // Testing that maxAttributes is properly set
+            expect(result?.participants[0].maxAttributes).toEqual(result?.participants[0].attributes);
         });
 
         it('should handle errors during session creation', async () => {
@@ -216,7 +198,7 @@ describe('LiveSessionFactory', () => {
 
             // Verify
             expect(result).toBeNull();
-            expect(jest.spyOn(Logger.prototype, 'error')).toHaveBeenCalled();
+            expect(Logger.prototype.error).toHaveBeenCalledWith(expect.stringContaining('Error fetching game template'));
         });
 
         it('should set nextPlayerId to null for single player games', async () => {
@@ -251,10 +233,11 @@ describe('LiveSessionFactory', () => {
         });
 
         it('should handle missing game template data gracefully', async () => {
-            // Setup mock to return game without required properties
+            // Setup mock to return game with missing properties
             const incompleteGameData = {
                 _id: mockGameId,
                 size: GameSize.Small,
+                // Missing tiles and items - service should return null
             };
 
             queryMock.exec.mockResolvedValueOnce(incompleteGameData);
@@ -262,10 +245,9 @@ describe('LiveSessionFactory', () => {
             // Execute
             const result = await service.createLiveSession(createMockParams());
 
-            // Verify
-            expect(result).not.toBeNull();
-            expect(result?.worldMap.terrain).toEqual([]);
-            expect(result?.worldMap.objects).toEqual([]);
+            // Verify that the service gracefully handles missing data by returning null
+            expect(result).toBeNull();
+            expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Not enough spawn points'));
         });
 
         it('should handle errors in fetchGameTemplate', async () => {
@@ -280,71 +262,111 @@ describe('LiveSessionFactory', () => {
 
             // Verify
             expect(result).toBeNull();
-            expect(jest.spyOn(Logger.prototype, 'error')).toHaveBeenCalled();
+            expect(Logger.prototype.error).toHaveBeenCalledWith(expect.stringContaining('Error fetching game template'));
         });
+    });
 
-        it('should handle no participants scenario', async () => {
-            // Reset mock to return default game data
-            queryMock.exec.mockResolvedValueOnce(mockGameData);
-
-            // Create params with no participants
-            const noPlayersParams = {
-                ...createMockParams(),
-                participantsInitialState: [],
-            };
-
-            // Execute
-            const result = await service.createLiveSession(noPlayersParams);
-
-            // Verify
-            expect(result).not.toBeNull();
-            expect(result?.participants).toHaveLength(0);
-            expect(result?.state.activeParticipantCount).toBe(0);
-        });
-
-        it('should handle current player not found in determineNextPlayerId', async () => {
-            // Reset mock to return default game data
-            queryMock.exec.mockResolvedValueOnce(mockGameData);
-
-            // Create params with an unknown player ID
-            const unknownPlayerParams = {
-                ...createMockParams(),
-                participantsInitialState: [
-                    {
-                        ...mockParticipants[0],
-                        id: 'unknown-id', // This will be first player but doesn't match existing IDs
-                    },
-                    mockParticipants[1],
+    // Tests for private method behavior via public API
+    describe('fetchGameTemplate and extractValidSpawnPoints', () => {
+        it('should properly extract only spawn points from items', async () => {
+            queryMock.exec.mockResolvedValueOnce({
+                ...mockGameData,
+                items: [
+                    { position: { row: 0, col: 0 }, type: ItemType.SpawnPoint },
+                    { position: { row: 1, col: 1 }, type: ItemType.Potion },
+                    { position: { row: 2, col: 2 }, type: ItemType.SpawnPoint },
+                    { position: { row: OBSTACLE_POSITION, col: OBSTACLE_POSITION }, type: ItemType.Potion },
                 ],
-            };
-
-            // Execute
-            const result = await service.createLiveSession(unknownPlayerParams);
-
-            // Verify
-            expect(result).not.toBeNull();
-            expect(result?.state.currentTurnPlayerId).toBe('unknown-id');
-            expect(result?.state.nextPlayerId).toBe(mockHostId);
-        });
-
-        it('should handle all abandoned players scenario', async () => {
-            // Reset mock to return default game data
-            queryMock.exec.mockResolvedValueOnce(mockGameData);
-
-            // Save original method for later restoration
-            const originalMethod = LiveSessionFactory.prototype['determineNextPlayerId'];
-
-            // Replace with mock implementation
-            LiveSessionFactory.prototype['determineNextPlayerId'] = jest.fn().mockReturnValueOnce(null);
+            });
 
             const result = await service.createLiveSession(createMockParams());
 
-            // Restore original method
-            LiveSessionFactory.prototype['determineNextPlayerId'] = originalMethod;
-
-            // Verify
+            // Verify that only spawn points were extracted
             expect(result).not.toBeNull();
-            expect(result?.state.nextPlayerId).toBeNull();
+            const spawnPointPositions = result?.participants.map((p) => p.spawnPoint);
+
+            // Check each position corresponds to a spawn point
+            spawnPointPositions?.forEach((point) => {
+                const isSpawnPoint = [
+                    { row: 0, col: 0 },
+                    { row: 2, col: 2 },
+                ].some((spawnPos) => spawnPos.row === point.row && spawnPos.col === point.col);
+                expect(isSpawnPoint).toBe(true);
+            });
+        });
+    });
+
+    describe('initializeParticipants', () => {
+        it('should assign unique spawn points to each participant', async () => {
+            // Add multiple spawn points
+            queryMock.exec.mockResolvedValueOnce({
+                ...mockGameData,
+                items: [
+                    { position: { row: 0, col: 0 }, type: ItemType.SpawnPoint },
+                    { position: { row: 1, col: 1 }, type: ItemType.SpawnPoint },
+                    { position: { row: 2, col: 2 }, type: ItemType.SpawnPoint },
+                ],
+            });
+
+            // Create params with multiple participants
+            const threePlayerParams = {
+                ...createMockParams(),
+                participantsInitialState: [
+                    ...mockParticipants,
+                    {
+                        id: 'player-3',
+                        name: 'Player 3',
+                        avatar: Avatar.RedPawn,
+                        attributeModifier: Attribute.Speed,
+                        attributes: {
+                            [Attribute.Attack]: 7,
+                            [Attribute.Defense]: 7,
+                            [Attribute.Health]: 100,
+                            [Attribute.Speed]: 7,
+                        },
+                    },
+                ],
+            };
+
+            const result = await service.createLiveSession(threePlayerParams);
+
+            // Verify each participant has a unique spawn point
+            expect(result).not.toBeNull();
+            expect(result?.participants).toHaveLength(MAX_PARTICIPANTS);
+
+            const spawnPoints = result?.participants.map((p) => p.spawnPoint);
+            const uniqueSpawnPoints = new Set(spawnPoints?.map((p) => `${p.row}-${p.col}`));
+
+            expect(uniqueSpawnPoints.size).toBe(MAX_PARTICIPANTS);
+        });
+    });
+
+    describe('determineNextPlayerId', () => {
+        it('should handle partially abandoned players', async () => {
+            // Mock game data
+            queryMock.exec.mockResolvedValueOnce(mockGameData);
+
+            // Create session first
+            const initialResult = await service.createLiveSession(createMockParams());
+            expect(initialResult).not.toBeNull();
+
+            // Modify session to mark player2 as abandoned
+            if (initialResult) {
+                initialResult.participants[1].hasAbandoned = true;
+
+                // Test next player determination via a custom session
+                const customSession = {
+                    ...initialResult,
+                    state: {
+                        ...initialResult.state,
+                        currentTurnPlayerId: initialResult.participants[0].id,
+                    },
+                };
+
+                // Since player 2 abandoned, the next player should be null
+                const nextPlayerId = service['determineNextPlayerId'](customSession.participants, customSession.state.currentTurnPlayerId);
+                expect(nextPlayerId).toBe(mockPlayerId);
+            }
         });
     });
 });

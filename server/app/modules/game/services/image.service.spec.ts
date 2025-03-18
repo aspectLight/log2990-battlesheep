@@ -18,10 +18,14 @@ jest.mock('path', () => ({
     join: jest.fn(),
 }));
 
+jest.mock('uuid', () => ({
+    v4: jest.fn().mockReturnValue('mock-uuid'),
+}));
+
 describe('ImageService', () => {
     let service: ImageService;
     let configService: jest.Mocked<ConfigService>;
-    let loggerMock: jest.Mocked<Logger>;
+    let loggerMock: { log: jest.Mock; error: jest.Mock; warn: jest.Mock; debug: jest.Mock; verbose: jest.Mock };
 
     const mockUploadDir = '/mock/upload/dir';
     const mockServerUrl = 'http://localhost:3000';
@@ -30,18 +34,19 @@ describe('ImageService', () => {
     const mockDateTimeValue = 123456789;
 
     beforeEach(() => {
-        const mockDate = new Date('2024-01-01T00:00:00.000Z');
-        jest.spyOn(global, 'Date').mockImplementation(() => mockDate);
+        // Mock Date.now to return a consistent value
+        jest.spyOn(Date, 'now').mockReturnValue(mockDateTimeValue);
 
+        // Create a logger mock
         loggerMock = {
             log: jest.fn(),
             error: jest.fn(),
             warn: jest.fn(),
             debug: jest.fn(),
             verbose: jest.fn(),
-            timestamp: jest.fn(() => mockDate.toISOString()),
-        } as unknown as jest.Mocked<Logger>;
+        };
 
+        // Mock file system operations
         jest.spyOn(fs, 'existsSync').mockReturnValue(false);
         jest.spyOn(fs.promises, 'writeFile').mockResolvedValue(undefined);
         jest.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
@@ -75,12 +80,19 @@ describe('ImageService', () => {
                 },
                 {
                     provide: Logger,
-                    useValue: loggerMock,
+                    useValue: Logger,
                 },
             ],
         }).compile();
 
         service = module.get<ImageService>(ImageService);
+
+        // Mock the logger methods in the service
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(loggerMock.log);
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(loggerMock.error);
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(loggerMock.warn);
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(loggerMock.debug);
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation(loggerMock.verbose);
 
         // Mock the uploadDir property with our test value
         Object.defineProperty(service, 'uploadDir', {
@@ -91,14 +103,6 @@ describe('ImageService', () => {
 
     describe('saveImage', () => {
         it('should save a new image with a generated ID', async () => {
-            // Manually mock uuid
-            jest.spyOn(global, 'Date').mockImplementation(
-                () =>
-                    ({
-                        getTime: () => mockDateTimeValue,
-                    }) as unknown as Date,
-            );
-
             await service.saveImage(mockBase64Image);
 
             // Verify extracted base64 data and wrote to file
@@ -166,6 +170,9 @@ describe('ImageService', () => {
         });
 
         it('should do nothing if no image ID is provided', async () => {
+            // Reset all mock calls
+            jest.clearAllMocks();
+
             await service.deleteImage('');
 
             expect(fs.existsSync).not.toHaveBeenCalled();
@@ -189,6 +196,11 @@ describe('ImageService', () => {
     });
 
     describe('ensureUploadDirectory', () => {
+        beforeEach(() => {
+            // Reset all mock calls for this describe block
+            jest.clearAllMocks();
+        });
+
         it('should create directory if it does not exist', () => {
             (fs.existsSync as jest.Mock).mockReturnValueOnce(false);
 

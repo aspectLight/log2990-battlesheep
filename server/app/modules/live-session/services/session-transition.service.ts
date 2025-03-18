@@ -1,6 +1,6 @@
 import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
-import { LiveSessionDto } from '@common/dto/game-event.dto';
+import { LiveSessionDto } from '@common/dtos/game-event.dto';
 import { Injectable, Logger } from '@nestjs/common';
 import { Server } from 'socket.io';
 import { LiveSessionFactory } from './live-session-factory.service';

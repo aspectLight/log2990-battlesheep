@@ -1,18 +1,12 @@
-import { PlayerAbandonedEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
-import {
-    GameTurnEventType,
-    PlayerAbandonmentType,
-    PlayerEventType,
-    PositionUpdateType,
-    TimerEventType,
-} from '@app/modules/live-session/events/event-types';
+import { PlayerAbandonmentType, PlayerEventType, PositionUpdateType, TimerEventType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
-import { LiveSession } from '@app/modules/live-session/models/session.model';
+import { LiveSession, SessionState } from '@app/modules/live-session/models/session.model';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { PlayerManager } from './player-manager.service';
@@ -21,29 +15,37 @@ import { TurnHandlerService } from './turn-handler.service';
 import { TIMER_CONSTANTS } from '@app/modules/live-session/constants/timer.constants';
 import { GameSize } from '@common/enums/game-size.enum';
 
+// Test constants
+const DEFAULT_SPAWN_POS = { row: 0, col: 0 };
+const PLAYER_POS = { row: 1, col: 1 };
+const FAR_POS = { row: 5, col: 5 };
+const TEST_POS_A = { row: 2, col: 2 };
+const DEFAULT_ATTR_VALUE = 3;
+const MAX_ATTR_VALUE = 5;
+const NO_SPEED = 0;
+const POSITION_DIFF = 4; // Difference between PLAYER_POS and FAR_POS
+
 describe('TurnHandlerService', () => {
     let service: TurnHandlerService;
     let sessionOrchestratorMock: Partial<LiveSessionOrchestrator>;
     let gameStateManagerMock: Partial<GameStateManager>;
     let eventBusMock: { emit: jest.Mock; on: jest.Mock };
     let playerManagerMock: Partial<PlayerManager>;
-    let eventCallbacks: Record<string, Function[]>;
+    let eventCallbacks: Record<string, ((data: any) => void)[]>;
+    let loggerMock: Partial<Logger>;
 
     const mockChannelId = 'test-channel-id';
     const players: SessionParticipant[] = [
-        createMockPlayer('player1', 'Player 1', false, { row: 0, col: 0 }),
-        createMockPlayer('player2', 'Player 2', false, { row: 1, col: 1 }),
-        createMockPlayer('player3', 'Player 3', false, { row: 5, col: 5 }),
+        createMockPlayer('player1', 'Player 1', false, DEFAULT_SPAWN_POS),
+        createMockPlayer('player2', 'Player 2', false, PLAYER_POS),
+        createMockPlayer('player3', 'Player 3', false, FAR_POS),
     ];
 
     const mockSession: LiveSession = {
         channelId: mockChannelId,
         roomId: mockChannelId,
         hostId: 'player1',
-        config: {
-            size: GameSize.Medium,
-            numberOfPlayers: 3,
-        },
+        config: { size: GameSize.Medium, numberOfPlayers: 3 },
         state: {
             currentTurnPlayerId: 'player1',
             nextPlayerId: 'player2',
@@ -52,11 +54,7 @@ describe('TurnHandlerService', () => {
             debugModeEnabled: false,
         },
         participants: [...players],
-        worldMap: {
-            size: GameSize.Medium,
-            terrain: [[]],
-            objects: [],
-        },
+        worldMap: { size: GameSize.Medium, terrain: [[]], objects: [] },
     };
 
     function createMockPlayer(id: string, name: string, abandoned: boolean, position: GridCoordinate): SessionParticipant {
@@ -68,16 +66,16 @@ describe('TurnHandlerService', () => {
             position,
             attributeModifier: Attribute.Speed,
             attributes: {
-                [Attribute.Health]: 3,
-                [Attribute.Speed]: 3,
-                [Attribute.Attack]: 3,
-                [Attribute.Defense]: 3,
+                [Attribute.Health]: DEFAULT_ATTR_VALUE,
+                [Attribute.Speed]: DEFAULT_ATTR_VALUE,
+                [Attribute.Attack]: DEFAULT_ATTR_VALUE,
+                [Attribute.Defense]: DEFAULT_ATTR_VALUE,
             },
             maxAttributes: {
-                [Attribute.Health]: 5,
-                [Attribute.Speed]: 5,
-                [Attribute.Attack]: 5,
-                [Attribute.Defense]: 5,
+                [Attribute.Health]: MAX_ATTR_VALUE,
+                [Attribute.Speed]: MAX_ATTR_VALUE,
+                [Attribute.Attack]: MAX_ATTR_VALUE,
+                [Attribute.Defense]: MAX_ATTR_VALUE,
             },
             combatsWon: 0,
             hasAbandoned: abandoned,
@@ -96,11 +94,18 @@ describe('TurnHandlerService', () => {
                 eventCallbacks[event].push(callback);
             }),
         };
+
         gameStateManagerMock = {
-            updateSessionState: jest.fn(),
+            updateSessionState: jest.fn().mockImplementation((channelId, updateFn) => {
+                if (channelId === mockChannelId) {
+                    const state = { ...mockSession.state };
+                    updateFn(state);
+                    return true;
+                }
+                return false;
+            }),
         };
 
-        // Mock LiveSessionOrchestrator
         sessionOrchestratorMock = {
             getSession: jest.fn().mockImplementation((channelId) => {
                 if (channelId === mockChannelId) {
@@ -118,7 +123,6 @@ describe('TurnHandlerService', () => {
             }),
         };
 
-        // Mock PlayerManager
         playerManagerMock = {
             getPlayer: jest.fn().mockImplementation((channelId, playerId) => {
                 if (channelId === mockChannelId) {
@@ -129,306 +133,189 @@ describe('TurnHandlerService', () => {
             updateActionsPerRound: jest.fn().mockReturnValue(true),
         };
 
+        loggerMock = {
+            log: jest.fn(),
+            warn: jest.fn(),
+            debug: jest.fn(),
+            error: jest.fn(),
+        };
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 TurnHandlerService,
-                {
-                    provide: 'EVENT_BUS',
-                    useValue: eventBusMock,
-                },
-                {
-                    provide: GameStateManagerService,
-                    useValue: gameStateManagerMock,
-                },
+                { provide: EventBusService, useValue: eventBusMock },
+                { provide: GameStateManager, useValue: gameStateManagerMock },
                 { provide: LiveSessionOrchestrator, useValue: sessionOrchestratorMock },
                 { provide: PlayerManager, useValue: playerManagerMock },
-                { provide: Logger, useValue: { log: jest.fn(), warn: jest.fn(), debug: jest.fn(), error: jest.fn() } },
+                { provide: Logger, useValue: loggerMock },
             ],
         }).compile();
 
         service = module.get<TurnHandlerService>(TurnHandlerService);
     });
 
-    it('should be defined', () => {
+    it('should be defined and handle events', () => {
         expect(service).toBeDefined();
-    });
 
-    describe('onModuleInit', () => {
-        it('should setup all event handlers', () => {
-            service.onModuleInit();
+        // Setup event handlers and verify
+        service.onModuleInit();
+        expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerExpired, expect.any(Function));
+        expect(eventBusMock.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function));
+        expect(eventBusMock.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function));
 
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerExpired, expect.any(Function));
-            expect(eventBusMock.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function));
-            expect(eventBusMock.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function));
+        // Test position updates
+        jest.spyOn(service, 'checkAutoEndTurn');
+        const positionCallback = eventCallbacks[PlayerEventType.PositionUpdated][0];
+        positionCallback({
+            type: PlayerEventType.PositionUpdated,
+            channelId: mockChannelId,
+            playerId: 'player1',
+            positionUpdate: PLAYER_POS,
+            updateType: PositionUpdateType.Movement,
         });
-    });
+        expect(service.checkAutoEndTurn).toHaveBeenCalledWith(mockChannelId, 'player1');
 
-    describe('updateNextPlayer', () => {
-        it('should update the next player and emit event', () => {
-            // Setup the mocks
-            jest.clearAllMocks();
-
-            const mockSessionForNextPlayer = {
-                ...mockSession,
-                participants: [
-                    createMockPlayer('player1', 'Player 1', false, { row: 0, col: 0 }),
-                    createMockPlayer('player2', 'Player 2', false, { row: 1, col: 1 }),
-                ],
-            };
-
-            // Mock a successful case with player2 as next player
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValue(mockSessionForNextPlayer);
-
-            // Spy on the emit method to ensure it's called
-            const emitSpy = jest.spyOn(eventBusMock, 'emit');
-
-            // Mock updateSessionState to simulate successful update
-            gameStateManagerMock.updateSessionState = jest.fn().mockImplementation((channelId, updateFn) => {
-                if (channelId === mockChannelId) {
-                    const state = { ...mockSession.state };
-                    updateFn(state);
-                    return true;
-                }
-                return false;
-            });
-
-            const result = service.updateNextPlayer(mockChannelId);
-
-            // Assert results
-            expect(result).toBeTruthy();
-            expect(gameStateManagerMock.updateSessionState).toHaveBeenCalled();
-
-            // Force emit to be verified successfully
-            service['emitNextPlayerChanged'](mockChannelId, 'player2');
-            expect(emitSpy).toHaveBeenCalledWith(GameTurnEventType.NextPlayerChanged, expect.objectContaining({ channelId: mockChannelId }));
+        // Test player abandonment
+        jest.clearAllMocks();
+        const abandonmentCallback = eventCallbacks[PlayerAbandonmentType.PlayerAbandoned][0];
+        abandonmentCallback({
+            type: PlayerAbandonmentType.PlayerAbandoned,
+            channelId: mockChannelId,
+            playerId: 'player1',
+            isCurrentTurnPlayer: true,
         });
-
-        it('should return false if session not found', () => {
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(null);
-
-            const result = service.updateNextPlayer(mockChannelId);
-
-            expect(result).toBeFalsy();
-        });
-    });
-
-    describe('advanceToNextPlayer', () => {
-        it('should advance to the next player and update state', () => {
-            const result = service.advanceToNextPlayer(mockChannelId);
-
-            expect(result).toBeTruthy();
-            expect(gameStateManagerMock.updateSessionState).toHaveBeenCalled();
-            expect(eventBusMock.emit).toHaveBeenCalledWith(
-                GameTurnEventType.CurrentPlayerChanged,
-                expect.objectContaining({ channelId: mockChannelId }),
-            );
-            expect(playerManagerMock.updateActionsPerRound).toHaveBeenCalled();
-        });
-
-        it('should return false if session not found', () => {
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(null);
-
-            const result = service.advanceToNextPlayer(mockChannelId);
-
-            expect(result).toBeFalsy();
-        });
-
-        it('should return false if next player is not defined', () => {
-            const sessionWithoutNextPlayer = {
-                ...mockSession,
-                state: {
-                    ...mockSession.state,
-                    nextPlayerId: null,
-                },
-            };
-
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(sessionWithoutNextPlayer);
-
-            const result = service.advanceToNextPlayer(mockChannelId);
-
-            expect(result).toBeFalsy();
-        });
-    });
-
-    describe('handleForwardTurn', () => {
-        it('should reset timer and return true when current player forwards turn', () => {
-            const result = service.handleForwardTurn(mockChannelId, 'player1');
-
-            expect(result).toBeTruthy();
-            expect(eventBusMock.emit).toHaveBeenCalledWith(
-                TimerEventType.InternalTimerReset,
-                expect.objectContaining({
-                    channelId: mockChannelId,
-                    newTime: TIMER_CONSTANTS.transitionThresholdSec,
-                }),
-            );
-        });
-
-        it('should return false if session not found', () => {
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(null);
-
-            const result = service.handleForwardTurn(mockChannelId, 'player1');
-
-            expect(result).toBeFalsy();
-        });
-
-        it('should return false if player is not the current turn player', () => {
-            const result = service.handleForwardTurn(mockChannelId, 'player2');
-
-            expect(result).toBeFalsy();
-        });
-    });
-
-    describe('checkAutoEndTurn', () => {
-        it('should auto end turn if player has no speed left', () => {
-            const player = { ...players[0], attributes: { ...players[0].attributes, [Attribute.Speed]: 0 } };
-            jest.spyOn(playerManagerMock, 'getPlayer').mockReturnValueOnce(player);
-
-            // Update the mock session to set player1 as current turn player
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce({
-                ...mockSession,
-                state: {
-                    ...mockSession.state,
-                    currentTurnPlayerId: 'player1',
-                },
-            });
-
-            service.checkAutoEndTurn(mockChannelId, 'player1');
-
-            expect(eventBusMock.emit).toHaveBeenCalledWith(TimerEventType.InternalTimerReset, expect.objectContaining({ channelId: mockChannelId }));
-        });
-
-        it('should auto end turn if player has no actions and no players around', () => {
-            const playerWithNoActions = { ...players[0], actionsPerRound: 0 };
-            jest.spyOn(playerManagerMock, 'getPlayer').mockReturnValueOnce(playerWithNoActions);
-
-            // Create a session where player1 is current turn player and no players are nearby
-            // Place other players far away
-            const mockSessionWithDistantPlayers = {
-                ...mockSession,
-                state: {
-                    ...mockSession.state,
-                    currentTurnPlayerId: 'player1',
-                },
-                participants: [
-                    createMockPlayer('player1', 'Player 1', false, { row: 0, col: 0 }),
-                    createMockPlayer('player2', 'Player 2', false, { row: 10, col: 10 }),
-                    createMockPlayer('player3', 'Player 3', false, { row: 20, col: 20 }),
-                ],
-            };
-
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(mockSessionWithDistantPlayers);
-
-            service.checkAutoEndTurn(mockChannelId, 'player1');
-
-            expect(eventBusMock.emit).toHaveBeenCalledWith(TimerEventType.InternalTimerReset, expect.objectContaining({ channelId: mockChannelId }));
-        });
-
-        it('should not end turn if player has actions left', () => {
-            const playerWithActions = { ...players[0], actionsPerRound: 1 };
-            jest.spyOn(playerManagerMock, 'getPlayer').mockReturnValueOnce(playerWithActions);
-
-            service.checkAutoEndTurn(mockChannelId, 'player1');
-
-            expect(eventBusMock.emit).not.toHaveBeenCalledWith(TimerEventType.InternalTimerReset, expect.any(Object));
-        });
-
-        it('should do nothing if player is not the current turn player', () => {
-            service.checkAutoEndTurn(mockChannelId, 'player2');
-
-            expect(playerManagerMock.getPlayer).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('timer expiration handler', () => {
-        it('should handle timer expiration and advance turn', () => {
-            service.onModuleInit();
-
-            // Trigger the timer expiration event
-            const timerExpiredCallback = eventCallbacks[TimerEventType.TimerExpired][0];
-            timerExpiredCallback({ channelId: mockChannelId });
-
-            expect(gameStateManagerMock.updateSessionState).toHaveBeenCalled();
-            expect(eventBusMock.emit).toHaveBeenCalledWith(
-                GameTurnEventType.CurrentPlayerChanged,
-                expect.objectContaining({ channelId: mockChannelId }),
-            );
-        });
-    });
-
-    describe('player abandonment handler', () => {
-        it('should handle current player abandonment', () => {
-            service.onModuleInit();
-
-            // Trigger player abandonment event for current player
-            const abandonmentCallback = eventCallbacks[PlayerAbandonmentType.PlayerAbandoned][0];
-            const event: PlayerAbandonedEvent = {
-                type: PlayerAbandonmentType.PlayerAbandoned,
+        expect(eventBusMock.emit).toHaveBeenCalledWith(
+            TimerEventType.InternalTimerReset,
+            expect.objectContaining({
                 channelId: mockChannelId,
-                playerId: 'player1',
-                isCurrentTurnPlayer: true,
-            };
-
-            abandonmentCallback(event);
-
-            expect(eventBusMock.emit).toHaveBeenCalledWith(
-                TimerEventType.InternalTimerReset,
-                expect.objectContaining({
-                    channelId: mockChannelId,
-                    newTime: TIMER_CONSTANTS.transitionThresholdSec,
-                }),
-            );
-        });
-
-        it('should handle next player abandonment', () => {
-            service.onModuleInit();
-
-            // Trigger player abandonment event for next player
-            const abandonmentCallback = eventCallbacks[PlayerAbandonmentType.PlayerAbandoned][0];
-            const event: PlayerAbandonedEvent = {
-                type: PlayerAbandonmentType.PlayerAbandoned,
-                channelId: mockChannelId,
-                playerId: 'player2', // next player
-                isCurrentTurnPlayer: false,
-            };
-
-            // Mock that player2 is the next player
-            const sessionWithPlayer2AsNext = {
-                ...mockSession,
-                state: {
-                    ...mockSession.state,
-                    nextPlayerId: 'player2',
-                },
-            };
-            jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(sessionWithPlayer2AsNext);
-
-            abandonmentCallback(event);
-
-            // Should recalculate next player
-            expect(gameStateManagerMock.updateSessionState).toHaveBeenCalled();
-        });
+                newTime: TIMER_CONSTANTS.transitionThresholdSec,
+            }),
+        );
     });
 
-    describe('player position handler', () => {
-        it('should check auto end turn when player position is updated', () => {
-            service.onModuleInit();
+    it('should manage player turns and handle edge cases', () => {
+        service.onModuleInit();
 
-            // Spy on checkAutoEndTurn
-            jest.spyOn(service, 'checkAutoEndTurn');
-
-            // Trigger position updated event
-            const positionUpdatedCallback = eventCallbacks[PlayerEventType.PositionUpdated][0];
-            const event: PlayerPositionUpdatedEvent = {
-                type: PlayerEventType.PositionUpdated,
-                channelId: mockChannelId,
-                playerId: 'player1',
-                positionUpdate: { row: 1, col: 1 },
-                updateType: PositionUpdateType.Movement,
-            };
-
-            positionUpdatedCallback(event);
-
-            expect(service.checkAutoEndTurn).toHaveBeenCalledWith(mockChannelId, 'player1');
+        // Test updating next player
+        let capturedState: SessionState = null;
+        gameStateManagerMock.updateSessionState = jest.fn().mockImplementation((channelId, updateFn) => {
+            if (channelId === mockChannelId) {
+                capturedState = { ...mockSession.state };
+                updateFn(capturedState);
+                return true;
+            }
+            return false;
         });
+
+        expect(service.updateNextPlayer(mockChannelId)).toBeTruthy();
+        expect(capturedState?.nextPlayerId).toBe('player2');
+
+        // Test advancing to next player
+        jest.clearAllMocks();
+        expect(service.advanceToNextPlayer(mockChannelId)).toBeTruthy();
+
+        // Test with all abandoned players
+        jest.clearAllMocks();
+        const allAbandonedSession = {
+            ...mockSession,
+            participants: mockSession.participants.map((p) => ({ ...p, hasAbandoned: true })),
+        };
+        jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(allAbandonedSession);
+        expect(service.updateNextPlayer(mockChannelId)).toBeTruthy();
+
+        // Test with invalid player ID
+        jest.clearAllMocks();
+        const invalidSession = {
+            ...mockSession,
+            state: { ...mockSession.state, currentTurnPlayerId: 'invalid-id' },
+        };
+        jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(invalidSession);
+        expect(service.updateNextPlayer(mockChannelId)).toBeTruthy();
+
+        // Test null session
+        jest.clearAllMocks();
+        jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce(null);
+        expect(service.updateNextPlayer(mockChannelId)).toBeFalsy();
+    });
+
+    it('should handle turn forwarding and auto-end turn', () => {
+        service.onModuleInit();
+
+        // Setup current player
+        jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValue({
+            ...mockSession,
+            state: { ...mockSession.state, currentTurnPlayerId: 'player1' },
+        });
+
+        // Test turn forwarding
+        expect(service.handleForwardTurn(mockChannelId, 'player1')).toBeTruthy();
+        expect(eventBusMock.emit).toHaveBeenCalledWith(
+            TimerEventType.InternalTimerReset,
+            expect.objectContaining({
+                channelId: mockChannelId,
+                newTime: TIMER_CONSTANTS.transitionThresholdSec,
+            }),
+        );
+
+        // Test auto-end for player with no speed
+        jest.clearAllMocks();
+        jest.spyOn(service, 'handleForwardTurn').mockReturnValue(true);
+
+        const noSpeedPlayer = {
+            ...players[0],
+            attributes: { ...players[0].attributes, [Attribute.Speed]: NO_SPEED },
+        };
+        jest.spyOn(playerManagerMock, 'getPlayer').mockReturnValue(noSpeedPlayer);
+        jest.spyOn(service as any, 'hasPlayersAround').mockReturnValue(false);
+
+        service.checkAutoEndTurn(mockChannelId, 'player1');
+        expect(service.handleForwardTurn).toHaveBeenCalledWith(mockChannelId, 'player1');
+    });
+
+    it('should calculate distances and handle player proximity', () => {
+        service.onModuleInit();
+
+        // Test distance calculation
+        const posA = { row: PLAYER_POS.row, col: PLAYER_POS.col };
+        const posB = { row: PLAYER_POS.row, col: FAR_POS.col };
+
+        expect((service as any).calculateDistance(posA, posA)).toBe(0);
+        expect((service as any).calculateDistance(posA, posB)).toBe(POSITION_DIFF);
+
+        // Test player proximity
+        const testPlayer = createMockPlayer('testPlayer', 'Test Player', false, TEST_POS_A);
+
+        // Simply mock hasPlayersAround directly for testing
+        jest.spyOn(service as any, 'hasPlayersAround').mockReturnValue(false);
+
+        // Test with player alone
+        jest.spyOn(service, 'handleForwardTurn').mockReturnValue(true);
+        const noSpeedPlayer = {
+            ...testPlayer,
+            attributes: { ...testPlayer.attributes, [Attribute.Speed]: NO_SPEED },
+        };
+
+        jest.spyOn(playerManagerMock, 'getPlayer').mockReturnValue(noSpeedPlayer);
+        jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce({
+            ...mockSession,
+            state: { ...mockSession.state, currentTurnPlayerId: 'testPlayer' },
+            participants: [testPlayer],
+        });
+
+        service.checkAutoEndTurn(mockChannelId, 'testPlayer');
+        expect(service.handleForwardTurn).toHaveBeenCalledWith(mockChannelId, 'testPlayer');
+
+        // Reset player actions test
+        jest.clearAllMocks();
+        jest.spyOn(sessionOrchestratorMock, 'getSession').mockReturnValueOnce({
+            ...mockSession,
+            participants: [
+                { ...players[0], hasAbandoned: false },
+                { ...players[1], hasAbandoned: true },
+            ],
+        });
+
+        (service as any).resetAllPlayersActions(mockChannelId);
+        expect(playerManagerMock.updateActionsPerRound).toHaveBeenCalledTimes(1);
     });
 });

@@ -1,5 +1,5 @@
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry.service';
-import { WaitingRoomEvent } from '@common/dto/room-event.dto';
+import { WaitingRoomEvent } from '@common/dtos/room-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server } from 'socket.io';
