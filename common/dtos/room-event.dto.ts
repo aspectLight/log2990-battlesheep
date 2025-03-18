@@ -113,14 +113,6 @@ export interface RoomJoinedResponseDto {
     readonly players?: WaitingRoomPlayerDto[];
 }
 
-export interface CompleteCharacterCreationRequestDto {
-    readonly roomId: string;
-    readonly playerName: string;
-    readonly playerAvatar: Avatar;
-    readonly attributeModifier: Attribute;
-    readonly attributes: Record<Attribute, number>;
-}
-
 export interface CreateRoomRequestDto {
     readonly gameTemplateId: string;
     readonly hostName: string;
