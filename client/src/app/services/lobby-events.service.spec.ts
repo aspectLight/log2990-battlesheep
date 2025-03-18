@@ -2,11 +2,16 @@
 import { TestBed } from '@angular/core/testing';
 import { RoomEventType } from '@app/enums/connection.enum';
 import { ParticipantDto } from '@app/interfaces/session.interface';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { ParticipantMapperService } from '@app/services/participant-mapper.service';
 import { WaitingRoomDtoMapperService } from '@app/services/waiting-room-dto-mapper.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
-import { AdminLeftNotificationDto, LobbyPlayersChangedEventDto, PlayerKickedNotificationDto, WaitingRoomPlayerDto } from '@common/dto/room-event.dto';
+import {
+    AdminLeftNotificationDto,
+    LobbyPlayersChangedEventDto,
+    PlayerKickedNotificationDto,
+    WaitingRoomPlayerDto,
+} from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject } from 'rxjs';

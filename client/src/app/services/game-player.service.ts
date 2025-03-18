@@ -6,9 +6,9 @@ import { GameInitializationSocketService } from '@app/services/game-initializati
 import { PlayerSocketService } from '@app/services/player-socket.service';
 import { PlayerMapper } from '@app/services/player.mapper';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { CombatCompletedEventDto } from '@common/dto/combat-event.dto';
-import { SessionParticipantDto } from '@common/dto/game-event.dto';
-import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dto/player-event.dto';
+import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
+import { SessionParticipantDto } from '@common/dtos/game-event.dto';
+import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dtos/player-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 @Injectable({

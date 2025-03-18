@@ -8,8 +8,8 @@ import { PlayerMovementFacadeService } from '@app/modules/live-session/services/
 
 import { CurrentPlayerChangedEvent, NextPlayerChangedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameTurnEventType } from '@app/modules/live-session/events/event-types';
-import { GridCoordinateDto } from '@common/dto/board-event.dto';
-import { GameSocketEvent } from '@common/dto/game-event.dto';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
+import { GameSocketEvent } from '@common/dtos/game-event.dto';
 
 /**
  * @interface PlayerChangeContext

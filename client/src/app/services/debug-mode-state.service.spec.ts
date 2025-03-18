@@ -1,6 +1,6 @@
 import { DestroyRef, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DebugModeChangedEventDto } from '@common/dto/debug-event.dto';
+import { DebugModeChangedEventDto } from '@common/dtos/debug-event.dto';
 import { Subject } from 'rxjs';
 import { DebugModeSocketService } from './debug-mode-socket.service';
 import { DebugModeStateService } from './debug-mode-state.service';

@@ -5,7 +5,7 @@ import { CONNECTION_ERROR_MESSAGES, SERVER_ERROR_MESSAGES } from '@app/constants
 import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/network-socket.constants';
 import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
 import { JoinFormControl } from '@app/enums/validation.enum';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { of, Subject, throwError } from 'rxjs';
 import { JoinSessionService } from './join-session.service';
 import { LobbyFacadeService } from './lobby-facade.service';

@@ -12,8 +12,8 @@ import {
     CombatInitializeResponseDto,
     CombatResponseStatus,
     CombatSocketEvent,
-} from '@common/dto/combat-event.dto';
-import { GameEndReason } from '@common/dto/game-event.dto';
+} from '@common/dtos/combat-event.dto';
+import { GameEndReason } from '@common/dtos/game-event.dto';
 import { GameEndGateway } from './game-end.gateway';
 
 /**

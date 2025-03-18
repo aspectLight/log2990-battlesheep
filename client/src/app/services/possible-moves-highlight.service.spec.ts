@@ -8,8 +8,8 @@ import { GameCanvasControllerService } from '@app/services/game-canvas-controlle
 import { GameStateSocketService } from '@app/services/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket.service';
-import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dto/game-event.dto';
-import { MovementCompletionDto } from '@common/dto/player-event.dto';
+import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dtos/game-event.dto';
+import { MovementCompletionDto } from '@common/dtos/player-event.dto';
 import { GameSize } from '@common/enums/game-size.enum';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { GameInitializationSocketService } from './game-initialization-socket.service';

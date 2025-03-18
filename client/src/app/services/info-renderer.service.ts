@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 
 import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import {
@@ -38,7 +38,6 @@ import { BaseRenderer } from './base-renderer.service';
 export class InfoRendererService implements OnDestroy {
     private readonly playerService = inject(GamePlayerService);
     private readonly selectedTileService = inject(SelectedTileService);
-    private readonly ngZone = inject(NgZone);
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
 
@@ -79,26 +78,22 @@ export class InfoRendererService implements OnDestroy {
 
         let lastCheckedPosition: Position | null = null;
 
-        this.selectedPositionSubscription = this.ngZone.runOutsideAngular(() => {
-            const checkInterval = setInterval(() => {
-                const position = this.selectedTileService.getSelectedPosition()();
+        const checkInterval = setInterval(() => {
+            const position = this.selectedTileService.getSelectedPosition()();
 
-                const positionChanged = !this.isSamePosition(position, lastCheckedPosition);
+            const positionChanged = !this.isSamePosition(position, lastCheckedPosition);
 
-                lastCheckedPosition = position ? { ...position } : null;
+            lastCheckedPosition = position ? { ...position } : null;
 
-                if (position && this.baseRenderer.getInitializationStatus() && positionChanged) {
-                    this.processInfoAtPosition(position);
-                } else if (!position && this.currentDisplay) {
-                    this.ngZone.run(() => {
-                        this.clearCurrentDisplay();
-                    });
-                }
-            }, SELECTION_CHECK_INTERVAL_MS);
+            if (position && this.baseRenderer.getInitializationStatus() && positionChanged) {
+                this.processInfoAtPosition(position);
+            } else if (!position && this.currentDisplay) {
+                this.clearCurrentDisplay();
+            }
+        }, SELECTION_CHECK_INTERVAL_MS);
 
-            return new Subscription(() => {
-                clearInterval(checkInterval);
-            });
+        this.selectedPositionSubscription = new Subscription(() => {
+            clearInterval(checkInterval);
         });
     }
 
@@ -110,10 +105,7 @@ export class InfoRendererService implements OnDestroy {
 
     private processInfoAtPosition(position: Position): void {
         if (!this.baseRenderer.getInitializationStatus()) return;
-
-        this.ngZone.run(() => {
-            void this.showInfoAtPosition(position);
-        });
+        void this.showInfoAtPosition(position);
     }
 
     private async showInfoAtPosition(position: Position): Promise<void> {
@@ -134,10 +126,8 @@ export class InfoRendererService implements OnDestroy {
             const displayDuration = TOOLTIP_DISPLAY_DURATION;
 
             const timeoutId = window.setTimeout(() => {
-                this.ngZone.run(() => {
-                    this.clearCurrentDisplay();
-                    this.selectedTileService.setSelectedPosition(null);
-                });
+                this.clearCurrentDisplay();
+                this.selectedTileService.setSelectedPosition(null);
             }, displayDuration);
 
             this.currentDisplay = { position, timeoutId };

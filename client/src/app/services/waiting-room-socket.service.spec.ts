@@ -20,7 +20,7 @@ import {
     StartLiveSessionResponseDto,
     ToggleRoomLockResponseDto,
     WaitingRoomEvent,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 

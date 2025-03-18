@@ -2,7 +2,7 @@ import { gameDocumentation } from '@app/modules/game/constants';
 import { MONGO_DUPLICATE_KEY_ERROR } from '@app/modules/game/constants/mongo-error.constants';
 import { GameService } from '@app/modules/game/services/game.service';
 import { ImageService } from '@app/modules/game/services/image.service';
-import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, UpdateGameVisibilityDto } from '@common/dto/game.dto';
+import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto, UpdateGameVisibilityDto } from '@common/dtos/game.dto';
 import {
     Body,
     ConflictException,

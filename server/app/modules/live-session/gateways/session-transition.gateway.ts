@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { GameSocketEvent } from '@common/dto/game-event.dto';
+import { GameSocketEvent } from '@common/dtos/game-event.dto';
 
 import { GameService } from '@app/modules/game/services/game.service';
 import { countCompletedParticipants, isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
@@ -15,7 +15,7 @@ import {
     StartLiveSessionRequestDto,
     StartLiveSessionResponseDto,
     WaitingRoomEvent,
-} from '@common/dto/room-event.dto';
+} from '@common/dtos/room-event.dto';
 
 /**
  * @interface LobbyValidationResult

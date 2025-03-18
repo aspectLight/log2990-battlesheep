@@ -14,7 +14,7 @@ import { Server, Socket } from 'socket.io';
 import { GatewayServicesConfig } from '@app/modules/live-session/services/gateway-services.config';
 import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
-import { KickPlayerRequestDto, LeaveRoomRequestDto, PlayerKickedResponseDto, WaitingRoomEvent } from '@common/dto/room-event.dto';
+import { KickPlayerRequestDto, LeaveRoomRequestDto, PlayerKickedResponseDto, WaitingRoomEvent } from '@common/dtos/room-event.dto';
 
 /**
  * @interface KickPlayerResult
@@ -205,7 +205,6 @@ export class RoomManagementGateway implements OnGatewayInit, OnGatewayConnection
             playerSocket.leave(roomId);
         }
         this.gatewayServices.clientRoomMapping.removeClientRoomMapping(playerId);
-
         this.server.to(playerId).emit(WaitingRoomEvent.PlayerKickedNotification, {
             roomId,
             playerId,

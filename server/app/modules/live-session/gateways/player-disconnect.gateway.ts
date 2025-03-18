@@ -8,7 +8,7 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus.se
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment.service';
 
-import { PlayerAbandonmentEventDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
+import { PlayerAbandonmentEventDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
 /**

@@ -4,7 +4,7 @@ import { LiveSessionFactory } from '@app/modules/live-session/services/live-sess
 import { PlayerMovementFacadeService } from '@app/modules/live-session/services/player-movement-facade.service';
 import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
 import { TimerService } from '@app/modules/live-session/services/timer.service';
-import { GameInitializationResponseDto, LiveSessionDto } from '@common/dto/game-event.dto';
+import { GameInitializationResponseDto, LiveSessionDto } from '@common/dtos/game-event.dto';
 import { Injectable, Logger } from '@nestjs/common';
 import { Server } from 'socket.io';
 @Injectable()

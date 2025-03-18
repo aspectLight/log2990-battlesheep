@@ -7,7 +7,7 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus.se
 
 import { BoardChangedEvent } from '@app/modules/live-session/events/event-payloads';
 import { WorldGridEventType } from '@app/modules/live-session/events/event-types';
-import { BoardUpdatedEventDto, WorldGridEvent } from '@common/dto/board-event.dto';
+import { BoardUpdatedEventDto, WorldGridEvent } from '@common/dtos/board-event.dto';
 
 @Injectable()
 @WebSocketGateway({

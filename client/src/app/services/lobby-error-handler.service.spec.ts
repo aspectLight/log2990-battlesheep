@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Observable } from 'rxjs';
 import { LobbyErrorHandlerService } from './lobby-error-handler.service';
 import { LobbyStateService } from './lobby-state.service';

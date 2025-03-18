@@ -1,4 +1,4 @@
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 
 /**
  * Error messages for server-side room failures

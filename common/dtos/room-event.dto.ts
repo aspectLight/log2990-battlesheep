@@ -26,6 +26,8 @@ export enum RoomFailureReason {
     ServerError = 'server_error',
     PlayerAlreadyInRoom = 'player_already_in_room',
     RoomLocked = 'room_locked',
+    AvatarAlreadyClaimed = 'avatar_already_claimed',
+    Unauthorized = 'unauthorized',
 }
 
 export enum StartGameFailureReason {
@@ -187,6 +189,21 @@ export interface VerifyAccessCodeRequestDto {
     readonly accessCode: string;
 }
 
+export interface ClaimAvatarRequestDto {
+    readonly roomId: string;
+    readonly playerAvatar: Avatar;
+}
+
+export interface ClaimAvatarResponseDto {
+    readonly success: boolean;
+    readonly reason?: RoomFailureReason;
+}
+
+export interface AvatarClaimCountChangedDto {
+    readonly roomId: string;
+    readonly avatars: Avatar[];
+}
+
 export enum WaitingRoomEvent {
     CreateRoom = 'waiting-room:create',
     JoinRoom = 'waiting-room:join',
@@ -204,6 +221,8 @@ export enum WaitingRoomEvent {
     LockRoom = 'waiting-room:lock-room',
     UnlockRoom = 'waiting-room:unlock-room',
     RoomLockStatusChanged = 'waiting-room:room-lock-status-changed',
+    ClaimAvatar = 'waiting-room:claim-avatar',
+    AvatarClaimCountChanged = 'waiting-room:avatar-claim-count-changed',
 }
 
 export interface WaitingRoomEventMap {
@@ -223,6 +242,8 @@ export interface WaitingRoomEventMap {
     [WaitingRoomEvent.LockRoom]: ToggleRoomLockRequestDto;
     [WaitingRoomEvent.UnlockRoom]: ToggleRoomLockRequestDto;
     [WaitingRoomEvent.RoomLockStatusChanged]: RoomLockStatusChangedDto;
+    [WaitingRoomEvent.ClaimAvatar]: ClaimAvatarRequestDto;
+    [WaitingRoomEvent.AvatarClaimCountChanged]: AvatarClaimCountChangedDto;
 }
 
 export interface WaitingRoomResponseMap {
@@ -233,4 +254,6 @@ export interface WaitingRoomResponseMap {
     [WaitingRoomEvent.VerifyAccessCode]: VerifyAccessCodeResponseDto;
     [WaitingRoomEvent.LockRoom]: ToggleRoomLockResponseDto;
     [WaitingRoomEvent.UnlockRoom]: ToggleRoomLockResponseDto;
+    [WaitingRoomEvent.ClaimAvatar]: ClaimAvatarResponseDto;
+    [WaitingRoomEvent.AvatarClaimCountChanged]: AvatarClaimCountChangedDto;
 }

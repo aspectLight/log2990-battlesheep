@@ -1,5 +1,5 @@
 import { GameError } from '@app/enums/game.enum';
-import { GameEndReason } from '@common/dto/game-event.dto';
+import { GameEndReason } from '@common/dtos/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { NOTIFICATION_TIMING } from './notification.constants';

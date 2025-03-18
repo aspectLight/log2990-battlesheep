@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { CharacterCreationParams } from '@app/model/character';
-import { LobbyCreationParams } from '@app/model/lobby';
+import { CharacterCreationParams } from '@app/models/character';
+import { LobbyCreationParams } from '@app/models/lobby';
 import { CharacterSessionMapperService } from '@app/services/character-session-mapper.service';
 import { UserRoleService } from '@app/services/user-role.service';
-import { RoomFailureReason } from '@common/dto/room-event.dto';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Observable, catchError, map, tap } from 'rxjs';
 import { LobbyErrorHandlerService } from './lobby-error-handler.service';
 import { LobbyStateService } from './lobby-state.service';

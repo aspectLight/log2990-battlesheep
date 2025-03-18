@@ -4,7 +4,7 @@ import { Server, Socket } from 'socket.io';
 
 import { TurnHandlerService } from '@app/modules/live-session/services/turn-handler.service';
 
-import { PlayerEndTurnRequestDto, PlayerEndTurnResponseDto, PlayerSocketEvent } from '@common/dto/player-event.dto';
+import { PlayerEndTurnRequestDto, PlayerEndTurnResponseDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
 
 /**
  * @interface ValidationResult

@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { SessionParticipantDto } from '@common/dto/game-event.dto';
-import { PlayerPositionEventDto } from '@common/dto/player-event.dto';
+import { SessionParticipantDto } from '@common/dtos/game-event.dto';
+import { PlayerPositionEventDto } from '@common/dtos/player-event.dto';
 
 @Injectable({
     providedIn: 'root',

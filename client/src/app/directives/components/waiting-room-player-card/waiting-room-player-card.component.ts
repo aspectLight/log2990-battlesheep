@@ -3,7 +3,7 @@ import { Component, Signal, computed, input, output } from '@angular/core';
 import { PLAYER_LABELS } from '@app/constants/game-ui.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
-import { LobbyParticipant } from '@app/model/participants';
+import { LobbyParticipant } from '@app/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 
 @Component({

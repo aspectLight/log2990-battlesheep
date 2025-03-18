@@ -1,19 +1,35 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { AvatarStatusMap } from '@app/interfaces/player.interface';
-import { CompleteLobbyParticipant } from '@app/model/participants';
+import { CompleteLobbyParticipant } from '@app/models/participants';
+import { ClaimAvatarRequestDto } from '@common/dtos/room-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
+import { Subject, firstValueFrom, takeUntil } from 'rxjs';
 import { LobbyStateService } from './lobby-state.service';
+import { WaitingRoomSocketService } from './waiting-room-socket.service';
 
 @Injectable({
     providedIn: 'root',
 })
-export class AvatarAvailabilityService {
+export class AvatarAvailabilityService implements OnDestroy {
     readonly availableAvatars = computed(() => this.getAvailableAvatars());
     readonly avatarStatuses = computed(() => this.getAvatarStatuses());
 
+    private readonly claimedAvatarSignal = signal<Avatar | null>(null);
+    readonly claimedAvatar = computed(() => this.claimedAvatarSignal());
+
+    private readonly destroy$ = new Subject<void>();
     private readonly lobbyState = inject(LobbyStateService);
+    private readonly socketService = inject(WaitingRoomSocketService);
+
+    constructor() {
+        this.subscribeToClaimCountChanges();
+    }
 
     isAvatarAvailable(avatar: Avatar): boolean {
+        if (this.claimedAvatar() === avatar) {
+            return true;
+        }
+
         return this.avatarStatuses()[avatar].isAvailable;
     }
 
@@ -21,13 +37,69 @@ export class AvatarAvailabilityService {
         return this.avatarStatuses()[avatar].owner;
     }
 
+    async claimAvatar(roomId: string, avatar: Avatar): Promise<boolean> {
+        try {
+            const data = this.createClaimRequest(roomId, avatar);
+            return await this.sendClaimRequest(data, avatar);
+        } catch (error) {
+            return false;
+        }
+    }
+
+    private createClaimRequest(roomId: string, avatar: Avatar): ClaimAvatarRequestDto {
+        return {
+            roomId,
+            playerAvatar: avatar,
+        };
+    }
+
+    private async sendClaimRequest(data: ClaimAvatarRequestDto, avatar: Avatar): Promise<boolean> {
+        const response = await firstValueFrom(this.socketService.claimAvatar(data));
+
+        if (response.success) {
+            this.claimedAvatarSignal.set(avatar);
+            return true;
+        }
+
+        return false;
+    }
+
+    resetClaimedAvatar(): void {
+        this.claimedAvatarSignal.set(null);
+    }
+
+    ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
+
+    private subscribeToClaimCountChanges(): void {
+        this.socketService.onAvatarClaimCountChanged().pipe(takeUntil(this.destroy$)).subscribe();
+    }
+
     private getAvailableAvatars(): Avatar[] {
-        const usedAvatars = new Set(this.lobbyState.players().map((player) => player.avatar));
-        return Object.values(Avatar).filter((avatar) => !usedAvatars.has(avatar));
+        const usedAvatars = new Set<Avatar>();
+
+        this.lobbyState.players().forEach((player) => {
+            if (player.avatar) {
+                usedAvatars.add(player.avatar);
+            }
+        });
+
+        const claimedAvatar = this.claimedAvatar();
+
+        return Object.values(Avatar).filter((avatar) => !usedAvatars.has(avatar) || avatar === claimedAvatar);
     }
 
     private getAvatarStatuses(): AvatarStatusMap {
         const players = this.lobbyState.players();
+        const avatarMap = this.buildAvatarOwnerMap(players);
+        const claimedAvatar = this.claimedAvatar();
+
+        return this.buildAvatarStatusMap(avatarMap, claimedAvatar);
+    }
+
+    private buildAvatarOwnerMap(players: CompleteLobbyParticipant[]): Map<Avatar, CompleteLobbyParticipant> {
         const avatarMap = new Map<Avatar, CompleteLobbyParticipant>();
 
         players.forEach((player) => {
@@ -36,9 +108,15 @@ export class AvatarAvailabilityService {
             }
         });
 
+        return avatarMap;
+    }
+
+    private buildAvatarStatusMap(avatarMap: Map<Avatar, CompleteLobbyParticipant>, claimedAvatar: Avatar | null): AvatarStatusMap {
         return Object.values(Avatar).reduce((acc, avatar) => {
+            const isAvailable = !avatarMap.has(avatar) || avatar === claimedAvatar;
+
             acc[avatar] = {
-                isAvailable: !avatarMap.has(avatar),
+                isAvailable,
                 owner: avatarMap.get(avatar) || null,
             };
             return acc;

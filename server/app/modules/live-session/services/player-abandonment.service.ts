@@ -2,7 +2,7 @@ import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-ty
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
 import { GameStateManager } from '@app/modules/live-session/services/game-state-manager.service';
-import { BoardChangeOperation, WorldGridEventType } from '@common/dto/board-event.dto';
+import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { Injectable, Logger } from '@nestjs/common';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
