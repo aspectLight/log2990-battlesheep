@@ -1,15 +1,21 @@
 import { TIMER_CONSTANTS } from '@app/modules/live-session/constants/timer.constants';
-import { InternalTimerResetEvent } from '@app/modules/live-session/events/payloads/timer.event-payload';
-import { TimerEventType } from '@app/modules/live-session/events/types/timer.event-type';
+import { TimerEventType } from '@app/modules/live-session/events/event-types';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { EventBusService } from './event-bus.service';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { TimerService } from './timer.service';
+
+// Define the event payload interface inline
+interface InternalTimerResetEvent {
+    type: TimerEventType.InternalTimerReset;
+    channelId: string;
+    newTime?: number;
+}
 
 describe('TimerService', () => {
     let service: TimerService;
@@ -20,9 +26,6 @@ describe('TimerService', () => {
     // We need to spy on the prototype methods of Logger
     let logSpy: jest.SpyInstance;
     let warnSpy: jest.SpyInstance;
-    let debugSpy: jest.SpyInstance;
-    let errorSpy: jest.SpyInstance;
-    let verboseSpy: jest.SpyInstance;
 
     // Constants for testing
     const channelId = 'test-channel';
@@ -46,6 +49,7 @@ describe('TimerService', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: initialTime,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
         config: {
             numberOfPlayers: 2,
@@ -57,17 +61,15 @@ describe('TimerService', () => {
             terrain: [],
             objects: [],
         },
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     });
 
     beforeEach(async () => {
         // Mock Logger prototype methods
         logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
         warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
-        errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-        verboseSpy = jest.spyOn(Logger.prototype, 'verbose').mockImplementation(() => undefined);
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation(() => undefined);
 
         // Set up the testing module
         const module: TestingModule = await Test.createTestingModule({

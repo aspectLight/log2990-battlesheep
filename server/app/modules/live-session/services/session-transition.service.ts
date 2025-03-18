@@ -1,141 +1,189 @@
-import { isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
+import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
-import { LiveSessionFactory } from '@app/modules/live-session/services/live-session-factory.service';
-import { PlayerMovementFacadeService } from '@app/modules/live-session/services/player-movement-facade.service';
-import { SessionDependencies } from '@app/modules/live-session/services/session-dependencies.service';
-import { TimerService } from '@app/modules/live-session/services/timer.service';
-import { GameInitializationResponseDto, LiveSessionDto } from '@common/dto/game-event.dto';
+import { LiveSessionDto } from '@common/dto/game-event.dto';
 import { Injectable, Logger } from '@nestjs/common';
 import { Server } from 'socket.io';
+import { LiveSessionFactory } from './live-session-factory.service';
+import { PlayerMovementFacadeService } from './player-movement-facade.service';
+import { SessionDependencies } from './session-dependencies.service';
+import { TimerService } from './timer.service';
+
+// Helper function to check if a participant is complete
+function isCompleteParticipant(participant: LobbyParticipant): participant is CompleteLobbyParticipant {
+    return 'name' in participant && 'avatar' in participant && 'attributeModifier' in participant && 'attributes' in participant;
+}
+
+/**
+ * Service responsible for handling transitions between waiting room and live game session
+ */
 @Injectable()
 export class SessionTransitionService {
-    private readonly logger = new Logger(SessionTransitionService.name);
+    private readonly logger: Logger = new Logger(SessionTransitionService.name);
 
     constructor(
         private readonly dependencies: SessionDependencies,
         private readonly liveSessionFactory: LiveSessionFactory,
-        private readonly playerMovementService: PlayerMovementFacadeService,
+        private readonly playerMovementFacade: PlayerMovementFacadeService,
         private readonly timerService: TimerService,
     ) {}
 
-    async transitionToLiveSession(server: Server, roomId: string): Promise<{ success: boolean; initResponse?: GameInitializationResponseDto }> {
+    /**
+     * Attempts to transition a game lobby to a live session.
+     * @param server Socket.io server instance
+     * @param channelId The channel ID for the game lobby
+     * @returns A promise that resolves to the result of the transition
+     */
+    async transitionToLiveSession(server: Server, channelId: string): Promise<{ success: boolean; initResponse?: LiveSessionDto }> {
+        this.logger.log(`Attempting to transition lobby ${channelId} to live session`);
+
+        // Check if lobby exists
+        const lobby = this.dependencies.sessionRegistry.getSession(channelId);
+        if (!lobby) {
+            this.logger.warn(`Cannot transition non-existent lobby: ${channelId}`);
+            return { success: false };
+        }
+
+        // Filter for complete players
+        const completePlayers = lobby.players.filter(isCompleteParticipant);
+
+        // Ensure enough players
+        if (completePlayers.length < 2) {
+            this.logger.warn(`Not enough complete players to start game in lobby ${channelId}: ${completePlayers.length}`);
+            return { success: false };
+        }
+
         try {
-            this.logger.log(`==== BEGINNING TRANSITION TO LIVE SESSION FOR ROOM ${roomId} ====`);
-
-            const lobby = this.dependencies.sessionRegistry.getSession(roomId);
-            if (!lobby) {
-                this.logger.error(`Cannot transition non-existent lobby: ${roomId}`);
-                return { success: false };
-            }
-
-            lobby.isInLiveMode = true;
-
-            const completePlayers = lobby.players.filter(isCompleteParticipant);
-            this.logger.log(`Transitioning lobby ${roomId}: host=${lobby.hostId}, players=${completePlayers.length}/${lobby.players.length}`);
-
-            if (completePlayers.length < 2) {
-                this.logger.error(`Not enough players to start game in lobby ${roomId}: need at least 2, got ${completePlayers.length}`);
-                return { success: false };
-            }
-
-            const participantsInitialState = completePlayers.map((player) => ({
-                id: player.id,
-                name: player.name,
-                avatar: player.avatar,
-                attributeModifier: player.attributeModifier,
-                attributes: player.attributes,
-            }));
-
+            // Create live session
             const liveSession = await this.liveSessionFactory.createLiveSession({
-                roomId,
+                roomId: channelId,
                 gameTemplateId: lobby.gameTemplateId,
                 hostId: lobby.hostId,
-                participantsInitialState,
+                participantsInitialState: completePlayers.map((player) => ({
+                    id: player.id,
+                    name: player.name,
+                    avatar: player.avatar,
+                    attributeModifier: player.attributeModifier,
+                    attributes: player.attributes,
+                })),
             });
 
             if (!liveSession) {
-                this.logger.error(`Failed to create live session for room: ${roomId}`);
+                this.logger.error(`Failed to create live session for lobby ${channelId}`);
                 return { success: false };
             }
 
-            const registered = this.dependencies.liveSessionOrchestrator.addSession(liveSession);
-            if (!registered) {
-                this.logger.error(`Failed to register live session for channel: ${roomId}`);
+            // Register the live session
+            const registrationSuccess = this.dependencies.liveSessionOrchestrator.addSession(liveSession);
+            if (!registrationSuccess) {
+                this.logger.error(`Failed to register live session for lobby ${channelId}`);
                 return { success: false };
             }
 
-            const timerStarted = this.timerService.startTimer(roomId);
-            if (!timerStarted) {
-                this.logger.warn(`Failed to start timer for channel: ${roomId}`);
+            // Verify all players are connected
+            const connectedPlayers = await this.verifyPlayerConnections(server, channelId);
+            if (!connectedPlayers) {
+                this.logger.warn(`Not all players are connected in lobby ${channelId}`);
+                return { success: false };
             }
 
-            const initResponse: GameInitializationResponseDto = {
-                success: true,
-                sessionId: roomId,
-                liveSession: this.mapToLiveSessionDto(liveSession),
-            };
+            // Calculate initial moves for the first player
+            const currentPlayerId = liveSession.state.currentTurnPlayerId;
+            const currentPlayer = liveSession.participants.find((p) => p.id === currentPlayerId);
 
-            const sockets = await server.in(roomId).fetchSockets();
-
-            if (sockets.length === 0) {
-                this.logger.error(`No sockets found in room ${roomId}! Broadcasting will fail.`);
-            } else {
-                const participantIds = liveSession.participants.map((p) => p.id);
-                const socketIds = sockets.map((s) => s.id);
-                const missingParticipants = participantIds.filter((id) => !socketIds.includes(id));
-
-                if (missingParticipants.length > 0) {
-                    this.logger.warn(`Some participants are not connected: ${missingParticipants.join(', ')}`);
-                }
+            if (currentPlayer) {
+                this.playerMovementFacade.calculatePossibleMovesForPlayer(liveSession.roomId, currentPlayerId);
             }
 
-            this.logger.log(`==== SUCCESSFULLY TRANSITIONED LOBBY ${roomId} TO LIVE SESSION ====`);
+            // Start turn timer
+            this.timerService.startTimer(channelId);
+
+            // Create DTO for client response
+            const initResponse = this.mapLiveSessionToDto(liveSession);
+
+            this.logger.log(`Successfully transitioned lobby ${channelId} to live session`);
             return { success: true, initResponse };
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-            this.logger.error(`Error transitioning to live session: ${errorMessage}`);
-            this.logger.error(error instanceof Error ? error.stack : 'No stack trace available');
+            this.logger.error(`Error during transition for lobby ${channelId}: ${errorMessage}`);
             return { success: false };
         }
     }
 
-    cleanupAfterGameEnd(roomId: string): boolean {
+    /**
+     * Cleans up resources after a game ends.
+     * @param channelId The channel ID for the game session
+     * @returns Whether cleanup was successful
+     */
+    cleanupAfterGameEnd(channelId: string): boolean {
         try {
-            this.dependencies.sessionRegistry.deleteSession(roomId);
-            this.dependencies.liveSessionOrchestrator.removeSession(roomId);
-            this.dependencies.accessCodeService.releaseCode(roomId);
-            this.logger.log(`Cleaned up session ${roomId} after game end`);
+            this.logger.log(`Cleaning up resources for ended game: ${channelId}`);
+            this.dependencies.sessionRegistry.deleteSession(channelId);
+            this.dependencies.liveSessionOrchestrator.removeSession(channelId);
+            this.dependencies.accessCodeService.releaseCode(channelId);
             return true;
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-            this.logger.error(`Error cleaning up session after game end: ${errorMessage}`);
+            this.logger.error(`Failed to clean up after game end for channel ${channelId}: ${errorMessage}`);
             return false;
         }
     }
 
+    /**
+     * Gets DTO representation of a live session
+     * @param session Live session
+     * @returns DTO for the session
+     */
     getSessionDto(session: LiveSession): LiveSessionDto {
-        return this.mapToLiveSessionDto(session);
+        return this.mapLiveSessionToDto(session);
     }
 
-    private mapToLiveSessionDto(session: LiveSession): LiveSessionDto {
-        const currentPlayerId = session.state.currentTurnPlayerId || session.participants[0]?.id || '';
-        const possiblePositions = this.playerMovementService.calculatePossibleMovesForPlayer(session.roomId, currentPlayerId);
+    /**
+     * Verifies that all players in a lobby are connected.
+     * @param server Socket.io server instance
+     * @param channelId The channel ID for the game lobby
+     * @returns Promise that resolves to whether all players are connected
+     */
+    private async verifyPlayerConnections(server: Server, channelId: string): Promise<boolean> {
+        try {
+            const lobby = this.dependencies.sessionRegistry.getSession(channelId);
+            if (!lobby) return false;
+
+            const sockets = await server.in(channelId).fetchSockets();
+            const connectedIds = sockets.map((socket) => socket.id);
+
+            // Check if all players have an active connection
+            return lobby.players.every((player) => connectedIds.includes(player.id));
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            this.logger.error(`Error verifying player connections for ${channelId}: ${errorMessage}`);
+            return false;
+        }
+    }
+
+    /**
+     * Maps a live session to its DTO representation.
+     * @param liveSession The live session to map
+     * @returns The DTO representation
+     */
+    private mapLiveSessionToDto(liveSession: LiveSession): LiveSessionDto {
+        const currentPlayerId = liveSession.state.currentTurnPlayerId || liveSession.participants[0]?.id || '';
+        const possiblePositions = this.playerMovementFacade.calculatePossibleMovesForPlayer(liveSession.roomId, currentPlayerId);
 
         return {
-            channelId: session.roomId,
-            hostId: session.hostId,
+            channelId: liveSession.roomId,
+            hostId: liveSession.hostId,
             config: {
-                size: session.config.size,
-                numberOfPlayers: session.config.numberOfPlayers,
+                size: liveSession.config.size,
+                numberOfPlayers: liveSession.config.numberOfPlayers,
             },
             state: {
                 activePlayerId: currentPlayerId,
                 currentTurnPlayerId: currentPlayerId,
-                turnTimeRemaining: session.state.turnTimeRemaining,
-                activeParticipantCount: session.participants.filter((p) => !p.hasAbandoned).length,
+                turnTimeRemaining: liveSession.state.turnTimeRemaining,
+                activeParticipantCount: liveSession.participants.filter((p) => !p.hasAbandoned).length,
                 possiblePositions,
             },
-            participants: session.participants.map((p) => ({
+            participants: liveSession.participants.map((p) => ({
                 id: p.id,
                 name: p.name,
                 avatar: p.avatar,
@@ -148,9 +196,9 @@ export class SessionTransitionService {
                 actionsPerRound: p.actionsPerRound,
             })),
             worldMap: {
-                size: session.worldMap.size,
-                terrain: session.worldMap.terrain,
-                objects: session.worldMap.objects,
+                size: liveSession.worldMap.size,
+                terrain: liveSession.worldMap.terrain,
+                objects: liveSession.worldMap.objects,
             },
         };
     }

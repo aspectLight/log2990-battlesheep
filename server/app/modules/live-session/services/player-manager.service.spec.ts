@@ -6,7 +6,6 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { PlayerManager } from './player-manager.service';
 
@@ -57,6 +56,7 @@ describe('PlayerManager', () => {
         },
         combatsWon: 0,
         hasAbandoned,
+        actionsPerRound: 0,
     });
 
     // Create a mock session
@@ -73,6 +73,7 @@ describe('PlayerManager', () => {
             nextPlayerId: null,
             turnTimeRemaining: 30,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
         participants: [createMockPlayer(mockPlayerId), createMockPlayer(mockHostId)],
         worldMap: {
@@ -80,8 +81,6 @@ describe('PlayerManager', () => {
             terrain: [],
             objects: [],
         },
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     });
 
     beforeEach(async () => {
@@ -265,7 +264,7 @@ describe('PlayerManager', () => {
                 const player = session.participants.find((p) => p.id === mockPlayerId);
 
                 // Position updated
-                expect(player?.spawnPoint).toEqual(mockNewPosition);
+                expect(player?.position).toEqual(mockNewPosition);
 
                 return true;
             });

@@ -58,18 +58,24 @@ export class PathFindingAlgorithmService {
 
     constructor(private readonly pathAnalyzer: PathAnalyzerService) {}
 
+    /**
+     * Finds the shortest path between two points using Dijkstra's algorithm
+     */
     findShortestPath(params: ShortestPathParams): PathResult {
         const { terrain, objects, start, destination, otherPlayers } = params;
 
+        // If start and destination are the same, return single point path
         if (this.pathAnalyzer.isSamePosition(start, destination)) {
             return { path: [start], cost: 0 };
         }
 
+        // Check if destination is occupied by another player
         if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) {
             this.logger.debug(`Destination (${destination.row},${destination.col}) is occupied by another player`);
             return { path: [], cost: Infinity };
         }
 
+        // Initialize terrain context and pathfinding data
         const objectMap = this.pathAnalyzer.createObjectMap(objects);
         const terrainContext: TerrainContext = {
             terrain,
@@ -84,6 +90,7 @@ export class PathFindingAlgorithmService {
             queue: [{ pos: start, cost: 0 }],
         };
 
+        // Find path using Dijkstra's algorithm
         const pathParams: PathSearchParams = {
             start,
             destination,
@@ -94,10 +101,12 @@ export class PathFindingAlgorithmService {
 
         const found = this.runDijkstra(pathParams);
 
+        // If no path found, return empty path
         if (!found) {
             return { path: [], cost: Infinity };
         }
 
+        // Reconstruct path and calculate cost
         const reconstructionParams: PathReconstructionParams = {
             start,
             destination,
@@ -107,18 +116,36 @@ export class PathFindingAlgorithmService {
         const path = this.reconstructPath(reconstructionParams);
         const cost = this.calculatePathCost(path, terrain);
 
-        return { path, cost };
+        // Ensure cost is at least 1 for a valid path with more than one point
+        const finalCost = path.length > 1 ? Math.max(cost, 1) : cost;
+
+        return { path, cost: finalCost };
     }
 
+    /**
+     * Calculates the total cost of a path
+     */
     private calculatePathCost(path: GridCoordinate[], terrain: TerrainTile[][]): number {
+        // If the path has only one point or is empty, the cost is 0
+        if (path.length <= 1) {
+            return 0;
+        }
+
         let cost = 0;
 
+        // Calculate cost of each step in the path
         for (let i = 1; i < path.length; i++) {
-            cost += this.pathAnalyzer.calculateMovementCost(path[i], terrain);
+            const tileCost = this.pathAnalyzer.calculateMovementCost(path[i], terrain);
+            cost += tileCost;
         }
-        return cost;
+
+        // Ensure minimum cost of 1 for a valid path
+        return Math.max(cost, 1);
     }
 
+    /**
+     * Runs Dijkstra's algorithm to find the shortest path
+     */
     private runDijkstra(params: PathSearchParams): boolean {
         const { start, destination, terrainContext, pathfindingData, otherPlayers } = params;
         const { visitedPositions, costToReach, queue } = pathfindingData;
@@ -127,36 +154,47 @@ export class PathFindingAlgorithmService {
             this.logger.debug(`Pathfinding with ${otherPlayers.length} other players as obstacles`);
         }
 
+        // Define possible movement directions
         const directions = [
-            { row: -1, col: 0 },
-            { row: 0, col: 1 },
-            { row: 1, col: 0 },
-            { row: 0, col: -1 },
+            { row: -1, col: 0 }, // Up
+            { row: 0, col: 1 }, // Right
+            { row: 1, col: 0 }, // Down
+            { row: 0, col: -1 }, // Left
         ];
 
+        // Set cost of start position to 0
         const startKey = this.pathAnalyzer.getPositionKey(start);
         costToReach.set(startKey, 0);
 
+        // Process queue until empty
         while (queue.length > 0) {
+            // Sort queue by cost (priority queue)
             queue.sort((a, b) => a.cost - b.cost);
 
+            // Get next position from queue
             const current = queue.shift();
             if (!current) continue;
 
             const currentPos = current.pos;
             const currentKey = this.pathAnalyzer.getPositionKey(currentPos);
 
+            // Skip if already visited (except start position)
             if (visitedPositions.has(currentKey) && currentKey !== startKey) {
                 continue;
             }
 
+            // Mark current position as visited
             visitedPositions.add(currentKey);
 
+            // Check if we reached the destination
             if (this.pathAnalyzer.isSamePosition(currentPos, destination)) {
                 return true;
             }
 
+            // Get current cost
             const currentCost = costToReach.get(currentKey) ?? 0;
+
+            // Explore neighbors
             const neighborParams: NeighborExplorationParams = {
                 currentPos,
                 currentCost,
@@ -173,11 +211,15 @@ export class PathFindingAlgorithmService {
         return false;
     }
 
+    /**
+     * Explores neighboring positions and updates the path data
+     */
     private exploreNeighbors(params: NeighborExplorationParams): void {
         const { currentPos, currentCost, directions, terrainContext, pathfindingData, otherPlayers } = params;
         const { costToReach, previousPosition, visitedPositions } = pathfindingData;
         const { terrain } = terrainContext;
 
+        // Check each direction
         for (const dir of directions) {
             const nextPos: GridCoordinate = {
                 row: currentPos.row + dir.row,
@@ -186,10 +228,12 @@ export class PathFindingAlgorithmService {
 
             const nextKey = this.pathAnalyzer.getPositionKey(nextPos);
 
+            // Skip if already visited
             if (visitedPositions.has(nextKey)) {
                 continue;
             }
 
+            // Check if position is valid for pathing
             const validationParams: PositionValidationParams = {
                 position: nextPos,
                 terrainContext,
@@ -200,10 +244,30 @@ export class PathFindingAlgorithmService {
                 continue;
             }
 
-            const tile = terrain[nextPos.row][nextPos.col];
-            const tileCost = this.pathAnalyzer.getTileCost(tile);
-            const totalCost = currentCost + tileCost;
+            // Make sure position is valid before accessing terrain data
+            if (
+                nextPos.row < 0 ||
+                nextPos.row >= terrain.length ||
+                nextPos.col < 0 ||
+                terrain[nextPos.row] === undefined ||
+                nextPos.col >= terrain[nextPos.row].length
+            ) {
+                continue;
+            }
 
+            // Get tile and calculate cost
+            const tile = terrain[nextPos.row][nextPos.col];
+            if (!tile) {
+                continue;
+            }
+
+            const tileCost = this.pathAnalyzer.getTileCost(tile);
+
+            // Ensure minimum cost of 1 per tile
+            const stepCost = Math.max(tileCost, 1);
+            const totalCost = currentCost + stepCost;
+
+            // Update cost if better path found
             const existingCost = costToReach.get(nextKey);
             if (existingCost === undefined || totalCost < existingCost) {
                 costToReach.set(nextKey, totalCost);
@@ -214,10 +278,16 @@ export class PathFindingAlgorithmService {
         }
     }
 
+    /**
+     * Adds a position to the queue for processing
+     */
     private addToQueue(item: QueueItem, pathfindingData: PathfindingData): void {
         pathfindingData.queue.push(item);
     }
 
+    /**
+     * Reconstructs the path from start to destination
+     */
     private reconstructPath(params: PathReconstructionParams): GridCoordinate[] {
         const { start, destination, previousPosition } = params;
         const path: GridCoordinate[] = [];

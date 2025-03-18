@@ -7,7 +7,6 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { EventBusService } from './event-bus.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
 import { MovementCalculationService } from './movement-calculation.service';
@@ -56,6 +55,7 @@ describe('PlayerMovementService', () => {
         },
         combatsWon: 0,
         hasAbandoned: false,
+        actionsPerRound: 0,
     };
 
     // Mock session
@@ -73,14 +73,13 @@ describe('PlayerMovementService', () => {
             currentTurnPlayerId: mockPlayerId,
             nextPlayerId: null,
             activeParticipantCount: 1,
+            debugModeEnabled: false,
         },
         worldMap: {
             size: GameSize.Medium,
             terrain: [],
             objects: [],
         },
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
     };
 
     beforeEach(async () => {

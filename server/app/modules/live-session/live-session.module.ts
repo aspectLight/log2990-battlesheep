@@ -58,12 +58,11 @@ import { SessionDependencies } from './services/session-dependencies.service';
 import { SessionFactoryService } from './services/session-factory.service';
 import { SessionRegistryService } from './services/session-registry.service';
 import { SessionTransitionService } from './services/session-transition.service';
-import { SessionFactory } from './services/session.factory';
 import { TimerService } from './services/timer.service';
 import { TurnHandlerService } from './services/turn-handler.service';
 import { WaitingRoomService } from './services/waiting-room.service';
 
-const CORE_SERVICES = [EventBusService, AccessCodeService, SessionRegistryService, SessionFactoryService, SessionDependencies, SessionFactory];
+const CORE_SERVICES = [EventBusService, AccessCodeService, SessionRegistryService, SessionFactoryService, SessionDependencies];
 
 const ORCHESTRATION_SERVICES = [
     LiveSessionFactory,

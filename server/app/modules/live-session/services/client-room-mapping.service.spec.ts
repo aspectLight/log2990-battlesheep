@@ -9,7 +9,6 @@ describe('ClientRoomMappingService', () => {
     // Test constants
     const TEST_CLIENT_ID = 'test-client-id';
     const TEST_ROOM_ID = 'test-room-id';
-    const TEST_CLIENT_ID_2 = 'test-client-id-2';
     const TEST_ROOM_ID_2 = 'test-room-id-2';
 
     beforeEach(async () => {

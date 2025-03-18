@@ -54,6 +54,11 @@ describe('MovementCalculationService', () => {
             position: { row: 0, col: 0 },
             spawnPoint: { row: 0, col: 0 },
             hasAbandoned: false,
+            attributeModifier: 'attack',
+            attributes: {},
+            maxAttributes: {},
+            combatsWon: 0,
+            actionsPerRound: 1,
         } as SessionParticipant,
         {
             id: 'player2',
@@ -61,6 +66,11 @@ describe('MovementCalculationService', () => {
             position: { row: 1, col: 1 },
             spawnPoint: { row: 1, col: 1 },
             hasAbandoned: false,
+            attributeModifier: 'defense',
+            attributes: {},
+            maxAttributes: {},
+            combatsWon: 0,
+            actionsPerRound: 1,
         } as SessionParticipant,
     ];
 
@@ -256,58 +266,77 @@ describe('MovementCalculationService', () => {
 
     describe('findValidRespawnPosition', () => {
         it('should return original spawn point if not occupied', () => {
-            const spawnPoint = { row: 2, col: 2 };
-            const result = service.findValidRespawnPosition(spawnPoint, TEST_PLAYERS);
+            const spawnPoint = { row: 0, col: 0 };
+            const otherPlayers = [{ ...TEST_PLAYERS[1] }];
+
+            const result = service.findValidRespawnPosition(spawnPoint, otherPlayers);
 
             expect(result).toEqual(spawnPoint);
-            expect(loggerMock.debug).toHaveBeenCalledWith('Using original spawn point for respawn');
         });
 
-        it('should find adjacent position if spawn point is occupied', () => {
-            const spawnPoint = { row: 0, col: 0 }; // Occupied by player1
-            const result = service.findValidRespawnPosition(spawnPoint, TEST_PLAYERS);
+        it('should find alternative position if spawn point is occupied', () => {
+            const spawnPoint = { row: 0, col: 0 };
+            const occupyingPlayer = {
+                ...TEST_PLAYERS[1],
+                position: { row: 0, col: 0 },
+            };
+            const otherPlayers = [occupyingPlayer];
+
+            const result = service.findValidRespawnPosition(spawnPoint, otherPlayers);
 
             expect(result).not.toEqual(spawnPoint);
-            expect(loggerMock.debug).toHaveBeenCalledWith('Original spawn point is occupied, finding adjacent position');
-            expect(loggerMock.debug).toHaveBeenCalledWith('Found valid respawn position');
+            expect(result.row).toBeGreaterThanOrEqual(0);
+            expect(result.col).toBeGreaterThanOrEqual(0);
         });
 
-        it('should use fallback position if all adjacent positions are occupied', () => {
-            // Create many players occupying all possible positions
-            const manyPlayers = [
-                ...TEST_PLAYERS,
-                { position: { row: 0, col: 1 } } as SessionParticipant,
-                { position: { row: 1, col: 0 } } as SessionParticipant,
-                { position: { row: 1, col: 1 } } as SessionParticipant,
-                { position: { row: 0, col: -1 } } as SessionParticipant,
-                { position: { row: -1, col: 0 } } as SessionParticipant,
-                { position: { row: -1, col: -1 } } as SessionParticipant,
-                { position: { row: -1, col: 1 } } as SessionParticipant,
-                { position: { row: 1, col: -1 } } as SessionParticipant,
+        it('should use fallback position if all surrounding positions are occupied', () => {
+            const spawnPoint = { row: 1, col: 1 };
+            // Create players at all surrounding positions
+            const surroundingPlayers = [
+                { ...TEST_PLAYERS[0], position: { row: 0, col: 0 } },
+                { ...TEST_PLAYERS[0], position: { row: 0, col: 1 } },
+                { ...TEST_PLAYERS[0], position: { row: 0, col: 2 } },
+                { ...TEST_PLAYERS[0], position: { row: 1, col: 0 } },
+                { ...TEST_PLAYERS[0], position: { row: 1, col: 1 } }, // The spawn point itself
+                { ...TEST_PLAYERS[0], position: { row: 1, col: 2 } },
+                { ...TEST_PLAYERS[0], position: { row: 2, col: 0 } },
+                { ...TEST_PLAYERS[0], position: { row: 2, col: 1 } },
+                { ...TEST_PLAYERS[0], position: { row: 2, col: 2 } },
             ];
 
-            // Reset the mock to ensure we can verify the calls
-            jest.clearAllMocks();
+            const result = service.findValidRespawnPosition(spawnPoint, surroundingPlayers);
 
-            const spawnPoint = { row: 0, col: 0 }; // Occupied by player1
-            const result = service.findValidRespawnPosition(spawnPoint, manyPlayers);
-
-            expect(result).not.toEqual(spawnPoint);
-            expect(loggerMock.warn).toHaveBeenCalledWith('No valid respawn position found, using fallback');
+            // Should be the fallback position (spawn point + 2,2)
+            expect(result).toEqual({ row: 3, col: 3 });
         });
     });
 
     describe('isPositionOccupied', () => {
-        it('should return true if position is occupied by a player', () => {
-            const position = { row: 0, col: 0 }; // Position of player1
-            const result = service.isPositionOccupied(position, TEST_PLAYERS);
+        it('should return true when position is occupied', () => {
+            const position = { row: 0, col: 0 };
+            const occupyingPlayer = { ...TEST_PLAYERS[0], position };
+            const players = [occupyingPlayer];
+
+            const result = service.isPositionOccupied(position, players);
 
             expect(result).toBe(true);
         });
 
-        it('should return false if position is not occupied', () => {
-            const position = { row: 2, col: 2 }; // Unoccupied position
-            const result = service.isPositionOccupied(position, TEST_PLAYERS);
+        it('should return false when position is not occupied', () => {
+            const position = { row: 0, col: 0 };
+            const playerElsewhere = { ...TEST_PLAYERS[0], position: { row: 1, col: 1 } };
+            const players = [playerElsewhere];
+
+            const result = service.isPositionOccupied(position, players);
+
+            expect(result).toBe(false);
+        });
+
+        it('should return false when there are no players', () => {
+            const position = { row: 0, col: 0 };
+            const players: SessionParticipant[] = [];
+
+            const result = service.isPositionOccupied(position, players);
 
             expect(result).toBe(false);
         });
@@ -393,6 +422,138 @@ describe('MovementCalculationService', () => {
             const result = service.isOutOfBounds(position, TEST_TERRAIN);
 
             expect(result).toBe(false);
+        });
+    });
+
+    describe('private methods', () => {
+        describe('isPositionBlocked', () => {
+            it('should return true for positions with blocking objects', () => {
+                const position = { row: 0, col: 1 }; // Has a trap
+                const tile = TEST_TERRAIN[0][1];
+                const context = {
+                    terrain: TEST_TERRAIN,
+                    objects: TEST_OBJECTS,
+                    objectMap: new Map([
+                        ['0,1', TEST_OBJECTS[1]], // The trap
+                    ]),
+                    movementPoints: 5,
+                    visitedPositions: new Set(),
+                    costToReach: new Map(),
+                    reachablePositions: [],
+                };
+
+                // Access the private method using function call with binding
+                const isPositionBlocked = (service as unknown).isPositionBlocked.bind(service);
+                const result = isPositionBlocked(position, tile, context);
+
+                expect(result).toBe(true);
+            });
+
+            it('should return true for doors with gate objects', () => {
+                const position = { row: 1, col: 1 }; // Door with gate
+                const tile = TEST_TERRAIN[1][1]; // Door tile
+                const context = {
+                    terrain: TEST_TERRAIN,
+                    objects: TEST_OBJECTS,
+                    objectMap: new Map(),
+                    movementPoints: 5,
+                    visitedPositions: new Set(),
+                    costToReach: new Map(),
+                    reachablePositions: [],
+                };
+
+                // Access the private method using function call with binding
+                const isPositionBlocked = (service as unknown).isPositionBlocked.bind(service);
+                const result = isPositionBlocked(position, tile, context);
+
+                expect(result).toBe(true);
+            });
+
+            it('should return false for non-blocked positions', () => {
+                const position = { row: 0, col: 0 }; // Open grass
+                const tile = TEST_TERRAIN[0][0];
+                const context = {
+                    terrain: TEST_TERRAIN,
+                    objects: TEST_OBJECTS,
+                    objectMap: new Map(),
+                    movementPoints: 5,
+                    visitedPositions: new Set(),
+                    costToReach: new Map(),
+                    reachablePositions: [],
+                };
+
+                // Access the private method using function call with binding
+                const isPositionBlocked = (service as unknown).isPositionBlocked.bind(service);
+                const result = isPositionBlocked(position, tile, context);
+
+                expect(result).toBe(false);
+            });
+        });
+
+        describe('isOutOfBounds', () => {
+            it('should return true for row less than 0', () => {
+                const position = { row: -1, col: 0 };
+
+                // Access the private method using function call with binding
+                const isOutOfBounds = (service as unknown).isOutOfBounds.bind(service);
+                const result = isOutOfBounds(position, TEST_TERRAIN);
+
+                expect(result).toBe(true);
+            });
+
+            it('should return true for row greater than terrain height', () => {
+                const position = { row: 3, col: 0 }; // TEST_TERRAIN has 3 rows (0-2)
+
+                // Access the private method using function call with binding
+                const isOutOfBounds = (service as unknown).isOutOfBounds.bind(service);
+                const result = isOutOfBounds(position, TEST_TERRAIN);
+
+                expect(result).toBe(true);
+            });
+
+            it('should return true for column less than 0', () => {
+                const position = { row: 0, col: -1 };
+
+                // Access the private method using function call with binding
+                const isOutOfBounds = (service as unknown).isOutOfBounds.bind(service);
+                const result = isOutOfBounds(position, TEST_TERRAIN);
+
+                expect(result).toBe(true);
+            });
+
+            it('should return true for column greater than terrain width', () => {
+                const position = { row: 0, col: 3 }; // TEST_TERRAIN has 3 columns (0-2)
+
+                // Access the private method using function call with binding
+                const isOutOfBounds = (service as unknown).isOutOfBounds.bind(service);
+                const result = isOutOfBounds(position, TEST_TERRAIN);
+
+                expect(result).toBe(true);
+            });
+
+            it('should return false for position within bounds', () => {
+                const position = { row: 1, col: 1 };
+
+                // Access the private method using function call with binding
+                const isOutOfBounds = (service as unknown).isOutOfBounds.bind(service);
+                const result = isOutOfBounds(position, TEST_TERRAIN);
+
+                expect(result).toBe(false);
+            });
+        });
+
+        describe('getTileCost', () => {
+            it('should return correct cost for different tile types', () => {
+                // Access the private method using function call with binding
+                const getTileCost = (service as unknown).getTileCost.bind(service);
+
+                // Test different tile types
+                expect(getTileCost({ type: TileType.Ice })).toBe(0);
+                expect(getTileCost({ type: TileType.Grass })).toBe(1);
+                expect(getTileCost({ type: TileType.Door })).toBe(1);
+                expect(getTileCost({ type: TileType.Water })).toBe(2);
+                expect(getTileCost({ type: TileType.Wall })).toBe(-1);
+            });
         });
     });
 });

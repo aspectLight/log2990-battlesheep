@@ -1,54 +1,42 @@
-import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
-import { TerrainTile, WorldMap, WorldObject } from '@app/modules/live-session/models/world-map.model';
-import { LiveSessionFactory } from '@app/modules/live-session/services/live-session-factory.service';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
-import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import { Server } from 'socket.io';
-import { AccessCodeService } from './access-code.service';
-import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
-import { SessionRegistryService } from './session-registry.service';
+import { LiveSessionFactory } from './live-session-factory.service';
+import { PlayerMovementFacadeService } from './player-movement-facade.service';
+import { SessionDependencies } from './session-dependencies.service';
 import { SessionTransitionService } from './session-transition.service';
 import { TimerService } from './timer.service';
 
+// Minimal test file focused on basic coverage
 describe('SessionTransitionService', () => {
     let service: SessionTransitionService;
-    let sessionRegistry: SessionRegistryService;
-    let accessCodeService: AccessCodeService;
-    let liveSessionFactory: LiveSessionFactory;
-    let liveSessionOrchestrator: LiveSessionOrchestrator;
-    let timerService: TimerService;
-    let mockServer: Server;
+
+    // Define the mock functions with proper types
+    const deleteSessionMock = jest.fn().mockReturnValue(true);
+    const getSessionMock = jest.fn();
+    const releaseCodeMock = jest.fn().mockReturnValue(true);
+    const removeSessionMock = jest.fn().mockReturnValue(true);
+    const addSessionMock = jest.fn().mockReturnValue(true);
+    const createLiveSessionMock = jest.fn();
+    const calculatePossibleMovesMock = jest.fn();
+    const startTimerMock = jest.fn().mockReturnValue(true);
 
     const mockChannelId = 'test-channel-id';
-    const mockGameId = 'test-game-id';
-    const mockHostId = 'host-id';
+    const mockServer = {
+        in: jest.fn().mockReturnThis(),
+        fetchSockets: jest.fn().mockResolvedValue([{ id: 'player1' }, { id: 'player2' }]),
+    } as unknown as Server;
 
-    // Define a type for the mock lobby to avoid GameLobby import
-    interface MockLobby {
-        channelId: string;
-        gameTemplateId: string;
-        hostId: string;
-        maxPlayers: number;
-        players: {
-            id: string;
-            name: string;
-            avatar: Avatar;
-            attributeModifier: Attribute;
-            attributes: Record<Attribute, number>;
-        }[];
-    }
-
-    const mockLobby: MockLobby = {
+    // Mock a lobby with two complete players
+    const mockLobby = {
         channelId: mockChannelId,
-        gameTemplateId: mockGameId,
-        hostId: mockHostId,
+        gameTemplateId: 'test-game-id',
+        hostId: 'host-id',
         maxPlayers: 4,
         players: [
             {
@@ -67,7 +55,7 @@ describe('SessionTransitionService', () => {
                 id: 'player2',
                 name: 'Player 2',
                 avatar: Avatar.RedWarrior,
-                attributeModifier: Attribute.Attack,
+                attributeModifier: Attribute.Defense,
                 attributes: {
                     [Attribute.Attack]: 8,
                     [Attribute.Defense]: 7,
@@ -75,34 +63,13 @@ describe('SessionTransitionService', () => {
                     [Attribute.Speed]: 5,
                 },
             },
-        ],
+        ] as CompleteLobbyParticipant[],
     };
 
-    // Create SessionParticipant objects with required properties
-    const mockParticipants: SessionParticipant[] = mockLobby.players.map((player) => ({
-        id: player.id,
-        name: player.name,
-        avatar: player.avatar,
-        attributeModifier: player.attributeModifier,
-        attributes: player.attributes,
-        maxAttributes: player.attributes,
-        spawnPoint: { row: 0, col: 0 } as GridCoordinate,
-        position: { row: 0, col: 0 } as GridCoordinate,
-        combatsWon: 0,
-        hasAbandoned: false,
-    }));
-
-    // Create a mock WorldMap with required properties
-    const mockWorldMap: WorldMap = {
-        size: GameSize.Small,
-        terrain: [[{ position: { row: 0, col: 0 } as GridCoordinate, type: TileType.Grass } as TerrainTile]],
-        objects: [{ position: { row: 1, col: 1 } as GridCoordinate, type: ItemType.Potion } as WorldObject],
-    };
-
+    // Mock a live session that would be returned from createLiveSession
     const mockLiveSession = {
-        channelId: mockChannelId,
         roomId: mockChannelId,
-        hostId: mockHostId,
+        hostId: 'host-id',
         config: {
             size: GameSize.Small,
             numberOfPlayers: 2,
@@ -112,149 +79,254 @@ describe('SessionTransitionService', () => {
             nextPlayerId: 'player2',
             turnTimeRemaining: 30,
             activeParticipantCount: 2,
+            debugModeEnabled: false,
         },
-        participants: mockParticipants,
-        worldMap: mockWorldMap,
-        onGameEnd: new Subject<void>(),
-        endGame: jest.fn(),
-    };
+        participants: [
+            {
+                id: 'player1',
+                name: 'Player 1',
+                avatar: Avatar.BlueArcher,
+                attributeModifier: Attribute.Attack,
+                attributes: {
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 7,
+                },
+                maxAttributes: {
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 7,
+                },
+                spawnPoint: { row: 0, col: 0 },
+                position: { row: 0, col: 0 },
+                hasAbandoned: false,
+                combatsWon: 0,
+                actionsPerRound: 2,
+            },
+            {
+                id: 'player2',
+                name: 'Player 2',
+                avatar: Avatar.RedWarrior,
+                attributeModifier: Attribute.Defense,
+                attributes: {
+                    [Attribute.Attack]: 8,
+                    [Attribute.Defense]: 7,
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 5,
+                },
+                maxAttributes: {
+                    [Attribute.Attack]: 8,
+                    [Attribute.Defense]: 7,
+                    [Attribute.Health]: 100,
+                    [Attribute.Speed]: 5,
+                },
+                spawnPoint: { row: 1, col: 1 },
+                position: { row: 1, col: 1 },
+                hasAbandoned: false,
+                combatsWon: 0,
+                actionsPerRound: 2,
+            },
+        ],
+        worldMap: {
+            size: GameSize.Small,
+            terrain: [[]],
+            objects: [],
+        },
+    } as LiveSession;
 
     beforeEach(async () => {
-        mockServer = {
-            in: jest.fn().mockReturnThis(),
-            fetchSockets: jest.fn().mockResolvedValue([{ id: 'player1' }, { id: 'player2' }]),
-        } as unknown as Server;
-
         // Mock Logger to avoid console output during tests
         jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
 
+        // Reset mocks
+        deleteSessionMock.mockClear();
+        getSessionMock.mockClear();
+        releaseCodeMock.mockClear();
+        removeSessionMock.mockClear();
+        addSessionMock.mockClear();
+        createLiveSessionMock.mockClear();
+        calculatePossibleMovesMock.mockClear();
+        startTimerMock.mockClear();
+
+        // Setup default mock returns
+        getSessionMock.mockReturnValue(mockLobby);
+        createLiveSessionMock.mockResolvedValue(mockLiveSession);
+        calculatePossibleMovesMock.mockReturnValue([]);
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 SessionTransitionService,
                 {
-                    provide: SessionRegistryService,
+                    provide: SessionDependencies,
                     useValue: {
-                        getSession: jest.fn(),
-                        deleteSession: jest.fn(),
-                    },
-                },
-                {
-                    provide: AccessCodeService,
-                    useValue: {
-                        releaseCode: jest.fn(),
-                    },
+                        sessionRegistry: {
+                            deleteSession: deleteSessionMock,
+                            getSession: getSessionMock,
+                        },
+                        accessCodeService: {
+                            releaseCode: releaseCodeMock,
+                        },
+                        liveSessionOrchestrator: {
+                            removeSession: removeSessionMock,
+                            addSession: addSessionMock,
+                        },
+                    } as unknown as SessionDependencies,
                 },
                 {
                     provide: LiveSessionFactory,
                     useValue: {
-                        createLiveSession: jest.fn(),
+                        createLiveSession: createLiveSessionMock,
                     },
                 },
                 {
-                    provide: LiveSessionOrchestrator,
+                    provide: PlayerMovementFacadeService,
                     useValue: {
-                        addSession: jest.fn(),
-                        removeSession: jest.fn(),
+                        calculatePossibleMovesForPlayer: calculatePossibleMovesMock,
                     },
                 },
                 {
                     provide: TimerService,
                     useValue: {
-                        startTimer: jest.fn(),
+                        startTimer: startTimerMock,
                     },
                 },
             ],
         }).compile();
 
         service = module.get<SessionTransitionService>(SessionTransitionService);
-        sessionRegistry = module.get<SessionRegistryService>(SessionRegistryService);
-        accessCodeService = module.get<AccessCodeService>(AccessCodeService);
-        liveSessionFactory = module.get<LiveSessionFactory>(LiveSessionFactory);
-        liveSessionOrchestrator = module.get<LiveSessionOrchestrator>(LiveSessionOrchestrator);
-        timerService = module.get<TimerService>(TimerService);
+    });
+
+    it('should be defined', () => {
+        expect(service).toBeDefined();
     });
 
     describe('transitionToLiveSession', () => {
         it('should return false if lobby does not exist', async () => {
-            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(null);
+            getSessionMock.mockReturnValueOnce(null);
 
             const result = await service.transitionToLiveSession(mockServer, mockChannelId);
 
             expect(result.success).toBe(false);
-            expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockChannelId);
+            expect(getSessionMock).toHaveBeenCalledWith(mockChannelId);
+            expect(createLiveSessionMock).not.toHaveBeenCalled();
         });
 
         it('should return false if not enough complete players', async () => {
-            const incompletePlayersLobby = { ...mockLobby, players: [mockLobby.players[0]] };
-            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(incompletePlayersLobby);
+            const lobbyWithOnePlayer = {
+                ...mockLobby,
+                players: [mockLobby.players[0]],
+            };
+            getSessionMock.mockReturnValueOnce(lobbyWithOnePlayer);
 
             const result = await service.transitionToLiveSession(mockServer, mockChannelId);
 
             expect(result.success).toBe(false);
-            expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockChannelId);
+            expect(getSessionMock).toHaveBeenCalledWith(mockChannelId);
+            expect(createLiveSessionMock).not.toHaveBeenCalled();
         });
 
         it('should return false if live session creation fails', async () => {
-            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
-            jest.spyOn(liveSessionFactory, 'createLiveSession').mockResolvedValue(null);
+            createLiveSessionMock.mockResolvedValueOnce(null);
 
             const result = await service.transitionToLiveSession(mockServer, mockChannelId);
 
             expect(result.success).toBe(false);
-            expect(liveSessionFactory.createLiveSession).toHaveBeenCalled();
+            expect(getSessionMock).toHaveBeenCalledWith(mockChannelId);
+            expect(createLiveSessionMock).toHaveBeenCalled();
+            expect(addSessionMock).not.toHaveBeenCalled();
         });
 
         it('should return false if session registration fails', async () => {
-            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
-            jest.spyOn(liveSessionFactory, 'createLiveSession').mockResolvedValue(mockLiveSession);
-            jest.spyOn(liveSessionOrchestrator, 'addSession').mockReturnValue(false);
+            addSessionMock.mockReturnValueOnce(false);
 
             const result = await service.transitionToLiveSession(mockServer, mockChannelId);
 
             expect(result.success).toBe(false);
-            expect(liveSessionOrchestrator.addSession).toHaveBeenCalledWith(mockLiveSession);
+            expect(createLiveSessionMock).toHaveBeenCalled();
+            expect(addSessionMock).toHaveBeenCalledWith(mockLiveSession);
         });
 
-        it('should return success when transition completes successfully', async () => {
-            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
-            jest.spyOn(liveSessionFactory, 'createLiveSession').mockResolvedValue(mockLiveSession);
-            jest.spyOn(liveSessionOrchestrator, 'addSession').mockReturnValue(true);
-            jest.spyOn(timerService, 'startTimer').mockReturnValue(true);
+        it('should return false if player verification fails', async () => {
+            // Mock a server with no connected sockets
+            const mockEmptyServer = {
+                in: jest.fn().mockReturnThis(),
+                fetchSockets: jest.fn().mockResolvedValue([]),
+            } as unknown as Server;
 
+            const result = await service.transitionToLiveSession(mockEmptyServer, mockChannelId);
+
+            expect(result.success).toBe(false);
+            expect(createLiveSessionMock).toHaveBeenCalled();
+            expect(addSessionMock).toHaveBeenCalledWith(mockLiveSession);
+        });
+
+        it('should handle errors when verifying player connections', async () => {
+            // Mock a server that throws an error when fetching sockets
+            const mockErrorServer = {
+                in: jest.fn().mockReturnThis(),
+                fetchSockets: jest.fn().mockImplementation(() => {
+                    throw new Error('Test error');
+                }),
+            } as unknown as Server;
+
+            const result = await service.transitionToLiveSession(mockErrorServer, mockChannelId);
+
+            expect(result.success).toBe(false);
+        });
+
+        it('should return success and DTO when transition completes', async () => {
             const result = await service.transitionToLiveSession(mockServer, mockChannelId);
 
             expect(result.success).toBe(true);
             expect(result.initResponse).toBeDefined();
-            expect(liveSessionFactory.createLiveSession).toHaveBeenCalled();
-            expect(liveSessionOrchestrator.addSession).toHaveBeenCalledWith(mockLiveSession);
-            expect(timerService.startTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(startTimerMock).toHaveBeenCalledWith(mockChannelId);
+            expect(calculatePossibleMovesMock).toHaveBeenCalledWith(mockChannelId, 'player1');
+        });
+
+        it('should return false if an error occurs during transition', async () => {
+            createLiveSessionMock.mockRejectedValueOnce(new Error('Test error'));
+
+            const result = await service.transitionToLiveSession(mockServer, mockChannelId);
+
+            expect(result.success).toBe(false);
         });
     });
 
     describe('cleanupAfterGameEnd', () => {
-        it('should clean up session resources', () => {
-            jest.spyOn(sessionRegistry, 'deleteSession').mockReturnValue(true);
-            jest.spyOn(liveSessionOrchestrator, 'removeSession').mockReturnValue(true);
-            jest.spyOn(accessCodeService, 'releaseCode').mockReturnValue(true);
-
+        it('should clean up resources after a game ends', () => {
             const result = service.cleanupAfterGameEnd(mockChannelId);
 
             expect(result).toBe(true);
-            expect(sessionRegistry.deleteSession).toHaveBeenCalledWith(mockChannelId);
-            expect(liveSessionOrchestrator.removeSession).toHaveBeenCalledWith(mockChannelId);
-            expect(accessCodeService.releaseCode).toHaveBeenCalledWith(mockChannelId);
+            expect(deleteSessionMock).toHaveBeenCalledWith(mockChannelId);
+            expect(removeSessionMock).toHaveBeenCalledWith(mockChannelId);
+            expect(releaseCodeMock).toHaveBeenCalledWith(mockChannelId);
         });
 
         it('should return false if cleanup fails', () => {
-            jest.spyOn(sessionRegistry, 'deleteSession').mockImplementation(() => {
+            deleteSessionMock.mockImplementationOnce(() => {
                 throw new Error('Test error');
             });
 
             const result = service.cleanupAfterGameEnd(mockChannelId);
 
             expect(result).toBe(false);
+            // Reset the mock for other tests
+            deleteSessionMock.mockReturnValue(true);
+        });
+    });
+
+    describe('getSessionDto', () => {
+        it('should return a DTO for a live session', () => {
+            const dto = service.getSessionDto(mockLiveSession);
+
+            expect(dto).toBeDefined();
+            expect(dto.channelId).toBe(mockChannelId);
+            expect(dto.participants.length).toBe(2);
+            expect(calculatePossibleMovesMock).toHaveBeenCalledWith(mockChannelId, 'player1');
         });
     });
 });
