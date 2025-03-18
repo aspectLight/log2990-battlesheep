@@ -2,8 +2,9 @@ import { Signal, WritableSignal, computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
+import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { GameStateService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GamePlayerPanelComponent } from './game-player-panel.component';
@@ -24,23 +25,24 @@ describe('GamePlayerPanelComponent', () => {
             id: 'player1',
             name: 'Test Player',
             avatar: Avatar.BlueArcher,
-            spawnPoint: { row: 1, col: 1 },
+            spawnPoint: { row: 0, col: 0 } as Position,
             attributeModifier: Attribute.Attack,
             attributes: {
                 [Attribute.Health]: 100,
-                [Attribute.Speed]: 5,
-                [Attribute.Attack]: 10,
-                [Attribute.Defense]: 8,
+                [Attribute.Speed]: 10,
+                [Attribute.Attack]: 20,
+                [Attribute.Defense]: 15,
             },
             maxAttributes: {
                 [Attribute.Health]: 100,
                 [Attribute.Speed]: 10,
-                [Attribute.Attack]: 15,
-                [Attribute.Defense]: 10,
+                [Attribute.Attack]: 20,
+                [Attribute.Defense]: 15,
             },
-            position: { row: 3, col: 4 },
-            combatsWon: 2,
+            position: { row: 0, col: 0 } as Position,
+            combatsWon: 0,
             hasAbandoned: false,
+            actionsPerRound: 3,
         });
 
         mockMyPlayer = mockPlayerData.asReadonly();
@@ -180,27 +182,31 @@ describe('GamePlayerPanelComponent', () => {
 
         // Speed stat
         const speedValue = statContainers[1].query(By.css('.stat-value'));
-        expect(speedValue.nativeElement.textContent).toContain('5 / 10');
+        expect(speedValue.nativeElement.textContent).toContain('10 / 10');
 
         // Attack stat
         const attackValue = statContainers[2].query(By.css('.stat-value'));
-        expect(attackValue.nativeElement.textContent).toContain('10 / 15');
+        expect(attackValue.nativeElement.textContent).toContain('20 / 20');
 
         // Defense stat
         const defenseValue = statContainers[3].query(By.css('.stat-value'));
-        expect(defenseValue.nativeElement.textContent).toContain('8 / 10');
+        expect(defenseValue.nativeElement.textContent).toContain('15 / 15');
 
         // Movement points
         const movementValue = statContainers[4].query(By.css('.stat-value'));
-        expect(movementValue.nativeElement.textContent).toContain('5');
+        expect(movementValue.nativeElement.textContent).toContain('3');
+
+        // Actions per round
+        const actionsValue = statContainers[5].query(By.css('.stat-value'));
+        expect(actionsValue.nativeElement.textContent).toContain('3');
 
         // Combats won
-        const combatsValue = statContainers[5].query(By.css('.stat-value'));
-        expect(combatsValue.nativeElement.textContent).toContain('2');
+        const combatsValue = statContainers[6].query(By.css('.stat-value'));
+        expect(combatsValue.nativeElement.textContent).toContain('0');
 
         // Position
-        const positionValue = statContainers[6].query(By.css('.stat-value'));
-        expect(positionValue.nativeElement.textContent).toContain('3, 4');
+        const positionValue = statContainers[7].query(By.css('.stat-value'));
+        expect(positionValue.nativeElement.textContent).toContain('0');
     });
 
     it('should display loading message when player is undefined', () => {

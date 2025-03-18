@@ -4,7 +4,7 @@ import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { NEXT_PLAYER_NOTIFICATION_INTERVAL } from '@app/constants/notification.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { GameStateService } from '@app/services/game-info.service';
+import { GameStateService } from '@app/services/game-state.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { NextPlayerNotificationComponent } from './next-player-notification.component';
@@ -24,15 +24,26 @@ describe('NextPlayerNotificationComponent', () => {
 
     const mockPlayer: Player = {
         id: 'player1',
-        name: 'Test Player',
+        name: 'Player One',
         avatar: Avatar.BlueWarrior,
         hasAbandoned: false,
-        spawnPoint: mockPosition,
+        spawnPoint: { row: 0, col: 0 } as Position,
         attributeModifier: Attribute.Health,
-        attributes: mockAttributes,
-        maxAttributes: mockAttributes,
+        attributes: {
+            [Attribute.Health]: 100,
+            [Attribute.Speed]: 10,
+            [Attribute.Attack]: 20,
+            [Attribute.Defense]: 15,
+        },
+        maxAttributes: {
+            [Attribute.Health]: 100,
+            [Attribute.Speed]: 10,
+            [Attribute.Attack]: 20,
+            [Attribute.Defense]: 15,
+        },
         combatsWon: 0,
-        position: mockPosition,
+        position: { row: 0, col: 0 } as Position,
+        actionsPerRound: 3,
     };
 
     beforeEach(async () => {
@@ -105,6 +116,7 @@ describe('NextPlayerNotificationComponent', () => {
             maxAttributes: mockAttributes,
             combatsWon: 0,
             position: mockPosition,
+            actionsPerRound: 3,
         };
 
         // Setup: nextPlayerId is player2, myPlayerId is player2
@@ -148,6 +160,7 @@ describe('NextPlayerNotificationComponent', () => {
             maxAttributes: mockAttributes,
             combatsWon: 0,
             position: mockPosition,
+            actionsPerRound: 3,
         };
 
         const path = component.getAvatarPath(player);
@@ -175,6 +188,7 @@ describe('NextPlayerNotificationComponent', () => {
             maxAttributes: mockAttributes,
             combatsWon: 0,
             position: mockPosition,
+            actionsPerRound: 3,
         } as Player;
 
         const path = component.getAvatarPath(playerWithoutAvatar);

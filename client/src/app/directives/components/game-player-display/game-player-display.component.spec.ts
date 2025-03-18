@@ -19,26 +19,27 @@ import { GamePlayerDisplayComponent } from './game-player-display.component';
 })
 class TestHostComponent {
     player: Player = {
-        id: 'test-id',
-        name: 'Test Player',
+        id: 'player1',
+        name: 'Player 1',
         avatar: Avatar.BlueWarrior,
         spawnPoint: { row: 0, col: 0 },
         attributeModifier: Attribute.Health,
         attributes: {
-            [Attribute.Health]: 10,
-            [Attribute.Speed]: 10,
-            [Attribute.Attack]: 10,
-            [Attribute.Defense]: 10,
+            health: 100,
+            speed: 10,
+            attack: 20,
+            defense: 15,
         },
         maxAttributes: {
-            [Attribute.Health]: 20,
-            [Attribute.Speed]: 20,
-            [Attribute.Attack]: 20,
-            [Attribute.Defense]: 20,
+            health: 100,
+            speed: 10,
+            attack: 20,
+            defense: 15,
         },
         combatsWon: 0,
         hasAbandoned: false,
         position: { row: 0, col: 0 },
+        actionsPerRound: 3,
     };
     isCurrentPlayer = false;
     isMyPlayer = false;
