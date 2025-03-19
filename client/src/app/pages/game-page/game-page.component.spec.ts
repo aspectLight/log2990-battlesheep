@@ -6,12 +6,13 @@ import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-st
 import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameEndReason } from '@common/dtos/game-event.dto';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { GamePageComponent } from './game-page.component';
 
 describe('GamePageComponent', () => {
@@ -22,6 +23,7 @@ describe('GamePageComponent', () => {
     let mockNotificationService: jasmine.SpyObj<NotificationService>;
     let mockNotificationNavigationService: jasmine.SpyObj<NotificationNavigationService>;
     let mockGameCleanupService: jasmine.SpyObj<GameCleanupService>;
+    let mockGameInitSocket: jasmine.SpyObj<GameInitializationSocketService>;
     let mockRouter: jasmine.SpyObj<Router>;
     let mockActivatedRoute: { params: Subject<{ channelId?: string }> };
     let socketIdSubject: Subject<string>;
@@ -39,10 +41,12 @@ describe('GamePageComponent', () => {
             'registerPlayerWithRoom',
             'disconnect',
             'connect',
+            'on',
         ]);
         mockNotificationService = jasmine.createSpyObj('NotificationService', ['showNotification']);
         mockNotificationNavigationService = jasmine.createSpyObj('NotificationNavigationService', ['showWarningAndNavigate']);
         mockGameCleanupService = jasmine.createSpyObj('GameCleanupService', ['cleanupGameState']);
+        mockGameInitSocket = jasmine.createSpyObj('GameInitializationSocketService', ['onGameInitialized', 'reset']);
         mockRouter = jasmine.createSpyObj('Router', ['navigate']);
         mockActivatedRoute = {
             params: paramsSubject,
@@ -50,6 +54,7 @@ describe('GamePageComponent', () => {
 
         mockSocketClient.getSocketId$.and.returnValue(socketIdSubject);
         mockGameStateSocket.onGameEnded.and.returnValue(gameEndedSubject);
+        mockGameInitSocket.onGameInitialized.and.returnValue(of({ success: true, sessionId: 'test-session' }));
 
         TestBed.configureTestingModule({
             imports: [GamePageComponent],
@@ -61,6 +66,7 @@ describe('GamePageComponent', () => {
                 { provide: GameCleanupService, useValue: mockGameCleanupService },
                 { provide: Router, useValue: mockRouter },
                 { provide: ActivatedRoute, useValue: mockActivatedRoute },
+                { provide: GameInitializationSocketService, useValue: mockGameInitSocket },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
             schemas: [NO_ERRORS_SCHEMA],
