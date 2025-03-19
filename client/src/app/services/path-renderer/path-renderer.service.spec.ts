@@ -909,8 +909,8 @@ describe('PathRendererService', () => {
         it('should use the exact config values for all properties', () => {
             const customConfig = {
                 ...PATH_RENDERER_CONFIG,
-                fillColor: '#FF0000',
-                strokeColor: '#0000FF',
+                fillColor: '#0000FF',
+                strokeColor: '#FF0000',
                 lineWidth: 2.5,
                 innerDotRatio: 0.8,
                 fullCircle: Math.PI * 2,

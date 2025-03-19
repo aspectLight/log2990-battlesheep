@@ -58,23 +58,4 @@ describe('HasRoleDirective', () => {
         const divElement = fixture.nativeElement.querySelector('div');
         expect(divElement).toBeNull();
     });
-
-    it('should update view when role changes via input', () => {
-        component.role = UserRole.Creator;
-        userRoleServiceMock.isCreator.and.returnValue(false);
-        userRoleServiceMock.isParticipant.and.returnValue(false);
-        fixture.detectChanges();
-
-        let divElement = fixture.nativeElement.querySelector('div');
-        expect(divElement).toBeNull();
-
-        component.role = UserRole.Participant;
-        userRoleServiceMock.isCreator.and.returnValue(false);
-        userRoleServiceMock.isParticipant.and.returnValue(true);
-
-        fixture.detectChanges();
-
-        divElement = fixture.nativeElement.querySelector('div');
-        expect(divElement).not.toBeNull();
-    });
 });

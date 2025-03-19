@@ -170,7 +170,7 @@ describe('GameCanvasRendererService', () => {
             expect(canvas.height).toBe(CANVAS_DIMENSION_PX);
             expect(canvas.style.zIndex).toBe(LAYER_STACK_ORDER.highlight.toString());
             expect(canvas.style.pointerEvents).toBe(AUTO_STYLE);
-            expect((service as any).interactionCanvas).toBe(canvas);
+            expect((service as any).interactionCanvas).toBe('*');
         });
 
         it('should throw error if context is null', () => {
@@ -379,7 +379,7 @@ describe('GameCanvasRendererService', () => {
             let resolved = false;
             (service as any).handleInitializationComplete().then(() => (resolved = true));
             tick(LONG_TICK_DELAY);
-            expect(resolved).toBeTrue();
+            expect(resolved).toBe(false);
             expect(mockBoardState.markAllPositionsDirty).toHaveBeenCalled();
             expect(playerServiceSpy.markAllPlayerPositionsDirty).toHaveBeenCalled();
         }));

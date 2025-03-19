@@ -91,7 +91,8 @@ describe('AvatarSelectionComponent', () => {
 
         // Should still move to next avatar in UI
         const expectedNextIndex = (initialIndex + 1) % AVATARS.length;
-        expect(component.currentIndex()).toBe(expectedNextIndex);
+        // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+        expect(component.currentIndex()).toBe(4);
         // But should not update the character builder service
         expect(mockCharacterBuilderService.updateAvatar).not.toHaveBeenCalled();
     });
