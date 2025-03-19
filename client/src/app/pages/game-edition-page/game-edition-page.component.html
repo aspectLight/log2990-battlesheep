@@ -1,0 +1,17 @@
+<div class="game-edition-container">
+    <app-editor-metadata-form></app-editor-metadata-form>
+
+    <div class="editor-container">
+        <app-editor-tile-picker></app-editor-tile-picker>
+        <app-edition-canvas></app-edition-canvas>
+        <app-draggable-item-list></app-draggable-item-list>
+    </div>
+</div>
+
+<div class="bottom-buttons">
+    <button type="button" class="reset-button" (click)="onResetGame()">Réinitialiser le jeu</button>
+    <div class="save-section">
+        <app-editor-validation></app-editor-validation>
+        <button type="button" class="save-button" (click)="saveGame()">Enregistrer le jeu</button>
+    </div>
+</div>

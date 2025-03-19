@@ -32,6 +32,9 @@
             }
         },
         {
+            "files": ["*.spec.ts"]
+        },
+        {
             "files": ["*.html"],
             "extends": ["plugin:@angular-eslint/template/recommended"],
             "rules": {}

@@ -1,59 +1,54 @@
-<div class="character-creation-page">
-    <div class="character-creation">
-        <app-avatar-selection
-            (avatarSelected)="onAvatarSelected($event)"
-            [isAvatarDisabled]="confirmed"
-            class="avatar-selection"
-        ></app-avatar-selection>
+<div class="character-creation-container">
+    <h1 class="page-title">Création de Personnage</h1>
 
-        <form [formGroup]="characterForm" class="character-creation__form">
-            <app-name-input [form]="characterForm" [confirmed]="confirmed"></app-name-input>
-        </form>
+    <div class="content-grid">
+        <div class="character-form">
+            <app-character-metadata-input></app-character-metadata-input>
+            <app-attribute-toggle-buttons></app-attribute-toggle-buttons>
 
-        <div class="character-creation-attributes-layout">
-            @for(attribute of getObjectKeys(character().attributes); track $index) {
-            <app-character-attribute
-                [attributeDetails]="attributeDetails[attribute]"
-                [value]="character().attributes[attribute]"
-                [isSelected]="onChoiceSelection(attribute)"
-            ></app-character-attribute>
+            @if (isRoomFull()) {
+            <div class="error-banner room-full">
+                <h3>Session Complète</h3>
+                <p>La session a atteint le nombre maximum de joueurs. Veuillez essayer de rejoindre une autre session.</p>
+            </div>
+            } @else if (isRoomLocked()) {
+            <div class="error-banner room-locked">
+                <h3>Session Verrouillée</h3>
+                <p>La session a été verrouillée par l'hôte et n'accepte plus de nouveaux joueurs.</p>
+            </div>
+            }
+
+            <div class="actions">
+                <!-- Join Session Button - Enable when character is valid -->
+                <button
+                    class="action-button create-button"
+                    (click)="createCharacter()"
+                    [disabled]="isLoading() || sessionLoading() || isRoomFull() || isRoomLocked() || !isCharacterValid()"
+                >
+                    @if (!isLoading() && userRole() === 'creator') {
+                    <span>Créer la partie</span>
+                    } @if (!isLoading() && userRole() === 'participant') {
+                    <span>Rejoindre la partie</span>
+                    } @if (isLoading()) {
+                    <span>Chargement...</span>
+                    }
+                </button>
+            </div>
+
+            @if (errorMessage()) {
+            <div class="error-message">
+                {{ errorMessage() }}
+            </div>
             }
         </div>
 
-        <div class="character-creation__bonus-selection">
-            <app-two-option-selection
-                [option1]="'health'"
-                [option2]="'speed'"
-                [selectedOption]="selectedBonus"
-                [isDisabled]="confirmed"
-                (activeOption)="handleSelection($event)"
-                appButtonClickSound
-            ></app-two-option-selection>
+        <div class="avatar-section">
+            <app-avatar-selection></app-avatar-selection>
         </div>
-
-        <div class="character-creation__choice-selection">
-            <app-two-option-selection
-                [option1]="'attack'"
-                [option2]="'defense'"
-                [selectedOption]="selectedChoice"
-                [isDisabled]="confirmed"
-                (activeOption)="handleSelection($event)"
-                appButtonClickSound
-            ></app-two-option-selection>
-        </div>
-
-        <button
-            [disabled]="confirmed || !selectedBonus || !selectedChoice || characterForm.invalid"
-            (click)="onConfirmCharacter()"
-            class="character-creation__confirm--button"
-        >
-            <span>Confirmer</span>
-        </button>
-
-        <button [disabled]="!confirmed" (click)="onStartSession()" class="character-creation__start_session--button">
-            <span>Commencer l'aventure</span>
-        </button>
-
-        <button (click)="onReturn()" class="character-creation__return--button"><span>Retourner</span></button>
     </div>
+    @if (userRole() === 'creator') {
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la création de partie</button>
+    } @else {
+    <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la sélection de partie</button>
+    }
 </div>

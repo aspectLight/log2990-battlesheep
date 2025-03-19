@@ -1,41 +1,28 @@
-<div class="main-page" allow="autoplay; fullscreen">
-    <header class="main-page__header">
-        <h1 class="main-page__title">{{ projectMetadata.title }}</h1>
-        <img class="main-page__logo" [src]="'assets/images/menu/main--logo.gif'" [alt]="'Logo of ' + projectMetadata.title" />
+<div allow="autoplay; fullscreen">
+    <header>
+        <h1>{{ projectMetadata.title }}</h1>
+        <img [src]="'./assets/images/main--logo.gif'" [alt]="'Logo of ' + projectMetadata.title" />
     </header>
-    <section class="main-page__actions">
-        <div class="main-page__actions__button-group">
-            <button
-                class="main-page__actions__button main-page__actions__button--join"
-                appButtonClickSound
-                [isDisabled]="true"
-                (click)="onJoinGame()"
-            ></button>
+    <section>
+        <div>
+            <button type="button" (click)="onJoinGame()">
+                <span>Joindre une partie</span>
+            </button>
 
-            <button
-                class="main-page__actions__button main-page__actions__button--create-session"
-                appButtonClickSound
-                [redirectIsTrue]="true"
-                (click)="onCreateSession()"
-            >
+            <button type="button" (click)="onCreateSession()">
                 <span>Lancer une partie</span>
             </button>
 
-            <button
-                class="main-page__actions__button main-page__actions__button--create-game"
-                appButtonClickSound
-                [redirectIsTrue]="true"
-                (click)="onCreateGame()"
-            >
+            <button type="button" (click)="onCreateGame()">
                 <span>Administrer les jeux</span>
             </button>
         </div>
     </section>
-    <footer class="main-page__footer">
-        <h4 class="main-page__footer__team-name">{{ projectMetadata.teamName }}</h4>
-        <p class="main-page__footer__team-members">
+    <footer>
+        <h4>{{ projectMetadata.teamName }}</h4>
+        <p>
             @for (member of projectMetadata.teamMembers; track $index) {
-            <span class="main-page__footer__team-member">{{ member.name }}@if (!$last) {, } </span>
+            <span>{{ member.name }}@if (!$last) {, } </span>
             }
         </p>
     </footer>

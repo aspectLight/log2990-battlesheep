@@ -1,0 +1,74 @@
+$spacing-small: 8px;
+$spacing-medium: 16px;
+$spacing-large: 24px;
+$spacing-xlarge: 32px;
+$container-max-width: 1200px;
+$card-max-width: 600px;
+
+.game-list-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: $spacing-large;
+    animation: fadeIn 0.2s ease-out forwards;
+}
+
+.game-list-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: $container-max-width;
+    gap: $spacing-xlarge;
+}
+
+.game-card {
+    width: 100%;
+    max-width: $card-max-width;
+    transition: transform 0.15s ease;
+
+    &:hover {
+        transform: translateY(-5px);
+    }
+}
+
+// Empty state message
+.no-games-message {
+    margin: $spacing-large 0;
+    font-size: 1.2rem;
+    color: #333333;
+    text-align: center;
+    padding: $spacing-xlarge;
+    background-color: rgba(0, 0, 0, 0.03);
+    border-radius: 10px;
+    border: 2px solid rgba(0, 0, 0, 0.05);
+    animation: fadeIn 0.2s ease-out forwards;
+}
+
+// Utility for screen readers
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .game-list-panel {
+        padding: $spacing-medium;
+    }
+}

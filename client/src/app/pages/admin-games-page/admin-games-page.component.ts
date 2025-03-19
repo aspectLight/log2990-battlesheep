@@ -1,28 +1,24 @@
 import { Component } from '@angular/core';
-import { NavigationHelper } from '@app/classes/navigation-helper';
-import { GameListPanelComponent } from '@app/components/game-list-panel/game-list-panel.component';
+import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
+import { GameDisplayListComponent } from '@app/directives/components/game-list-panel/game-display-list.component';
 
 @Component({
     selector: 'app-admin-games-page',
-    imports: [GameListPanelComponent],
+    imports: [GameDisplayListComponent],
     templateUrl: './admin-games-page.component.html',
     styleUrl: './admin-games-page.component.scss',
 })
 export class AdminGamesPageComponent {
-    isAdmin: boolean = true;
+    readonly isAdmin = true;
 
-    constructor(private navigation: NavigationHelper) {}
-
-    onCreateGame(): void {
-        this.navigation.navigateTo(ROUTES.admin.setupGame);
-    }
-
-    onEditGame(id: string): void {
-        this.navigation.navigateTo(ROUTES.admin.editGame, id);
-    }
+    constructor(private readonly router: Router) {}
 
     onReturn(): void {
-        this.navigation.navigateTo(ROUTES.home);
+        this.router.navigate([ROUTES.home]);
+    }
+
+    createGame(): void {
+        this.router.navigate([ROUTES.admin.setupGame]);
     }
 }

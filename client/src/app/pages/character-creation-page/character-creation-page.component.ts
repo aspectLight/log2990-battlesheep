@@ -1,166 +1,191 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
-import { NavigationHelper } from '@app/classes/navigation-helper';
-import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
-import { CharacterAttributeComponent } from '@app/components/character-attribute/character-attribute.component';
-import { NameInputComponent } from '@app/components/name-input/name-input.component';
-import { TwoOptionSelectionComponent } from '@app/components/two-option-selection/two-option-selection.component';
-import { ATTRIBUTE_DETAILS } from '@app/constants/attribute-maps.constant';
-import { CHARACTER_NAME_VALIDATORS } from '@app/constants/character-creation.constant';
+import { Component, DestroyRef, HostListener, OnDestroy, OnInit, Signal, computed, effect, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { ButtonClickSoundDirective } from '@app/directives/button-click-sound.directive';
-import { Attribute, Character } from '@app/interfaces/character.interface';
-import { SessionStateService } from '@app/services/session-state.service';
+import { AttributeToggleButtonsComponent } from '@app/directives/components/attribute-toggle-buttons/attribute-toggle-buttons.component';
+import { AvatarSelectionComponent } from '@app/directives/components/avatar-selection/avatar-selection.component';
+import { CharacterMetadataInputComponent } from '@app/directives/components/character-metadata-input/character-metadata-input.component';
+import { NotificationType, UserRole } from '@app/enums/connection.enum';
+import { NavigationRequest } from '@app/interfaces/player.interface';
+import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
+import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
+import { NotificationService } from '@app/services/notification/notification.service';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
+
 @Component({
     selector: 'app-character-creation-page',
-    imports: [
-        ButtonClickSoundDirective,
-        AvatarSelectionComponent,
-        ReactiveFormsModule,
-        CommonModule,
-        NameInputComponent,
-        TwoOptionSelectionComponent,
-        CharacterAttributeComponent,
-    ],
+    imports: [CommonModule, AvatarSelectionComponent, CharacterMetadataInputComponent, AttributeToggleButtonsComponent],
     templateUrl: './character-creation-page.component.html',
     styleUrl: './character-creation-page.component.scss',
 })
 export class CharacterCreationPageComponent implements OnInit, OnDestroy {
-    character = signal<Character>(this.characterCreation.initCharacter());
+    private static readonly refreshFlagKey = 'characterCreationRefreshFlag';
 
-    characterForm: FormGroup;
+    readonly isCharacterLocked: Signal<boolean>;
+    readonly isCharacterValid: Signal<boolean>;
+    readonly errorMessage: Signal<string | null>;
+    readonly isLoading: Signal<boolean>;
+    readonly userRole: Signal<UserRole>;
+    readonly isAvatarTaken: Signal<boolean>;
+    readonly canCreateCharacter: Signal<boolean>;
+    readonly sessionErrorMessage: Signal<string | null>;
+    readonly sessionLoading: Signal<boolean>;
+    readonly hasRoom: Signal<boolean>;
+    readonly hasSelectedGame: Signal<boolean>;
+    readonly errorReason: Signal<RoomFailureReason | null>;
+    readonly isCharacterConfirmed: Signal<boolean>;
 
-    attributeDetails = ATTRIBUTE_DETAILS;
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly characterCreationService = inject(CharacterCreationService);
+    private readonly gameSelectionService = inject(GameSelectionService);
+    private readonly router = inject(Router);
+    private readonly notificationService = inject(NotificationService);
 
-    selectedBonus: 'health' | 'speed' | null = null;
-    selectedChoice: 'defense' | 'attack' | null = null;
+    constructor() {
+        this.isCharacterLocked = this.characterCreationService.isCharacterLocked;
+        this.isCharacterValid = this.characterCreationService.isCharacterValid;
+        this.errorMessage = this.characterCreationService.errorMessage;
+        this.isLoading = this.characterCreationService.isLoading;
+        this.userRole = this.characterCreationService.userRole;
+        this.isAvatarTaken = this.characterCreationService.isAvatarTaken;
+        this.canCreateCharacter = this.characterCreationService.canCreateCharacter;
+        this.sessionErrorMessage = this.characterCreationService.sessionErrorMessage;
+        this.sessionLoading = this.characterCreationService.sessionLoading;
+        this.hasRoom = this.characterCreationService.hasRoom;
+        this.hasSelectedGame = computed(() => this.gameSelectionService.selectedGameId() !== null);
+        this.errorReason = this.characterCreationService.errorReason;
+        this.isCharacterConfirmed = this.characterCreationService.isCharacterConfirmed;
 
-    confirmed = false;
+        this.monitorSessionErrors();
+    }
 
-    constructor(
-        private characterCreation: CharacterCreationHelper,
-        private fb: FormBuilder,
-        private sessionStateService: SessionStateService,
-        private navigation: NavigationHelper,
-    ) {
-        this.initializeForm();
-        this.setupNameValueChanges();
+    @HostListener('window:beforeunload', ['$event'])
+    onBeforeUnload(): void {
+        if (this.userRole() === UserRole.Participant) {
+            sessionStorage.setItem(CharacterCreationPageComponent.refreshFlagKey, 'true');
+        }
     }
 
     ngOnInit(): void {
-        const savedCharacter = this.sessionStateService.getCharacter();
-        if (savedCharacter) {
-            this.character.set(savedCharacter);
-        }
-    }
+        this.checkForRefresh();
 
-    ngOnDestroy(): void {
-        this.sessionStateService.saveCharacter(this.character());
-    }
-
-    onAvatarSelected(avatarId: string): void {
-        this.updateCharacter((character) => this.characterCreation.setCharacterImage(character, avatarId));
-    }
-
-    handleSelection(attribute: Attribute): void {
-        if (attribute === 'health' || attribute === 'speed') {
-            this.handleBonusSelection(attribute);
-        } else if (attribute === 'attack' || attribute === 'defense') {
-            this.handleChoiceSelection(attribute);
-        }
-    }
-
-    onConfirmCharacter(): void {
-        if (this.selectedBonus && !this.characterForm.invalid && this.selectedChoice) {
-            this.confirmed = true;
-            this.disableNameInput();
-        } else {
-            this.confirmed = false;
-        }
-    }
-
-    onStartSession(): void {
-        this.navigation.navigateTo(ROUTES.waitingRoom);
+        this.characterCreationService
+            .getNavigationRequests()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((request: NavigationRequest) => {
+                this.handleNavigationRequest(request);
+            });
     }
 
     onReturn(): void {
-        this.navigation.navigateTo(ROUTES.games);
+        this.gameSelectionService.clearSelection();
+
+        const targetRoute = this.characterCreationService.getReturnRoute();
+        this.router.navigate([targetRoute]);
     }
 
-    onChoiceSelection(attribute: Attribute): boolean | null {
-        return this.selectedChoice === null ? null : this.selectedChoice === attribute;
-    }
-
-    getObjectKeys(obj: Character['attributes']): (keyof Character['attributes'])[] {
-        return Object.keys(obj) as (keyof Character['attributes'])[];
-    }
-
-    private handleBonusSelection(attribute: 'health' | 'speed'): void {
-        if (this.selectedBonus === attribute) {
-            this.removeBonus(attribute);
-        } else {
-            this.deselectPreviousBonus();
-            this.applyBonus(attribute, 2);
+    createCharacter(): void {
+        try {
+            this.characterCreationService
+                .handleCharacterCreation()
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe({
+                    next: () => {
+                        this.router.navigate([ROUTES.waitingRoom]);
+                    },
+                    error: (error) => {
+                        this.handleSessionError(error);
+                    },
+                });
+        } catch (error) {
+            this.handleSessionError(error as Error);
         }
     }
 
-    private handleChoiceSelection(choice: 'attack' | 'defense'): void {
-        if (this.selectedChoice === choice) {
-            this.selectedChoice = null;
-        } else {
-            this.selectedChoice = choice;
-            this.updateCharacter((character) => this.characterCreation.setChoice(character, choice));
+    isRoomFull(): boolean {
+        return this.characterCreationService.isRoomFull();
+    }
+
+    isRoomLocked(): boolean {
+        return this.characterCreationService.isRoomLocked();
+    }
+
+    ngOnDestroy(): void {
+        sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
+        this.characterCreationService.cleanup();
+    }
+
+    private checkForRefresh(): void {
+        const refreshFlag = sessionStorage.getItem(CharacterCreationPageComponent.refreshFlagKey);
+
+        if (refreshFlag && this.userRole() === UserRole.Participant) {
+            sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
+
+            this.redirectToHomeOnRefresh();
+        } else if (refreshFlag) {
+            sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
         }
     }
 
-    private disableNameInput(): void {
-        this.characterForm.get('name')?.disable();
-    }
+    private redirectToHomeOnRefresh(): void {
+        this.router.navigate([ROUTES.home]);
 
-    private updateCharacter(updateFn: (character: Character) => Character): void {
-        const updatedCharacter = updateFn(this.character());
-        this.character.set(updatedCharacter);
-    }
-
-    private applyBonus(attribute: 'health' | 'speed', bonus: number): void {
-        const currentValue = this.character().attributes[attribute];
-        this.updateAttribute(attribute, currentValue + bonus);
-        this.selectedBonus = attribute;
-    }
-
-    private removeBonus(attribute: 'health' | 'speed'): void {
-        const currentValue = this.character().attributes[attribute];
-        this.updateAttribute(attribute, currentValue - 2);
-        this.selectedBonus = null;
-    }
-
-    private deselectPreviousBonus(): void {
-        if (this.selectedBonus) {
-            this.removeBonus(this.selectedBonus);
-        }
-    }
-
-    private updateAttribute(attribute: keyof Character['attributes'], value: number): void {
-        this.updateCharacter((character) => this.characterCreation.setAttribute(character, attribute, value));
-    }
-
-    private initializeForm(): void {
-        this.characterForm = this.fb.group({
-            name: [{ value: '', disabled: this.confirmed }, CHARACTER_NAME_VALIDATORS],
+        this.notificationService.showNotification({
+            type: NotificationType.Warning,
+            title: 'Page Refreshed',
+            message: 'You were redirected because the character creation page was refreshed.',
+            dismissable: true,
         });
     }
 
-    private setupNameValueChanges(): void {
-        this.characterForm.get('name')?.valueChanges.subscribe((name) => {
-            if (this.characterForm.valid) {
-                this.updateCharacterName(name);
+    private monitorSessionErrors(): void {
+        effect(() => {
+            const errorMsg = this.sessionErrorMessage();
+            if (errorMsg) {
+                this.handleSessionError(new Error(errorMsg));
             }
         });
     }
 
-    private updateCharacterName(name: string): void {
-        this.updateCharacter((character) => this.characterCreation.setCharacterName(character, name));
+    private handleSessionError(error: Error): void {
+        const errorMessage = error?.message;
+        const targetRoute = this.characterCreationService.getReturnRoute();
+
+        if (this.isRoomFull()) {
+            this.notificationService.showNotification({
+                type: NotificationType.Error,
+                title: 'Room Full',
+                message: 'The room has reached the maximum number of players. Please try joining another session.',
+                dismissable: true,
+            });
+        } else if (this.isRoomLocked()) {
+            this.notificationService.showNotification({
+                type: NotificationType.Error,
+                title: 'Room Locked',
+                message: 'The room has been locked by the host and is not accepting new players.',
+                dismissable: true,
+            });
+        } else {
+            this.notificationService.showNotification(CHARACTER_SESSION_NOTIFICATIONS.sessionError(errorMessage));
+        }
+
+        this.router.navigate([targetRoute]);
+        this.gameSelectionService.clearSelection();
+    }
+
+    private handleNavigationRequest(request: NavigationRequest): void {
+        if (request.error) {
+            this.notificationService.showNotification({
+                type: NotificationType.Error,
+                title: request.error.title,
+                message: request.error.message,
+                dismissable: true,
+            });
+            this.router.navigate([request.route]);
+        } else {
+            this.router.navigate([request.route]);
+        }
     }
 }

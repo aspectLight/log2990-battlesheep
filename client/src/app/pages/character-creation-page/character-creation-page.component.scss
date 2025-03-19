@@ -1,110 +1,345 @@
-@use 'src/styles/_buttons.scss' as *;
-@use 'src/styles/_centered-container.scss' as *;
-@use 'src/styles/_grid-layout.scss' as *;
+.character-creation-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem;
+    min-height: 100vh;
+    box-sizing: border-box;
+    background-color: #f8f9fa;
+    animation: fadeIn 0.2s ease-out forwards;
 
-$background-image-path: '/assets/images/character-creation/character-creation__background.png';
+    .page-title {
+        margin-bottom: 2rem;
+        font-size: 2.5rem;
+        text-align: center;
+        color: #333;
+        animation: fadeInDown 0.2s ease-out forwards;
+    }
 
-$attack-icon: '#{$shared-images-base-path}icons/attack--icon.png';
-$defense-icon: '#{$shared-images-base-path}icons/defense--icon.png';
-$health-icon: '#{$shared-images-base-path}icons/health--icon.png';
-$speed-icon: '#{$shared-images-base-path}icons/speed--icon.png';
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        width: 100%;
+        max-width: 1200px;
+        align-items: center;
+        animation: fadeIn 0.2s ease-out 0.1s forwards;
 
-$dice4-icon: '#{$shared-images-base-path}icons/dice_4--icon.png';
-$dice6-icon: '#{$shared-images-base-path}icons/dice_6--icon.png';
+        @media (max-width: 992px) {
+            grid-template-columns: 1fr;
+            grid-template-rows: auto auto;
+        }
 
-$number-of-attributes: 4;
+        .character-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: box-shadow 0.15s ease;
 
-.character-creation-page {
-    @include centered-container;
+            &:hover {
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+            }
+
+            .actions {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+
+                .action-button {
+                    padding: 0.875rem 1.75rem;
+                    font-size: 1.125rem;
+                    font-weight: 600;
+                    border: 2px solid rgba(76, 175, 80, 0.3);
+                    border-radius: 10px;
+                    cursor: pointer;
+                    position: relative;
+                    overflow: hidden;
+                    transition: all 0.15s ease;
+
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        top: 0;
+                        left: -100%;
+                        width: 100%;
+                        height: 100%;
+                        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+                        transition: 0.2s;
+                    }
+
+                    &:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
+                    }
+
+                    &:not(:disabled):hover {
+                        transform: translateY(-5px);
+                        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+
+                        &::before {
+                            left: 100%;
+                        }
+                    }
+
+                    &:not(:disabled):active {
+                        transform: translateY(0);
+                        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+                    }
+                }
+
+                .create-button {
+                    background-color: rgba(76, 175, 80, 0.9);
+                    color: white;
+
+                    &:not(:disabled):hover {
+                        background-color: rgba(76, 175, 80, 1);
+                    }
+                }
+
+                .confirm-button {
+                    background-color: rgba(33, 150, 243, 0.9);
+                    color: white;
+
+                    &:not(:disabled):hover {
+                        background-color: rgba(33, 150, 243, 1);
+                    }
+                }
+            }
+        }
+
+        .avatar-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+
+            ::ng-deep {
+                .avatar-selection-container {
+                    width: 100%;
+
+                    .avatar-selection {
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        gap: 1rem;
+
+                        &__display {
+                            width: 250px;
+                            height: 250px;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            background-color: #ffffff;
+                            border: 1px solid #e0e0e0;
+                            border-radius: 10px;
+                            overflow: hidden;
+                            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+                            transition: box-shadow 0.15s ease;
+
+                            &:hover {
+                                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+                            }
+                        }
+
+                        &__image {
+                            max-width: 100%;
+                            max-height: 100%;
+                            object-fit: contain;
+                        }
+
+                        &__button {
+                            padding: 0.75rem 1.25rem;
+                            background-color: rgba(108, 117, 125, 0.8);
+                            color: white;
+                            border: 2px solid rgba(108, 117, 125, 0.3);
+                            border-radius: 10px;
+                            cursor: pointer;
+                            position: relative;
+                            overflow: hidden;
+                            transition: all 0.15s ease;
+
+                            &::before {
+                                content: '';
+                                position: absolute;
+                                top: 0;
+                                left: -100%;
+                                width: 100%;
+                                height: 100%;
+                                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+                                transition: 0.2s;
+                            }
+
+                            &:disabled {
+                                opacity: 0.6;
+                                cursor: not-allowed;
+                            }
+
+                            &:not(:disabled):hover {
+                                background-color: rgba(108, 117, 125, 0.9);
+                                transform: translateY(-5px);
+                                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+
+                                &::before {
+                                    left: 100%;
+                                }
+                            }
+
+                            &:not(:disabled):active {
+                                transform: translateY(0);
+                                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
-.character-creation {
-    @include grid-layout(17, 12, $background-image-path);
+.error-message {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 0, 0, 0.1);
+    color: #d32f2f;
+    font-size: 14px;
+    text-align: center;
+    border: 1px solid rgba(255, 0, 0, 0.3);
+    animation: fadeIn 0.2s ease-out forwards;
+}
 
-    .avatar-selection {
-        grid-column: 7 / 18;
-        grid-row: 5 / 10;
+.error-banner {
+    margin: 0.5rem 0;
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+    border-left: 4px solid;
+    animation: fadeIn 0.2s ease-out forwards;
+
+    h3 {
+        margin-top: 0;
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
     }
 
-    &-attributes-layout {
-        grid-column: 2 / 7;
-        grid-row: 4 / 8;
+    p {
+        margin: 0;
+        font-size: 0.9rem;
     }
 
-    &__form {
-        @include grid-layout-no-image(5, 2);
+    &.room-full {
+        background-color: #ffebee;
+        color: #c62828;
+        border-color: #c62828;
+    }
 
-        grid-column: 2 / 7;
-        grid-row: 2 / 4;
+    &.room-locked {
+        background-color: #fff8e1;
+        color: #ff8f00;
+        border-color: #ff8f00;
+    }
+}
 
-        font-size: 15px;
-        font-weight: bold;
+.return-button {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 100;
+    background-color: rgba(244, 67, 54, 0.8);
+    border: 2px solid rgba(244, 67, 54, 0.2);
+    border-radius: 50px;
+    color: white;
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeInUp 0.2s ease-out 0.1s forwards;
 
-        &__input {
-            background-color: transparent;
-            border: none;
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: 0.2s;
+    }
 
-            padding-left: 16px;
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
 
-            grid-column: 1 / 6;
-            grid-row: 1 / 2;
-            font-size: 64px;
+    &:not(:disabled):hover {
+        transform: translateY(-5px);
+        background-color: rgba(244, 67, 54, 0.9);
+        border-color: rgba(244, 67, 54, 0.4);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+
+        &::before {
+            left: 100%;
         }
-
-        &__error-container {
-            grid-column: 1 / 6;
-            grid-row: 2 / 4;
-            font-size: 20px;
-        }
     }
 
-    &-attributes_layout {
-        grid-column: 2 / 7;
-        grid-row: 4 / 9;
-        @include grid-layout-no-image(5, 4);
+    &:not(:disabled):active {
+        transform: translateY(0);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 768px) {
+    .character-creation-container {
+        padding: 1rem;
     }
 
-    &__bonus-selection {
-        grid-column: 2 / 4;
-        grid-row: 9 / 10;
-        @include grid-layout-no-image(2, 1);
-
-        &_health--button {
-            @include button-styles($blue-button-1x1, $health-icon);
-        }
-        &_speed--button {
-            @include button-styles($blue-button-1x1, $speed-icon);
-        }
-    }
-
-    &__choice-selection {
-        grid-column: 5 / 7;
-        grid-row: 9 / 10;
-        @include grid-layout-no-image(2, 1);
-
-        &_attack--button {
-            @include button-styles($blue-button-1x1, $attack-icon);
-        }
-        &_defense--button {
-            @include button-styles($blue-button-1x1, $defense-icon);
-        }
-    }
-
-    &__return--button {
-        @include button-styles($red-button-1x2, null, 20px);
-        grid-column: 2 / 4;
-        grid-row: 11 / 12;
-    }
-
-    &__confirm--button {
-        @include button-styles($red-button-1x2, null, 20px);
-        grid-column: 5 / 7;
-        grid-row: 11 / 12;
-    }
-
-    &__start_session--button {
-        @include button-styles($red-button-1x3, null, 20px);
-        grid-column: 11 / 14;
-        grid-row: 11 / 12;
+    .return-button {
+        bottom: 1.5rem;
+        right: 1.5rem;
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
     }
 }

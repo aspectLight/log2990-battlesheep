@@ -7,11 +7,14 @@ import { ROUTES } from '@app/constants/routes.constants';
 import { AdminGamesPageComponent } from '@app/pages/admin-games-page/admin-games-page.component';
 import { AppComponent } from '@app/pages/app/app.component';
 import { CharacterCreationPageComponent } from '@app/pages/character-creation-page/character-creation-page.component';
-import { EditionViewPageComponent } from '@app/pages/edition-view-page/edition-view-page.component';
-import { GameSetupPageComponent } from '@app/pages/game-setup-page/game-setup-page.component';
-import { GamesPageComponent } from '@app/pages/games-page/games-page.component';
+import { GameEditionPageComponent } from '@app/pages/game-edition-page/game-edition-page.component';
+import { GameEditionSetupPageComponent } from '@app/pages/game-edition-setup-page/game-edition-setup-page.component';
+import { GamePageComponent } from '@app/pages/game-page/game-page.component';
+import { JoinSessionPageComponent } from '@app/pages/join-session-page/join-session-page.component';
 import { MainPageComponent } from '@app/pages/main-page/main-page.component';
+import { UserGameListPageComponent } from '@app/pages/user-game-list-page/user-game-list.component';
 import { WaitingRoomPageComponent } from '@app/pages/waiting-room-page/waiting-room-page.component';
+import { removeLeadingSlash } from './app/utils/route.utils';
 import { environment } from './environments/environment';
 
 if (environment.production) {
@@ -19,17 +22,50 @@ if (environment.production) {
 }
 
 const routes: Routes = [
-    { path: '', redirectTo: ROUTES.home, pathMatch: 'full' },
-    { path: 'game-setup', component: GameSetupPageComponent },
+    { path: '', redirectTo: removeLeadingSlash(ROUTES.home), pathMatch: 'full' },
 
-    { path: ROUTES.home, component: MainPageComponent },
-    { path: ROUTES.games, component: GamesPageComponent },
-    { path: ROUTES.createCharacter, component: CharacterCreationPageComponent },
-    { path: ROUTES.waitingRoom, component: WaitingRoomPageComponent },
-    { path: ROUTES.admin.games, component: AdminGamesPageComponent },
-    { path: ROUTES.admin.createGame, component: EditionViewPageComponent },
-    { path: ROUTES.admin.setupGame, component: GameSetupPageComponent },
-    { path: '**', redirectTo: ROUTES.home },
+    {
+        path: removeLeadingSlash(ROUTES.home),
+        component: MainPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.admin.games),
+        component: AdminGamesPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.admin.setupGame),
+        component: GameEditionSetupPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.admin.createGame),
+        component: GameEditionPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.admin.editGame),
+        component: GameEditionPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.games),
+        component: UserGameListPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.characterCreation),
+        component: CharacterCreationPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.joinSession),
+        component: JoinSessionPageComponent,
+    },
+    {
+        path: removeLeadingSlash(ROUTES.waitingRoom),
+        component: WaitingRoomPageComponent,
+    },
+
+    {
+        path: removeLeadingSlash(ROUTES.game),
+        component: GamePageComponent,
+    },
+    { path: '**', redirectTo: removeLeadingSlash(ROUTES.home) },
 ];
 
 bootstrapApplication(AppComponent, {

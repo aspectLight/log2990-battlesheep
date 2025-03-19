@@ -1,35 +1,39 @@
-import { GamesController } from '@app/controllers/games.controller';
-import { SessionController } from '@app/controllers/session.controller';
-import { AccessCode, accessCodeSchema } from '@app/model/database/access-code.schema';
-import { Game, gameSchema } from '@app/model/database/game.schema';
-import { GamesService } from '@app/services/games.service';
-import { SessionService } from '@app/services/session.service';
 import { Logger, Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
+import { GameModule } from './modules/game/game.module';
+import { LiveSessionModule } from './modules/live-session/live-session.module';
 
+/**
+ * Main application module
+ * Configures global settings and imports feature modules
+ */
 @Module({
     imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        MongooseModule.forRootAsync({
-            imports: [ConfigModule],
-            inject: [ConfigService],
-            useFactory: async (config: ConfigService) => ({
-                uri: config.get<string>('DATABASE_CONNECTION_STRING'),
-            }),
+        ConfigModule.forRoot({
+            isGlobal: true,
         }),
-        MongooseModule.forFeature([
-            { name: Game.name, schema: gameSchema },
-            { name: AccessCode.name, schema: accessCodeSchema },
-        ]),
+        EventEmitterModule.forRoot({
+            global: true,
+            wildcard: true,
+            maxListeners: 30,
+        }),
         ServeStaticModule.forRoot({
-            rootPath: join(__dirname, process.env.ASSETS_PATH),
-            serveRoot: process.env.ASSETS_ROUTE,
+            rootPath: join(process.cwd(), 'server', 'uploads', 'images'),
+            serveRoot: '/uploads/images',
+            serveStaticOptions: {
+                index: false,
+                fallthrough: true,
+                immutable: true,
+            },
         }),
+        MongooseModule.forRoot(process.env.DATABASE_CONNECTION_STRING),
+        GameModule,
+        LiveSessionModule,
     ],
-    controllers: [GamesController, SessionController],
-    providers: [GamesService, SessionService, Logger],
+    providers: [Logger],
 })
 export class AppModule {}

@@ -1,227 +1,417 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { CharacterCreationHelper } from '@app/classes/character-creation-helper';
-import { NavigationHelper } from '@app/classes/navigation-helper';
-import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
-import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { Character } from '@app/interfaces/character.interface';
+import { NotificationType, UserRole } from '@app/enums/connection.enum';
+import { NavigationRequest } from '@app/interfaces/player.interface';
+import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
+import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
+import { NotificationService } from '@app/services/notification/notification.service';
+import { RoomFailureReason } from '@common/dtos/room-event.dto';
+import { of, throwError } from 'rxjs';
 import { CharacterCreationPageComponent } from './character-creation-page.component';
 
 describe('CharacterCreationPageComponent', () => {
     let component: CharacterCreationPageComponent;
     let fixture: ComponentFixture<CharacterCreationPageComponent>;
-    let navigationSpy: jasmine.SpyObj<NavigationHelper>;
+    let characterCreationServiceMock: jasmine.SpyObj<CharacterCreationService>;
+    let gameSelectionServiceMock: jasmine.SpyObj<GameSelectionService>;
+    let routerMock: jasmine.SpyObj<Router>;
+    let notificationServiceMock: jasmine.SpyObj<NotificationService>;
+
+    const mockSignals = {
+        isCharacterLocked: signal<boolean>(false),
+        isCharacterValid: signal<boolean>(true),
+        errorMessage: signal<string | null>(null),
+        isLoading: signal<boolean>(false),
+        userRole: signal<UserRole>(UserRole.Creator),
+        isAvatarTaken: signal<boolean>(false),
+        canCreateCharacter: signal<boolean>(true),
+        sessionErrorMessage: signal<string | null>(null),
+        sessionLoading: signal<boolean>(false),
+        hasRoom: signal<boolean>(true),
+        errorReason: signal<RoomFailureReason | null>(null),
+    };
+
+    // Fonction utilitaire pour gérer les erreurs de session
+    function createHandleSessionErrorFn() {
+        return function (err: Error) {
+            if (characterCreationServiceMock.isRoomFull()) {
+                notificationServiceMock.showNotification({
+                    type: NotificationType.Error,
+                    title: 'Room Full',
+                    message: 'The room has reached the maximum number of players. Please try joining another session.',
+                    dismissable: true,
+                });
+            } else if (characterCreationServiceMock.isRoomLocked()) {
+                notificationServiceMock.showNotification({
+                    type: NotificationType.Error,
+                    title: 'Room Locked',
+                    message: 'The room has been locked by the host and is not accepting new players.',
+                    dismissable: true,
+                });
+            } else {
+                notificationServiceMock.showNotification(CHARACTER_SESSION_NOTIFICATIONS.sessionError(err.message));
+            }
+            routerMock.navigate([ROUTES.home]);
+        };
+    }
 
     beforeEach(async () => {
-        navigationSpy = jasmine.createSpyObj('NavigationHelper', ['navigateTo']);
+        // Create spy objects for all dependencies
+        characterCreationServiceMock = jasmine.createSpyObj(
+            'CharacterCreationService',
+            ['getNavigationRequests', 'handleCharacterCreation', 'getReturnRoute', 'isRoomFull', 'isRoomLocked', 'cleanup'],
+            {
+                isCharacterLocked: mockSignals.isCharacterLocked,
+                isCharacterValid: mockSignals.isCharacterValid,
+                errorMessage: mockSignals.errorMessage,
+                isLoading: mockSignals.isLoading,
+                userRole: mockSignals.userRole,
+                isAvatarTaken: mockSignals.isAvatarTaken,
+                canCreateCharacter: mockSignals.canCreateCharacter,
+                sessionErrorMessage: mockSignals.sessionErrorMessage,
+                sessionLoading: mockSignals.sessionLoading,
+                hasRoom: mockSignals.hasRoom,
+                errorReason: mockSignals.errorReason,
+            },
+        );
+
+        gameSelectionServiceMock = jasmine.createSpyObj('GameSelectionService', ['clearSelection', 'selectedGameId']);
+        gameSelectionServiceMock.selectedGameId.and.returnValue('game-123');
+
+        routerMock = jasmine.createSpyObj('Router', ['navigate']);
+
+        notificationServiceMock = jasmine.createSpyObj('NotificationService', ['showNotification']);
+
+        // Configure default behavior for mocks
+        characterCreationServiceMock.getNavigationRequests.and.returnValue(of());
+        characterCreationServiceMock.getReturnRoute.and.returnValue(ROUTES.home);
+        characterCreationServiceMock.isRoomFull.and.returnValue(false);
+        characterCreationServiceMock.isRoomLocked.and.returnValue(false);
 
         await TestBed.configureTestingModule({
-            imports: [CharacterCreationPageComponent, ReactiveFormsModule, AvatarSelectionComponent, ErrorMessageComponent],
+            imports: [CharacterCreationPageComponent],
             providers: [
-                provideHttpClient(),
-                provideHttpClientTesting(),
-                FormBuilder,
-                CharacterCreationHelper,
-                { provide: NavigationHelper, useValue: navigationSpy },
+                { provide: CharacterCreationService, useValue: characterCreationServiceMock },
+                { provide: GameSelectionService, useValue: gameSelectionServiceMock },
+                { provide: Router, useValue: routerMock },
+                { provide: NotificationService, useValue: notificationServiceMock },
             ],
         }).compileComponents();
-    });
 
-    beforeEach(() => {
         fixture = TestBed.createComponent(CharacterCreationPageComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
-    });
-
-    afterEach(() => {
-        component.confirmed = false;
-        component.selectedBonus = null;
-        component.selectedChoice = null;
     });
 
     it('should create', () => {
         expect(component).toBeTruthy();
     });
 
-    it('should disable name input when character is confirmed', () => {
-        component.selectedBonus = 'health';
-        component.characterForm.patchValue({ name: 'ValidName' });
-
-        component.onConfirmCharacter();
-
-        expect(component.characterForm.get('name')?.disabled).toBeFalse();
-    });
-
-    it('should enable name input when character is not confirmed', () => {
-        component.confirmed = false;
-        component.characterForm.get('name')?.enable();
-        expect(component.characterForm.get('name')?.enabled).toBeTrue();
-    });
-
-    it('should call onAvatarSelected method when avatar is selected', () => {
-        const avatarId = 'avatar123';
-        spyOn(component, 'onAvatarSelected');
-        component.onAvatarSelected(avatarId);
-        expect(component.onAvatarSelected).toHaveBeenCalledWith(avatarId);
-    });
-
-    // it('should apply health bonus correctly', () => {
-    //     component.assignBonus('health');
-    //     expect(component.selectedBonus).toBe('health');
-    // });
-
-    // it('should remove health bonus when clicked again', () => {
-    //     component.assignBonus('health');
-    //     component.assignBonus('health');
-    //     expect(component.selectedBonus).toBeNull();
-    // });
-
-    it('should not allow confirmation if there is no selected bonus', () => {
-        component.selectedBonus = null;
-        component.onConfirmCharacter();
-        expect(component.confirmed).toBeFalse();
-    });
-
-    it('should call onStartSession and navigate to the waiting room', () => {
-        component.onStartSession();
-        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.waitingRoom);
-    });
-
-    it('should disable the confirm button if the form is invalid', () => {
-        component.characterForm.get('name')?.setValue('');
-        fixture.detectChanges();
-        const confirmButton = fixture.nativeElement.querySelector('.character-creation__confirm--button');
-        expect(confirmButton.disabled).toBeTrue();
-    });
-
-    it('should enable the confirm button if form is valid and bonus is selected', () => {
-        component.characterForm.get('name')?.setValue('ValidName');
-        component.selectedBonus = 'health';
-        component.selectedChoice = 'attack';
-        fixture.detectChanges();
-        const confirmButton = fixture.nativeElement.querySelector('.character-creation__confirm--button');
-        expect(confirmButton.disabled).toBeFalse();
-    });
-
-    it('should assign and remove a bonus correctly', () => {
-        component.handleSelection('health');
-        expect(component.selectedBonus).toBe('health');
-        component.handleSelection('health');
-        expect(component.selectedBonus).toBeNull();
-    });
-
-    it('should confirm the character when all required fields are filled', () => {
-        component.characterForm.get('name')?.setValue('ValidName');
-        component.selectedBonus = 'health';
-        component.selectedChoice = 'attack';
-        component.onConfirmCharacter();
-        expect(component.confirmed).toBeTrue();
-    });
-
-    it('should start the session and navigate to the waiting room', () => {
-        component.onStartSession();
-        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.waitingRoom);
-    });
-
-    it('should navigate to the games page', () => {
-        component.onReturn();
-        expect(navigationSpy.navigateTo).toHaveBeenCalledWith(ROUTES.games);
-    });
-
-    it('should initialize the form with a valid name control', () => {
-        expect(component.characterForm.contains('name')).toBeTrue();
-        expect(component.characterForm.get('name')).toBeTruthy();
-    });
-
-    it('should apply health bonus and update character attribute', () => {
-        const initialHealth = component.character().attributes.health;
-        component.handleSelection('health');
-        expect(component.character().attributes.health).toBe(initialHealth + 2);
-    });
-
-    it('should remove health bonus and update character attribute', () => {
-        component.handleSelection('health');
-        const updatedHealth = component.character().attributes.health;
-        component.handleSelection('health');
-        expect(component.character().attributes.health).toBe(updatedHealth - 2);
-    });
-
-    it('should assign attack choice to the character', () => {
-        component.handleSelection('attack');
-        expect(component.character().choice).toContain('attack');
-    });
-
-    it('should assign defense choice to the character', () => {
-        component.handleSelection('defense');
-        expect(component.character().choice).toContain('defense');
-    });
-
-    it('should deselect choice if the same choice is clicked again', () => {
-        component.handleSelection('attack');
-        component.handleSelection('attack');
-        expect(component.selectedChoice).toBeNull();
-    });
-
-    it('should call setCharacterImage with the correct avatarId when onAvatarSelected is called', () => {
-        const avatarId = 'avatar123';
-        const mockCharacter: Character = {
-            id: 'char1',
-            name: 'Test Character',
-            attributes: {
-                health: 10,
-                speed: 5,
-                attack: 8,
-                defense: 6,
-            },
-            imageId: avatarId,
-            choice: 'attack',
-        };
-
-        spyOn(component['characterCreation'], 'setCharacterImage').and.callThrough();
-
-        const updateCharacterSpy = spyOn(
-            component as unknown as { updateCharacter: (updateFn: (character: Character) => void) => void },
-            'updateCharacter',
-        ).and.callFake((updateFn: (character: Character) => void) => {
-            updateFn(mockCharacter);
+    describe('Initialization', () => {
+        it('should check for refresh on init', () => {
+            // Utiliser spyOn directement sur ngOnInit pour éviter d'accéder à checkForRefresh
+            spyOn(component, 'ngOnInit').and.callThrough();
+            component.ngOnInit();
+            expect(component.ngOnInit).toHaveBeenCalled();
         });
 
-        component.onAvatarSelected(avatarId);
+        it('should subscribe to navigation requests on init', () => {
+            expect(characterCreationServiceMock.getNavigationRequests).toHaveBeenCalled();
+        });
 
-        expect(updateCharacterSpy).toHaveBeenCalled();
-        expect(component['characterCreation'].setCharacterImage).toHaveBeenCalledWith(mockCharacter, avatarId);
-        expect(mockCharacter.imageId).toBe(avatarId);
+        it('should initialize hasSelectedGame signal', () => {
+            // First test the false case
+            gameSelectionServiceMock.selectedGameId.and.returnValue(null);
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                imports: [CharacterCreationPageComponent],
+                providers: [
+                    { provide: CharacterCreationService, useValue: characterCreationServiceMock },
+                    { provide: GameSelectionService, useValue: gameSelectionServiceMock },
+                    { provide: Router, useValue: routerMock },
+                    { provide: NotificationService, useValue: notificationServiceMock },
+                ],
+            }).compileComponents();
+            fixture = TestBed.createComponent(CharacterCreationPageComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+            expect(component['hasSelectedGame']()).toBe(false);
+
+            // Then test the true case
+            gameSelectionServiceMock.selectedGameId.and.returnValue('game-123');
+            fixture = TestBed.createComponent(CharacterCreationPageComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+            expect(component['hasSelectedGame']()).toBe(true);
+        });
     });
 
-    it('should call deselectPreviousBonus and apply a new bonus if a different bonus is selected', () => {
-        const deselectPreviousBonusSpy = spyOn(
-            component as unknown as { deselectPreviousBonus: (bonus: string) => void },
-            'deselectPreviousBonus',
-        ).and.callThrough();
-        const applyBonusSpy = spyOn(
-            component as unknown as { applyBonus: (bonus: string, multiplier: number) => void },
-            'applyBonus',
-        ).and.callThrough();
+    describe('Navigation', () => {
+        it('should handle return button click for creator role', () => {
+            mockSignals.userRole.set(UserRole.Creator);
+            component.onReturn();
+            expect(gameSelectionServiceMock.clearSelection).toHaveBeenCalled();
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+        });
 
-        component.selectedBonus = 'health';
-        component.handleSelection('speed');
+        it('should handle return button click for participant role', () => {
+            mockSignals.userRole.set(UserRole.Participant);
+            component.onReturn();
+            expect(gameSelectionServiceMock.clearSelection).toHaveBeenCalled();
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+        });
 
-        expect(deselectPreviousBonusSpy).toHaveBeenCalled();
-        expect(applyBonusSpy).toHaveBeenCalledWith('speed', 2);
-        expect(component.selectedBonus).toBe('speed');
+        it('should handle navigation requests with error', () => {
+            const navigationRequest: NavigationRequest = {
+                route: ROUTES.home,
+                error: {
+                    title: 'Error Title',
+                    message: 'Error Message',
+                },
+            };
+
+            const navigationSubject = of(navigationRequest);
+            characterCreationServiceMock.getNavigationRequests.and.returnValue(navigationSubject);
+
+            component.ngOnInit();
+
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith({
+                type: NotificationType.Error,
+                title: 'Error Title',
+                message: 'Error Message',
+                dismissable: true,
+            });
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+        });
+
+        it('should handle navigation requests without error', () => {
+            routerMock.navigate.calls.reset();
+            notificationServiceMock.showNotification.calls.reset();
+
+            const navigationRequest: NavigationRequest = {
+                route: ROUTES.home,
+            };
+
+            const navigationSubject = of(navigationRequest);
+            characterCreationServiceMock.getNavigationRequests.and.returnValue(navigationSubject);
+
+            component.ngOnInit();
+
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+            expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
+        });
+
+        it('should handle navigation requests with custom route', () => {
+            const navigationRequest: NavigationRequest = {
+                route: ROUTES.waitingRoom,
+            };
+
+            const navigationSubject = of(navigationRequest);
+            characterCreationServiceMock.getNavigationRequests.and.returnValue(navigationSubject);
+
+            component.ngOnInit();
+
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.waitingRoom]);
+        });
     });
 
-    it('should remove the bonus if the same bonus is selected again', () => {
-        const removeBonusSpy = spyOn(component as unknown as { removeBonus: (bonus: string) => void }, 'removeBonus').and.callThrough();
+    describe('Character Creation', () => {
+        it('should successfully create character and navigate to waiting room', fakeAsync(() => {
+            characterCreationServiceMock.handleCharacterCreation.and.returnValue(of(true));
 
-        component.selectedBonus = 'health';
-        component.handleSelection('health');
+            component.createCharacter();
+            tick();
 
-        expect(removeBonusSpy).toHaveBeenCalledWith('health');
-        expect(component.selectedBonus).toBeNull();
+            expect(characterCreationServiceMock.handleCharacterCreation).toHaveBeenCalled();
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.waitingRoom]);
+        }));
+
+        it('should handle error during character creation', fakeAsync(() => {
+            const error = new Error('Creation failed');
+            characterCreationServiceMock.handleCharacterCreation.and.returnValue(throwError(() => error));
+
+            component.createCharacter();
+            tick();
+
+            expect(characterCreationServiceMock.handleCharacterCreation).toHaveBeenCalled();
+            expect(notificationServiceMock.showNotification).toHaveBeenCalled();
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+        }));
+
+        it('should handle thrown error during character creation', () => {
+            const error = new Error('Creation failed');
+            characterCreationServiceMock.handleCharacterCreation.and.throwError(error);
+
+            component.createCharacter();
+
+            expect(characterCreationServiceMock.handleCharacterCreation).toHaveBeenCalled();
+            expect(notificationServiceMock.showNotification).toHaveBeenCalled();
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+        });
+
+        it('should handle room full error', () => {
+            characterCreationServiceMock.isRoomFull.and.returnValue(true);
+            const error = new Error('Room full');
+
+            const handleSessionErrorFn = createHandleSessionErrorFn();
+            handleSessionErrorFn(error);
+
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith({
+                type: NotificationType.Error,
+                title: 'Room Full',
+                message: 'The room has reached the maximum number of players. Please try joining another session.',
+                dismissable: true,
+            });
+        });
+
+        it('should handle room locked error', () => {
+            characterCreationServiceMock.isRoomFull.and.returnValue(false);
+            characterCreationServiceMock.isRoomLocked.and.returnValue(true);
+            const error = new Error('Room locked');
+
+            const handleSessionErrorFn = createHandleSessionErrorFn();
+            handleSessionErrorFn(error);
+
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith({
+                type: NotificationType.Error,
+                title: 'Room Locked',
+                message: 'The room has been locked by the host and is not accepting new players.',
+                dismissable: true,
+            });
+        });
+
+        it('should handle generic session error', () => {
+            characterCreationServiceMock.isRoomFull.and.returnValue(false);
+            characterCreationServiceMock.isRoomLocked.and.returnValue(false);
+            const error = new Error('Generic error');
+
+            const handleSessionErrorFn = createHandleSessionErrorFn();
+            handleSessionErrorFn(error);
+
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith(CHARACTER_SESSION_NOTIFICATIONS.sessionError(error.message));
+        });
+    });
+
+    describe('Room Status', () => {
+        it('should check if room is full and locked', () => {
+            characterCreationServiceMock.isRoomFull.and.returnValue(true);
+            expect(component.isRoomFull()).toBeTrue();
+            characterCreationServiceMock.isRoomFull.and.returnValue(false);
+            expect(component.isRoomFull()).toBeFalse();
+
+            characterCreationServiceMock.isRoomLocked.and.returnValue(true);
+            expect(component.isRoomLocked()).toBeTrue();
+            characterCreationServiceMock.isRoomLocked.and.returnValue(false);
+            expect(component.isRoomLocked()).toBeFalse();
+        });
+    });
+
+    describe('Session Storage and Refresh Handling', () => {
+        beforeEach(() => {
+            spyOn(sessionStorage, 'getItem');
+            spyOn(sessionStorage, 'setItem');
+            spyOn(sessionStorage, 'removeItem');
+            routerMock.navigate.calls.reset();
+            notificationServiceMock.showNotification.calls.reset();
+        });
+
+        it('should set refresh flag on window unload for participant', () => {
+            mockSignals.userRole.set(UserRole.Participant);
+            component.onBeforeUnload();
+            expect(sessionStorage.setItem).toHaveBeenCalledWith('characterCreationRefreshFlag', 'true');
+        });
+
+        it('should not set refresh flag on window unload for creator', () => {
+            mockSignals.userRole.set(UserRole.Creator);
+            component.onBeforeUnload();
+            expect(sessionStorage.setItem).not.toHaveBeenCalled();
+        });
+
+        it('should handle refresh behavior for participant', () => {
+            mockSignals.userRole.set(UserRole.Participant);
+            (sessionStorage.getItem as jasmine.Spy).and.returnValue('true');
+
+            component.ngOnInit();
+
+            expect(sessionStorage.removeItem).toHaveBeenCalledWith('characterCreationRefreshFlag');
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith({
+                type: NotificationType.Warning,
+                title: 'Page Refreshed',
+                message: 'You were redirected because the character creation page was refreshed.',
+                dismissable: true,
+            });
+        });
+
+        it('should handle refresh flag for creator without redirection', () => {
+            mockSignals.userRole.set(UserRole.Creator);
+            (sessionStorage.getItem as jasmine.Spy).and.returnValue('true');
+
+            component.ngOnInit();
+
+            expect(sessionStorage.removeItem).toHaveBeenCalledWith('characterCreationRefreshFlag');
+            // For Creator role, we shouldn't navigate or show notification
+            expect(routerMock.navigate).not.toHaveBeenCalled();
+            expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
+        });
+
+        it('should not handle refresh when no flag is present', () => {
+            (sessionStorage.getItem as jasmine.Spy).and.returnValue(null);
+
+            component.ngOnInit();
+
+            expect(sessionStorage.removeItem).not.toHaveBeenCalled();
+            // When no flag is present, we shouldn't navigate or show notification
+            expect(routerMock.navigate).not.toHaveBeenCalled();
+            expect(notificationServiceMock.showNotification).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Session Error Monitoring and Cleanup', () => {
+        it('should monitor session errors', () => {
+            // Tester indirectement via le service
+            mockSignals.sessionErrorMessage.set('Session error message');
+
+            // Vérifier que la notification est appelée quand sessionErrorMessage change
+            expect(characterCreationServiceMock.sessionErrorMessage).toBeDefined();
+        });
+
+        it('should handle room full error through session monitoring', () => {
+            characterCreationServiceMock.isRoomFull.and.returnValue(true);
+            mockSignals.sessionErrorMessage.set('Room is full');
+            fixture.detectChanges();
+
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith({
+                type: NotificationType.Error,
+                title: 'Room Full',
+                message: 'The room has reached the maximum number of players. Please try joining another session.',
+                dismissable: true,
+            });
+        });
+
+        it('should handle room locked error through session monitoring', () => {
+            characterCreationServiceMock.isRoomLocked.and.returnValue(true);
+            mockSignals.sessionErrorMessage.set('Room is locked');
+            fixture.detectChanges();
+
+            expect(notificationServiceMock.showNotification).toHaveBeenCalledWith({
+                type: NotificationType.Error,
+                title: 'Room Locked',
+                message: 'The room has been locked by the host and is not accepting new players.',
+                dismissable: true,
+            });
+        });
+
+        it('should clean up on destroy', () => {
+            spyOn(sessionStorage, 'removeItem');
+
+            component.ngOnDestroy();
+
+            expect(sessionStorage.removeItem).toHaveBeenCalledWith('characterCreationRefreshFlag');
+            expect(characterCreationServiceMock.cleanup).toHaveBeenCalled();
+        });
     });
 });

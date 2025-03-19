@@ -1,5 +1,9 @@
 export const API_PATHS = {
-    games: '/games',
-    sessions: '/session',
-    accessCode: '/access-code',
+    games: {
+        base: '/games',
+        visibility: 'visibility',
+        queryParams: {
+            visibility: 'visibility',
+        },
+    },
 };

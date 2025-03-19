@@ -1,0 +1,20 @@
+@if (gameDisplay()) {
+<div class="game-card-user">
+    <app-game-card [gameDisplay]="gameDisplay()" [isAdmin]="false"></app-game-card>
+
+    <button
+        type="button"
+        class="create-session-button"
+        (click)="onCreateSession()"
+        [disabled]="isButtonDisabled()"
+        [attr.aria-disabled]="isButtonDisabled()"
+        aria-label="Créer une nouvelle partie"
+    >
+        <span>Nouvelle partie</span>
+    </button>
+
+    @if (errorMessage()) {
+    <app-error-message [message]="errorMessage()" role="alert"></app-error-message>
+    }
+</div>
+}

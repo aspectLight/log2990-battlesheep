@@ -1,30 +1,28 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-import { NavigationHelper } from '@app/classes/navigation-helper';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { PROJECT_METADATA } from '@app/constants/game-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { ButtonClickSoundDirective } from '@app/directives/button-click-sound.directive';
-import { PROJECT_METADATA } from './main-page.constants';
 
 @Component({
     selector: 'app-main-page',
+    imports: [],
     templateUrl: './main-page.component.html',
-    styleUrls: ['./main-page.component.scss'],
-    imports: [CommonModule, ButtonClickSoundDirective],
+    styleUrl: './main-page.component.scss',
 })
 export class MainPageComponent {
     readonly projectMetadata = PROJECT_METADATA;
 
-    constructor(private navigation: NavigationHelper) {}
+    private readonly router = inject(Router);
 
     onJoinGame(): void {
-        this.navigation.navigateTo(ROUTES.joinGame);
+        this.router.navigate([ROUTES.joinSession]);
     }
 
     onCreateSession(): void {
-        this.navigation.navigateTo(ROUTES.games);
+        this.router.navigate([ROUTES.games]);
     }
 
     onCreateGame(): void {
-        this.navigation.navigateTo(ROUTES.admin.games);
+        this.router.navigate([ROUTES.admin.games]);
     }
 }

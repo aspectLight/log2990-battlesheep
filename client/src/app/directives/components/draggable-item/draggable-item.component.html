@@ -1,0 +1,10 @@
+<div
+    class="draggable-item"
+    [class.disabled]="isDisabled()"
+    [attr.draggable]="!isDisabled()"
+    [attr.aria-disabled]="isDisabled()"
+    (dragstart)="onDragStart($event)"
+    [attr.aria-label]="'Drag ' + itemLabel()"
+>
+    <img [src]="itemImageUrl()" [alt]="itemLabel()" [title]="itemLabel()" loading="lazy" />
+</div>

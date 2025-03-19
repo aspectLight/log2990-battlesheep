@@ -1,0 +1,84 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { STATE_DEFAULTS, STATE_PARAMS } from '@app/constants/game-state.constants';
+import { ROUTES } from '@app/constants/routes.constants';
+import { GameEditionPageMode } from '@app/enums/game.enum';
+import { GameMode } from '@common/enums/game-mode.enum';
+import { GameSize } from '@common/enums/game-size.enum';
+
+import { GameEditionSetupPageComponent } from './game-edition-setup-page.component';
+
+describe('GameEditionSetupPageComponent', () => {
+    let component: GameEditionSetupPageComponent;
+    let fixture: ComponentFixture<GameEditionSetupPageComponent>;
+    let routerSpy: jasmine.SpyObj<Router>;
+
+    beforeEach(async () => {
+        routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+
+        await TestBed.configureTestingModule({
+            imports: [GameEditionSetupPageComponent],
+            providers: [{ provide: Router, useValue: routerSpy }],
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(GameEditionSetupPageComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+    });
+
+    it('should create', () => {
+        expect(component).toBeTruthy();
+    });
+
+    it('should initialize form controls with default values', () => {
+        expect(component.gameMode.value).toEqual(STATE_DEFAULTS.form.gameMode);
+        expect(component.gameSize.value).toEqual(STATE_DEFAULTS.form.gameSize);
+    });
+
+    it('should have gameModes and gameSizes arrays populated', () => {
+        expect(component.gameModes).toEqual(Object.values(GameMode));
+        expect(component.gameSizes).toEqual(Object.values(GameSize));
+    });
+
+    it('should navigate to create game page with correct params on onSubmit', () => {
+        component.gameMode.setValue(GameMode.Classic);
+        component.gameSize.setValue(GameSize.Medium);
+
+        component.onSubmit();
+
+        expect(routerSpy.navigate).toHaveBeenCalledWith([ROUTES.admin.createGame], {
+            queryParams: {
+                [STATE_PARAMS.game.mode]: GameMode.Classic,
+                [STATE_PARAMS.game.size]: GameSize.Medium,
+            },
+            state: {
+                pageMode: GameEditionPageMode.Creating,
+            },
+        });
+    });
+
+    it('should navigate to games list on returnToGames', () => {
+        component.returnToGames();
+
+        expect(routerSpy.navigate).toHaveBeenCalledWith([ROUTES.admin.games]);
+    });
+
+    it('should call onSubmit when create button is clicked', () => {
+        spyOn(component, 'onSubmit');
+
+        const createButton = fixture.debugElement.query(By.css('button:first-of-type'));
+        createButton.nativeElement.click();
+
+        expect(component.onSubmit).toHaveBeenCalled();
+    });
+
+    it('should call returnToGames when return button is clicked', () => {
+        spyOn(component, 'returnToGames');
+
+        const returnButton = fixture.debugElement.query(By.css('button:last-of-type'));
+        returnButton.nativeElement.click();
+
+        expect(component.returnToGames).toHaveBeenCalled();
+    });
+});

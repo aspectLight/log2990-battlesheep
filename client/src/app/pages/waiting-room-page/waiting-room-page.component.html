@@ -1,1 +1,97 @@
-<app-access-code-display class="app-access-code-display"></app-access-code-display>
+<div class="waiting-room-container">
+    <h1 class="page-title">Salle d'attente</h1>
+
+    <div class="waiting-room-content">
+        <div class="waiting-room-left-panel">
+            <div class="top-controls">
+                <div class="room-info-panel" *appHasRole="'creator'">
+                    <app-access-code-display />
+                </div>
+
+                <div class="admin-dashboard" *appHasRole="'creator'">
+                    <div class="control-container">
+                        <div class="lock-control">
+                            <button
+                                class="toggle-lock-button"
+                                [class.locked]="isRoomLocked()"
+                                (click)="toggleRoomLock()"
+                                [disabled]="isTogglingLock() || isStartingGame() || isLoading() || (isRoomLocked() && isUnlockButtonDisabled())"
+                            >
+                                @if (isTogglingLock()) {
+                                <span>En cours...</span>
+                                } @else if (isRoomLocked()) {
+                                <span>Déverrouiller</span>
+                                } @else {
+                                <span>Verrouiller</span>
+                                }
+                            </button>
+                            @if (isRoomLocked()) {
+                            <div class="lock-status locked">
+                                <span class="lock-icon">🔒</span>
+                            </div>
+                            } @else {
+                            <div class="lock-status unlocked">
+                                <span class="lock-icon">🔓</span>
+                            </div>
+                            }
+                        </div>
+
+                        <div class="game-control">
+                            <button
+                                class="start-game-button"
+                                (click)="startGame()"
+                                [disabled]="isStartingGame() || isLoading() || !isRoomLocked()"
+                                [class.disabled-not-locked]="!isRoomLocked() && !isStartingGame() && !isLoading()"
+                            >
+                                @if (!isStartingGame() && !isLoading()) {
+                                <span>Démarrer la partie</span>
+                                } @if (isStartingGame()) {
+                                <span>Démarrage...</span>
+                                } @if (isLoading() && !isStartingGame()) {
+                                <span>Chargement...</span>
+                                }
+                            </button>
+                        </div>
+
+                        <div class="leave-control">
+                            <button class="leave-room-button" (click)="leaveRoom()" [disabled]="isLoading()">
+                                <span>Quitter</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (!isRoomLocked() && !isStartingGame() && !isLoading()) {
+                    <div class="lock-notice">Verrouiller la salle avant de démarrer</div>
+                    } @if (gameStartError()) {
+                    <div class="error-message">
+                        {{ gameStartError() }}
+                    </div>
+                    }
+                </div>
+            </div>
+
+            <div class="players-panel">
+                <h3 class="panel-title">Joueurs</h3>
+                <p class="waiting-message">En attente de joueurs supplémentaires...</p>
+                <app-waiting-room-player-list />
+            </div>
+
+            @if (!isCreator()) {
+            <div class="leave-container">
+                <button class="leave-room-button" (click)="leaveRoom()" [disabled]="isLoading()">
+                    <span>Quitter la salle</span>
+                </button>
+            </div>
+            }
+        </div>
+
+        <div class="waiting-room-right-panel">
+            <div class="chat-container">
+                <h2 class="chat-title">Chat de la salle d'attente</h2>
+                <app-chat-room />
+            </div>
+        </div>
+    </div>
+</div>
+
+<app-notification-dialog></app-notification-dialog>

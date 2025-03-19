@@ -1,0 +1,31 @@
+<div class="name-input-container">
+    <form [formGroup]="form" class="name-input-form">
+        <div class="form-group">
+            <label for="name">Nom du personnage</label>
+            <div class="input-container">
+                <input
+                    type="text"
+                    id="name"
+                    [formControlName]="formControls.name"
+                    class="name-input"
+                    [class.invalid]="isInvalid()"
+                    [maxlength]="maxNameLength"
+                    [attr.aria-invalid]="isInvalid()"
+                    [attr.aria-describedby]="isInvalid() ? 'name-error' : null"
+                    (input)="isFormControlInvalid(); getNameErrors()"
+                />
+                <span class="char-counter">{{ nameLength() }}/{{ maxNameLength }}</span>
+            </div>
+
+            <div class="validation-errors-container">
+                @if (isInvalid()) {
+                <div id="name-error" class="validation-errors">
+                    @for (error of errors(); track error.type) {
+                    <p class="error-message">⚠️ {{ error.message }}</p>
+                    }
+                </div>
+                }
+            </div>
+        </div>
+    </form>
+</div>

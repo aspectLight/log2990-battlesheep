@@ -2,12 +2,14 @@ export const ROUTES = {
     home: 'home',
     admin: {
         games: 'admin/games',
-        editGame: 'admin/edit-game/:id',
+        editGame: 'admin/edit-game',
         createGame: 'admin/create-game',
         setupGame: 'game-setup',
     },
-    joinGame: 'join-game',
+    characterCreation: 'character-creation',
+    joinSession: 'join-session',
     createCharacter: 'create-character',
     games: 'games',
     waitingRoom: 'waiting-room',
+    game: 'game',
 };

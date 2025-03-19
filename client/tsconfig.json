@@ -25,7 +25,8 @@
         "lib": ["es2018", "dom"],
         "paths": {
             "@app/*": ["./src/app/*"],
-            "@common/*": ["../common/*"]
+            "@common/*": ["../common/*"],
+            "@directives/*": ["./src/app/directives/*"]
         },
         "useDefineForClassFields": false
     },
