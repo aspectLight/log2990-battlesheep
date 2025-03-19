@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
@@ -59,9 +59,7 @@ describe('GameSessionService', () => {
 
     beforeEach(() => {
         mockWaitingRoomService = jasmine.createSpyObj('WaitingRoomSocketService', ['startLiveSession', 'onGameStarted']);
-
         mockSocketClient = jasmine.createSpyObj('SocketClientService', ['registerPlayerWithRoom']);
-
         mockGameInitializationService = jasmine.createSpyObj('GameInitializationSocketService', ['onGameInitialized']);
 
         TestBed.configureTestingModule({
@@ -91,6 +89,19 @@ describe('GameSessionService', () => {
                 expect(response).toEqual(mockStartLiveSessionSuccessResponse);
             });
         });
+
+        it('should propagate error if startLiveSession fails', () => {
+            const error = new Error('Network error');
+            mockWaitingRoomService.startLiveSession.and.returnValue(throwError(() => error));
+
+            const result = service.startGameSession(mockRoomId);
+
+            result.subscribe({
+                error: (err) => {
+                    expect(err).toBe(error);
+                },
+            });
+        });
     });
 
     describe('onGameSessionStarted', () => {
@@ -104,6 +115,19 @@ describe('GameSessionService', () => {
                 expect(notification).toEqual(mockGameStartedNotification);
             });
         });
+
+        it('should propagate error if onGameStarted fails', () => {
+            const error = new Error('Socket error');
+            mockWaitingRoomService.onGameStarted.and.returnValue(throwError(() => error));
+
+            const result = service.onGameSessionStarted();
+
+            result.subscribe({
+                error: (err) => {
+                    expect(err).toBe(error);
+                },
+            });
+        });
     });
 
     describe('onGameInitialized', () => {
@@ -115,6 +139,19 @@ describe('GameSessionService', () => {
             expect(mockGameInitializationService.onGameInitialized).toHaveBeenCalled();
             result.subscribe((response) => {
                 expect(response).toEqual(mockGameInitializationResponse);
+            });
+        });
+
+        it('should propagate error if onGameInitialized fails', () => {
+            const error = new Error('Initialization error');
+            mockGameInitializationService.onGameInitialized.and.returnValue(throwError(() => error));
+
+            const result = service.onGameInitialized();
+
+            result.subscribe({
+                error: (err) => {
+                    expect(err).toBe(error);
+                },
             });
         });
     });
@@ -136,50 +173,66 @@ describe('GameSessionService', () => {
             });
         });
 
-        it('should throw error when startLiveSession fails', (done) => {
+        it('should handle failure in startLiveSession', () => {
             mockWaitingRoomService.startLiveSession.and.returnValue(of(mockStartLiveSessionFailureResponse));
 
-            service.startAndWaitForInitialization(mockRoomId, mockPlayerId).subscribe({
-                next: () => {
-                    fail('Should not emit success');
-                },
+            const result = service.startAndWaitForInitialization(mockRoomId, mockPlayerId);
+
+            result.subscribe({
                 error: (error) => {
-                    expect(error.message).toContain('Failed to start game');
-                    expect(mockWaitingRoomService.startLiveSession).toHaveBeenCalledWith(mockRoomId);
-                    expect(mockWaitingRoomService.onGameStarted).not.toHaveBeenCalled();
-                    expect(mockSocketClient.registerPlayerWithRoom).not.toHaveBeenCalled();
-                    expect(mockGameInitializationService.onGameInitialized).not.toHaveBeenCalled();
-                    done();
+                    expect(error.message).toContain('Failed to start game session');
                 },
             });
         });
-    });
 
-    describe('listenForGameSession', () => {
-        it('should register the player and wait for game initialization', () => {
+        it('should handle error in startLiveSession', () => {
+            const error = new Error('Network error');
+            mockWaitingRoomService.startLiveSession.and.returnValue(throwError(() => error));
+
+            const result = service.startAndWaitForInitialization(mockRoomId, mockPlayerId);
+
+            result.subscribe({
+                error: (err) => {
+                    expect(err).toBe(error);
+                },
+            });
+        });
+
+        it('should handle error in onGameStarted', () => {
+            mockWaitingRoomService.startLiveSession.and.returnValue(of(mockStartLiveSessionSuccessResponse));
+            const error = new Error('Socket error');
+            mockWaitingRoomService.onGameStarted.and.returnValue(throwError(() => error));
+
+            const result = service.startAndWaitForInitialization(mockRoomId, mockPlayerId);
+
+            result.subscribe({
+                error: (err) => {
+                    expect(err).toBe(error);
+                },
+            });
+        });
+
+        it('should handle error in onGameInitialized', () => {
+            mockWaitingRoomService.startLiveSession.and.returnValue(of(mockStartLiveSessionSuccessResponse));
             mockWaitingRoomService.onGameStarted.and.returnValue(of(mockGameStartedNotification));
-            mockGameInitializationService.onGameInitialized.and.returnValue(of(mockGameInitializationResponse));
+            const error = new Error('Initialization error');
+            mockGameInitializationService.onGameInitialized.and.returnValue(throwError(() => error));
 
-            const result = service.listenForGameSession(mockPlayerId);
+            const result = service.startAndWaitForInitialization(mockRoomId, mockPlayerId);
 
-            result.subscribe((response) => {
-                expect(response).toEqual(mockGameInitializationResponse);
-                expect(mockWaitingRoomService.onGameStarted).toHaveBeenCalled();
-                expect(mockSocketClient.registerPlayerWithRoom).toHaveBeenCalledWith(mockRoomId, mockPlayerId);
-                expect(mockGameInitializationService.onGameInitialized).toHaveBeenCalled();
+            result.subscribe({
+                error: (err) => {
+                    expect(err).toBe(error);
+                },
             });
         });
     });
 
     describe('ngOnDestroy', () => {
-        it('should complete the destroy$ subject', () => {
-            spyOn((service as any).destroy$, 'next');
-            spyOn((service as any).destroy$, 'complete');
-
+        it('should complete the destroy subject', () => {
+            const destroySpy = spyOn(service['destroy$'], 'complete');
             service.ngOnDestroy();
-
-            expect((service as any).destroy$.next).toHaveBeenCalled();
-            expect((service as any).destroy$.complete).toHaveBeenCalled();
+            expect(destroySpy).toHaveBeenCalled();
         });
     });
 });

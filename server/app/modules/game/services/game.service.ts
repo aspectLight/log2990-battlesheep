@@ -27,7 +27,12 @@ export class GameService {
      * @throws {MongoError} If a database error occurs (e.g., duplicate name)
      */
     async createGame(createGameDto: CreateGameDto): Promise<void> {
-        await this.gameModel.create(createGameDto);
+        const { image, ...gameData } = createGameDto;
+        const mapImageUrl = await this.imageService.saveImage(image);
+        await this.gameModel.create({
+            ...gameData,
+            mapImageUrl,
+        });
     }
 
     /**

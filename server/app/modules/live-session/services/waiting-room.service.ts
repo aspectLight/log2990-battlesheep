@@ -121,14 +121,20 @@ export class WaitingRoomService {
             return false;
         }
 
+        if (!this.avatarManager.isAvatarAvailable(channelId, params.avatar)) {
+            this.logger.warn(`Avatar ${params.avatar} is not available in lobby ${channelId}`);
+            return false;
+        }
+
         const uniqueName = this.nameManager.suggestUniqueName(channelId, params.name);
 
         const nameReserved = this.nameManager.reserveName(channelId, uniqueName);
         if (!nameReserved) {
-            this.avatarManager.releaseAvatar(channelId, params.avatar);
             this.logger.warn(`Failed to reserve name ${uniqueName} for player ${params.playerId}`);
             return false;
         }
+
+        this.avatarManager.claimAvatar(channelId, params.avatar);
 
         const completePlayer: CompleteLobbyParticipant = {
             id: player.id,
