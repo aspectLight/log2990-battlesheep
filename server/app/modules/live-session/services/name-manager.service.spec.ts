@@ -175,29 +175,29 @@ describe('NameManagerService', () => {
 
             const result = service.suggestUniqueName(mockSessionId, mockPlayerName);
 
-            expect(result).toBe(`${mockPlayerName}1`);
-            expect(loggerSpy).toHaveBeenCalledWith(`Suggested unique name '${mockPlayerName}1' for original name '${mockPlayerName}'`);
+            expect(result).toBe(`${mockPlayerName}-2`);
+            expect(loggerSpy).toHaveBeenCalledWith(`Suggested unique name '${mockPlayerName}-2' for original name '${mockPlayerName}'`);
         });
 
         it('should increment the number until finding an available name', () => {
             // Reserve original name and first suggestion
             service.reserveName(mockSessionId, mockPlayerName);
-            service.reserveName(mockSessionId, `${mockPlayerName}1`);
+            service.reserveName(mockSessionId, `${mockPlayerName}-2`);
 
             const result = service.suggestUniqueName(mockSessionId, mockPlayerName);
 
-            expect(result).toBe(`${mockPlayerName}2`);
+            expect(result).toBe(`${mockPlayerName}-3`);
         });
 
         it('should try up to MAX_NAME_SUGGESTION_ATTEMPTS', () => {
             // Mock implementation to always return false for isNameAvailable
             jest.spyOn(service, 'isNameAvailable').mockImplementation((sessionId, name) => {
-                return name === `${mockPlayerName}${MAX_NAME_SUGGESTION_ATTEMPTS}`; // Only the last attempt is available
+                return name === `${mockPlayerName}-${MAX_NAME_SUGGESTION_ATTEMPTS}`; // Only the last attempt is available
             });
 
             const result = service.suggestUniqueName(mockSessionId, mockPlayerName);
 
-            expect(result).toBe(`${mockPlayerName}${MAX_NAME_SUGGESTION_ATTEMPTS}`);
+            expect(result).toBe(`${mockPlayerName}-${MAX_NAME_SUGGESTION_ATTEMPTS}`);
         });
     });
 

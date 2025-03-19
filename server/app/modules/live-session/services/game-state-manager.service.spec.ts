@@ -2,6 +2,7 @@ import { LiveSession, SessionState } from '@app/modules/live-session/models/sess
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GameStateManager } from './game-state-manager.service';
 import { LiveSessionOrchestrator } from './live-session-orchestrator.service';
@@ -20,6 +21,8 @@ describe('GameStateManager', () => {
     const PARTICIPANT_SPEED = 3;
     const ACTIVE_PARTICIPANTS = 2;
     const VALID_PLAYER_COUNT = 3;
+    const MAX_PLAYERS = 4;
+    const EXCEEDED_MAX_PLAYERS = MAX_PLAYERS + 1;
     const DEFAULT_GRID_POSITION = { row: 0, col: 0 };
 
     const createMockSession = (overrides = {}): LiveSession => ({
@@ -102,6 +105,21 @@ describe('GameStateManager', () => {
             verbose: jest.fn(),
         };
 
+        // Mock the Logger class
+        const mockLogger = {
+            debug: loggerMock.debug,
+            warn: loggerMock.warn,
+            error: loggerMock.error,
+            log: loggerMock.log,
+            verbose: loggerMock.verbose,
+        };
+
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(mockLogger.warn);
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(mockLogger.log);
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(mockLogger.error);
+        jest.spyOn(Logger.prototype, 'debug').mockImplementation(mockLogger.debug);
+        jest.spyOn(Logger.prototype, 'verbose').mockImplementation(mockLogger.verbose);
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 GameStateManager,
@@ -112,10 +130,6 @@ describe('GameStateManager', () => {
                         updateSession: jest.fn(),
                     },
                 },
-                {
-                    provide: 'Logger',
-                    useValue: loggerMock,
-                },
             ],
         }).compile();
 
@@ -123,7 +137,12 @@ describe('GameStateManager', () => {
         orchestrator = module.get<LiveSessionOrchestrator>(LiveSessionOrchestrator);
 
         jest.spyOn(orchestrator, 'getSession').mockReturnValue(createMockSession());
-        jest.spyOn(orchestrator, 'updateSession').mockReturnValue(true);
+        jest.spyOn(orchestrator, 'updateSession').mockImplementation((channelId, updateFn) => {
+            const session = orchestrator.getSession(channelId);
+            if (!session) return false;
+            updateFn(session);
+            return true;
+        });
     });
 
     afterEach(() => {
@@ -234,6 +253,25 @@ describe('GameStateManager', () => {
             expect(result).toBe(true);
             expect(orchestrator.updateSession).toHaveBeenCalled();
         });
+
+        it('should handle negative player count', () => {
+            const result = service.updatePlayerCount('test-channel', -1);
+            expect(result).toBe(false);
+            expect(loggerMock.warn).toHaveBeenCalledWith('Invalid player count: -1');
+        });
+
+        it('should handle player count exceeding maximum', () => {
+            const result = service.updatePlayerCount('test-channel', EXCEEDED_MAX_PLAYERS);
+            expect(result).toBe(false);
+            expect(loggerMock.warn).toHaveBeenCalledWith(`Player count exceeds maximum allowed: ${EXCEEDED_MAX_PLAYERS}`);
+        });
+
+        it('should handle non-existent session when updating player count', () => {
+            jest.spyOn(orchestrator, 'getSession').mockReturnValue(null);
+            const result = service.updatePlayerCount('test-channel', 2);
+            expect(result).toBe(false);
+            expect(loggerMock.warn).toHaveBeenCalledWith('Cannot update state: Session test-channel not found');
+        });
     });
 
     describe('Turn Advancement', () => {
@@ -255,6 +293,54 @@ describe('GameStateManager', () => {
             jest.spyOn(orchestrator, 'getSession').mockReturnValue(null);
             const session = service.getSessionState('non-existent');
             expect(session).toBeNull();
+        });
+    });
+
+    describe('Session Administration', () => {
+        it('should update session admin successfully', () => {
+            const result = service.updateSessionAdmin('test-channel', 'new-admin');
+            expect(result).toBe(true);
+            expect(orchestrator.updateSession).toHaveBeenCalled();
+            expect(loggerMock.log).toHaveBeenCalledWith('Updated admin for session test-channel to new-admin');
+        });
+
+        it('should handle failure when updating session admin', () => {
+            jest.spyOn(orchestrator, 'updateSession').mockReturnValue(false);
+            const result = service.updateSessionAdmin('test-channel', 'new-admin');
+            expect(result).toBe(false);
+        });
+    });
+
+    describe('Turn Advancement Edge Cases', () => {
+        it('should handle non-existent session when advancing turn', () => {
+            jest.spyOn(orchestrator, 'getSession').mockReturnValue(null);
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME_SECONDS);
+            expect(result).toBe(false);
+            expect(loggerMock.warn).toHaveBeenCalledWith('Cannot advance turn: Session test-channel not found');
+        });
+
+        it('should handle session with no active players when advancing turn', () => {
+            const mockSessionWithNoActivePlayers = createMockSession({
+                participants: [
+                    { ...createMockSession().participants[0], hasAbandoned: true },
+                    { ...createMockSession().participants[1], hasAbandoned: true },
+                ],
+            });
+            jest.spyOn(orchestrator, 'getSession').mockReturnValue(mockSessionWithNoActivePlayers);
+
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME_SECONDS);
+            expect(result).toBe(false);
+            expect(loggerMock.warn).toHaveBeenCalledWith('Cannot advance turn: No active players in session test-channel');
+        });
+
+        it('should advance to first player when current player is last in list', () => {
+            const mockSession = createMockSession();
+            mockSession.state.currentTurnPlayerId = mockSession.participants[1].id;
+            jest.spyOn(orchestrator, 'getSession').mockReturnValue(mockSession);
+
+            const result = service.advanceToNextTurn('test-channel', MAX_TURN_TIME_SECONDS);
+            expect(result).toBe(true);
+            expect(orchestrator.updateSession).toHaveBeenCalled();
         });
     });
 });
