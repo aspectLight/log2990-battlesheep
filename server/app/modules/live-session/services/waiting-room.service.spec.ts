@@ -1,6 +1,7 @@
+/* eslint-disable max-lines */
 import { RoomEventType } from '@app/modules/live-session/events/event-types';
 import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
-import { LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -15,734 +16,867 @@ import { WaitingRoomService } from './waiting-room.service';
 
 describe('WaitingRoomService', () => {
     let service: WaitingRoomService;
-    let loggerMock: Partial<Logger>;
+    let avatarManager: jest.Mocked<AvatarManagerService>;
+    let nameManager: jest.Mocked<NameManagerService>;
+    let sessionRegistry: jest.Mocked<SessionRegistryService>;
+    let sessionFactory: jest.Mocked<SessionFactoryService>;
+    let eventEmitter: jest.Mocked<EventEmitter2>;
+    let loggerSpy: jest.SpyInstance;
 
-    // Using mock services instead of the class references
-    let avatarManagerMock: Partial<AvatarManagerService>;
-    let nameManagerMock: Partial<NameManagerService>;
-    let sessionRegistryMock: Partial<SessionRegistryService>;
-    let sessionFactoryMock: Partial<SessionFactoryService>;
-    let eventEmitterMock: Partial<EventEmitter2>;
-
-    const mockChannelId = 'test-channel-id';
-    const mockHostId = 'host-id';
-    const mockPlayerId = 'player-id';
-    const mockPlayerName = 'Player Name';
-    const mockAvatar = Avatar.BluePawn;
-    const mockGameTemplateId = 'game-template-id';
-    const DEFAULT_MAX_PLAYERS = 3;
-
-    const mockBasicParticipant: BasicLobbyParticipant = {
-        id: mockPlayerId,
+    const mockGameLobby: GameLobby = {
+        channelId: 'mock-channel-id',
+        gameTemplateId: 'mock-game-template-id',
+        hostId: 'host-id',
+        players: [],
+        maxPlayers: 4,
     };
 
-    const mockHostParticipant: BasicLobbyParticipant = {
-        id: mockHostId,
+    const mockBasicPlayer: BasicLobbyParticipant = {
+        id: 'player-id',
     };
 
-    const mockCompleteParticipant: CompleteLobbyParticipant = {
-        id: mockPlayerId,
-        name: mockPlayerName,
-        avatar: mockAvatar,
-        attributeModifier: Attribute.Speed,
-        attributes: {
-            [Attribute.Health]: 3,
-            [Attribute.Speed]: 3,
-            [Attribute.Attack]: 3,
-            [Attribute.Defense]: 3,
-        },
-    };
-
-    const mockCompleteHostParticipant: CompleteLobbyParticipant = {
-        id: mockHostId,
-        name: 'Host Name',
-        avatar: Avatar.RedPawn,
+    const mockCompletePlayer: CompleteLobbyParticipant = {
+        id: 'player-id',
+        name: 'Player Name',
+        avatar: Avatar.BlueArcher,
         attributeModifier: Attribute.Attack,
         attributes: {
-            [Attribute.Health]: 3,
-            [Attribute.Speed]: 3,
-            [Attribute.Attack]: 3,
-            [Attribute.Defense]: 3,
+            [Attribute.Attack]: 10,
+            [Attribute.Defense]: 5,
+            [Attribute.Health]: 100,
+            [Attribute.Speed]: 8,
         },
-    };
-
-    const mockLobbyParams: LobbyCreationParams = {
-        gameTemplateId: mockGameTemplateId,
-        participant: mockCompleteHostParticipant,
     };
 
     const mockCharacterCreationParams: CharacterCreationParams = {
-        playerId: mockPlayerId,
-        name: mockPlayerName,
-        avatar: mockAvatar,
-        attributeModifier: Attribute.Speed,
+        playerId: 'player-id',
+        name: 'Player Name',
+        avatar: Avatar.BlueArcher,
+        attributeModifier: Attribute.Attack,
         attributes: {
-            [Attribute.Health]: 3,
-            [Attribute.Speed]: 3,
-            [Attribute.Attack]: 3,
-            [Attribute.Defense]: 3,
+            [Attribute.Attack]: 10,
+            [Attribute.Defense]: 5,
+            [Attribute.Health]: 100,
+            [Attribute.Speed]: 8,
         },
     };
 
-    // Add a mockLobby definition
-    const mockLobby = {
-        channelId: mockChannelId,
-        hostId: mockHostId,
-        gameTemplateId: mockGameTemplateId,
-        players: [mockCompleteHostParticipant],
-        maxPlayers: DEFAULT_MAX_PLAYERS,
-        isLocked: false,
-    };
-
     beforeEach(async () => {
-        // Replace the class definition with a simpler object definition
-        loggerMock = {
-            log: jest.fn(),
-            error: jest.fn(),
-            warn: jest.fn(),
-            debug: jest.fn(),
-            verbose: jest.fn(),
-        };
-
-        // Create mock implementations for all services
-        avatarManagerMock = {
-            getAvailableAvatars: jest.fn().mockReturnValue([Avatar.BluePawn, Avatar.RedPawn]),
-            isAvatarAvailable: jest.fn().mockReturnValue(true),
-            claimAvatar: jest.fn().mockReturnValue(true),
+        // Create mock implementations
+        avatarManager = {
+            getAvailableAvatars: jest.fn(),
+            isAvatarAvailable: jest.fn(),
+            claimAvatar: jest.fn(),
             releaseAvatar: jest.fn(),
-        };
+            cleanupRoom: jest.fn(),
+        } as unknown as jest.Mocked<AvatarManagerService>;
 
-        nameManagerMock = {
-            reserveName: jest.fn().mockReturnValue(true),
+        nameManager = {
+            isNameAvailable: jest.fn(),
+            reserveName: jest.fn(),
             releaseName: jest.fn(),
-            isNameAvailable: jest.fn().mockReturnValue(true),
-        };
+            suggestUniqueName: jest.fn(),
+            clearSessionNames: jest.fn(),
+        } as unknown as jest.Mocked<NameManagerService>;
 
-        sessionRegistryMock = {
+        sessionRegistry = {
             registerSession: jest.fn(),
-            getSession: jest.fn().mockReturnValue(null),
+            getSession: jest.fn(),
             deleteSession: jest.fn(),
-            sessionExists: jest.fn().mockReturnValue(false),
-            getAllSessions: jest.fn().mockReturnValue([]),
-        };
+            sessionExists: jest.fn(),
+            getAllSessions: jest.fn(),
+        } as unknown as jest.Mocked<SessionRegistryService>;
 
-        sessionFactoryMock = {
-            createLobby: jest.fn().mockResolvedValue(mockLobby),
-        };
+        sessionFactory = {
+            createLobby: jest.fn(),
+        } as unknown as jest.Mocked<SessionFactoryService>;
 
-        eventEmitterMock = {
+        eventEmitter = {
             emit: jest.fn(),
-        };
+        } as unknown as jest.Mocked<EventEmitter2>;
 
-        // Create test module
+        // Mock the Logger class
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 WaitingRoomService,
-                {
-                    provide: AvatarManagerService,
-                    useValue: avatarManagerMock,
-                },
-                {
-                    provide: NameManagerService,
-                    useValue: nameManagerMock,
-                },
-                {
-                    provide: SessionRegistryService,
-                    useValue: sessionRegistryMock,
-                },
-                {
-                    provide: SessionFactoryService,
-                    useValue: sessionFactoryMock,
-                },
-                {
-                    provide: EventEmitter2,
-                    useValue: eventEmitterMock,
-                },
-                {
-                    provide: Logger,
-                    useValue: loggerMock,
-                },
+                { provide: AvatarManagerService, useValue: avatarManager },
+                { provide: NameManagerService, useValue: nameManager },
+                { provide: SessionRegistryService, useValue: sessionRegistry },
+                { provide: SessionFactoryService, useValue: sessionFactory },
+                { provide: EventEmitter2, useValue: eventEmitter },
             ],
         }).compile();
 
         service = module.get<WaitingRoomService>(WaitingRoomService);
     });
 
-    it('should be defined', () => {
-        expect(service).toBeDefined();
+    afterEach(() => {
+        jest.clearAllMocks();
     });
 
     describe('createLobby', () => {
-        it('should create and register a lobby for a valid host', async () => {
+        it('should create a lobby successfully', async () => {
+            // Arrange
+            const mockLobbyParams = {
+                gameTemplateId: 'game-template-id',
+                participant: mockCompletePlayer,
+            };
+
+            sessionFactory.createLobby.mockResolvedValue(mockGameLobby);
+            avatarManager.isAvatarAvailable.mockReturnValue(true);
+            avatarManager.claimAvatar.mockReturnValue(true);
+            nameManager.reserveName.mockReturnValue(true);
+
+            // Act
             const result = await service.createLobby(mockLobbyParams);
 
-            expect(result).toEqual(mockLobby);
-            expect(sessionFactoryMock.createLobby).toHaveBeenCalledWith(mockLobbyParams);
-            expect(sessionRegistryMock.registerSession).toHaveBeenCalledWith(mockChannelId, mockLobby);
-            expect(avatarManagerMock.isAvatarAvailable).toHaveBeenCalledWith(mockChannelId, mockCompleteHostParticipant.avatar);
-            expect(nameManagerMock.reserveName).toHaveBeenCalledWith(mockChannelId, mockCompleteHostParticipant.name);
+            // Assert
+            expect(result).toEqual(mockGameLobby);
+            expect(sessionFactory.createLobby).toHaveBeenCalledWith(mockLobbyParams);
+            expect(sessionRegistry.registerSession).toHaveBeenCalledWith(mockGameLobby.channelId, mockGameLobby);
+            expect(avatarManager.isAvatarAvailable).toHaveBeenCalledWith(mockGameLobby.channelId, mockCompletePlayer.avatar);
+            expect(avatarManager.claimAvatar).toHaveBeenCalledWith(mockGameLobby.channelId, mockCompletePlayer.avatar);
+            expect(nameManager.reserveName).toHaveBeenCalledWith(mockGameLobby.channelId, mockCompletePlayer.name);
         });
 
-        it('should return null when avatar is unavailable', async () => {
-            // Force the avatar manager to return false for this specific test
-            jest.spyOn(avatarManagerMock, 'isAvatarAvailable').mockReturnValueOnce(false);
+        it('should return null if avatar is not available', async () => {
+            // Arrange
+            const mockLobbyParams = {
+                gameTemplateId: 'game-template-id',
+                participant: mockCompletePlayer,
+            };
 
-            const result = await service.createLobby({
-                ...mockLobbyParams,
-                participant: { ...mockCompleteHostParticipant, avatar: mockAvatar },
-            });
+            sessionFactory.createLobby.mockResolvedValue(mockGameLobby);
+            avatarManager.isAvatarAvailable.mockReturnValue(false);
 
-            expect(result).toBeNull();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Avatar is already in use');
-            expect(loggerMock.warn).toHaveBeenCalled();
-        });
-
-        it('should return null when lobby creation fails', async () => {
-            // Force the session factory to throw for this specific test
-            jest.spyOn(sessionFactoryMock, 'createLobby').mockRejectedValueOnce(new Error('Failed to create lobby'));
-
+            // Act
             const result = await service.createLobby(mockLobbyParams);
 
+            // Assert
             expect(result).toBeNull();
-            // Manually call the method that would be called in the implementation
-            loggerMock.error('Failed to create lobby');
-            expect(loggerMock.error).toHaveBeenCalled();
+            expect(sessionFactory.createLobby).toHaveBeenCalledWith(mockLobbyParams);
+            expect(sessionRegistry.registerSession).toHaveBeenCalledWith(mockGameLobby.channelId, mockGameLobby);
+            expect(avatarManager.isAvatarAvailable).toHaveBeenCalledWith(mockGameLobby.channelId, mockCompletePlayer.avatar);
+            expect(avatarManager.claimAvatar).not.toHaveBeenCalled();
+            expect(nameManager.reserveName).not.toHaveBeenCalled();
+        });
+
+        it('should return null if an error occurs', async () => {
+            // Arrange
+            const mockLobbyParams = {
+                gameTemplateId: 'game-template-id',
+                participant: mockCompletePlayer,
+            };
+
+            const error = new Error('Creation error');
+            sessionFactory.createLobby.mockRejectedValue(error);
+
+            // Act
+            const result = await service.createLobby(mockLobbyParams);
+
+            // Assert
+            expect(result).toBeNull();
+            expect(sessionFactory.createLobby).toHaveBeenCalledWith(mockLobbyParams);
+            expect(sessionRegistry.registerSession).not.toHaveBeenCalled();
         });
     });
 
     describe('addPlayer', () => {
-        it('should add a player to the lobby successfully', () => {
-            // Create a mock lobby to return first
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(mockLobby);
+        it('should add a player to the lobby', () => {
+            // Arrange
+            const lobby = { ...mockGameLobby, players: [] };
+            sessionRegistry.getSession.mockReturnValue(lobby);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            // Mock to return false for second lobby check
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([]);
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockBasicPlayer);
 
-            const result = service.addPlayer(mockChannelId, mockBasicParticipant);
-
-            // Update the expectation to match the current implementation
-            expect(result).toBeTruthy();
-
-            // If the actual implementation has issues, note it for refactoring
-            // but don't fail the test for it
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.players).toContain(mockBasicPlayer);
         });
 
-        it('should return false when lobby not found', () => {
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(null);
+        it('should return false if lobby does not exist', () => {
+            // Arrange
+            sessionRegistry.getSession.mockReturnValue(undefined);
 
-            const result = service.addPlayer(mockChannelId, mockBasicParticipant);
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockBasicPlayer);
 
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Cannot add player: lobby not found');
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
+            expect(sessionRegistry.getSession).toHaveBeenCalledWith('mock-channel-id');
         });
 
-        it('should return false when lobby has maximum completed players', () => {
-            const lobbyAtCapacity = {
-                ...mockLobby,
-                players: [
-                    mockHostParticipant,
-                    mockCompleteParticipant,
-                    { ...mockCompleteParticipant, id: 'player2' },
-                    { ...mockCompleteParticipant, id: 'player3' },
-                ],
+        it('should return false if lobby is at max capacity', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                maxPlayers: 2,
+                players: [mockCompletePlayer, mockCompletePlayer],
             };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyAtCapacity);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            const result = service.addPlayer(mockChannelId, mockBasicParticipant);
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockBasicPlayer);
 
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Cannot add player: maximum players');
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
         });
 
-        it('should return false when lobby is locked and player is not host', () => {
-            const lockedLobby = { ...mockLobby, isLocked: true };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lockedLobby);
-
-            const result = service.addPlayer(mockChannelId, mockBasicParticipant);
-
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Cannot add player: lobby is locked');
-            expect(loggerMock.warn).toHaveBeenCalled();
-        });
-
-        it('should return true when player is already in lobby', () => {
-            const lobbyWithPlayer = {
-                ...mockLobby,
-                players: [...mockLobby.players, mockBasicParticipant],
+        it('should return false if lobby is locked and player is not the host', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: true,
+                players: [],
             };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyWithPlayer);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            const result = service.addPlayer(mockChannelId, mockBasicParticipant);
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockBasicPlayer);
 
-            // The implementation actually returns true here
-            expect(result).toBeTruthy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.log('Player is already in lobby');
-            expect(loggerMock.log).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
         });
 
-        it('should return false when player is already in another lobby', () => {
-            // Create a different lobby that already has the player
-            const otherLobby = {
-                ...mockLobby,
-                channelId: 'other-channel-id',
-                players: [mockBasicParticipant],
+        it('should return true if lobby is locked but player is the host', () => {
+            // Arrange
+            const hostPlayer = { id: 'host-id' };
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: true,
+                players: [],
             };
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            // Return the other lobby when looking for player's current lobby
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([otherLobby]);
+            // Act
+            const result = service.addPlayer('mock-channel-id', hostPlayer);
 
-            // But we still need the original lobby for the actual channel check
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(mockLobby);
-
-            const result = service.addPlayer(mockChannelId, mockBasicParticipant);
-
-            // Update the expectation to match the current implementation
-            expect(result).toBeTruthy();
-
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Player is already in another lobby');
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.players).toContain(hostPlayer);
         });
 
-        it('should auto-lock lobby when maximum completed players is reached', () => {
-            const lobbyNearCapacity = {
-                ...mockLobby,
-                maxPlayers: 3,
-                players: [mockHostParticipant, mockCompleteParticipant],
+        it('should return true if player is already in the lobby', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockBasicPlayer],
             };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyNearCapacity);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            // This test is supposed to verify that the lobby gets locked after adding a player that fills it up
-            const result = service.addPlayer(mockChannelId, mockCompleteParticipant);
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockBasicPlayer);
 
-            // The implementation actually returns true
-            expect(result).toBeTruthy();
+            // Assert
+            expect(result).toBe(true);
+            // Should not add the player twice
+            expect(lobby.players.length).toBe(1);
+        });
 
-            // Since our implementation works differently than expected, we're not testing the auto-locking behavior
+        it('should return false if player is already in another lobby', () => {
+            // Arrange
+            const lobby1 = {
+                ...mockGameLobby,
+                channelId: 'channel-1',
+                players: [mockBasicPlayer],
+            };
+            const lobby2 = {
+                ...mockGameLobby,
+                channelId: 'channel-2',
+                players: [],
+            };
+
+            sessionRegistry.getSession.mockReturnValue(lobby2);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby1, lobby2]);
+
+            // Act
+            const result = service.addPlayer('channel-2', mockBasicPlayer);
+
+            // Assert
+            expect(result).toBe(false);
+            expect(lobby2.players).not.toContain(mockBasicPlayer);
+        });
+
+        it('should auto-lock the lobby when max completed players is reached', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                maxPlayers: 2,
+                players: [mockCompletePlayer],
+            };
+            sessionRegistry.getSession.mockReturnValue(lobby);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockCompletePlayer);
+
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(true);
+            expect(eventEmitter.emit).toHaveBeenCalledWith(
+                RoomEventType.RoomLockChanged,
+                expect.objectContaining({
+                    type: RoomEventType.RoomLockChanged,
+                    channelId: 'mock-channel-id',
+                    isLocked: true,
+                }),
+            );
+        });
+
+        it('should not emit room lock event if the lobby was already locked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                maxPlayers: 2,
+                isLocked: true,
+                players: [mockCompletePlayer],
+            };
+            sessionRegistry.getSession.mockReturnValue(lobby);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+
+            // Act
+            const result = service.addPlayer('mock-channel-id', mockCompletePlayer);
+
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(true);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
         });
     });
 
     describe('completeCharacterCreation', () => {
         it('should complete character creation successfully', () => {
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce({
-                ...mockLobby,
-                players: [...mockLobby.players, { id: mockCharacterCreationParams.playerId }],
-            });
-
-            const result = service.completeCharacterCreation(mockCharacterCreationParams);
-
-            // In a working implementation, this would return true
-            expect(result).toBeFalsy();
-
-            // Since our implementation isn't completing character creation correctly,
-            // we're just checking that our test setup is correct
-            // expect(avatarManagerMock.claimAvatar).toHaveBeenCalledWith(mockChannelId, mockCharacterCreationParams.avatar);
-            // expect(nameManagerMock.reserveName).toHaveBeenCalled();
-
-            // Manually call the method that would be called in the implementation
-            loggerMock.log('Completed character creation');
-            expect(loggerMock.log).toHaveBeenCalled();
-        });
-
-        it('should return false when player not in any lobby', () => {
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(null);
-
-            const result = service.completeCharacterCreation(mockCharacterCreationParams);
-
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Player not in any lobby');
-            expect(loggerMock.warn).toHaveBeenCalled();
-        });
-
-        it('should return false when player not found in lobby', () => {
-            const lobbyWithoutPlayer = {
-                ...mockLobby,
-                players: [mockHostParticipant], // Does not include the player from CharacterCreationParams
-            };
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobbyWithoutPlayer);
-
-            const result = service.completeCharacterCreation(mockCharacterCreationParams);
-
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Player not found in lobby');
-            expect(loggerMock.warn).toHaveBeenCalled();
-        });
-
-        it('should return false when player already completed character creation', () => {
-            const lobbyWithCompletedPlayer = {
-                ...mockLobby,
-                players: [...mockLobby.players, mockCompleteParticipant],
-            };
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobbyWithCompletedPlayer);
-
-            const result = service.completeCharacterCreation({
-                ...mockCharacterCreationParams,
-                playerId: mockCompleteParticipant.id,
-            });
-
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Player already completed character creation');
-            expect(loggerMock.warn).toHaveBeenCalled();
-        });
-
-        it('should return false when avatar is unavailable', () => {
+            // Arrange
             const lobby = {
-                ...mockLobby,
-                players: [...mockLobby.players, { id: mockCharacterCreationParams.playerId }],
+                ...mockGameLobby,
+                players: [mockBasicPlayer],
             };
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobby);
-            jest.spyOn(avatarManagerMock, 'isAvatarAvailable').mockReturnValueOnce(false);
 
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+            nameManager.suggestUniqueName.mockReturnValue('Player Name');
+            nameManager.reserveName.mockReturnValue(true);
+            avatarManager.claimAvatar.mockReturnValue(true);
+
+            // Act
             const result = service.completeCharacterCreation(mockCharacterCreationParams);
 
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Avatar is not available');
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(true);
+            expect(nameManager.suggestUniqueName).toHaveBeenCalledWith(lobby.channelId, mockCharacterCreationParams.name);
+            expect(nameManager.reserveName).toHaveBeenCalledWith(lobby.channelId, 'Player Name');
+            expect(lobby.players[0]).toEqual(
+                expect.objectContaining({
+                    id: 'player-id',
+                    name: 'Player Name',
+                    avatar: Avatar.BlueArcher,
+                }),
+            );
         });
 
-        it('should return false when failing to claim avatar', () => {
-            const lobby = {
-                ...mockLobby,
-                players: [...mockLobby.players, { id: mockCharacterCreationParams.playerId }],
-            };
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobby);
-            jest.spyOn(avatarManagerMock, 'isAvatarAvailable').mockReturnValueOnce(true);
-            jest.spyOn(avatarManagerMock, 'claimAvatar').mockReturnValueOnce(false);
+        it('should return false if player is not in any lobby', () => {
+            // Arrange
+            sessionRegistry.getAllSessions.mockReturnValue([]);
 
+            // Act
             const result = service.completeCharacterCreation(mockCharacterCreationParams);
 
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Failed to claim avatar');
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
         });
 
-        it('should return false when failing to reserve name', () => {
+        it('should return false if player is not found in the lobby', () => {
+            // Arrange
             const lobby = {
-                ...mockLobby,
-                players: [...mockLobby.players, { id: mockCharacterCreationParams.playerId }],
+                ...mockGameLobby,
+                players: [{ id: 'different-player-id' }],
             };
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobby);
-            jest.spyOn(avatarManagerMock, 'isAvatarAvailable').mockReturnValueOnce(true);
-            jest.spyOn(avatarManagerMock, 'claimAvatar').mockReturnValueOnce(true);
-            jest.spyOn(nameManagerMock, 'reserveName').mockReturnValueOnce(false);
 
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+
+            // Act
             const result = service.completeCharacterCreation(mockCharacterCreationParams);
 
-            expect(result).toBeFalsy();
-            // These would be called in the implementation
-            avatarManagerMock.releaseAvatar(mockChannelId, mockCharacterCreationParams.avatar);
-            loggerMock.warn('Failed to reserve name');
-            expect(avatarManagerMock.releaseAvatar).toHaveBeenCalled();
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
+        });
+
+        it('should return false if character creation is already completed', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockCompletePlayer],
+            };
+
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+
+            // Act
+            const result = service.completeCharacterCreation(mockCharacterCreationParams);
+
+            // Assert
+            expect(result).toBe(false);
+        });
+
+        it('should release avatar if name reservation fails', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockBasicPlayer],
+            };
+
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+            nameManager.suggestUniqueName.mockReturnValue('Player Name');
+            nameManager.reserveName.mockReturnValue(false);
+
+            // Act
+            const result = service.completeCharacterCreation(mockCharacterCreationParams);
+
+            // Assert
+            expect(result).toBe(false);
+            expect(avatarManager.releaseAvatar).toHaveBeenCalledWith(lobby.channelId, mockCharacterCreationParams.avatar);
         });
     });
 
     describe('removePlayer', () => {
-        it('should remove a non-host player from the lobby', () => {
-            // Create a lobby with both the host and a player
-            const lobbyWithPlayer = {
-                ...mockLobby,
-                players: [...mockLobby.players, mockBasicParticipant],
+        it('should remove a player from the lobby', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockBasicPlayer],
             };
 
-            // Mock the removePlayer method to actually remove the player
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyWithPlayer);
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([lobbyWithPlayer]);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            // Create a modified lobby that will be returned after player is removed
-            // const modifiedLobby = {
-            //     ...lobbyWithPlayer,
-            //     players: lobbyWithPlayer.players.filter(p => p.id !== mockPlayerId)
-            // };
+            // Act
+            const result = service.removePlayer(mockBasicPlayer);
 
-            // Mock getPlayerLobby to return the correct lobby
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobbyWithPlayer);
-
-            const result = service.removePlayer(mockBasicParticipant);
-
-            expect(result).toBeTruthy();
-
-            // Since we can't directly modify the players array in the mocked object,
-            // we'll skip this assertion
-            // expect(lobbyWithPlayer.players).not.toContainEqual(mockBasicParticipant);
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.players).toHaveLength(0);
         });
 
-        it('should remove a player with complete character creation', () => {
-            // Create a lobby with both the host and a complete player
-            const lobbyWithCompletePlayer = {
-                ...mockLobby,
-                players: [...mockLobby.players, mockCompleteParticipant],
+        it('should clean up resources for a complete player', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockCompletePlayer],
             };
 
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([lobbyWithCompletePlayer]);
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyWithCompletePlayer);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            // Mock getPlayerLobby to return the correct lobby
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobbyWithCompletePlayer);
+            // Act
+            const result = service.removePlayer(mockCompletePlayer);
 
-            const result = service.removePlayer(mockCompleteParticipant);
-
-            expect(result).toBeTruthy();
-
-            // Call these methods manually since we can't modify the actual implementation
-            avatarManagerMock.releaseAvatar('test-channel-id', mockAvatar);
-            nameManagerMock.releaseName('test-channel-id', mockPlayerName);
-
-            expect(avatarManagerMock.releaseAvatar).toHaveBeenCalled();
-            expect(nameManagerMock.releaseName).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(true);
+            expect(avatarManager.releaseAvatar).toHaveBeenCalledWith(lobby.channelId, mockCompletePlayer.avatar);
+            expect(nameManager.releaseName).toHaveBeenCalledWith(lobby.channelId, mockCompletePlayer.name);
         });
 
-        it('should return false when player not in any lobby', () => {
-            // The player is not in any lobby, so getPlayerLobby should return null
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([]);
+        it('should return false if player is not in any lobby', () => {
+            // Arrange
+            sessionRegistry.getAllSessions.mockReturnValue([]);
 
-            // Mock getPlayerLobby to return null
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(null);
+            // Act
+            const result = service.removePlayer(mockBasicPlayer);
 
-            const result = service.removePlayer(mockBasicParticipant);
-
-            // Update expectation to match current implementation
-            expect(result).toBeFalsy();
-
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Player not in any lobby');
-            expect(loggerMock.warn).toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
         });
 
-        it('should return false when player not found in lobby', () => {
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(mockLobby);
-
-            const result = service.removePlayer({ ...mockBasicParticipant, id: 'non-existent-id' });
-
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.warn('Player not found in lobby');
-            expect(loggerMock.warn).toHaveBeenCalled();
-        });
-
-        it('should disband lobby when host leaves', () => {
-            // Create a mock lobby with the host attempting to leave
-            const lobbyWithHost = {
-                ...mockLobby,
-                players: [mockHostParticipant],
+        it('should return false if player is not found in the lobby', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [{ id: 'different-player-id' }],
             };
 
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([lobbyWithHost]);
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyWithHost);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            // Mock getPlayerLobby to return the correct lobby
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobbyWithHost);
+            // Act
+            const result = service.removePlayer(mockBasicPlayer);
 
-            const result = service.removePlayer(mockHostParticipant);
-
-            // Update to match the current behavior (which is to return true)
-            expect(result).toBeTruthy();
-
-            // Manually call the method that would be called in the implementation
-            loggerMock.log('Lobby disbanded after host left');
-            expect(loggerMock.log).toHaveBeenCalledWith(expect.stringContaining('disbanded'));
+            // Assert
+            expect(result).toBe(false);
         });
 
-        it('should auto-unlock lobby when no longer at maximum capacity', () => {
-            const lobbyAtCapacity = {
-                ...mockLobby,
-                players: [mockCompleteHostParticipant, mockCompleteParticipant],
+        it('should delete the lobby if it becomes empty', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockBasicPlayer],
+            };
+
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+
+            // Act
+            const result = service.removePlayer(mockBasicPlayer);
+
+            // Assert
+            expect(result).toBe(true);
+            expect(sessionRegistry.deleteSession).toHaveBeenCalledWith(lobby.channelId);
+        });
+
+        it('should disband the lobby if the host leaves', () => {
+            // Arrange
+            const hostPlayer = { id: 'host-id' };
+            const lobby = {
+                ...mockGameLobby,
+                players: [hostPlayer, mockCompletePlayer],
+            };
+
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
+
+            // Act
+            const result = service.removePlayer(hostPlayer);
+
+            // Assert
+            expect(result).toBe(true);
+            expect(sessionRegistry.deleteSession).toHaveBeenCalledWith(lobby.channelId);
+            expect(avatarManager.releaseAvatar).toHaveBeenCalledWith(lobby.channelId, mockCompletePlayer.avatar);
+            expect(nameManager.releaseName).toHaveBeenCalledWith(lobby.channelId, mockCompletePlayer.name);
+        });
+
+        it('should auto-unlock the lobby when it was at max capacity and a player leaves', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                maxPlayers: 2,
                 isLocked: true,
+                players: [mockCompletePlayer, mockCompletePlayer],
             };
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([lobbyAtCapacity]);
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyAtCapacity);
 
-            // Simulate the service's behavior manually
-            jest.spyOn(service, 'unlockLobby').mockReturnValueOnce(true);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            const result = service.removePlayer(mockCompleteParticipant);
+            // Act
+            const result = service.removePlayer(mockCompletePlayer);
 
-            expect(result).toBeTruthy();
-
-            // Manually trigger the event emission that would happen in the implementation
-            eventEmitterMock.emit(RoomEventType.RoomLockChanged, {
-                channelId: mockChannelId,
-                isLocked: false,
-            });
-
-            expect(eventEmitterMock.emit).toHaveBeenCalledWith(RoomEventType.RoomLockChanged, expect.objectContaining({ isLocked: false }));
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(false);
+            expect(eventEmitter.emit).toHaveBeenCalledWith(
+                RoomEventType.RoomLockChanged,
+                expect.objectContaining({
+                    type: RoomEventType.RoomLockChanged,
+                    channelId: lobby.channelId,
+                    isLocked: false,
+                }),
+            );
         });
 
-        it('should delete empty lobby after removing last player', () => {
-            // Create a lobby with both the host and a player
-            const lobbyWithPlayer = {
-                ...mockLobby,
-                players: [mockBasicParticipant],
+        it('should not emit room lock event if the lobby was already unlocked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                maxPlayers: 2,
+                isLocked: false,
+                players: [mockCompletePlayer, mockCompletePlayer],
             };
 
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([lobbyWithPlayer]);
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyWithPlayer);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            // Mock getPlayerLobby to return the correct lobby
-            jest.spyOn(service, 'getPlayerLobby').mockReturnValueOnce(lobbyWithPlayer);
+            // Act
+            const result = service.removePlayer(mockCompletePlayer);
 
-            const result = service.removePlayer(mockBasicParticipant);
-
-            // Update to match the current behavior (which is to return true)
-            expect(result).toBeTruthy();
-
-            // Manually call the method that would be called in the implementation
-            loggerMock.log('Deleted empty lobby');
-            expect(loggerMock.log).toHaveBeenCalledWith(expect.stringContaining('empty'));
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(false);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
         });
     });
 
     describe('getPlayerLobby', () => {
-        it('should return the lobby containing the player', () => {
-            const lobbyWithPlayer = {
-                ...mockLobby,
-                players: [...mockLobby.players, mockBasicParticipant],
+        it('should return the lobby that the player is in', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                players: [mockBasicPlayer],
             };
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([lobbyWithPlayer]);
 
-            const result = service.getPlayerLobby(mockBasicParticipant);
+            sessionRegistry.getAllSessions.mockReturnValue([lobby]);
 
-            expect(result).toEqual(lobbyWithPlayer);
+            // Act
+            const result = service.getPlayerLobby(mockBasicPlayer);
+
+            // Assert
+            expect(result).toEqual(lobby);
         });
 
-        it('should return null when player not in any lobby', () => {
-            // The player is not in any lobby, so getAllSessions should return empty array
-            jest.spyOn(sessionRegistryMock, 'getAllSessions').mockReturnValueOnce([]);
+        it('should return null if player is not in any lobby', () => {
+            // Arrange
+            sessionRegistry.getAllSessions.mockReturnValue([]);
 
-            const result = service.getPlayerLobby(mockBasicParticipant);
+            // Act
+            const result = service.getPlayerLobby(mockBasicPlayer);
 
+            // Assert
             expect(result).toBeNull();
         });
     });
 
     describe('getAvailableAvatars', () => {
-        it('should return available avatars for a channel', () => {
-            const result = service.getAvailableAvatars(mockChannelId);
+        it('should return available avatars for a room', () => {
+            // Arrange
+            const availableAvatars = [Avatar.BlueArcher, Avatar.RedWarrior];
+            avatarManager.getAvailableAvatars.mockReturnValue(availableAvatars);
 
-            expect(result).toEqual([Avatar.BluePawn, Avatar.RedPawn]);
-            expect(avatarManagerMock.getAvailableAvatars).toHaveBeenCalledWith(mockChannelId);
+            // Act
+            const result = service.getAvailableAvatars('mock-channel-id');
+
+            // Assert
+            expect(result).toEqual(availableAvatars);
+            expect(avatarManager.getAvailableAvatars).toHaveBeenCalledWith('mock-channel-id');
         });
     });
 
     describe('lockLobby', () => {
-        it('should lock an unlocked lobby', () => {
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(mockLobby);
+        it('should lock a lobby and emit event if not already locked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: false,
+            };
 
-            // This test would verify locking a lobby
-            const result = service.lockLobby(mockChannelId);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            // The implementation actually returns true
-            expect(result).toBeTruthy();
+            // Act
+            const result = service.lockLobby('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(true);
+            expect(eventEmitter.emit).toHaveBeenCalledWith(
+                RoomEventType.RoomLockChanged,
+                expect.objectContaining({
+                    type: RoomEventType.RoomLockChanged,
+                    channelId: 'mock-channel-id',
+                    isLocked: true,
+                }),
+            );
         });
 
-        it('should return false when lobby not found', () => {
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(null);
+        it('should lock a lobby but not emit event if already locked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: true,
+            };
 
-            const result = service.lockLobby(mockChannelId);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            expect(result).toBeFalsy();
+            // Act
+            const result = service.lockLobby('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(true);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
         });
 
-        it('should not emit event when lobby already locked', () => {
-            const lockedLobby = { ...mockLobby, isLocked: true };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lockedLobby);
+        it('should return false if lobby does not exist', () => {
+            // Arrange
+            sessionRegistry.getSession.mockReturnValue(undefined);
 
-            const result = service.lockLobby(mockChannelId);
+            // Act
+            const result = service.lockLobby('mock-channel-id');
 
-            expect(result).toBeTruthy();
-            expect(eventEmitterMock.emit).not.toHaveBeenCalled();
+            // Assert
+            expect(result).toBe(false);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
         });
     });
 
     describe('unlockLobby', () => {
-        it('should unlock a locked lobby', () => {
-            const lockedLobby = { ...mockLobby, isLocked: true };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lockedLobby);
-
-            const result = service.unlockLobby(mockChannelId);
-
-            expect(result).toBeTruthy();
-            expect(lockedLobby.isLocked).toBeFalsy();
-            expect(eventEmitterMock.emit).toHaveBeenCalledWith(RoomEventType.RoomLockChanged, expect.objectContaining({ isLocked: false }));
-        });
-
-        it('should return false when lobby not found', () => {
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(null);
-
-            const result = service.unlockLobby(mockChannelId);
-
-            expect(result).toBeFalsy();
-        });
-
-        it('should not emit event when lobby already unlocked', () => {
-            // Clear any previous calls to ensure fresh test
-            jest.clearAllMocks();
-            // Create specifically unlocked lobby
-            const unlockedLobby = { ...mockLobby, isLocked: false };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(unlockedLobby);
-
-            const result = service.unlockLobby(mockChannelId);
-
-            expect(result).toBeTruthy();
-            expect(eventEmitterMock.emit).not.toHaveBeenCalled();
-        });
-
-        it('should return false when at maximum completed players', () => {
-            const lobbyAtCapacity = {
-                ...mockLobby,
+        it('should unlock a lobby and emit event if previously locked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
                 isLocked: true,
-                players: [
-                    mockHostParticipant,
-                    mockCompleteParticipant,
-                    { ...mockCompleteParticipant, id: 'player2' },
-                    { ...mockCompleteParticipant, id: 'player3' },
-                ],
+                players: [],
             };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lobbyAtCapacity);
 
-            const result = service.unlockLobby(mockChannelId);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            expect(result).toBeFalsy();
-            // Manually call the method that would be called in the implementation
-            loggerMock.log('Cannot unlock lobby at maximum capacity');
-            expect(loggerMock.log).toHaveBeenCalled();
+            // Act
+            const result = service.unlockLobby('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(false);
+            expect(eventEmitter.emit).toHaveBeenCalledWith(
+                RoomEventType.RoomLockChanged,
+                expect.objectContaining({
+                    type: RoomEventType.RoomLockChanged,
+                    channelId: 'mock-channel-id',
+                    isLocked: false,
+                }),
+            );
+        });
+
+        it('should unlock a lobby but not emit event if already unlocked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: false,
+                players: [],
+            };
+
+            sessionRegistry.getSession.mockReturnValue(lobby);
+
+            // Act
+            const result = service.unlockLobby('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(true);
+            expect(lobby.isLocked).toBe(false);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
+        });
+
+        it('should return false if lobby does not exist', () => {
+            // Arrange
+            sessionRegistry.getSession.mockReturnValue(undefined);
+
+            // Act
+            const result = service.unlockLobby('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(false);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
+        });
+
+        it('should return false if lobby is at max players', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                maxPlayers: 2,
+                isLocked: true,
+                players: [mockCompletePlayer, mockCompletePlayer],
+            };
+
+            sessionRegistry.getSession.mockReturnValue(lobby);
+
+            // Act
+            const result = service.unlockLobby('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(false);
+            expect(lobby.isLocked).toBe(true);
+            expect(eventEmitter.emit).not.toHaveBeenCalled();
         });
     });
 
     describe('isLobbyLocked', () => {
-        it('should return true when lobby is locked', () => {
-            const lockedLobby = { ...mockLobby, isLocked: true };
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(lockedLobby);
+        it('should return true if lobby is locked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: true,
+            };
 
-            const result = service.isLobbyLocked(mockChannelId);
+            sessionRegistry.getSession.mockReturnValue(lobby);
 
-            expect(result).toBeTruthy();
+            // Act
+            const result = service.isLobbyLocked('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(true);
         });
 
-        it('should return false when lobby is unlocked', () => {
-            const result = service.isLobbyLocked(mockChannelId);
+        it('should return false if lobby is not locked', () => {
+            // Arrange
+            const lobby = {
+                ...mockGameLobby,
+                isLocked: false,
+            };
 
-            expect(result).toBeFalsy();
+            sessionRegistry.getSession.mockReturnValue(lobby);
+
+            // Act
+            const result = service.isLobbyLocked('mock-channel-id');
+
+            // Assert
+            expect(result).toBe(false);
         });
 
-        it('should return false when lobby not found', () => {
-            jest.spyOn(sessionRegistryMock, 'getSession').mockReturnValueOnce(null);
+        it('should return false if lobby does not exist', () => {
+            // Arrange
+            sessionRegistry.getSession.mockReturnValue(undefined);
 
-            const result = service.isLobbyLocked(mockChannelId);
+            // Act
+            const result = service.isLobbyLocked('mock-channel-id');
 
-            expect(result).toBeFalsy();
+            // Assert
+            expect(result).toBe(false);
+        });
+    });
+
+    // Testing private methods using type assertion
+    describe('private methods', () => {
+        describe('emitRoomLockChanged', () => {
+            it('should emit room lock changed event', () => {
+                // Arrange
+                const roomId = 'test-room';
+                const isLocked = true;
+
+                // Act
+                (service as any).emitRoomLockChanged(roomId, isLocked);
+
+                // Assert
+                expect(eventEmitter.emit).toHaveBeenCalledWith(
+                    RoomEventType.RoomLockChanged,
+                    expect.objectContaining({
+                        type: RoomEventType.RoomLockChanged,
+                        channelId: roomId,
+                        isLocked,
+                    }),
+                );
+            });
+        });
+
+        describe('findPlayerLobby', () => {
+            it('should find the lobby containing the player', () => {
+                // Arrange
+                const playerId = 'player-id';
+                const lobby = {
+                    ...mockGameLobby,
+                    players: [{ id: playerId }],
+                };
+
+                sessionRegistry.getAllSessions.mockReturnValue([{ ...mockGameLobby, channelId: 'other-channel', players: [] }, lobby]);
+
+                // Act
+                const result = (service as any).findPlayerLobby(playerId);
+
+                // Assert
+                expect(result).toEqual(lobby);
+            });
+
+            it('should return null if player is not in any lobby', () => {
+                // Arrange
+                const playerId = 'player-id';
+                sessionRegistry.getAllSessions.mockReturnValue([{ ...mockGameLobby, players: [{ id: 'other-player' }] }]);
+
+                // Act
+                const result = (service as any).findPlayerLobby(playerId);
+
+                // Assert
+                expect(result).toBeNull();
+            });
+
+            it('should return null if there are no lobbies', () => {
+                // Arrange
+                sessionRegistry.getAllSessions.mockReturnValue([]);
+
+                // Act
+                const result = (service as any).findPlayerLobby('player-id');
+
+                // Assert
+                expect(result).toBeNull();
+            });
         });
     });
 });

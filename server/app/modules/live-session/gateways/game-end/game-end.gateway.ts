@@ -28,14 +28,15 @@ import { GameEndedEventDto, GameEndReason, GameSocketEvent } from '@common/dtos/
 @UsePipes(new ValidationPipe())
 export class GameEndGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(GameEndGateway.name);
-    private readonly eventSubscriptions = new Set<EventSubscription>();
-    private readonly activeRooms = new Set<string>();
-    private readonly subscriberId = 'game-end-gateway';
 
     @Inject() private readonly eventBus: EventBusService;
     @Inject() private readonly sessionOrchestrator: LiveSessionOrchestrator;
     @Inject() private readonly sessionTransitionService: SessionTransitionService;
+
+    private readonly logger = new Logger(GameEndGateway.name);
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly activeRooms = new Set<string>();
+    private readonly subscriberId = 'game-end-gateway';
 
     onModuleInit(): void {
         try {

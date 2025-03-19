@@ -11,20 +11,11 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
+import { KickPlayerResult } from '@app/modules/live-session/interfaces/room-management.interfaces';
 import { GatewayServicesConfig } from '@app/modules/live-session/services/gateway-services.config';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
 import { KickPlayerRequestDto, LeaveRoomRequestDto, PlayerKickedResponseDto, WaitingRoomEvent } from '@common/dtos/room-event.dto';
-
-/**
- * @interface KickPlayerResult
- * @description Result of kicking a player
- */
-interface KickPlayerResult {
-    readonly success: boolean;
-    readonly playerId: string;
-    readonly errorMessage?: string;
-}
 
 /**
  * @class RoomManagementGateway
@@ -43,22 +34,6 @@ export class RoomManagementGateway implements OnGatewayInit, OnGatewayConnection
         @Inject(WaitingRoomService) private readonly waitingRoomService: WaitingRoomService,
         @Inject(GatewayServicesConfig) private readonly gatewayServices: GatewayServicesConfig,
     ) {}
-
-    onModuleInit(): void {
-        try {
-            this.logger.log('Room Management Gateway initializing');
-        } catch (error) {
-            this.handleError('Error during Room Management Gateway initialization', error);
-        }
-    }
-
-    onModuleDestroy(): void {
-        try {
-            this.logger.log('Room Management Gateway shutting down');
-        } catch (error) {
-            this.handleError('Error during Room Management Gateway cleanup', error);
-        }
-    }
 
     @SubscribeMessage(WaitingRoomEvent.LeaveRoom)
     handleLeaveSession(@ConnectedSocket() client: Socket, @MessageBody() data: LeaveRoomRequestDto): void {
@@ -103,6 +78,21 @@ export class RoomManagementGateway implements OnGatewayInit, OnGatewayConnection
                 success: false,
                 playerId: data.playerId,
             };
+        }
+    }
+    onModuleInit(): void {
+        try {
+            this.logger.log('Room Management Gateway initializing');
+        } catch (error) {
+            this.handleError('Error during Room Management Gateway initialization', error);
+        }
+    }
+
+    onModuleDestroy(): void {
+        try {
+            this.logger.log('Room Management Gateway shutting down');
+        } catch (error) {
+            this.handleError('Error during Room Management Gateway cleanup', error);
         }
     }
 

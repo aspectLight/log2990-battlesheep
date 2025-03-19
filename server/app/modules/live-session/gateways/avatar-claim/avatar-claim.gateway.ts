@@ -19,15 +19,16 @@ import { Avatar } from '@common/enums/avatar.enum';
 @Injectable()
 export class AvatarClaimGateway implements OnGatewayInit {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(AvatarClaimGateway.name);
-
-    private readonly playerAvatarMap = new Map<string, Map<string, Avatar>>();
 
     @Inject(AvatarManagerService)
     private readonly avatarManager: AvatarManagerService;
 
     @Inject(SessionRegistryService)
     private readonly sessionRegistry: SessionRegistryService;
+
+    private readonly logger = new Logger(AvatarClaimGateway.name);
+
+    private readonly playerAvatarMap = new Map<string, Map<string, Avatar>>();
 
     @SubscribeMessage(WaitingRoomEvent.ClaimAvatar)
     handleClaimAvatar(@ConnectedSocket() client: Socket, @MessageBody() data: ClaimAvatarRequestDto): ClaimAvatarResponseDto {

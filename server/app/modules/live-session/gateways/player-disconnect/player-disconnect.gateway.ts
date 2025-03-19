@@ -32,12 +32,6 @@ import { Attribute } from '@common/enums/attribute.enum';
 @Injectable()
 export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(PlayerDisconnectGateway.name);
-
-    private readonly playerRoomMap = new Map<string, string>();
-    private readonly socketPlayerMap = new Map<string, string>();
-    private readonly eventSubscriptions = new Set<EventSubscription>();
-    private readonly subscriberId = 'player-disconnect-gateway';
 
     @Inject(PlayerAbandonmentService)
     private readonly playerAbandonmentService: PlayerAbandonmentService;
@@ -47,6 +41,13 @@ export class PlayerDisconnectGateway implements OnGatewayInit, OnGatewayConnecti
 
     @Inject(LiveSessionOrchestrator)
     private readonly sessionOrchestrator: LiveSessionOrchestrator;
+
+    private readonly logger = new Logger(PlayerDisconnectGateway.name);
+
+    private readonly playerRoomMap = new Map<string, string>();
+    private readonly socketPlayerMap = new Map<string, string>();
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly subscriberId = 'player-disconnect-gateway';
 
     onModuleInit(): void {
         try {

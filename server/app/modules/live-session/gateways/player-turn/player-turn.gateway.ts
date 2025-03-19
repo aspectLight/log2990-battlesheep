@@ -13,11 +13,11 @@ import { PlayerEndTurnRequestDto, PlayerEndTurnResponseDto, PlayerSocketEvent } 
 })
 @Injectable()
 export class PlayerTurnGateway implements OnGatewayInit, OnModuleDestroy, OnModuleInit {
-    @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(PlayerTurnGateway.name);
-
     @Inject(TurnHandlerService)
     private readonly turnHandlerService: TurnHandlerService;
+
+    @WebSocketServer() private readonly server: Server;
+    private readonly logger = new Logger(PlayerTurnGateway.name);
 
     @SubscribeMessage(PlayerSocketEvent.EndTurn)
     handleEndTurn(@ConnectedSocket() client: Socket, @MessageBody() endTurnRequest: PlayerEndTurnRequestDto): PlayerEndTurnResponseDto {

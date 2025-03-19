@@ -24,16 +24,17 @@ import {
 @Injectable()
 export class PlayerPositionGateway implements OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(PlayerPositionGateway.name);
-    private readonly playerSockets = new Map<string, string>();
-    private readonly eventSubscriptions = new Set<EventSubscription>();
-    private readonly subscriberId = 'player-position-gateway';
 
     @Inject(EventBusService)
     private readonly eventBus: EventBusService;
 
     @Inject(PlayerMovementFacadeService)
     private readonly playerMovementService: PlayerMovementFacadeService;
+
+    private readonly logger = new Logger(PlayerPositionGateway.name);
+    private readonly playerSockets = new Map<string, string>();
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly subscriberId = 'player-position-gateway';
 
     @SubscribeMessage(PlayerSocketEvent.MoveToPosition)
     handleMoveToPosition(@ConnectedSocket() client: Socket, @MessageBody() data: PlayerMovementRequestDto): PlayerMovementResponseDto {

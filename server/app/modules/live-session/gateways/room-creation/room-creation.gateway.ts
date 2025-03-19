@@ -58,7 +58,6 @@ interface RoomCapacityInfo {
 @Injectable()
 export class RoomCreationGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(RoomCreationGateway.name);
 
     @Inject(SessionRegistryService)
     private readonly sessionRegistry: SessionRegistryService;
@@ -68,6 +67,8 @@ export class RoomCreationGateway implements OnGatewayInit, OnModuleInit, OnModul
 
     @Inject(GatewayServicesConfig)
     private readonly gatewayServices: GatewayServicesConfig;
+
+    private readonly logger = new Logger(RoomCreationGateway.name);
 
     @SubscribeMessage(WaitingRoomEvent.CreateRoom)
     async handleCreateSession(@ConnectedSocket() client: Socket, @MessageBody() data: CreateRoomRequestDto): Promise<RoomCreatedResponseDto> {

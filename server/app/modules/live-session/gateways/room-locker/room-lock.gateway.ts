@@ -37,22 +37,6 @@ export class RoomLockGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
         @Inject(WaitingRoomService) private readonly waitingRoomService: WaitingRoomService,
     ) {}
 
-    onModuleInit(): void {
-        try {
-            this.logger.log('Room Lock Gateway initializing');
-        } catch (error) {
-            this.handleError('Error during Room Lock Gateway initialization', error);
-        }
-    }
-
-    onModuleDestroy(): void {
-        try {
-            this.logger.log('Room Lock Gateway shutting down');
-        } catch (error) {
-            this.handleError('Error during Room Lock Gateway cleanup', error);
-        }
-    }
-
     @SubscribeMessage(WaitingRoomEvent.LockRoom)
     handleLockRoom(@ConnectedSocket() client: Socket, @MessageBody() data: ToggleRoomLockRequestDto): ToggleRoomLockResponseDto {
         try {
@@ -78,6 +62,22 @@ export class RoomLockGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
                 success: false,
                 isLocked: true,
             };
+        }
+    }
+
+    onModuleInit(): void {
+        try {
+            this.logger.log('Room Lock Gateway initializing');
+        } catch (error) {
+            this.handleError('Error during Room Lock Gateway initialization', error);
+        }
+    }
+
+    onModuleDestroy(): void {
+        try {
+            this.logger.log('Room Lock Gateway shutting down');
+        } catch (error) {
+            this.handleError('Error during Room Lock Gateway cleanup', error);
         }
     }
 

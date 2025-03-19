@@ -68,6 +68,16 @@ export class SessionTransitionGateway implements OnGatewayInit, OnModuleInit, On
         @Inject(GameService) private readonly gameService: GameService,
     ) {}
 
+    @SubscribeMessage(WaitingRoomEvent.StartLiveSession)
+    async handleStartGame(@ConnectedSocket() client: Socket, @MessageBody() data: StartLiveSessionRequestDto): Promise<StartLiveSessionResponseDto> {
+        try {
+            const sessionParams = this.createSessionParams(client.id, data.roomId);
+            return await this.processGameStart(sessionParams);
+        } catch (error) {
+            return this.handleGameStartError(error);
+        }
+    }
+
     onModuleInit(): void {
         try {
             this.logger.log('Session Transition Gateway initializing');
@@ -81,16 +91,6 @@ export class SessionTransitionGateway implements OnGatewayInit, OnModuleInit, On
             this.logger.log('Session Transition Gateway shutting down');
         } catch (error) {
             this.handleError('Error during Session Transition Gateway cleanup', error);
-        }
-    }
-
-    @SubscribeMessage(WaitingRoomEvent.StartLiveSession)
-    async handleStartGame(@ConnectedSocket() client: Socket, @MessageBody() data: StartLiveSessionRequestDto): Promise<StartLiveSessionResponseDto> {
-        try {
-            const sessionParams = this.createSessionParams(client.id, data.roomId);
-            return await this.processGameStart(sessionParams);
-        } catch (error) {
-            return this.handleGameStartError(error);
         }
     }
 

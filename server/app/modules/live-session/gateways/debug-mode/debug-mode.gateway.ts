@@ -10,9 +10,10 @@ import { Server, Socket } from 'socket.io';
 @Injectable()
 export class DebugModeGateway {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(DebugModeGateway.name);
 
     @Inject() private readonly sessionOrchestrator: LiveSessionOrchestrator;
+
+    private readonly logger = new Logger(DebugModeGateway.name);
 
     @SubscribeMessage(DebugModeEventType.ToggleDebugMode)
     handleToggleDebugMode(@ConnectedSocket() client: Socket, @MessageBody() data: DebugModeToggleRequestDto): DebugModeToggleResponseDto {

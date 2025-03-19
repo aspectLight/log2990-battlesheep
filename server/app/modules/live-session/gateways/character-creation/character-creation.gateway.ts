@@ -31,7 +31,6 @@ import {
 @Injectable()
 export class CharacterCreationGateway implements OnGatewayInit {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(CharacterCreationGateway.name);
 
     @Inject(SessionRegistryService)
     private readonly sessionRegistry: SessionRegistryService;
@@ -41,6 +40,8 @@ export class CharacterCreationGateway implements OnGatewayInit {
 
     @Inject(GatewayServicesConfig)
     private readonly gatewayServices: GatewayServicesConfig;
+
+    private readonly logger = new Logger(CharacterCreationGateway.name);
 
     @SubscribeMessage(WaitingRoomEvent.CompleteCharacterCreation)
     handleCompleteCharacterCreation(

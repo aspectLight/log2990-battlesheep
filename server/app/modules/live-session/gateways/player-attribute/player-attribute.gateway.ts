@@ -21,12 +21,13 @@ import { PlayerAttributeUpdatedEventDto, PlayerSocketEvent } from '@common/dtos/
 @UsePipes(new ValidationPipe())
 export class PlayerAttributeGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(PlayerAttributeGateway.name);
-    private readonly eventSubscriptions = new Set<EventSubscription>();
-    private readonly subscriberId = 'player-attribute-gateway';
 
     @Inject(EventBusService)
     private readonly eventBus: EventBusService;
+
+    private readonly logger = new Logger(PlayerAttributeGateway.name);
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly subscriberId = 'player-attribute-gateway';
 
     onModuleInit(): void {
         try {

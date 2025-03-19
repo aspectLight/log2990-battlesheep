@@ -92,22 +92,6 @@ export class RoomJoinGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
         @Inject(GatewayServicesConfig) private readonly gatewayServices: GatewayServicesConfig,
     ) {}
 
-    onModuleInit(): void {
-        try {
-            this.logger.log('Room Join Gateway initializing');
-        } catch (error) {
-            this.handleError('Error during Room Join Gateway initialization', error);
-        }
-    }
-
-    onModuleDestroy(): void {
-        try {
-            this.logger.log('Room Join Gateway shutting down');
-        } catch (error) {
-            this.handleError('Error during Room Join Gateway cleanup', error);
-        }
-    }
-
     @SubscribeMessage(WaitingRoomEvent.JoinRoom)
     handleJoinSession(@ConnectedSocket() client: Socket, @MessageBody() data: JoinRoomRequestDto): RoomJoinedResponseDto {
         try {
@@ -122,6 +106,22 @@ export class RoomJoinGateway implements OnGatewayInit, OnModuleInit, OnModuleDes
         } catch (error) {
             this.handleError('Error joining session', error);
             return this.createErrorResponse(RoomFailureReason.ServerError);
+        }
+    }
+
+    onModuleInit(): void {
+        try {
+            this.logger.log('Room Join Gateway initializing');
+        } catch (error) {
+            this.handleError('Error during Room Join Gateway initialization', error);
+        }
+    }
+
+    onModuleDestroy(): void {
+        try {
+            this.logger.log('Room Join Gateway shutting down');
+        } catch (error) {
+            this.handleError('Error during Room Join Gateway cleanup', error);
         }
     }
 

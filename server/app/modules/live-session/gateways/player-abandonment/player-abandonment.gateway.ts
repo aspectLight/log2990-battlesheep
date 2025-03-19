@@ -28,10 +28,6 @@ import { Attribute } from '@common/enums/attribute.enum';
 @Injectable()
 export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(PlayerAbandonmentGateway.name);
-
-    private readonly eventSubscriptions = new Set<EventSubscription>();
-    private readonly subscriberId = 'player-abandonment-gateway';
 
     @Inject(PlayerAbandonmentService)
     private readonly playerAbandonmentService: PlayerAbandonmentService;
@@ -41,6 +37,11 @@ export class PlayerAbandonmentGateway implements OnGatewayInit, OnModuleInit, On
 
     @Inject(LiveSessionOrchestrator)
     private readonly sessionOrchestrator: LiveSessionOrchestrator;
+
+    private readonly logger = new Logger(PlayerAbandonmentGateway.name);
+
+    private readonly eventSubscriptions = new Set<EventSubscription>();
+    private readonly subscriberId = 'player-abandonment-gateway';
 
     @SubscribeMessage(PlayerSocketEvent.Abandon)
     handlePlayerAbandon(@ConnectedSocket() client: Socket, @MessageBody() abandonmentRequest: PlayerAbandonmentRequestDto): boolean {

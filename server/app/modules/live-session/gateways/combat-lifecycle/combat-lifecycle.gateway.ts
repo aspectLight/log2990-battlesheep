@@ -32,11 +32,12 @@ import { GameEndReason } from '@common/dtos/game-event.dto';
 @Injectable()
 export class CombatLifecycleGateway implements OnGatewayInit {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(CombatLifecycleGateway.name);
 
     @Inject() private readonly combatService: CombatService;
     @Inject() private readonly sessionOrchestrator: LiveSessionOrchestrator;
     @Inject() private readonly gameEndGateway: GameEndGateway;
+
+    private readonly logger = new Logger(CombatLifecycleGateway.name);
 
     @SubscribeMessage(CombatSocketEvent.Initialize)
     handleCombatInitialization(
