@@ -75,12 +75,12 @@ export class NameManagerService {
             return originalName;
         }
 
-        let counter = 1;
-        let suggestedName = `${originalName}${counter}`;
+        let counter = 2;
+        let suggestedName = `${originalName}-${counter}`;
 
         while (!this.isNameAvailable(sessionId, suggestedName) && counter < MAX_NAME_SUGGESTION_ATTEMPTS) {
             counter++;
-            suggestedName = `${originalName}${counter}`;
+            suggestedName = `${originalName}-${counter}`;
         }
 
         this.logger.log(`Suggested unique name '${suggestedName}' for original name '${originalName}'`);

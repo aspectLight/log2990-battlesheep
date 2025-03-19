@@ -55,10 +55,8 @@ export class PlayerMovementFacadeService {
     handleCombatRespawn(channelId: string, playerId: string, allPlayers: SessionParticipant[]): { success: boolean; newPosition?: GridCoordinate } {
         this.logger.log(`Handling combat respawn for player ${playerId} in channel ${channelId}`);
 
-        // Cancel any existing movement
         this.movementAnimation.cancelExistingMovement(channelId, playerId);
 
-        // Find a respawn position
         const respawnPosition = this.movementCore.findRespawnPosition(channelId, playerId, allPlayers);
         if (!respawnPosition.success) {
             return { success: false };
@@ -66,20 +64,16 @@ export class PlayerMovementFacadeService {
 
         const newPosition = respawnPosition.newPosition;
 
-        // Update player position
         const updated = this.movementCore.updatePlayerPosition(channelId, playerId, newPosition);
         if (!updated) {
             this.logger.warn(`Failed to update player ${playerId} position`);
             return { success: false };
         }
 
-        // Emit position update event
         this.movementAnimation.emitPositionUpdated(channelId, playerId, newPosition, PositionUpdateType.CombatRespawn);
 
-        // Calculate possible moves from the new position
         const possibleMoves = this.calculatePossibleMovesForPlayer(channelId, playerId);
 
-        // Emit movement completed event
         this.movementAnimation.emitMovementCompleted(channelId, playerId, newPosition, possibleMoves);
 
         this.logger.log(`Player ${playerId} respawned at position (${newPosition.row},${newPosition.col})`);
@@ -96,20 +90,16 @@ export class PlayerMovementFacadeService {
         try {
             this.logger.log(`Processing movement request for player ${playerId} to position (${destination.row},${destination.col})`);
 
-            // Cancel any existing movement animation
             this.movementAnimation.cancelExistingMovement(channelId, playerId);
 
-            // Get session
             const session = this.sessionOrchestrator.getSession(channelId);
             if (!session) {
                 this.logger.warn(`Session ${channelId} not found`);
                 return false;
             }
 
-            // Check if debug mode is enabled
             const isDebugModeEnabled = session.state.debugModeEnabled || false;
 
-            // Handle movement differently based on mode
             if (isDebugModeEnabled) {
                 return this.teleportPlayer(channelId, playerId, destination, session);
             } else {
@@ -127,7 +117,6 @@ export class PlayerMovementFacadeService {
      * Skips path validation, just checks if the destination is valid
      */
     private teleportPlayer(channelId: string, playerId: string, destination: GridCoordinate, session: LiveSession): boolean {
-        // Check if destination is out of bounds
         const isOutOfBounds =
             destination.row < 0 ||
             destination.row >= session.worldMap.terrain.length ||
@@ -139,7 +128,6 @@ export class PlayerMovementFacadeService {
             return false;
         }
 
-        // Check if destination is occupied by another player
         const isPositionOccupied = session.participants.some(
             (p) => p.id !== playerId && !p.hasAbandoned && p.position.row === destination.row && p.position.col === destination.col,
         );
@@ -180,7 +168,6 @@ export class PlayerMovementFacadeService {
             return false;
         }
 
-        // Emit position updated event
         const positionEvent: PlayerPositionUpdatedEvent = {
             type: PlayerEventType.PositionUpdated,
             channelId,
@@ -190,10 +177,8 @@ export class PlayerMovementFacadeService {
         };
         this.eventBus.emit(PlayerEventType.PositionUpdated, positionEvent);
 
-        // Calculate possible moves
         const possibleMoves = this.calculatePossibleMovesForPlayer(channelId, playerId);
 
-        // Emit movement completed event
         const completedEvent: MovementCompletedEvent = {
             type: PlayerEventType.MovementCompleted,
             channelId,
@@ -211,28 +196,23 @@ export class PlayerMovementFacadeService {
      * Process regular movement with path validation and movement points
      */
     private processRegularMovement(channelId: string, playerId: string, destination: GridCoordinate): boolean {
-        // Validate and calculate movement path
         const pathResult = this.movementCore.validateAndCalculateMovementPath(channelId, playerId, destination);
 
-        // Check if path is valid
         if (!pathResult.valid) {
             this.logger.warn(`Invalid movement path for player ${playerId} to destination (${destination.row},${destination.col})`);
             return false;
         }
 
-        // Check if path exists
         if (!pathResult.path || pathResult.path.length === 0) {
             this.logger.warn(`No valid path found for player ${playerId} to destination (${destination.row},${destination.col})`);
             return false;
         }
 
-        // Check if movement points calculation succeeded
         if (pathResult.newMovementPoints === undefined) {
             this.logger.warn(`Movement points calculation failed for player ${playerId}`);
             return false;
         }
 
-        // Update movement points
         const pointsUpdated = this.movementCore.updateMovementPoints(channelId, playerId, pathResult.newMovementPoints);
         if (!pointsUpdated) {
             this.logger.error(`Failed to update movement points for player ${playerId}`);
@@ -241,7 +221,6 @@ export class PlayerMovementFacadeService {
 
         this.logger.log(`Deducted ${pathResult.cost} movement points from player ${playerId}`);
 
-        // Emit attribute updated event
         this.eventBus.emit(PlayerEventType.AttributeUpdated, {
             channelId,
             playerId,
@@ -249,7 +228,6 @@ export class PlayerMovementFacadeService {
             newValue: pathResult.newMovementPoints,
         });
 
-        // Start movement animation
         this.movementAnimation.startMovementAnimation(channelId, playerId, pathResult.path, () =>
             this.calculatePossibleMovesForPlayer(channelId, playerId),
         );

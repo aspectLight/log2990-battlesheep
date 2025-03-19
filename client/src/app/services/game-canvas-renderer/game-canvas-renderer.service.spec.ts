@@ -9,7 +9,7 @@ import { GamePlayerService } from '@app/services/game-player/game-player.service
 import { HighlightRendererService } from '@app/services/highlight-renderer/highlight-renderer.service';
 import { InfoRendererService } from '@app/services/info-renderer/info-renderer.service';
 import { ItemRendererService } from '@app/services/item-renderer/item-renderer.service';
-import { PathRendererService } from '@app/services/path-calculation/path-renderer.service';
+import { PathRendererService } from '@app/services/path-renderer/path-renderer.service';
 import { TileRendererService } from '@app/services/tile-renderer/tile-renderer.service';
 import { GameSize } from '@common/enums/game-size.enum';
 
