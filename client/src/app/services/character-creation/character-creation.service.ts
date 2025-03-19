@@ -112,9 +112,14 @@ export class CharacterCreationService implements OnDestroy {
 
     cleanup(): void {
         this.characterBuilderService.resetCharacter();
+        this.avatarAvailability.resetClaimedAvatar();
         this.sessionLoadingSignal.set(false);
         this.sessionErrorMessageSignal.set(null);
         this.errorReasonSignal.set(null);
+        this.isCharacterConfirmedSignal.set(false);
+        this.isAvatarTakenSignal.set(false);
+        this.errorMessageSignal.set(null);
+        this.isLoadingSignal.set(false);
         this.destroy$.next();
         this.destroy$.complete();
     }

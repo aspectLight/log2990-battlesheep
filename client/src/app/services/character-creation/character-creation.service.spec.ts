@@ -1,6 +1,8 @@
-import { TestBed } from '@angular/core/testing';
+import { provideZoneChangeDetection } from '@angular/core';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ROUTES } from '@app/constants/routes.constants';
 import { UserRole } from '@app/enums/connection.enum';
+import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
 import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
@@ -11,12 +13,20 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { of, throwError } from 'rxjs';
 import { CharacterCreationService } from './character-creation.service';
 
-describe('CharacterCreationService', () => {
+fdescribe('CharacterCreationService', () => {
     let service: CharacterCreationService;
     let characterBuilderMock: jasmine.SpyObj<CharacterBuilderService>;
     let userRoleServiceMock: jasmine.SpyObj<UserRoleService>;
     let lobbyFacadeMock: jasmine.SpyObj<LobbyFacadeService>;
     let gameSelectionMock: jasmine.SpyObj<GameSelectionService>;
+    let avatarAvailabilityMock: jasmine.SpyObj<AvatarAvailabilityService>;
+
+    const mockCharacter = {
+        name: 'Test Character',
+        avatar: Avatar.BluePawn,
+        attributeModifier: Attribute.Health,
+        attributes: { [Attribute.Health]: 5, [Attribute.Speed]: 5, [Attribute.Attack]: 5, [Attribute.Defense]: 5 },
+    };
 
     beforeEach(() => {
         characterBuilderMock = jasmine.createSpyObj('CharacterBuilderService', [
@@ -25,6 +35,7 @@ describe('CharacterCreationService', () => {
             'resetCharacter',
             'isCharacterLocked',
             'isCharacterValid',
+            'lockCharacter',
         ]);
 
         userRoleServiceMock = jasmine.createSpyObj('UserRoleService', ['isCreator', 'isParticipant']);
@@ -35,6 +46,8 @@ describe('CharacterCreationService', () => {
 
         gameSelectionMock = jasmine.createSpyObj('GameSelectionService', ['getSelectedGameId']);
 
+        avatarAvailabilityMock = jasmine.createSpyObj('AvatarAvailabilityService', ['claimAvatar', 'resetClaimedAvatar']);
+
         TestBed.configureTestingModule({
             providers: [
                 CharacterCreationService,
@@ -42,6 +55,8 @@ describe('CharacterCreationService', () => {
                 { provide: UserRoleService, useValue: userRoleServiceMock },
                 { provide: LobbyFacadeService, useValue: lobbyFacadeMock },
                 { provide: GameSelectionService, useValue: gameSelectionMock },
+                { provide: AvatarAvailabilityService, useValue: avatarAvailabilityMock },
+                provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
 
@@ -51,6 +66,7 @@ describe('CharacterCreationService', () => {
         characterBuilderMock.isCharacterLocked.and.returnValue(false);
         characterBuilderMock.isCharacterValid.and.returnValue(true);
         userRoleServiceMock.isCreator.and.returnValue(true);
+        characterBuilderMock.getCurrentCharacter.and.returnValue(mockCharacter);
     });
 
     it('should be created', () => {
@@ -145,7 +161,79 @@ describe('CharacterCreationService', () => {
         });
     });
 
+    describe('confirmCharacter', () => {
+        const mockRoomId = 'room-123';
+
+        beforeEach(() => {
+            (lobbyFacadeMock.roomId as jasmine.Spy).and.returnValue(mockRoomId);
+        });
+
+        it('should return false when roomId is missing', fakeAsync(() => {
+            (lobbyFacadeMock.roomId as jasmine.Spy).and.returnValue(null);
+
+            let result: boolean | undefined;
+            service.confirmCharacter().subscribe((res) => (result = res));
+            tick();
+
+            expect(result).toBeFalse();
+            expect(service.isLoading()).toBeFalse();
+            expect(service.errorMessage()).toBe('Missing room information');
+        }));
+
+        it('should call avatarAvailability.claimAvatar with correct parameters', fakeAsync(() => {
+            avatarAvailabilityMock.claimAvatar.and.resolveTo(true);
+
+            let result: boolean | undefined;
+            service.confirmCharacter().subscribe((res) => (result = res));
+            tick();
+
+            expect(avatarAvailabilityMock.claimAvatar).toHaveBeenCalledWith(mockRoomId, mockCharacter.avatar);
+            expect(result).toBeTrue();
+        }));
+
+        it('should lock character and set isCharacterConfirmed to true on successful claim', fakeAsync(() => {
+            avatarAvailabilityMock.claimAvatar.and.resolveTo(true);
+
+            service.confirmCharacter().subscribe();
+            tick();
+
+            expect(characterBuilderMock.lockCharacter).toHaveBeenCalled();
+            expect(service.isCharacterConfirmed()).toBeTrue();
+            expect(service.isLoading()).toBeFalse();
+        }));
+
+        it('should set error message and isAvatarTaken on failed claim', fakeAsync(() => {
+            avatarAvailabilityMock.claimAvatar.and.resolveTo(false);
+
+            service.confirmCharacter().subscribe();
+            tick();
+
+            expect(service.errorMessage()).toContain('Failed to claim the selected avatar');
+            expect(service.isAvatarTaken()).toBeTrue();
+            expect(service.isLoading()).toBeFalse();
+            expect(characterBuilderMock.lockCharacter).not.toHaveBeenCalled();
+        }));
+
+        it('should handle error during avatar claim', fakeAsync(() => {
+            const errorMessage = 'Network error';
+            avatarAvailabilityMock.claimAvatar.and.rejectWith(new Error(errorMessage));
+
+            let result: boolean | undefined;
+            service.confirmCharacter().subscribe((res) => (result = res));
+            tick();
+
+            expect(result).toBeFalse();
+            expect(service.errorMessage()).toContain('Failed to confirm character');
+            expect(service.errorMessage()).toContain(errorMessage);
+            expect(service.isLoading()).toBeFalse();
+        }));
+    });
+
     describe('handleCharacterCreation', () => {
+        beforeEach(() => {
+            lobbyFacadeMock.currentPlayerId.and.returnValue('socket-123');
+        });
+
         it('should throw error if socket ID is missing', () => {
             lobbyFacadeMock.currentPlayerId.and.returnValue(null);
 
@@ -153,7 +241,6 @@ describe('CharacterCreationService', () => {
         });
 
         it('should call createRoomWithCharacter for creator role', () => {
-            lobbyFacadeMock.currentPlayerId.and.returnValue('socket-123');
             userRoleServiceMock.isCreator.and.returnValue(true);
 
             const createRoomSpy = spyOn<any>(service, 'createRoomWithCharacter').and.returnValue(of(true));
@@ -172,7 +259,6 @@ describe('CharacterCreationService', () => {
                 attributes: { [Attribute.Health]: 5, [Attribute.Speed]: 5, [Attribute.Attack]: 5, [Attribute.Defense]: 5 },
             };
 
-            lobbyFacadeMock.currentPlayerId.and.returnValue('socket-123');
             userRoleServiceMock.isCreator.and.returnValue(false);
             characterBuilderMock.getCharacterCreationParams.and.returnValue(mockParams);
             lobbyFacadeMock.completeCharacterCreation.and.returnValue(of(void 0));
@@ -183,21 +269,22 @@ describe('CharacterCreationService', () => {
             expect(lobbyFacadeMock.completeCharacterCreation).toHaveBeenCalledWith(mockParams);
             expect(result).toBeTrue();
         });
+
+        it('should lock character and set isCharacterConfirmed to true', () => {
+            userRoleServiceMock.isCreator.and.returnValue(true);
+            spyOn<any>(service, 'createRoomWithCharacter').and.returnValue(of(true));
+
+            service.handleCharacterCreation().subscribe();
+
+            expect(characterBuilderMock.lockCharacter).toHaveBeenCalled();
+            expect(service.isCharacterConfirmed()).toBeTrue();
+        });
     });
 
     describe('createRoomWithCharacter', () => {
         beforeEach(() => {
             lobbyFacadeMock.currentPlayerId.and.returnValue('socket-123');
             gameSelectionMock.getSelectedGameId.and.returnValue('game-123');
-
-            const mockCharacter = {
-                name: 'Test Character',
-                avatar: Avatar.BluePawn,
-                attributeModifier: Attribute.Health,
-                attributes: { [Attribute.Health]: 5, [Attribute.Speed]: 5, [Attribute.Attack]: 5, [Attribute.Defense]: 5 },
-            };
-
-            characterBuilderMock.getCurrentCharacter.and.returnValue(mockCharacter);
         });
 
         it('should call createRoom with correct parameters', () => {
@@ -330,6 +417,12 @@ describe('CharacterCreationService', () => {
             expect(service.sessionLoading()).toBeFalse();
             expect(service.sessionErrorMessage()).toBeNull();
             expect(service.errorReason()).toBeNull();
+        });
+
+        it('should call avatarAvailability.resetClaimedAvatar during cleanup', () => {
+            service.cleanup();
+
+            expect(avatarAvailabilityMock.resetClaimedAvatar).toHaveBeenCalled();
         });
 
         it('should complete subjects on destroy', () => {

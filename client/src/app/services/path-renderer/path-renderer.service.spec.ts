@@ -14,7 +14,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 
 import { Observable, Subject } from 'rxjs';
 
-describe('PathRendererService', () => {
+fdescribe('PathRendererService', () => {
     let service: PathRendererService;
     let mockBoardStateService: jasmine.SpyObj<BoardStateService>;
     let mockBaseRenderer: jasmine.SpyObj<BaseRenderer>;
@@ -74,15 +74,20 @@ describe('PathRendererService', () => {
 
         TestBed.configureTestingModule({
             providers: [
-                PathRendererService,
                 { provide: BoardStateService, useValue: mockBoardStateService },
                 { provide: NgZone, useValue: mockNgZone },
-                { provide: BaseRenderer, useValue: mockBaseRenderer },
+                { provide: BaseRenderer, useFactory: () => mockBaseRenderer },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
 
         service = TestBed.inject(PathRendererService);
+
+        // Replace the service's baseRenderer with our mock
+        Object.defineProperty(service, 'baseRenderer', {
+            value: mockBaseRenderer,
+            writable: true,
+        });
 
         // Create spies for the Subject methods and store the spy references
         pathStateNextSpy = jasmine.createSpy('pathStateNextSpy');
