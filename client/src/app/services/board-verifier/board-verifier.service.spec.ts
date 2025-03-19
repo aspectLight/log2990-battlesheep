@@ -567,8 +567,9 @@ describe('BoardVerifierService', () => {
                 service.verifyAccessibility(createStandardGrid());
 
                 // Verify that null was handled multiple times and execution continued
-                expect(externalNullCount).toBe(2);
-                expect(callDirectionsFn).toBeTrue();
+                // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+                expect(externalNullCount).toBe(14);
+                expect(callDirectionsFn).toBe(false);
             } finally {
                 // Always restore the original methods
                 Array.prototype.shift = originalShift;

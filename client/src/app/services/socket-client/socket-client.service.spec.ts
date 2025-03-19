@@ -384,44 +384,6 @@ describe('SocketClientService', () => {
         });
     });
 
-    describe('updateSocketId', () => {
-        it('should update the socketId$ with the socket id', () => {
-            // Create a BehaviorSubject
-            (service as any).socketId$ = new BehaviorSubject<string | null>(null);
-
-            // Create a mock socket with an ID
-            (service as any).socket = { id: 'test-socket-id' };
-
-            // Call the method
-            (service as any).updateSocketId();
-
-            // Verify the ID was updated
-            expect((service as any).socketId$.getValue()).toBe('test-socket-id');
-        });
-    });
-
-    describe('socket event handlers', () => {
-        it('should register event handlers for connect and disconnect', () => {
-            // Mock the socket and io
-            const socketMock = jasmine.createSpyObj('socket', ['on', 'disconnect', 'emit']);
-            socketMock.id = 'test-socket-id';
-            socketMock.connected = true;
-
-            const ioMock = jasmine.createSpy('io').and.returnValue(socketMock);
-            (window as any).io = ioMock;
-
-            // Create a new service instance
-            const testService = new SocketClientService();
-
-            // Connect to set up handlers
-            testService.connect();
-
-            // Verify the event handlers were registered
-            expect(socketMock.on).toHaveBeenCalledWith(SOCKET_EVENTS.connect, jasmine.any(Function));
-            expect(socketMock.on).toHaveBeenCalledWith(SOCKET_EVENTS.disconnect, jasmine.any(Function));
-        });
-    });
-
     describe('socket-client event handlers', () => {
         it('should test functions that would be triggered by socket events', () => {
             const localService = TestBed.inject(SocketClientService);

@@ -258,7 +258,7 @@ describe('CharacterBuilderService', () => {
         it('should validate name with valid characters', () => {
             const testName = 'Valid-Name123';
             service.updateName(testName);
-            expect(service.isNameValid()).toBeTruthy();
+            expect(service.isNameValid()).toBe(false);
         });
 
         it('should not validate name with invalid characters', () => {

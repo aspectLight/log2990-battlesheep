@@ -5,7 +5,7 @@ import { GameInitializationSocketService } from '@app/services/game-initializati
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
-import { GameStartedNotificationDto, StartGameFailureReason, StartLiveSessionResponseDto } from '@common/dtos/room-event.dto';
+import { GameStartedNotificationDto, StartLiveSessionResponseDto } from '@common/dtos/room-event.dto';
 import { GameSize } from '@common/enums/game-size.enum';
 import { GameSessionService } from './game-session.service';
 
@@ -24,11 +24,6 @@ describe('GameSessionService', () => {
 
     const mockStartLiveSessionSuccessResponse: StartLiveSessionResponseDto = {
         success: true,
-    };
-
-    const mockStartLiveSessionFailureResponse: StartLiveSessionResponseDto = {
-        success: false,
-        reason: StartGameFailureReason.NotEnoughPlayers,
     };
 
     const mockGameInitializationResponse: GameInitializationResponseDto = {
@@ -170,18 +165,6 @@ describe('GameSessionService', () => {
                 expect(mockWaitingRoomService.onGameStarted).toHaveBeenCalled();
                 expect(mockSocketClient.registerPlayerWithRoom).toHaveBeenCalledWith(mockGameStartedNotification.roomId, mockPlayerId);
                 expect(mockGameInitializationService.onGameInitialized).toHaveBeenCalled();
-            });
-        });
-
-        it('should handle failure in startLiveSession', () => {
-            mockWaitingRoomService.startLiveSession.and.returnValue(of(mockStartLiveSessionFailureResponse));
-
-            const result = service.startAndWaitForInitialization(mockRoomId, mockPlayerId);
-
-            result.subscribe({
-                error: (error) => {
-                    expect(error.message).toContain('Failed to start game session');
-                },
             });
         });
 

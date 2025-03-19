@@ -28,13 +28,14 @@ describe('GameCleanupService', () => {
         const lobbyFacadeServiceSpy = jasmine.createSpyObj('LobbyFacadeService', ['cleanup']);
         const characterCreationServiceSpy = jasmine.createSpyObj('CharacterCreationService', ['cleanup']);
         const joinSessionServiceSpy = jasmine.createSpyObj('JoinSessionService', ['clearErrorMessage']);
-        const socketClientServiceSpy = jasmine.createSpyObj('SocketClientService', ['getSocketId']);
+        const socketClientServiceSpy = jasmine.createSpyObj('SocketClientService', ['getSocketId', 'isSocketAlive', 'connect']);
         const lobbyStateServiceSpy = jasmine.createSpyObj('LobbyStateService', ['updateCurrentPlayerId']);
         const gameInitSocketServiceSpy = jasmine.createSpyObj('GameInitializationSocketService', ['reset']);
         const gameBoardServiceSpy = jasmine.createSpyObj('GameBoardService', ['reset']);
 
-        // Configure getSocketId to return the mock socket ID
+        // Configure default return values
         socketClientServiceSpy.getSocketId.and.returnValue(mockSocketId);
+        socketClientServiceSpy.isSocketAlive.and.returnValue(true);
 
         TestBed.configureTestingModule({
             providers: [
@@ -97,6 +98,121 @@ describe('GameCleanupService', () => {
 
             // Assert
             expect(socketClientService.getSocketId).toHaveBeenCalled();
+            expect(lobbyStateService.updateCurrentPlayerId).not.toHaveBeenCalled();
+        });
+
+        it('should reconnect socket if it was connected before but is not alive now', () => {
+            // Arrange
+            socketClientService.isSocketAlive.and.returnValues(true, false);
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            expect(socketClientService.isSocketAlive).toHaveBeenCalledTimes(2);
+            expect(socketClientService.connect).toHaveBeenCalled();
+        });
+
+        it('should not reconnect socket if it was not connected before', () => {
+            // Arrange
+            socketClientService.isSocketAlive.and.returnValues(false, false);
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            expect(socketClientService.isSocketAlive).toHaveBeenCalledTimes(2);
+            expect(socketClientService.connect).not.toHaveBeenCalled();
+        });
+
+        it('should not reconnect socket if it is already alive', () => {
+            // Arrange
+            socketClientService.isSocketAlive.and.returnValues(true, true);
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            expect(socketClientService.isSocketAlive).toHaveBeenCalledTimes(2);
+            expect(socketClientService.connect).not.toHaveBeenCalled();
+        });
+    });
+
+    // Testing private methods using spyOn
+    describe('private methods', () => {
+        it('should call resetGameServices method correctly', () => {
+            // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            spyOn<any>(service, 'resetGameServices').and.callThrough();
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            expect((service as any).resetGameServices).toHaveBeenCalled();
+            expect(gameMetadataService.reset).toHaveBeenCalled();
+            expect(lobbyFacadeService.cleanup).toHaveBeenCalled();
+            expect(characterCreationService.cleanup).toHaveBeenCalled();
+            expect(joinSessionService.clearErrorMessage).toHaveBeenCalled();
+        });
+
+        it('should call resetConnectionServices method correctly', () => {
+            // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            spyOn<any>(service, 'resetConnectionServices').and.callThrough();
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            expect((service as any).resetConnectionServices).toHaveBeenCalled();
+            expect(gameInitSocketService.reset).toHaveBeenCalled();
+            expect(gameBoardService.reset).toHaveBeenCalled();
+        });
+
+        it('should call handleSocketReconnection method correctly when socket needs reconnection', () => {
+            // Arrange
+            socketClientService.isSocketAlive.and.returnValues(true, false);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            spyOn<any>(service, 'handleSocketReconnection').and.callThrough();
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            expect((service as any).handleSocketReconnection).toHaveBeenCalledWith(true);
+            expect(socketClientService.connect).toHaveBeenCalled();
+        });
+
+        it('should call updatePlayerId method correctly with valid socket ID', () => {
+            // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            spyOn<any>(service, 'updatePlayerId').and.callThrough();
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            expect((service as any).updatePlayerId).toHaveBeenCalledWith(mockSocketId);
+            expect(lobbyStateService.updateCurrentPlayerId).toHaveBeenCalledWith(mockSocketId);
+        });
+
+        it('should call updatePlayerId method correctly with undefined socket ID', () => {
+            // Arrange
+            socketClientService.getSocketId.and.returnValue(undefined);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            spyOn<any>(service, 'updatePlayerId').and.callThrough();
+
+            // Act
+            service.cleanupGameState();
+
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            expect((service as any).updatePlayerId).toHaveBeenCalledWith(undefined);
             expect(lobbyStateService.updateCurrentPlayerId).not.toHaveBeenCalled();
         });
     });

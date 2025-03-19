@@ -2,8 +2,8 @@ import { HttpErrorResponse, HttpStatusCode, provideHttpClient, withInterceptorsF
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { GameError } from '@app/enums/game.enum';
-import { GameDisplay } from '@app/interfaces/game.interface';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
+import { DisplayGameDto } from '@common/dtos/game.dto';
 import { Visibility } from '@common/enums/visibility.enum';
 import { of, throwError } from 'rxjs';
 import { GameDisplayService } from './game-display.service';
@@ -12,7 +12,7 @@ describe('GameDisplayService', () => {
     let service: GameDisplayService;
     let gameManagerSpy: jasmine.SpyObj<GameManagerService>;
 
-    const mockGameDisplays: GameDisplay[] = [
+    const mockGameDisplays: DisplayGameDto[] = [
         {
             id: '1',
             name: 'Game 1',
@@ -22,6 +22,8 @@ describe('GameDisplayService', () => {
             mapImageUrl: 'url1',
             lastModified: new Date(),
             visibility: true,
+            tiles: [[{ type: 'grass' as any, position: { row: 0, col: 0 } }]],
+            items: [{ type: 'flag' as any, position: { row: 0, col: 0 } }],
         },
         {
             id: '2',
@@ -32,6 +34,8 @@ describe('GameDisplayService', () => {
             mapImageUrl: 'url2',
             lastModified: new Date(),
             visibility: false,
+            tiles: [[{ type: 'grass' as any, position: { row: 0, col: 0 } }]],
+            items: [{ type: 'flag' as any, position: { row: 0, col: 0 } }],
         },
     ];
 

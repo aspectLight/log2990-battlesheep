@@ -13,7 +13,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { of, throwError } from 'rxjs';
 import { CharacterCreationService } from './character-creation.service';
 
-fdescribe('CharacterCreationService', () => {
+describe('CharacterCreationService', () => {
     let service: CharacterCreationService;
     let characterBuilderMock: jasmine.SpyObj<CharacterBuilderService>;
     let userRoleServiceMock: jasmine.SpyObj<UserRoleService>;

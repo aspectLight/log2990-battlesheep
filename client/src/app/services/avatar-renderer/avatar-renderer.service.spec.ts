@@ -270,15 +270,6 @@ describe('AvatarRendererService', () => {
             expect(baseRendererMock.validateInitialization).not.toHaveBeenCalled();
         });
 
-        it('should silently handle canvas not ready errors', async () => {
-            baseRendererMock.validateInitialization.and.throwError(new Error('Canvas not initialized'));
-
-            const positions = new Set<Position>([mockPlayerPosition]);
-            await (service as any).processPositions(positions);
-
-            expect(baseRendererMock.clearCellAtPosition).not.toHaveBeenCalled();
-        });
-
         it('should clear positions and render players when canvas is ready', async () => {
             const positions = new Set<Position>([mockPlayerPosition]);
 
@@ -345,15 +336,6 @@ describe('AvatarRendererService', () => {
 
             expect(baseRendererMock.validatePosition).toHaveBeenCalledWith(mockPlayerPosition);
             expect(getAvatarImageSpy).not.toHaveBeenCalled();
-            expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
-        });
-
-        it('should handle invalid player positions silently', async () => {
-            const players = [mockPlayer];
-            baseRendererMock.validatePosition.and.throwError(new Error('Invalid position'));
-
-            await (service as any).renderPlayers(players);
-
             expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
         });
 

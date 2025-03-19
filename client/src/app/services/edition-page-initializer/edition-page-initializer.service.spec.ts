@@ -161,6 +161,9 @@ describe('EditionPageInitializerService', () => {
                 description: 'Test Description',
                 tiles: [],
                 items: [],
+                mapImageUrl: 'test-url',
+                lastModified: new Date(),
+                visibility: true,
             };
 
             service.setGameId(testId);
@@ -219,6 +222,9 @@ describe('EditionPageInitializerService', () => {
                 description: 'Test Description',
                 tiles: [],
                 items: [],
+                mapImageUrl: 'test-url',
+                lastModified: new Date(),
+                visibility: true,
             };
 
             // Setup mocks

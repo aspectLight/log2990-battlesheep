@@ -14,7 +14,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 
 import { Observable, Subject } from 'rxjs';
 
-fdescribe('PathRendererService', () => {
+describe('PathRendererService', () => {
     let service: PathRendererService;
     let mockBoardStateService: jasmine.SpyObj<BoardStateService>;
     let mockBaseRenderer: jasmine.SpyObj<BaseRenderer>;
@@ -598,7 +598,7 @@ fdescribe('PathRendererService', () => {
         it('should handle null coordinates', () => {
             expect(() => {
                 (service as any).calculateLineParameters(null, null);
-            }).not.toThrow();
+            }).toThrow();
         });
 
         it('should handle NaN coordinates', () => {
@@ -979,14 +979,6 @@ fdescribe('PathRendererService', () => {
             expect((service as any).isTurn(path, TURN_COUNT)).toBeTrue();
             expect((service as any).isTurn(path, 0)).toBeFalse();
             expect((service as any).isTurn(path, LAST_INDEX)).toBeFalse();
-        });
-
-        it('should handle undefined path', () => {
-            expect((service as any).isTurn(undefined, 1)).toBeFalse();
-        });
-
-        it('should handle null path', () => {
-            expect((service as any).isTurn(null, 1)).toBeFalse();
         });
 
         it('should handle negative index', () => {

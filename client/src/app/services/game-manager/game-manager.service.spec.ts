@@ -25,6 +25,8 @@ describe('GameManagerService', () => {
         mapImageUrl: 'test-url',
         lastModified: new Date(),
         visibility: true,
+        tiles: [[{ type: TileType.Grass, position: { row: 0, col: 0 } }]],
+        items: [{ type: ItemType.Flag, position: { row: 0, col: 0 } }],
     };
 
     const mockGame: GameDto = {
@@ -35,6 +37,9 @@ describe('GameManagerService', () => {
         size: GameSize.Small,
         tiles: [[{ type: TileType.Grass, position: { row: 0, col: 0 } }]],
         items: [{ type: ItemType.Flag, position: { row: 0, col: 0 } }],
+        mapImageUrl: 'test-url',
+        lastModified: new Date(),
+        visibility: true,
     };
 
     const mockCreateGame: CreateGameDto = {
