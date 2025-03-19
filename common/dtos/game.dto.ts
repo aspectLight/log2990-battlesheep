@@ -23,7 +23,11 @@ export interface GameDto {
     readonly description: string;
     readonly tiles: TileDto[][];
     readonly items: ItemDto[];
+    readonly mapImageUrl: string;
+    readonly lastModified: Date;
+    readonly visibility: boolean;
 }
+
 export interface CreateGameDto {
     readonly mode: GameMode;
     readonly size: GameSize;
@@ -53,6 +57,8 @@ export interface DisplayGameDto {
     readonly mapImageUrl: string;
     readonly lastModified: Date;
     readonly visibility: boolean;
+    readonly tiles: TileDto[][];
+    readonly items: ItemDto[];
 }
 
 export interface UpdateGameVisibilityDto {
