@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { DestroyRef, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PlayerMovementState } from '@app/enums/game.enum';

@@ -120,3 +120,6 @@ export const WAITING_ROOM_NOTIFICATIONS = {
         message: "Vous avez été redirigé car la page de la salle d'attente a été actualisée.",
     },
 };
+
+export const IMMEDIATE_TIMEOUT = 0;
+export const SECONDARY_CLEAR_TIMEOUT = 100;

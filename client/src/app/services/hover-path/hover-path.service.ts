@@ -1,5 +1,6 @@
 import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { IMMEDIATE_TIMEOUT, SECONDARY_CLEAR_TIMEOUT } from '@app/constants/notification.constants';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
@@ -7,11 +8,8 @@ import { GameCanvasControllerService } from '@app/services/game-canvas-controlle
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { PathCalculationService } from '@app/services/path-calculation/path-calculation.service';
-import { PathRendererService } from '@app/services/path-calculation/path-renderer.service';
+import { PathRendererService } from '@app/services/path-renderer/path-renderer.service';
 import { Subject } from 'rxjs';
-
-const IMMEDIATE_TIMEOUT = 0;
-const SECONDARY_CLEAR_TIMEOUT = 100;
 
 @Injectable({
     providedIn: 'root',
