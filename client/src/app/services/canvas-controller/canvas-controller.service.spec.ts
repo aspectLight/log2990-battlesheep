@@ -8,7 +8,7 @@ import { BoardContainerMediator } from '@app/services/board-container/board-cont
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { CanvasControllerService } from '@app/services/canvas-controller/canvas-controller.service';
 import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
-import { TileSelectionService } from '@app/services/tile-selection.service';
+import { TileSelectionService } from '@app/services/tile-selection/tile-selection.service';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 

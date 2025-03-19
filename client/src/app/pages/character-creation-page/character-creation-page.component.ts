@@ -10,8 +10,8 @@ import { CharacterMetadataInputComponent } from '@app/directives/components/char
 import { NotificationType, UserRole } from '@app/enums/connection.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
-import { GameSelectionService } from '@app/services/game-selection.service';
-import { NotificationService } from '@app/services/notification.service';
+import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 
 @Component({

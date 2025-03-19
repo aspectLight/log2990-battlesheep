@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, Signal, inject } from '@angular/core';
 import { GamePlayerDisplayComponent } from '@app/directives/components/game-player-display/game-player-display.component';
 import { Player } from '@app/interfaces/player.interface';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { GameStateService } from '@app/services/game-state.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 
 @Component({
     selector: 'app-game-player-list',

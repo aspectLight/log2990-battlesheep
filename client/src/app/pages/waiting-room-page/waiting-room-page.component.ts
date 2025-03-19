@@ -9,15 +9,15 @@ import { AccessCodeDisplayComponent } from '@app/directives/components/access-co
 import { ChatRoomComponent } from '@app/directives/components/chat-room/chat-room.component';
 import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
 import { WaitingRoomPlayerListComponent } from '@app/directives/components/waiting-room-player-list/waiting-room-player-list.component';
-import { HasRoleDirective } from '@app/directives/structural/has-role.directive';
+import { HasRoleDirective } from '@app/directives/structural/has-role/has-role.directive';
 import { RoomEventType } from '@app/enums/connection.enum';
-import { GameBoardService } from '@app/services/game-board.service';
-import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
-import { LobbyFacadeService } from '@app/services/lobby-facade.service';
-import { NotificationNavigationService } from '@app/services/notification-navigation.service';
-import { RoomLockService } from '@app/services/room-lock.service';
-import { SocketClientService } from '@app/services/socket-client.service';
-import { UserRoleService } from '@app/services/user-role.service';
+import { GameBoardService } from '@app/services/game-board/game-board.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
+import { RoomLockService } from '@app/services/room-lock/room-lock.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { RoomEndReason } from '@common/dtos/room-event.dto';
 import { firstValueFrom } from 'rxjs';
 

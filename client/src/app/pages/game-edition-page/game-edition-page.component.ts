@@ -9,10 +9,10 @@ import { EditorMetadataFormComponent } from '@app/directives/components/editor-m
 import { EditorTilePickerComponent } from '@app/directives/components/editor-tile-picker/editor-tile-picker.component';
 import { EditorValidationComponent } from '@app/directives/components/editor-validation/editor-validation.component';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-import { EditionPageInitializerService } from '@app/services/edition-page-initializer.service';
-import { GameCreationService } from '@app/services/game-creation.service';
-import { GameManagerService } from '@app/services/game-manager.service';
-import { GameMetadataService } from '@app/services/game-metadata.service';
+import { EditionPageInitializerService } from '@app/services/edition-page-initializer/edition-page-initializer.service';
+import { GameCreationService } from '@app/services/game-creation/game-creation.service';
+import { GameManagerService } from '@app/services/game-manager/game-manager.service';
+import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { catchError, EMPTY, Observable, of, tap } from 'rxjs';

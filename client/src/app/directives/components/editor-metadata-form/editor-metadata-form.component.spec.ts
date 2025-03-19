@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { GAME_EDITOR_FORM_CONTROLS, GAME_EDITOR_FORM_ERRORS } from '@app/constants/game-validation-messages.constants';
 import { GameMetadata } from '@app/interfaces/game.interface';
-import { GameMetadataService } from '@app/services/game-metadata.service';
+import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { of, Subject } from 'rxjs';
 import { EditorMetadataFormComponent } from './editor-metadata-form.component';
 

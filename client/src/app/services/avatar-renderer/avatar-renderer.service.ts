@@ -4,10 +4,10 @@ import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
+import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
-import { GamePlayerService } from '@app/services/game-player.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { Avatar } from '@common/enums/avatar.enum';
-import { BaseRenderer } from '../base-renderer/base-renderer.service';
 
 @Injectable({
     providedIn: 'root',

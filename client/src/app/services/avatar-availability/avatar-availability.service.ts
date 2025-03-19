@@ -1,11 +1,11 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { AvatarStatusMap } from '@app/interfaces/player.interface';
 import { CompleteLobbyParticipant } from '@app/models/participants';
+import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
+import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { ClaimAvatarRequestDto } from '@common/dtos/room-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject, firstValueFrom, takeUntil } from 'rxjs';
-import { LobbyStateService } from '../lobby-state.service';
-import { WaitingRoomSocketService } from '../waiting-room-socket.service';
 
 @Injectable({
     providedIn: 'root',

@@ -3,8 +3,8 @@ import { COMBAT_NOTIFICATION_TIMEOUT } from '@app/constants/combat.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
 import { CombatSocketService } from '@app/services/combat-socket.service/combat-socket.service';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -186,7 +186,7 @@ describe('CombatNotificationComponent', () => {
     }));
 
     it('should clean up resources when destroyed', () => {
-        const clearTimeoutSpy = spyOn<unknown>(component, 'clearNotificationTimeout');
+        const clearTimeoutSpy = spyOn<any>(component, 'clearNotificationTimeout');
 
         fixture.destroy();
 

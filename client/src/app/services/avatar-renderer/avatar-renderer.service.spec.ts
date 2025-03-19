@@ -5,7 +5,7 @@ import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
-import { GamePlayerService } from '@app/services/game-player.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';

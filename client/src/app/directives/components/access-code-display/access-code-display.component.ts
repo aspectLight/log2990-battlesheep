@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { GAME_ACCESS_CODE_CONFIG } from '@app/constants/game-session.constants';
-import { LobbyFacadeService } from '@app/services/lobby-facade.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 
 @Component({
     selector: 'app-access-code-display',

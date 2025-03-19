@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { TileSelectionService } from '@app/services/tile-selection.service';
+import { TileSelectionService } from '@app/services/tile-selection/tile-selection.service';
 import { TileType } from '@common/enums/tile.enum';
 import { EditorTilePickerComponent } from './editor-tile-picker.component';
 

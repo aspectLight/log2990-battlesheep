@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Signal, computed, inject } from '@angular/core';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Player } from '@app/interfaces/player.interface';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';

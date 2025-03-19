@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GamePlayerPanelComponent } from './game-player-panel.component';

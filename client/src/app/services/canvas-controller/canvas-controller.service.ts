@@ -7,7 +7,7 @@ import { Position } from '@app/interfaces/game.interface';
 import { BoardContainerMediator } from '@app/services/board-container/board-container-mediator.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
-import { TileSelectionService } from '@app/services/tile-selection.service';
+import { TileSelectionService } from '@app/services/tile-selection/tile-selection.service';
 import { TileType } from '@common/enums/tile.enum';
 
 @Injectable({

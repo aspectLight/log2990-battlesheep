@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto, DebugModeToggleResponseDto } from '@common/dtos/debug-event.dto';
 import { Subject, of } from 'rxjs';
 import { DebugModeSocketService } from './debug-mode-socket.service';

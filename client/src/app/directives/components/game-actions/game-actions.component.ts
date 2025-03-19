@@ -3,8 +3,8 @@ import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameAction } from '@app/interfaces/game.interface';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { GameStateService } from '@app/services/game-state.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { firstValueFrom } from 'rxjs';
 
 @Component({

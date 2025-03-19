@@ -10,11 +10,11 @@ import { DebugKeys, PlayerMovementState } from '@app/enums/game.enum';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
-import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
-import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
-import { GameStateService } from '@app/services/game-state.service';
-import { HoverPathService } from '@app/services/hover-path.service';
-import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight.service';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
+import { GameCanvasRendererService } from '@app/services/game-canvas-renderer/game-canvas-renderer.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
+import { HoverPathService } from '@app/services/hover-path/hover-path.service';
+import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight/possible-moves-highlight.service';
 
 @Component({
     selector: 'app-game-canvas',

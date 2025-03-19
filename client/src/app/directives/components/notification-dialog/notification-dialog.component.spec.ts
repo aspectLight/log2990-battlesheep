@@ -2,7 +2,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotificationType } from '@app/enums/connection.enum';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { NotificationService } from '@app/services/notification.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 import { NotificationDialogComponent } from './notification-dialog.component';
 
 describe('NotificationDialogComponent', () => {

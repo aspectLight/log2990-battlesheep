@@ -17,11 +17,11 @@ import { GameTimerComponent } from '@app/directives/components/game-timer/game-t
 import { InventoryComponent } from '@app/directives/components/inventory/inventory.component';
 import { NextPlayerNotificationComponent } from '@app/directives/components/next-player-notification/next-player-notification.component';
 import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
-import { GameCleanupService } from '@app/services/game-cleanup.service';
-import { GameStateSocketService } from '@app/services/game-state-socket.service';
-import { NotificationNavigationService } from '@app/services/notification-navigation.service';
-import { NotificationService } from '@app/services/notification.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
+import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
+import { NotificationService } from '@app/services/notification/notification.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameEndReason } from '@common/dtos/game-event.dto';
 import { Subject, takeUntil } from 'rxjs';
 

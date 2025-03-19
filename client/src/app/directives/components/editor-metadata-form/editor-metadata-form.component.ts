@@ -4,7 +4,7 @@ import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } 
 import { GAME_EDITOR_FORM_CONTROLS, GAME_EDITOR_FORM_ERRORS, GAME_METADATA } from '@app/constants/game-validation-messages.constants';
 import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game.interface';
 
-import { GameMetadataService } from '@app/services/game-metadata.service';
+import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 @Component({

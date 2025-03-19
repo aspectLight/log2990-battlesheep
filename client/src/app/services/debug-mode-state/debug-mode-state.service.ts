@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DebugModeSocketService } from '@app/services/debug-mode-socket/debug-mode-socket.service';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 
 @Injectable({

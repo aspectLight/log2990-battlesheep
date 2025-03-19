@@ -2,9 +2,9 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { BASE_ATTRIBUTE_POINTS, CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
 import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.interface';
 import { CharacterCreationParams } from '@app/models/character';
+import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { AvatarAvailabilityService } from '../avatar-availability/avatar-availability.service';
 
 @Injectable({
     providedIn: 'root',

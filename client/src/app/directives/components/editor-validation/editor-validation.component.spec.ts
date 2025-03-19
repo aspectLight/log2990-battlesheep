@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { By } from '@angular/platform-browser';
 import { VALIDATION_TIMING } from '@app/constants/network-socket.constants';
 import { ValidationResult } from '@app/interfaces/validation.interface';
-import { GameValidationService } from '@app/services/game-validation.service';
+import { GameValidationService } from '@app/services/game-validation/game-validation.service';
 import { EditorValidationComponent } from './editor-validation.component';
 
 describe('EditorValidationComponent', () => {

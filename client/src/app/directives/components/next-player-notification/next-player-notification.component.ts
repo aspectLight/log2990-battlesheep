@@ -8,7 +8,7 @@ import { Component, Signal, computed } from '@angular/core';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { NEXT_PLAYER_NOTIFICATION_INTERVAL } from '@app/constants/notification.constants';
 import { Player } from '@app/interfaces/player.interface';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { Avatar } from '@common/enums/avatar.enum';
 
 @Component({
