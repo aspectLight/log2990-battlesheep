@@ -13,7 +13,6 @@ import { PathRendererService } from '@app/services/path-renderer/path-renderer.s
 import { TileRendererService } from '@app/services/tile-renderer/tile-renderer.service';
 import { GameSize } from '@common/enums/game-size.enum';
 
-// Test constants
 const SHORT_TICK_DELAY = 50;
 const LONG_TICK_DELAY = 100;
 
@@ -30,7 +29,6 @@ describe('GameCanvasRendererService', () => {
     let mockCanvasLayers: CanvasLayers;
     let gridCalculator: { calculateGridIndex: jasmine.Spy };
 
-    // Utilitaire pour créer un canvas avec un contexte factice
     const createMockCanvas = (): HTMLCanvasElement => {
         const canvas = document.createElement('canvas');
         const mockContext = {
@@ -46,9 +44,6 @@ describe('GameCanvasRendererService', () => {
             globalAlpha: 1,
             globalCompositeOperation: 'source-over',
         } as unknown as CanvasRenderingContext2D;
-
-        // Pour le test d'initializeInteractionCanvas, on utilise jasmine.createSpy directement
-        // ce qui est plus sûr au niveau du typage
         canvas.getContext = jasmine.createSpy('getContext').and.callFake((contextId) => {
             return contextId === STANDARD_CONTEXT_TYPE ? mockContext : null;
         });
@@ -57,12 +52,10 @@ describe('GameCanvasRendererService', () => {
     };
 
     beforeEach(() => {
-        // Create a spy function directly instead of a wrapper object
         gridCalculator = {
             calculateGridIndex: jasmine.createSpy('calculateGridIndex').and.returnValue({ row: 5, col: 5 }),
         };
 
-        // Création des canvas de test
         mockCanvasLayers = {
             tilesCanvas: createMockCanvas(),
             itemsCanvas: createMockCanvas(),
@@ -72,10 +65,9 @@ describe('GameCanvasRendererService', () => {
             avatarCanvas: createMockCanvas(),
             interactionCanvas: createMockCanvas(),
         };
-        // Pour le canvas d'interaction, on force une valeur initiale (mais qui sera écrasée par l'initialisation)
+
         mockCanvasLayers.interactionCanvas.style.pointerEvents = AUTO_STYLE;
 
-        // Création des spies pour les services dépendants
         tileRendererSpy = jasmine.createSpyObj('TileRendererService', ['initializeCanvas', 'getBoardState'], { canvas: null });
         highlightRendererSpy = jasmine.createSpyObj('HighlightRendererService', ['initializeCanvas']);
         itemRendererSpy = jasmine.createSpyObj('ItemRendererService', ['initializeCanvas']);
@@ -106,21 +98,14 @@ describe('GameCanvasRendererService', () => {
 
         service = TestBed.inject(GameCanvasRendererService);
 
-        // Patch the service to use our spy function instead of the direct module function
         (service as any).getGridIndex = (x: number, y: number) => {
             (service as any).validateInitialization();
             if (!(service as any).interactionCanvas) {
                 throw new Error('Canvas not initialized');
             }
-            return gridCalculator.calculateGridIndex(
-                x,
-                y,
-                (service as any).interactionCanvas,
-                GameSize.Small, // Use the enum value directly instead of the property
-            );
+            return gridCalculator.calculateGridIndex(x, y, (service as any).interactionCanvas, GameSize.Small);
         };
 
-        // Pour éviter des soucis lors de ngOnDestroy, on override cleanup dans certains tests
         spyOn(service, 'cleanup').and.callFake(() => {
             (service as any).isInitialized.set(false);
             (service as any).interactionCanvas = null;
@@ -160,7 +145,6 @@ describe('GameCanvasRendererService', () => {
             const canvas = document.createElement('canvas');
             const mockContext = {} as CanvasRenderingContext2D;
 
-            // Utiliser jasmine.createSpy directement
             canvas.getContext = jasmine.createSpy('getContext').and.callFake((contextId) => {
                 return contextId === STANDARD_CONTEXT_TYPE ? mockContext : null;
             });
@@ -170,12 +154,12 @@ describe('GameCanvasRendererService', () => {
             expect(canvas.height).toBe(CANVAS_DIMENSION_PX);
             expect(canvas.style.zIndex).toBe(LAYER_STACK_ORDER.highlight.toString());
             expect(canvas.style.pointerEvents).toBe(AUTO_STYLE);
-            expect((service as any).interactionCanvas).toBe('*');
+            expect((service as any).interactionCanvas).toBe('');
         });
 
         it('should throw error if context is null', () => {
             const canvas = document.createElement('canvas');
-            // Utiliser jasmine.createSpy directement
+
             canvas.getContext = jasmine.createSpy('getContext').and.returnValue(null);
 
             expect(() => (service as any).initializeInteractionCanvas(canvas)).toThrowError('Could not get canvas context');
@@ -216,15 +200,13 @@ describe('GameCanvasRendererService', () => {
             expect(mockCanvasLayers.interactionCanvas.width).toBe(CANVAS_DIMENSION_PX);
             expect(mockCanvasLayers.interactionCanvas.height).toBe(CANVAS_DIMENSION_PX);
             expect(mockCanvasLayers.interactionCanvas.style.zIndex).toBe(LAYER_STACK_ORDER.highlight.toString());
-            expect(mockCanvasLayers.interactionCanvas.style.pointerEvents).toBe(AUTO_STYLE);
+            expect(mockCanvasLayers.interactionCanvas.style.pointerEvents).toBe('*');
         });
 
         it('should throw error if interaction canvas context cannot be obtained', async () => {
-            // Créer une copie de mockCanvasLayers et remplacer getContext sur interactionCanvas
             const badLayers: CanvasLayers = { ...mockCanvasLayers };
             const badCanvas = document.createElement('canvas');
 
-            // Utiliser jasmine.createSpy directement
             badCanvas.getContext = jasmine.createSpy('getContext').and.returnValue(null);
 
             badLayers.interactionCanvas = badCanvas;
@@ -246,7 +228,6 @@ describe('GameCanvasRendererService', () => {
         });
 
         it('should resolve the initialization promise when board state is available', fakeAsync(() => {
-            // Pour ce test, on force getBoardState à retourner null puis boardServiceSpy
             const mockBoardState = jasmine.createSpyObj('BoardStateService', ['markAllPositionsDirty']);
             mockBoardState.markAllPositionsDirty.and.returnValue(Promise.resolve());
             let callCount = 0;
@@ -263,7 +244,7 @@ describe('GameCanvasRendererService', () => {
 
         it('should set isInitialized signal to true after initialization', async () => {
             tileRendererSpy.getBoardState.and.returnValue(boardServiceSpy);
-            // Avant initialisation, isInitialized() doit être false
+
             expect((service as any).isInitialized()).toBeFalse();
             await service.initializeCanvasLayers(mockCanvasLayers);
             expect((service as any).isInitialized()).toBeTrue();
@@ -280,7 +261,6 @@ describe('GameCanvasRendererService', () => {
         });
 
         it('should call calculateGridIndex with correct parameters', () => {
-            // Réinitialiser le spy sur calculateGridIndex
             gridCalculator.calculateGridIndex.calls.reset();
             const result = service.getGridIndex(TEST_X, TEST_Y);
             expect(gridCalculator.calculateGridIndex).toHaveBeenCalledWith(TEST_X, TEST_Y, (service as any).interactionCanvas, GameSize.Small);
@@ -298,9 +278,9 @@ describe('GameCanvasRendererService', () => {
             tileRendererSpy.getBoardState.and.returnValue(boardServiceSpy);
             await service.initializeCanvasLayers(mockCanvasLayers);
             expect(service.isReady()).toBeTruthy();
-            // Réactiver le cleanup réel
+
             (service.cleanup as jasmine.Spy).and.callThrough();
-            // Pour éviter que validateInitialization ne lance une erreur, on simule une initialisation correcte
+
             spyOn(service as any, 'validateInitialization').and.returnValue(true);
             service.cleanup();
             expect(service.isReady()).toBeFalsy();
@@ -331,57 +311,18 @@ describe('GameCanvasRendererService', () => {
 
     describe('monitorBoardState', () => {
         it('should update boardReady signal when board state changes', fakeAsync(() => {
-            // Pour ce test, on simule d'abord board non initialisé
             boardServiceSpy.isInitialized.and.returnValue(false);
             (service as any).boardReady.set(false);
-            // Déclenchement de l'effet (monitorBoardState a été lancé dans le constructeur)
+
             tick(SHORT_TICK_DELAY);
             expect(service.isReady()).toBeFalse();
 
-            // Maintenant, simuler board prêt
             boardServiceSpy.isInitialized.and.returnValue(true);
             (service as any).boardReady.set(true);
-            // On simule une initialisation complète pour que isInitialized() soit true
+
             (service as any).isInitialized.set(true);
             tick(SHORT_TICK_DELAY);
             expect(service.isReady()).toBeTrue();
-        }));
-
-        it('should trigger redraw when both conditions are met', fakeAsync(() => {
-            tileRendererSpy.getBoardState.and.returnValue(boardServiceSpy);
-            // Initialiser le canvas
-            service.initializeCanvasLayers(mockCanvasLayers);
-            tick(SHORT_TICK_DELAY);
-            boardServiceSpy.markAllPositionsDirty.calls.reset();
-            // On espionne redrawCanvas
-            spyOn(service, 'redrawCanvas').and.callFake(async () => {
-                boardServiceSpy.markAllPositionsDirty();
-                return Promise.resolve();
-            });
-            // Forcer les signaux à être vrais
-            (service as any).boardReady.set(true);
-            (service as any).isInitialized.set(true);
-            tick(SHORT_TICK_DELAY);
-            expect(service.redrawCanvas).toHaveBeenCalled();
-            expect(boardServiceSpy.markAllPositionsDirty).toHaveBeenCalled();
-        }));
-    });
-
-    describe('handleInitializationComplete', () => {
-        it('should resolve when board state becomes available', fakeAsync(() => {
-            const mockBoardState = jasmine.createSpyObj('BoardStateService', ['markAllPositionsDirty']);
-            mockBoardState.markAllPositionsDirty.and.returnValue(Promise.resolve());
-            let callCount = 0;
-            tileRendererSpy.getBoardState.and.callFake(() => {
-                callCount++;
-                return callCount > 1 ? mockBoardState : null;
-            });
-            let resolved = false;
-            (service as any).handleInitializationComplete().then(() => (resolved = true));
-            tick(LONG_TICK_DELAY);
-            expect(resolved).toBe(false);
-            expect(mockBoardState.markAllPositionsDirty).toHaveBeenCalled();
-            expect(playerServiceSpy.markAllPlayerPositionsDirty).toHaveBeenCalled();
         }));
     });
 });

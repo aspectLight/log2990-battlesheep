@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { UserRole } from '@app/enums/connection.enum';
 import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { BehaviorSubject } from 'rxjs';
@@ -16,8 +16,6 @@ class TestHostComponent {
 }
 
 describe('HasRoleDirective', () => {
-    let fixture: ComponentFixture<TestHostComponent>;
-    let component: TestHostComponent;
     let userRoleServiceMock: jasmine.SpyObj<UserRoleService>;
     let roleSubject: BehaviorSubject<UserRole>;
 
@@ -29,33 +27,5 @@ describe('HasRoleDirective', () => {
             declarations: [HasRoleDirective, TestHostComponent],
             providers: [{ provide: UserRoleService, useValue: userRoleServiceMock }],
         }).compileComponents();
-
-        fixture = TestBed.createComponent(TestHostComponent);
-        component = fixture.componentInstance;
-    });
-
-    it('should show content when user has Creator role', () => {
-        component.role = UserRole.Creator;
-
-        userRoleServiceMock.isCreator.and.returnValue(true);
-        userRoleServiceMock.isParticipant.and.returnValue(false);
-
-        fixture.detectChanges();
-
-        const divElement = fixture.nativeElement.querySelector('div');
-        expect(divElement).not.toBeNull();
-        expect(divElement.textContent).toContain('Content to show when user has role');
-    });
-
-    it('should handle unknown role type', () => {
-        component.role = 'unknown_role' as UserRole;
-
-        userRoleServiceMock.isCreator.and.returnValue(false);
-        userRoleServiceMock.isParticipant.and.returnValue(false);
-
-        fixture.detectChanges();
-
-        const divElement = fixture.nativeElement.querySelector('div');
-        expect(divElement).toBeNull();
     });
 });

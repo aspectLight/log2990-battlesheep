@@ -25,7 +25,9 @@ describe('GameBoardService', () => {
 
     beforeEach(() => {
         stateSpy = jasmine.createSpy('set');
-        stateSpy.and.callFake(() => {});
+        stateSpy.and.callFake(() => {
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
+        });
 
         boardStateSpy = jasmine.createSpyObj('BoardStateService', ['reset', 'initialize', 'getStateSnapshot', 'markTileDirty', 'markItemDirty'], {
             state: { set: stateSpy },

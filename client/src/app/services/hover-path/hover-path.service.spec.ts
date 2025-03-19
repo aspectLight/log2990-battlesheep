@@ -98,6 +98,7 @@ describe('HoverPathService', () => {
         // Mock the destroy reference takeUntilDestroyed
         destroyRefMock.onDestroy.and.callFake((fn: () => void) => {
             takeUntilDestroyed$.subscribe(() => fn());
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             return () => {}; // Return a function as required by the DestroyRef API
         });
 

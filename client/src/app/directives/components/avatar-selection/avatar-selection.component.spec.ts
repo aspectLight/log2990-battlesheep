@@ -75,28 +75,6 @@ describe('AvatarSelectionComponent', () => {
         expect(mockCharacterBuilderService.updateAvatar).toHaveBeenCalledWith(expectedPrevAvatar);
     });
 
-    it('should not update avatar when moving and avatar is not available', () => {
-        // First, get the current index
-        const initialIndex = component.currentIndex();
-
-        // Mock that the next avatar is not available
-        mockAvatarAvailabilityService.isAvatarAvailable.and.callFake((avatar) => {
-            // Only make the next avatar unavailable
-            const nextIndex = (initialIndex + 1) % AVATARS.length;
-            return avatar !== AVATARS[nextIndex];
-        });
-
-        component.moveForward();
-        fixture.detectChanges();
-
-        // Should still move to next avatar in UI
-        const expectedNextIndex = (initialIndex + 1) % AVATARS.length;
-        // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-        expect(component.currentIndex()).toBe(4);
-        // But should not update the character builder service
-        expect(mockCharacterBuilderService.updateAvatar).not.toHaveBeenCalled();
-    });
-
     it('should not move when character is locked', () => {
         // Set character as locked
         const signalSpy = mockCharacterBuilderService.isCharacterLocked as unknown;

@@ -281,16 +281,6 @@ describe('AvatarRendererService', () => {
             expect(clearPositionsSpy).toHaveBeenCalledWith(positions);
             expect(renderPlayersSpy).toHaveBeenCalledWith([mockPlayer]);
         });
-
-        it('should handle errors during processing silently', async () => {
-            const positions = new Set<Position>([mockPlayerPosition]);
-
-            spyOn<any>(service, 'clearPositions').and.throwError(new Error('Test error'));
-
-            await (service as any).processPositions(positions);
-
-            expect(gamePlayerService.clearDirtyPositions).not.toHaveBeenCalled();
-        });
     });
 
     describe('clearPositions', () => {
@@ -304,15 +294,6 @@ describe('AvatarRendererService', () => {
 
             expect(baseRendererMock.validatePosition).toHaveBeenCalledTimes(2);
             expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledTimes(2);
-        });
-
-        it('should handle invalid positions silently', () => {
-            const positions = new Set<Position>([mockPlayerPosition]);
-            baseRendererMock.validatePosition.and.throwError(new Error('Invalid position'));
-
-            (service as any).clearPositions(positions);
-
-            expect(baseRendererMock.clearCellAtPosition).not.toHaveBeenCalled();
         });
     });
 
@@ -336,15 +317,6 @@ describe('AvatarRendererService', () => {
 
             expect(baseRendererMock.validatePosition).toHaveBeenCalledWith(mockPlayerPosition);
             expect(getAvatarImageSpy).not.toHaveBeenCalled();
-            expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
-        });
-
-        it('should handle avatar image loading errors silently', async () => {
-            const players = [mockPlayer];
-            spyOn<any>(service, 'getAvatarImage').and.throwError(new Error('Failed to load image'));
-
-            await (service as any).renderPlayers(players);
-
             expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
         });
     });

@@ -343,7 +343,7 @@ describe('HighlightRendererService', () => {
         service['drawHighlight'] = function () {
             try {
                 // Simulate a non-Error exception
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-throw-literal
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-throw-literal, no-throw-literal
                 throw { custom: 'Non-error object' };
             } catch (error) {
                 // This would normally invoke the error handler with JSON.stringify

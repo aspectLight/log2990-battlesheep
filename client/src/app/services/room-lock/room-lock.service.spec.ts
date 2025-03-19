@@ -553,6 +553,7 @@ describe('RoomLockService', () => {
 
             // Assert
             expect(service.playerCount()).toBe(2);
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(service.maxPlayers()).toBe(3); // Should be previous count + 1
             expect(service.isManuallyLocked()).toBeFalse();
         });
@@ -591,6 +592,7 @@ describe('RoomLockService', () => {
 
             // Assert
             expect(service.playerCount()).toBe(2);
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(service.maxPlayers()).toBe(3); // Should remain unchanged
             expect(service.isManuallyLocked()).toBeTrue(); // Should remain true
         });
@@ -633,6 +635,7 @@ describe('RoomLockService', () => {
 
             // Assert
             expect(service.playerCount()).toBe(2);
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(service.maxPlayers()).toBe(3); // Should remain unchanged
         });
 
@@ -665,6 +668,7 @@ describe('RoomLockService', () => {
 
             // Assert
             expect(service.playerCount()).toBe(2);
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(service.maxPlayers()).toBe(5); // Should remain unchanged
         });
     });
