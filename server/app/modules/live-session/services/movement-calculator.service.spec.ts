@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
