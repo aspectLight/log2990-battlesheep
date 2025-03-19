@@ -9,7 +9,7 @@ import { GameCanvasControllerService } from '@app/services/game-canvas-controlle
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { PathCalculationService, PathResult } from '@app/services/path-calculation/path-calculation.service';
-import { PathRendererService } from '@app/services/path-calculation/path-renderer.service';
+import { PathRendererService } from '@app/services/path-renderer/path-renderer.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject } from 'rxjs';
