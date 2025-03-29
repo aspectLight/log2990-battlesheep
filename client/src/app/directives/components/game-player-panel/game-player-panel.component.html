@@ -17,7 +17,17 @@
 
         <div class="stat-container">
             <div class="stat-label">Vitesse</div>
-            <div class="stat-value">{{ player.attributes[attributeEnum.Speed] }} / {{ player.maxAttributes[attributeEnum.Speed] }}</div>
+            <div class="stat-value">
+                @if (movementCost() !== null) {
+                <span
+                    >{{ player.attributes[attributeEnum.Speed] }}
+                    <span class="cost-indicator">- {{ movementCost() }}</span>
+                    / {{ player.maxAttributes[attributeEnum.Speed] }}
+                </span>
+                } @else {
+                <span>{{ player.attributes[attributeEnum.Speed] }} / {{ player.maxAttributes[attributeEnum.Speed] }}</span>
+                }
+            </div>
         </div>
 
         <div class="stat-container">
@@ -31,22 +41,12 @@
         </div>
 
         <div class="stat-container">
-            <div class="stat-label">Points de Mouvement</div>
-            <div class="stat-value">3</div>
-        </div>
-
-        <div class="stat-container">
             <div class="stat-label">Actions par Tour</div>
             <div class="stat-value">{{ player.actionsPerRound }}</div>
         </div>
 
         <div class="stat-container">
             <div class="stat-label">Combats Gagnés</div>
-            <div class="stat-value">0</div>
-        </div>
-
-        <div class="stat-container">
-            <div class="stat-label">Position</div>
             <div class="stat-value">0</div>
         </div>
     </div>

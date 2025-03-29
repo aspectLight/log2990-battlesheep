@@ -53,6 +53,7 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         this.joinGameService.reconnectToSocketServer();
         this.userRoleService.setParticipant();
+        this.joinGameService.resetForm();
     }
 
     submitForm(): void {
@@ -81,10 +82,12 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     }
 
     onReturn(): void {
+        this.joinGameService.resetForm();
         this.router.navigate([ROUTES.home]);
     }
 
     ngOnDestroy(): void {
+        this.joinGameService.resetForm();
         this.cleanupSubscriptions();
     }
 

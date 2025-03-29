@@ -110,3 +110,12 @@ export const TILE_EFFECT_DESCRIPTIONS = {
     [TileType.Door]: 'Défense',
     [TileType.Grass]: 'Régénération',
 };
+
+/**
+ * Edge highlight renderer configuration
+ */
+export const EDGE_HIGHLIGHT_COLOR = '#f44336';
+export const EDGE_HIGHLIGHT_WIDTH = 3;
+export const EDGE_HIGHLIGHT_BASE_BLUR = 5;
+export const EDGE_HIGHLIGHT_PULSE_AMPLITUDE = 3;
+export const EDGE_HIGHLIGHT_PULSE_FREQUENCY = 300;

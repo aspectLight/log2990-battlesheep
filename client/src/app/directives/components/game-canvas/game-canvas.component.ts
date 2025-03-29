@@ -10,6 +10,7 @@ import { PlayerMovementState } from '@app/enums/game.enum';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
 import { GameStateService } from '@app/services/game-state.service';
@@ -26,6 +27,7 @@ export class GameCanvasComponent implements AfterViewInit {
     @ViewChild('tilesCanvas') private readonly tilesCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('itemsCanvas') private readonly itemsCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('highlightCanvas') private readonly highlightCanvasRef!: ElementRef<HTMLCanvasElement>;
+    @ViewChild('edgeHighlightCanvas') private readonly edgeHighlightCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('infoCanvas') private readonly infoCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('pathCanvas') private readonly pathCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('avatarCanvas') private readonly avatarCanvasRef!: ElementRef<HTMLCanvasElement>;
@@ -35,6 +37,7 @@ export class GameCanvasComponent implements AfterViewInit {
     readonly gameCanvasController = inject(GameCanvasControllerService);
     readonly gameStateService = inject(GameStateService);
     readonly highlightMediator = inject(PossibleMovesHighlightService);
+    readonly edgeHighlightRenderer = inject(EdgeHighlightRendererService);
     readonly debugModeService = inject(DebugModeStateService);
     readonly hoverPathService = inject(HoverPathService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
@@ -116,8 +119,6 @@ export class GameCanvasComponent implements AfterViewInit {
                 if (!isMyTurn && this.lastHoverPosition) {
                     this.hoverPathService.onHoverEnd();
                     this.lastHoverPosition = null;
-                } else if (isMyTurn) {
-                    this.highlightMediator.refreshHighlights();
                 }
             });
     }
@@ -127,6 +128,7 @@ export class GameCanvasComponent implements AfterViewInit {
             tilesCanvas: this.tilesCanvasRef.nativeElement,
             itemsCanvas: this.itemsCanvasRef.nativeElement,
             highlightCanvas: this.highlightCanvasRef.nativeElement,
+            edgeHighlightCanvas: this.edgeHighlightCanvasRef.nativeElement,
             infoCanvas: this.infoCanvasRef.nativeElement,
             pathCanvas: this.pathCanvasRef.nativeElement,
             avatarCanvas: this.avatarCanvasRef.nativeElement,
@@ -144,6 +146,7 @@ export class GameCanvasComponent implements AfterViewInit {
             !!this.tilesCanvasRef &&
             !!this.itemsCanvasRef &&
             !!this.highlightCanvasRef &&
+            !!this.edgeHighlightCanvasRef &&
             !!this.infoCanvasRef &&
             !!this.pathCanvasRef &&
             !!this.avatarCanvasRef &&
@@ -165,6 +168,7 @@ export class GameCanvasComponent implements AfterViewInit {
             this.isEventTargetOnCanvas(event, this.tilesCanvasRef) ||
             this.isEventTargetOnCanvas(event, this.itemsCanvasRef) ||
             this.isEventTargetOnCanvas(event, this.highlightCanvasRef) ||
+            this.isEventTargetOnCanvas(event, this.edgeHighlightCanvasRef) ||
             this.isEventTargetOnCanvas(event, this.infoCanvasRef) ||
             this.isEventTargetOnCanvas(event, this.pathCanvasRef) ||
             this.isEventTargetOnCanvas(event, this.avatarCanvasRef);

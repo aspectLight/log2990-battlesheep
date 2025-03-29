@@ -15,6 +15,7 @@ import {
     PlayerKickedNotificationDto,
     PlayerKickedResponseDto,
     RoomCreatedResponseDto,
+    RoomFullEventDto,
     RoomJoinedResponseDto,
     RoomLockStatusChangedDto,
     StartLiveSessionRequestDto,
@@ -141,6 +142,14 @@ export class WaitingRoomSocketService implements OnDestroy {
                     observer.next(data);
                 },
             );
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onRoomFull(): Observable<RoomFullEventDto> {
+        return new Observable<RoomFullEventDto>((observer) => {
+            this.socketClient.on(WaitingRoomEvent.RoomFull, (data: WaitingRoomEventMap[typeof WaitingRoomEvent.RoomFull]) => {
+                observer.next(data);
+            });
         }).pipe(takeUntil(this.destroy$));
     }
 

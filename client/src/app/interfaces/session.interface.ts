@@ -1,6 +1,6 @@
 import { FormControl } from '@angular/forms';
 import { WaitingRoomError } from '@app/constants/game-session.constants';
-import { ConnectionState, NotificationType, RoomEventType } from '@app/enums/connection.enum';
+import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
 import { CompleteLobbyParticipant } from '@app/models/participants';
 import { RoomFailureReason, StartGameFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -15,14 +15,19 @@ export interface AccessCodeConfig {
 }
 
 /**
- * Interface for notification messages shown to the user
+ * Interface for notification messages
  */
 export interface NotificationMessage {
-    type: NotificationType;
+    type: string;
     title: string;
     message: string;
-    dismissable: boolean;
+    dismissable?: boolean;
     modal?: boolean;
+    confirmable?: boolean;
+    confirmText?: string;
+    cancelText?: string;
+    onConfirm?: () => void;
+    onCancel?: () => void;
 }
 
 /**

@@ -13,9 +13,9 @@ import { WaitingRoomSocketService } from './waiting-room-socket.service';
 export class AvatarAvailabilityService implements OnDestroy {
     readonly availableAvatars = computed(() => this.getAvailableAvatars());
     readonly avatarStatuses = computed(() => this.getAvatarStatuses());
+    readonly claimedAvatar = computed(() => this.claimedAvatarSignal());
 
     private readonly claimedAvatarSignal = signal<Avatar | null>(null);
-    readonly claimedAvatar = computed(() => this.claimedAvatarSignal());
 
     private readonly destroy$ = new Subject<void>();
     private readonly lobbyState = inject(LobbyStateService);
@@ -25,7 +25,20 @@ export class AvatarAvailabilityService implements OnDestroy {
         this.subscribeToClaimCountChanges();
     }
 
-    isAvatarAvailable(avatar: Avatar): boolean {
+    resetClaimedAvatar(): void {
+        this.claimedAvatarSignal.set(null);
+    }
+
+    ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
+
+    isAvatarAvailable(avatar: Avatar | null): boolean {
+        if (avatar === null) {
+            return true;
+        }
+
         if (this.claimedAvatar() === avatar) {
             return true;
         }
@@ -63,16 +76,6 @@ export class AvatarAvailabilityService implements OnDestroy {
 
         return false;
     }
-
-    resetClaimedAvatar(): void {
-        this.claimedAvatarSignal.set(null);
-    }
-
-    ngOnDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
-    }
-
     private subscribeToClaimCountChanges(): void {
         this.socketService.onAvatarClaimCountChanged().pipe(takeUntil(this.destroy$)).subscribe();
     }

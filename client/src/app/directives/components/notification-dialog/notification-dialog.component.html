@@ -2,8 +2,9 @@
 <dialog
     class="notification-overlay"
     [class.modal]="notification.modal"
-    (click)="notification.dismissable ? dismissNotification() : null"
-    (keydown)="notification.dismissable && $event.key === 'Escape' ? dismissNotification() : null"
+    [class.confirmable]="notification.confirmable"
+    (click)="notification.dismissable && !notification.confirmable ? dismissNotification() : null"
+    (keydown)="notification.dismissable && !notification.confirmable && $event.key === 'Escape' ? dismissNotification() : null"
     aria-labelledby="notification-title"
     [attr.open]="true"
 >
@@ -20,7 +21,16 @@
             <p id="notification-content">{{ notification.message }}</p>
         </div>
         <div class="notification-footer">
-            @if (notification.dismissable) {
+            @if (notification.confirmable) {
+            <div class="confirmation-buttons">
+                <button class="confirm-button" (click)="confirmAction()">
+                    {{ notification.confirmText || 'Confirmer' }}
+                </button>
+                <button class="cancel-button" (click)="cancelAction()">
+                    {{ notification.cancelText || 'Annuler' }}
+                </button>
+            </div>
+            } @else if (notification.dismissable) {
             <button class="dismiss-button" (click)="dismissNotification()">Fermer</button>
             }
         </div>

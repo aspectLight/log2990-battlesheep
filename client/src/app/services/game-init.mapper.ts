@@ -5,6 +5,7 @@ import { BoardConfig, Position } from '@app/interfaces/game.interface';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dtos/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 
 @Injectable({
     providedIn: 'root',
@@ -21,10 +22,18 @@ export class GameInitMapper {
 
     private mapTerrainToTiles(terrain: TerrainTileDto[][]): CanvasTile[][] {
         return terrain.map((row: TerrainTileDto[]) =>
-            row.map((tile: TerrainTileDto) => ({
-                type: tile.type,
-                position: this.mapGridCoordinateToPosition(tile.position),
-            })),
+            row.map((tile: TerrainTileDto) => {
+                const canvasTile: CanvasTile = {
+                    type: tile.type,
+                    position: this.mapGridCoordinateToPosition(tile.position),
+                };
+
+                if (tile.type === TileType.Door) {
+                    canvasTile.doorState = tile.doorState ?? DoorState.Open;
+                }
+
+                return canvasTile;
+            }),
         );
     }
 

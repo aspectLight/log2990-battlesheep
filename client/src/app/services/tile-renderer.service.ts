@@ -82,7 +82,7 @@ export class TileRendererService implements OnDestroy {
     }
 
     getTileImageUrl(tile: CanvasTile): string {
-        if (isDoor(tile)) {
+        if (tile.type === TileType.Door) {
             const doorImages = TILE_IMAGES_PATHS[TileType.Door] as {
                 open: string;
                 closed: string;
@@ -175,6 +175,7 @@ export class TileRendererService implements OnDestroy {
             const tile = this.boardService.getTileAt(position);
             const imageUrl = this.getTileImageUrl(tile);
             const img = tileImageMap.get(imageUrl) || this.baseRenderer.getCachedImage(imageUrl);
+
             if (img) {
                 this.baseRenderer.drawImageAtPosition(position, img);
             }

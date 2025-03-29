@@ -5,6 +5,7 @@ import { BoardConfig, BoardState, Position } from '@app/interfaces/game.interfac
 import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
 
 @Injectable({
@@ -184,10 +185,18 @@ export class BoardStateService implements OnDestroy {
 
     protected createTilesFromConfig(configTiles: CanvasTile[][]): CanvasTile[][] {
         return configTiles.map((row: CanvasTile[]) =>
-            row.map((tile: CanvasTile) => ({
-                type: tile.type,
-                position: { ...tile.position },
-            })),
+            row.map((tile: CanvasTile) => {
+                const newTile: CanvasTile = {
+                    type: tile.type,
+                    position: { ...tile.position },
+                };
+
+                if (tile.type === TileType.Door && tile.doorState) {
+                    newTile.doorState = tile.doorState;
+                }
+
+                return newTile;
+            }),
         );
     }
 

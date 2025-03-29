@@ -1,0 +1,93 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { DisabledReason, GameplayActionButtonComponent } from '@app/components/gameplay-action-button/gameplay-action-button.component';
+import { ACTION_ICONS } from '@app/constants/images.constants';
+import { PlayerMovementState } from '@app/enums/game.enum';
+import { ActionParameters, GameplayAction } from '@app/interfaces/gameplay-action.interface';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
+import { GamePlayerService } from '@app/services/game-player.service';
+import { GameStateService } from '@app/services/game-state.service';
+import { GameplayActionService } from '@app/services/gameplay-action/gameplay-action.service';
+import { SocketClientService } from '@app/services/socket-client.service';
+import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
+
+@Component({
+    selector: 'app-gameplay-actions',
+    imports: [CommonModule, GameplayActionButtonComponent],
+    templateUrl: './gameplay-actions.component.html',
+    styleUrls: ['./gameplay-actions.component.scss'],
+})
+export class GameplayActionsComponent {
+    readonly gameplayActionType = GameplayActionType;
+    readonly gameState = inject(GameStateService);
+    readonly disabledReasonEnum = DisabledReason;
+    readonly canvasController = inject(GameCanvasControllerService);
+
+    readonly currentPlayer = computed(() => {
+        const players = this.playerService.getPlayers();
+        const playerId = this.socketClient.getSocketId();
+        return players.find((p) => p.id === playerId);
+    });
+
+    readonly actionsRemaining = computed(() => {
+        const player = this.currentPlayer();
+        return player?.actionsPerRound || 0;
+    });
+
+    readonly isMyTurn = computed(() => {
+        return this.gameState.isMyTurn();
+    });
+
+    readonly isPlayerMoving = computed(() => {
+        return this.canvasController.movementState() === PlayerMovementState.Moving;
+    });
+
+    readonly attackActions = computed(() =>
+        this.gameplayActionService.availableActions().filter((action) => action.type === GameplayActionType.AttackPlayer),
+    );
+
+    readonly doorActions = computed(() =>
+        this.gameplayActionService.availableActions().filter((action) => action.type === GameplayActionType.ToggleDoor),
+    );
+
+    private readonly playerService = inject(GamePlayerService);
+    private readonly socketClient = inject(SocketClientService);
+
+    constructor(readonly gameplayActionService: GameplayActionService) {}
+
+    onActionClick(action: GameplayAction): void {
+        if (this.actionsRemaining() <= 0 || !this.isMyTurn() || this.isPlayerMoving()) {
+            return;
+        }
+
+        const params: ActionParameters = {
+            type: action.type,
+            targetPosition: action.targetPosition,
+        };
+        this.gameplayActionService.performAction(params);
+    }
+
+    getActionIcon(action: GameplayAction): string {
+        return ACTION_ICONS[action.type];
+    }
+
+    isActionDisabled(): boolean {
+        return this.gameplayActionService.actionInProgress() || this.actionsRemaining() <= 0 || !this.isMyTurn() || this.isPlayerMoving();
+    }
+
+    getDisabledReason(): DisabledReason {
+        if (!this.isMyTurn()) {
+            return DisabledReason.NotYourTurn;
+        }
+        if (this.isPlayerMoving()) {
+            return DisabledReason.PlayerMoving;
+        }
+        if (this.actionsRemaining() <= 0) {
+            return DisabledReason.NoActionsRemaining;
+        }
+        if (this.gameplayActionService.actionInProgress()) {
+            return DisabledReason.ActionInProgress;
+        }
+        return DisabledReason.None;
+    }
+}

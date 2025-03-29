@@ -25,4 +25,29 @@ export class NotificationService {
             message: message ?? ROOM_ENDED_MESSAGES.default ?? '',
         });
     }
+
+    showConfirmation(notification: NotificationMessage, onConfirm: () => void, onCancel?: () => void): void {
+        this.showNotification({
+            ...notification,
+            confirmable: true,
+            onConfirm,
+            onCancel: onCancel || (() => this.clearNotification()),
+        });
+    }
+
+    confirmAction(): void {
+        const currentNotification = this.notification();
+        if (currentNotification?.onConfirm) {
+            currentNotification.onConfirm();
+        }
+        this.clearNotification();
+    }
+
+    cancelAction(): void {
+        const currentNotification = this.notification();
+        if (currentNotification?.onCancel) {
+            currentNotification.onCancel();
+        }
+        this.clearNotification();
+    }
 }

@@ -1,237 +1,200 @@
-import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, Injector, signal, Signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
+import { BoardStateService } from '@app/services/board-state.service';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateService } from '@app/services/game-state.service';
-import { PathCalculationService } from '@app/services/path-calculation.service';
+import { PathFindingAlgorithmService } from '@app/services/path-finding-algorithm.service';
 import { PathRendererService } from '@app/services/path-renderer.service';
 import { Subject } from 'rxjs';
-
-const IMMEDIATE_TIMEOUT = 0;
-const SECONDARY_CLEAR_TIMEOUT = 100;
 
 @Injectable({
     providedIn: 'root',
 })
 export class HoverPathService {
+    readonly currentPathCost: Signal<number | null>;
+
     private readonly destroyRef = inject(DestroyRef);
     private readonly gameState = inject(GameStateService);
     private readonly canvasController = inject(GameCanvasControllerService);
     private readonly playerService = inject(GamePlayerService);
     private readonly pathRenderer = inject(PathRendererService);
-    private readonly pathCalculator = inject(PathCalculationService);
+    private readonly pathFinder = inject(PathFindingAlgorithmService);
+    private readonly boardState = inject(BoardStateService);
     private readonly debugModeService = inject(DebugModeStateService);
     private readonly injector = inject(Injector);
 
-    private hoverPosition: Position | null = null;
-    private validPositions: Position[] = [];
+    private readonly hoverPosition = signal<Position | null>(null);
+    private readonly validPositions = signal<Position[]>([]);
+    private readonly isHoverPathEnabled = signal<boolean>(true);
+    private readonly _currentPathCost = signal<number | null>(null);
     private readonly hoverUpdate$ = new Subject<Position>();
-    private isHoverPathEnabled = true;
     private isInitialized = false;
-    private isMyTurn = false;
 
-    initialize(): void {
-        if (this.isInitialized) return;
+    private readonly shouldShowPath = computed(() => {
+        return (
+            this.isHoverPathEnabled() &&
+            this.gameState.isMyTurn() &&
+            this.canvasController.movementState() === PlayerMovementState.Idle &&
+            !this.debugModeService.isDebugModeEnabled()
+        );
+    });
 
-        this.setupTurnChangeListener();
-        this.setupMovementStateListener();
-        this.setupDebugModeListener();
-        this.setupHoverUpdateListener();
+    constructor() {
+        this.currentPathCost = computed(() => this._currentPathCost());
 
-        this.forceClearPath();
-        this.isInitialized = true;
+        effect(() => {
+            const showPath = this.shouldShowPath();
+            const currentHover = this.hoverPosition();
+            const positions = this.validPositions();
 
-        this.isMyTurn = this.gameState.isMyTurn();
-        if (!this.isMyTurn) {
-            this.forceClearPath();
-        }
-    }
-
-    updateValidPositions(positions: Position[]): void {
-        this.validPositions = positions;
-
-        if (!this.isMyTurn) {
-            this.forceClearPath();
-            return;
-        }
-
-        if (this.canShowPath() && this.hoverPosition) {
-            this.calculateAndRenderPath(this.hoverPosition);
-        } else {
-            this.forceClearPath();
-        }
-    }
-
-    onHover(position: Position): void {
-        if (!this.isMyTurn) {
-            this.forceClearPath();
-            return;
-        }
-
-        this.hoverPosition = position;
-
-        if (this.canShowPath()) {
-            this.hoverUpdate$.next(position);
-        } else {
-            this.forceClearPath();
-        }
-    }
-
-    onHoverEnd(): void {
-        this.hoverPosition = null;
-        this.forceClearPath();
-    }
-
-    clearAllPaths(): void {
-        this.forceClearPath();
-        this.hoverPosition = null;
-    }
-
-    forceClearTurnEnd(): void {
-        this.hoverPosition = null;
-        this.isMyTurn = false;
-        this.isHoverPathEnabled = false;
-        this.forceClearPath();
-
-        setTimeout(() => {
-            this.forceClearPath();
-        }, IMMEDIATE_TIMEOUT);
-
-        setTimeout(() => {
-            this.forceClearPath();
-        }, SECONDARY_CLEAR_TIMEOUT);
-    }
-
-    private canShowPath(): boolean {
-        return this.isHoverPathEnabled && this.isMyTurn && this.isPlayerInIdleState() && !this.debugModeService.isDebugModeEnabled();
-    }
-
-    private isPlayerInIdleState(): boolean {
-        return this.canvasController.movementState() === PlayerMovementState.Idle;
-    }
-
-    private setupHoverUpdateListener(): void {
-        this.hoverUpdate$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((position) => {
-            if (!this.isMyTurn) {
-                this.forceClearPath();
-                return;
-            }
-
-            if (this.canShowPath()) {
-                this.calculateAndRenderPath(position);
+            if (showPath && currentHover && positions.length > 0) {
+                this.calculateAndRenderPath(currentHover);
             } else {
                 this.forceClearPath();
             }
         });
     }
 
-    private setupTurnChangeListener(): void {
-        toObservable(this.gameState.isMyTurn, { injector: this.injector })
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((isMyTurn) => {
-                const wasTurn = this.isMyTurn;
+    initialize(): void {
+        if (this.isInitialized) return;
 
-                this.isMyTurn = isMyTurn;
+        this.setupMovementStateListener();
+        this.setupHoverUpdateListener();
+        this.setupTurnChangeListener();
 
-                this.forceClearPath();
+        this.forceClearPath();
+        this.isInitialized = true;
 
-                if (!isMyTurn) {
-                    this.hoverPosition = null;
-                    this.validPositions = [];
-                    this.isHoverPathEnabled = false;
+        if (!this.gameState.isMyTurn()) {
+            this.forceClearPath();
+        }
+    }
 
-                    this.forceClearPath();
-                    setTimeout(() => this.forceClearPath(), IMMEDIATE_TIMEOUT);
-                } else {
-                    this.isHoverPathEnabled = this.isPlayerInIdleState();
+    updateValidPositions(positions: Position[]): void {
+        this.validPositions.set(positions);
+    }
 
-                    this.forceClearPath();
-                }
+    onHover(position: Position): void {
+        this.hoverPosition.set(position);
+        this.hoverUpdate$.next(position);
+    }
 
-                if (wasTurn && !isMyTurn) {
-                    this.forceClearTurnEnd();
-                }
-            });
+    onHoverEnd(): void {
+        this.hoverPosition.set(null);
+        this.forceClearPath();
+        this._currentPathCost.set(null);
+    }
+
+    clearAllPaths(): void {
+        this.forceClearPath();
+        this.hoverPosition.set(null);
+        this._currentPathCost.set(null);
+    }
+
+    forceClearTurnEnd(): void {
+        this.hoverPosition.set(null);
+        this.isHoverPathEnabled.set(false);
+        this.forceClearPath();
+        this._currentPathCost.set(null);
+    }
+
+    private setupHoverUpdateListener(): void {
+        this.hoverUpdate$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((position) => {
+            this.hoverPosition.set(position);
+        });
     }
 
     private setupMovementStateListener(): void {
         toObservable(this.canvasController.movementState, { injector: this.injector })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((movementState) => {
-                if (!this.isMyTurn) {
-                    this.forceClearPath();
-                    return;
-                }
-
-                this.isHoverPathEnabled = movementState === PlayerMovementState.Idle;
+                this.isHoverPathEnabled.set(movementState === PlayerMovementState.Idle);
 
                 if (movementState !== PlayerMovementState.Idle) {
-                    this.forceClearPath();
-                } else if (this.canShowPath() && this.hoverPosition) {
-                    this.calculateAndRenderPath(this.hoverPosition);
-                } else {
-                    this.forceClearPath();
+                    this._currentPathCost.set(null);
                 }
             });
     }
 
-    private setupDebugModeListener(): void {
-        toObservable(this.debugModeService.isDebugModeEnabled, { injector: this.injector })
+    private setupTurnChangeListener(): void {
+        toObservable(this.gameState.isMyTurn, { injector: this.injector })
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((isEnabled) => {
-                if (!this.isMyTurn) {
-                    this.forceClearPath();
-                    return;
-                }
-
-                if (isEnabled) {
-                    this.forceClearPath();
-                } else if (this.canShowPath() && this.hoverPosition) {
-                    this.calculateAndRenderPath(this.hoverPosition);
+            .subscribe((isMyTurn) => {
+                if (isMyTurn) {
+                    this.isHoverPathEnabled.set(true);
                 } else {
-                    this.forceClearPath();
+                    this._currentPathCost.set(null);
                 }
             });
     }
 
     private calculateAndRenderPath(position: Position): void {
-        if (!this.isMyTurn) {
+        if (!this.shouldShowPath()) {
             this.forceClearPath();
+            this._currentPathCost.set(null);
             return;
         }
 
-        if (!this.canShowPath()) {
+        const validPositions = this.validPositions();
+        if (validPositions.length === 0) {
             this.forceClearPath();
+            this._currentPathCost.set(null);
             return;
         }
 
-        if (this.validPositions.length === 0) {
+        const isValidDestination = validPositions.some((validPos) => validPos.row === position.row && validPos.col === position.col);
+
+        if (!isValidDestination) {
             this.forceClearPath();
+            this._currentPathCost.set(null);
             return;
         }
 
         const myPlayerId = this.gameState.myPlayerId();
         if (!myPlayerId) {
             this.forceClearPath();
+            this._currentPathCost.set(null);
             return;
         }
 
         const myPlayer = this.playerService.getPlayers().find((p) => p.id === myPlayerId);
         if (!myPlayer) {
             this.forceClearPath();
+            this._currentPathCost.set(null);
             return;
         }
 
         const startPosition = myPlayer.position;
-        const result = this.pathCalculator.findShortestPath(startPosition, position, this.validPositions);
+
+        const terrain = this.boardState.tiles();
+        const objects = this.boardState.items();
+
+        if (!terrain || !objects) {
+            this.forceClearPath();
+            this._currentPathCost.set(null);
+            return;
+        }
+
+        const otherPlayers = this.playerService.getPlayers().filter((p) => p.id !== myPlayerId && !p.hasAbandoned);
+
+        const result = this.pathFinder.findShortestPath({
+            terrain,
+            objects,
+            start: startPosition,
+            destination: position,
+            otherPlayers,
+        });
 
         if (result.path.length > 0) {
             this.pathRenderer.update(result.path);
+            this._currentPathCost.set(result.cost);
         } else {
             this.forceClearPath();
+            this._currentPathCost.set(null);
         }
     }
 
@@ -241,6 +204,8 @@ export class HoverPathService {
 
     private forceClearPath(): void {
         this.clearPath();
+
+        this._currentPathCost.set(null);
 
         if (this.pathRenderer.canvas) {
             try {

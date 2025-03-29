@@ -9,64 +9,134 @@
     justify-content: center;
     align-items: center;
     z-index: 1000;
+    border: none;
+    padding: 0;
+    margin: 0;
+    overflow: auto;
 }
 
 .notification-container {
     background-color: white;
     border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
     width: 90%;
     max-width: 500px;
-    overflow: hidden;
+    padding: 20px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    overflow-y: auto;
 }
 
 .notification-header {
-    padding: 15px 20px;
+    margin-bottom: 15px;
     border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
 
     h3 {
         margin: 0;
-        font-size: 18px;
+        font-size: 1.5rem;
+        color: #333;
     }
 }
 
 .notification-body {
-    padding: 20px;
+    margin-bottom: 20px;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #555;
+    flex: 1;
+    overflow-y: auto;
 }
 
 .notification-footer {
-    padding: 15px 20px;
     display: flex;
     justify-content: flex-end;
     border-top: 1px solid #eee;
+    padding-top: 15px;
 }
 
 .dismiss-button {
     padding: 8px 16px;
-    background-color: #4a90e2;
+    background-color: #6c757d;
     color: white;
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 0.9rem;
+    transition: background-color 0.2s;
 
     &:hover {
-        background-color: #3a7bc8;
+        background-color: #5a6268;
     }
 }
 
-.notification-type-warning {
-    border-top: 4px solid #f5a623;
+.notification-type-Error {
+    border-left: 4px solid #dc3545;
+
+    .notification-header h3 {
+        color: #dc3545;
+    }
 }
 
-.notification-type-error {
-    border-top: 4px solid #d0021b;
+.notification-type-Warning {
+    border-left: 4px solid #ffc107;
+
+    .notification-header h3 {
+        color: #856404;
+    }
 }
 
-.notification-type-info {
-    border-top: 4px solid #4a90e2;
+.notification-type-Success {
+    border-left: 4px solid #28a745;
+
+    .notification-header h3 {
+        color: #28a745;
+    }
 }
 
-.notification-type-success {
-    border-top: 4px solid #7ed321;
+.notification-type-Info {
+    border-left: 4px solid #17a2b8;
+
+    .notification-header h3 {
+        color: #17a2b8;
+    }
+}
+
+.confirmation-buttons {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    justify-content: flex-end;
+}
+
+.confirm-button {
+    padding: 8px 16px;
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.2s;
+
+    &:hover {
+        background-color: #c82333;
+    }
+}
+
+.cancel-button {
+    padding: 8px 16px;
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.2s;
+
+    &:hover {
+        background-color: #5a6268;
+    }
 }

@@ -1,35 +1,32 @@
 <div class="character-creation-container">
     <h1 class="page-title">Création de Personnage</h1>
 
+    <app-room-status-notification></app-room-status-notification>
+
     <div class="content-grid">
         <div class="character-form">
             <app-character-metadata-input></app-character-metadata-input>
             <app-attribute-toggle-buttons></app-attribute-toggle-buttons>
 
-            @if (isRoomFull()) {
-            <div class="error-banner room-full">
-                <h3>Session Complète</h3>
-                <p>La session a atteint le nombre maximum de joueurs. Veuillez essayer de rejoindre une autre session.</p>
-            </div>
-            } @else if (isRoomLocked()) {
-            <div class="error-banner room-locked">
-                <h3>Session Verrouillée</h3>
-                <p>La session a été verrouillée par l'hôte et n'accepte plus de nouveaux joueurs.</p>
-            </div>
-            }
-
             <div class="actions">
-                <!-- Join Session Button - Enable when character is valid -->
                 <button
                     class="action-button create-button"
+                    [class.room-locked]="characterCreationService.isRoomLocked()"
+                    [class.room-full]="characterCreationService.isRoomFull()"
                     (click)="createCharacter()"
-                    [disabled]="isLoading() || sessionLoading() || isRoomFull() || isRoomLocked() || !isCharacterValid()"
+                    [disabled]="
+                        isLoading() || sessionLoading() || !isCharacterValid() || !hasSelectedAvatar() || !characterCreationService.isRoomAvailable()
+                    "
                 >
-                    @if (!isLoading() && userRole() === 'creator') {
+                    @if (characterCreationService.isRoomLocked()) {
+                    <span><i class="material-icons">lock</i> Session Verrouillée</span>
+                    } @else if (characterCreationService.isRoomFull()) {
+                    <span><i class="material-icons">people</i> Session Complète</span>
+                    } @else if (!isLoading() && userRole() === 'creator') {
                     <span>Créer la partie</span>
-                    } @if (!isLoading() && userRole() === 'participant') {
+                    } @else if (!isLoading() && userRole() === 'participant') {
                     <span>Rejoindre la partie</span>
-                    } @if (isLoading()) {
+                    } @else if (isLoading()) {
                     <span>Chargement...</span>
                     }
                 </button>
@@ -40,6 +37,30 @@
                 {{ errorMessage() }}
             </div>
             }
+
+            <div class="validation-summary">
+                <div class="validation-items">
+                    <div class="validation-item" [class.valid]="hasValidName()">
+                        <i class="material-icons icon">{{ hasValidName() ? 'check_circle' : 'cancel' }}</i>
+                        <span>Nom de personnage</span>
+                    </div>
+                    <div class="validation-item" [class.valid]="hasSelectedVitalityAttribute()">
+                        <i class="material-icons icon">{{ hasSelectedVitalityAttribute() ? 'check_circle' : 'cancel' }}</i>
+                        <span>Attribut de vitalité</span>
+                    </div>
+                    <div class="validation-item" [class.valid]="hasSelectedCombatAttribute()">
+                        <i class="material-icons icon">{{ hasSelectedCombatAttribute() ? 'check_circle' : 'cancel' }}</i>
+                        <span>Modificateur de combat</span>
+                    </div>
+                    <div class="validation-item" [class.valid]="hasSelectedAvatar()">
+                        <i class="material-icons icon">{{ hasSelectedAvatar() ? 'check_circle' : 'cancel' }}</i>
+                        <span>Avatar</span>
+                    </div>
+                </div>
+                @if (!isCharacterValid() || !hasSelectedAvatar()) {
+                <div class="validation-helper">Complétez tous les éléments ci-dessus pour continuer</div>
+                }
+            </div>
         </div>
 
         <div class="avatar-section">
@@ -52,3 +73,5 @@
     <button type="button" class="return-button" (click)="onReturn()" [disabled]="isLoading()">Retour à la sélection de partie</button>
     }
 </div>
+
+<app-notification-dialog></app-notification-dialog>

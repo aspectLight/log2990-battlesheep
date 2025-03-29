@@ -9,6 +9,7 @@ import {
     PlayerAbandonmentEventDto,
     PlayerAbandonmentRequestDto,
     PlayerAbandonmentResponseDto,
+    PlayerActionsPerRoundUpdatedEventDto,
     PlayerAttributeUpdatedEventDto,
     PlayerEndTurnRequestDto,
     PlayerEndTurnResponseDto,
@@ -93,6 +94,14 @@ export class PlayerSocketService implements OnDestroy {
     onPlayerAttributeUpdated(): Observable<PlayerAttributeUpdatedEventDto> {
         return new Observable<PlayerAttributeUpdatedEventDto>((observer) => {
             this.socketClient.on(PlayerSocketEvent.AttributeUpdated, (data: PlayerAttributeUpdatedEventDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onActionsPerRoundChanged(): Observable<PlayerActionsPerRoundUpdatedEventDto> {
+        return new Observable<PlayerActionsPerRoundUpdatedEventDto>((observer) => {
+            this.socketClient.on(PlayerSocketEvent.ActionsPerRoundChanged, (data: PlayerActionsPerRoundUpdatedEventDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));

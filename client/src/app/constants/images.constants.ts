@@ -1,3 +1,5 @@
+import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
+import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
@@ -27,6 +29,13 @@ export const ITEM_IMAGES_PATHS: Record<ItemType, string> = {
     [ItemType.Flag]: './assets/shared/items/flag.png',
 } as const;
 
+export const ATTRIBUTE_IMAGES_PATHS: Record<Attribute, string> = {
+    [Attribute.Health]: './assets/shared/attributes/health.png',
+    [Attribute.Speed]: './assets/shared/attributes/speed.png',
+    [Attribute.Attack]: './assets/shared/attributes/attack.png',
+    [Attribute.Defense]: './assets/shared/attributes/defense.png',
+} as const;
+
 export const AVATAR_IMAGES_PATHS: Record<Avatar, string> = {
     [Avatar.BlueArcher]: './assets/shared/avatars/blue-archer.gif',
     [Avatar.BluePawn]: './assets/shared/avatars/blue-pawn.gif',
@@ -44,4 +53,9 @@ export const AVATAR_IMAGES_PATHS: Record<Avatar, string> = {
 export const VISIBILITY_ICON = {
     visible: 'visibility',
     hidden: 'visibility_off',
+} as const;
+
+export const ACTION_ICONS: Record<GameplayActionType, string> = {
+    [GameplayActionType.AttackPlayer]: 'sword-icon',
+    [GameplayActionType.ToggleDoor]: 'door-open-icon',
 } as const;

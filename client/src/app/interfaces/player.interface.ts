@@ -37,7 +37,7 @@ export interface SimplePlayer {
 export interface CharacterSessionBuilder {
     name: string;
     attributes: Record<Attribute, number>;
-    avatar: Avatar;
+    avatar: Avatar | null;
     attributeModifier: Attribute | null;
 }
 

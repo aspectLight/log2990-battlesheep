@@ -3,20 +3,33 @@ import { Component, DestroyRef, HostListener, OnDestroy, OnInit, Signal, compute
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
+import { CHARACTER_CREATION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { AttributeToggleButtonsComponent } from '@app/directives/components/attribute-toggle-buttons/attribute-toggle-buttons.component';
 import { AvatarSelectionComponent } from '@app/directives/components/avatar-selection/avatar-selection.component';
 import { CharacterMetadataInputComponent } from '@app/directives/components/character-metadata-input/character-metadata-input.component';
+import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
+import { RoomStatusNotificationComponent } from '@app/directives/components/room-status-notification/room-status-notification.component';
 import { NotificationType, UserRole } from '@app/enums/connection.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
+import { CharacterBuilderService } from '@app/services/character-builder.service';
 import { CharacterCreationService } from '@app/services/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation.service';
 import { NotificationService } from '@app/services/notification.service';
-import { RoomFailureReason } from '@common/dtos/room-event.dto';
+import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
+import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
 @Component({
     selector: 'app-character-creation-page',
-    imports: [CommonModule, AvatarSelectionComponent, CharacterMetadataInputComponent, AttributeToggleButtonsComponent],
+    imports: [
+        CommonModule,
+        AvatarSelectionComponent,
+        CharacterMetadataInputComponent,
+        AttributeToggleButtonsComponent,
+        RoomStatusNotificationComponent,
+        NotificationDialogComponent,
+    ],
     templateUrl: './character-creation-page.component.html',
     styleUrl: './character-creation-page.component.scss',
 })
@@ -36,12 +49,23 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     readonly hasSelectedGame: Signal<boolean>;
     readonly errorReason: Signal<RoomFailureReason | null>;
     readonly isCharacterConfirmed: Signal<boolean>;
+    readonly hasSelectedAvatar: Signal<boolean>;
+    readonly hasValidName: Signal<boolean>;
+    readonly hasSelectedVitalityAttribute: Signal<boolean>;
+    readonly hasSelectedCombatAttribute: Signal<boolean>;
 
+    readonly isRoomFull: Signal<boolean>;
+    readonly isRoomLocked: Signal<boolean>;
+    readonly isRoomAvailable: Signal<boolean>;
+
+    readonly characterCreationService = inject(CharacterCreationService);
     private readonly destroyRef = inject(DestroyRef);
-    private readonly characterCreationService = inject(CharacterCreationService);
     private readonly gameSelectionService = inject(GameSelectionService);
     private readonly router = inject(Router);
     private readonly notificationService = inject(NotificationService);
+    private readonly notificationNavService = inject(NotificationNavigationService);
+    private readonly characterBuilderService = inject(CharacterBuilderService);
+    private readonly waitingRoomSocketService = inject(WaitingRoomSocketService);
 
     constructor() {
         this.isCharacterLocked = this.characterCreationService.isCharacterLocked;
@@ -57,6 +81,14 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.hasSelectedGame = computed(() => this.gameSelectionService.selectedGameId() !== null);
         this.errorReason = this.characterCreationService.errorReason;
         this.isCharacterConfirmed = this.characterCreationService.isCharacterConfirmed;
+        this.hasSelectedAvatar = computed(() => this.characterBuilderService.avatar() !== null);
+        this.hasValidName = computed(() => this.characterBuilderService.isNameValid());
+        this.hasSelectedVitalityAttribute = computed(() => this.characterBuilderService.isVitalityAttributeSelected());
+        this.hasSelectedCombatAttribute = computed(() => this.characterBuilderService.isCombatAttributeSelected());
+
+        this.isRoomFull = this.characterCreationService.isRoomFull;
+        this.isRoomLocked = this.characterCreationService.isRoomLocked;
+        this.isRoomAvailable = this.characterCreationService.isRoomAvailable;
 
         this.monitorSessionErrors();
     }
@@ -76,6 +108,20 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((request: NavigationRequest) => {
                 this.handleNavigationRequest(request);
+            });
+
+        this.waitingRoomSocketService
+            .onGameStarted()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.handleGameStarted();
+            });
+
+        this.waitingRoomSocketService
+            .onAdminLeftNotification()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.handleRoomEnded(RoomEndReason.AdminLeft);
             });
     }
 
@@ -104,14 +150,6 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         }
     }
 
-    isRoomFull(): boolean {
-        return this.characterCreationService.isRoomFull();
-    }
-
-    isRoomLocked(): boolean {
-        return this.characterCreationService.isRoomLocked();
-    }
-
     ngOnDestroy(): void {
         sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
         this.characterCreationService.cleanup();
@@ -131,13 +169,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
 
     private redirectToHomeOnRefresh(): void {
         this.router.navigate([ROUTES.home]);
-
-        this.notificationService.showNotification({
-            type: NotificationType.Warning,
-            title: 'Page Refreshed',
-            message: 'You were redirected because the character creation page was refreshed.',
-            dismissable: true,
-        });
+        this.notificationService.showNotification(CHARACTER_CREATION_NOTIFICATIONS.pageRefreshed);
     }
 
     private monitorSessionErrors(): void {
@@ -153,21 +185,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         const errorMessage = error?.message;
         const targetRoute = this.characterCreationService.getReturnRoute();
 
-        if (this.isRoomFull()) {
-            this.notificationService.showNotification({
-                type: NotificationType.Error,
-                title: 'Room Full',
-                message: 'The room has reached the maximum number of players. Please try joining another session.',
-                dismissable: true,
-            });
-        } else if (this.isRoomLocked()) {
-            this.notificationService.showNotification({
-                type: NotificationType.Error,
-                title: 'Room Locked',
-                message: 'The room has been locked by the host and is not accepting new players.',
-                dismissable: true,
-            });
-        } else {
+        if (!this.isRoomFull() && !this.isRoomLocked()) {
             this.notificationService.showNotification(CHARACTER_SESSION_NOTIFICATIONS.sessionError(errorMessage));
         }
 
@@ -186,6 +204,36 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
             this.router.navigate([request.route]);
         } else {
             this.router.navigate([request.route]);
+        }
+    }
+
+    private handleGameStarted(): void {
+        try {
+            sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
+            const targetRoute = ROUTES.home;
+
+            this.notificationNavService.showWarningAndNavigate(
+                CHARACTER_SESSION_NOTIFICATIONS.gameAlreadyStarted.title,
+                CHARACTER_SESSION_NOTIFICATIONS.gameAlreadyStarted.message,
+                targetRoute,
+            );
+
+            this.router.navigate([targetRoute]);
+            this.gameSelectionService.clearSelection();
+            this.characterCreationService.cleanup();
+        } catch (error) {
+            this.router.navigate([ROUTES.home]);
+        }
+    }
+
+    private handleRoomEnded(roomEndReason: RoomEndReason): void {
+        try {
+            sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
+            this.notificationNavService.showRoomEndedNotificationAndNavigate(roomEndReason, ROUTES.home);
+            this.gameSelectionService.clearSelection();
+            this.characterCreationService.cleanup();
+        } catch (error) {
+            this.router.navigate([ROUTES.home]);
         }
     }
 }

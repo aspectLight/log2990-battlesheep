@@ -80,7 +80,22 @@ export class EditionBoardService implements OnDestroy {
         const currentState = this.boardState.getStateSnapshot();
 
         const newTiles = currentState.tiles.map((row: CanvasTile[], r: number) =>
-            r === position.row ? row.map((tile: CanvasTile, c: number) => (c === position.col ? { ...tile, type: newBackgroundType } : tile)) : row,
+            r === position.row
+                ? row.map((tile: CanvasTile, c: number) => {
+                      if (c === position.col) {
+                          const newTile = { ...tile, type: newBackgroundType };
+
+                          if (newBackgroundType === TileType.Door) {
+                              newTile.doorState = DoorState.Closed;
+                          } else if (tile.type === TileType.Door) {
+                              delete newTile.doorState;
+                          }
+
+                          return newTile;
+                      }
+                      return tile;
+                  })
+                : row,
         );
 
         const newState = {

@@ -75,7 +75,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         });
         this.isLoading = computed(() => this.pageState().isStartingGame || this.roomLockService.isTogglingLock());
 
-        // Use the room lock service for lock-related state
         this.isRoomLocked = this.roomLockService.isRoomLocked;
         this.isTogglingLock = this.roomLockService.isTogglingLock;
         this.playerCount = this.roomLockService.playerCount;

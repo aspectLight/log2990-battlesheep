@@ -1,0 +1,22 @@
+<button
+    class="action-button"
+    [class.attack-action]="action().type === gameplayActionType.AttackPlayer"
+    [class.door-action]="action().type === gameplayActionType.ToggleDoor"
+    [class.disabled]="disabled()"
+    [class.not-your-turn]="disabledReason() === disabledReasonEnum.NotYourTurn"
+    [class.no-actions]="disabledReason() === disabledReasonEnum.NoActionsRemaining"
+    [class.player-moving]="disabledReason() === disabledReasonEnum.PlayerMoving"
+    [disabled]="disabled()"
+    (click)="onButtonClick()"
+    [title]="getDisabledTooltip()"
+>
+    <div class="action-content">
+        <div class="action-icon">
+            <img [src]="getActionIcon()" [alt]="action().type" />
+        </div>
+        <div class="action-details">
+            <span class="action-label">{{ getActionLabel() }}</span>
+            <span class="position-badge">[{{ action().targetPosition.row }}, {{ action().targetPosition.col }}]</span>
+        </div>
+    </div>
+</button>

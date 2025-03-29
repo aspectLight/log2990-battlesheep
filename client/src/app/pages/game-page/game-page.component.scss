@@ -39,4 +39,9 @@
     flex-direction: column;
     width: 300px;
     gap: 20px;
+
+    app-gameplay-actions {
+        width: 100%;
+        margin-top: 20px;
+    }
 }

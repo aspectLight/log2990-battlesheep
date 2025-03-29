@@ -1,5 +1,8 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ATTRIBUTE_BONUS } from '@app/constants/character-config.constants';
+import { DiceComponent } from '@app/directives/components/dice/dice.component';
 import { DiceTypeOverview } from '@app/enums/game.enum';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -40,15 +43,9 @@ describe('AttributeToggleButtonsComponent', () => {
         characterBuilderServiceMock.defenseAttribute.and.returnValue(mockAttributes[Attribute.Defense]);
 
         await TestBed.configureTestingModule({
-            imports: [AttributeToggleButtonsComponent],
+            imports: [AttributeToggleButtonsComponent, DiceComponent],
             providers: [{ provide: CharacterBuilderService, useValue: characterBuilderServiceMock }],
-        })
-            .overrideComponent(AttributeToggleButtonsComponent, {
-                set: {
-                    template: '<div></div>', // Simplified template to avoid HTML-related errors
-                },
-            })
-            .compileComponents();
+        }).compileComponents();
 
         fixture = TestBed.createComponent(AttributeToggleButtonsComponent);
         component = fixture.componentInstance;
@@ -258,37 +255,38 @@ describe('AttributeToggleButtonsComponent', () => {
         });
     });
 
-    describe('computed properties', () => {
-        describe('attackDiceClass', () => {
-            it('should return Unknown when no combat attribute is selected', () => {
-                expect(component.attackDiceClass()).toBe(DiceTypeOverview.Unknown);
-            });
+    describe('DiceComponent Integration', () => {
+        let diceDebugElements: DebugElement[];
+        let attackDiceInstance: DiceComponent;
+        let defenseDiceInstance: DiceComponent;
 
-            it('should return D6 when Attack is selected', () => {
-                component.toggleCombatAttribute(Attribute.Attack);
-                expect(component.attackDiceClass()).toBe(DiceTypeOverview.D6);
-            });
-
-            it('should return D4 when Defense is selected', () => {
-                component.toggleCombatAttribute(Attribute.Defense);
-                expect(component.attackDiceClass()).toBe(DiceTypeOverview.D4);
-            });
+        beforeEach(() => {
+            // Query dice components after fixture is stable
+            diceDebugElements = fixture.debugElement.queryAll(By.directive(DiceComponent));
+            attackDiceInstance = diceDebugElements[0].componentInstance;
+            defenseDiceInstance = diceDebugElements[1].componentInstance;
         });
 
-        describe('defenseDiceClass', () => {
-            it('should return Unknown when no combat attribute is selected', () => {
-                expect(component.defenseDiceClass()).toBe(DiceTypeOverview.Unknown);
-            });
+        it('should render D6 for attack and D4 for defense when Attack is selected', () => {
+            component.toggleCombatAttribute(Attribute.Attack);
+            fixture.detectChanges(); // Trigger change detection for input update
 
-            it('should return D4 when Attack is selected', () => {
-                component.toggleCombatAttribute(Attribute.Attack);
-                expect(component.defenseDiceClass()).toBe(DiceTypeOverview.D4);
-            });
+            expect(attackDiceInstance.type()).toBe(DiceTypeOverview.D6);
+            expect(defenseDiceInstance.type()).toBe(DiceTypeOverview.D4);
+        });
 
-            it('should return D6 when Defense is selected', () => {
-                component.toggleCombatAttribute(Attribute.Defense);
-                expect(component.defenseDiceClass()).toBe(DiceTypeOverview.D6);
-            });
+        it('should render D4 for attack and D6 for defense when Defense is selected', () => {
+            component.toggleCombatAttribute(Attribute.Defense);
+            fixture.detectChanges(); // Trigger change detection for input update
+
+            expect(attackDiceInstance.type()).toBe(DiceTypeOverview.D4);
+            expect(defenseDiceInstance.type()).toBe(DiceTypeOverview.D6);
+        });
+
+        it('should render D4 for both dice when no combat attribute is selected', () => {
+            // Initial state is checked implicitly by beforeEach and fixture.detectChanges()
+            expect(attackDiceInstance.type()).toBe(DiceTypeOverview.D4);
+            expect(defenseDiceInstance.type()).toBe(DiceTypeOverview.D4);
         });
     });
 });

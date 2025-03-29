@@ -140,6 +140,11 @@ export class JoinSessionService implements OnDestroy {
         this.state.next({ error: null, errorReason: undefined });
     }
 
+    resetForm(): void {
+        this.joinForm.reset();
+        this.clearErrorMessage();
+    }
+
     reconnectToSocketServer(): void {
         this.connectionStatus$.next({ state: ConnectionState.Connecting });
         this.initializeSocketConnection();

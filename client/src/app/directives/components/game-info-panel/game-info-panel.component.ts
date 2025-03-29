@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { GameStateService } from '@app/services/game-state.service';
 import { GameSizeConverter } from '@app/utils/game-size.converter';
 
@@ -10,8 +10,6 @@ import { GameSizeConverter } from '@app/utils/game-size.converter';
     styleUrls: ['./game-info-panel.component.scss'],
 })
 export class GameInfoPanelComponent {
-    private readonly gameStateService = inject(GameStateService);
-
     readonly hasGameInfo = computed(() => Boolean(this.gameStateService.currentPlayerId()));
     readonly gameSize = computed(() => {
         const size = this.gameStateService.gameSize();
@@ -26,4 +24,6 @@ export class GameInfoPanelComponent {
     });
     readonly playerCount = this.gameStateService.playerCount;
     readonly currentPlayer = computed(() => this.gameStateService.currentPlayerName());
+
+    constructor(private readonly gameStateService: GameStateService) {}
 }

@@ -109,6 +109,7 @@ export class GameBoardService implements OnDestroy {
                 updatedTiles[position.row][position.col] = {
                     type: element.tileType,
                     position: { ...position },
+                    doorState: element.doorState,
                 };
                 break;
 

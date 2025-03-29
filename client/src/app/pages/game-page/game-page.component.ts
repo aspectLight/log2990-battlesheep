@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GameplayActionsComponent } from '@app/components/gameplay-actions/gameplay-actions.component';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
 import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { ChatRoomComponent } from '@app/directives/components/chat-room/chat-room.component';
 import { CombatNotificationComponent } from '@app/directives/components/combat-notification/combat-notification.component';
 import { DebugModeIndicatorComponent } from '@app/directives/components/debug-mode-indicator/debug-mode-indicator.component';
 import { GameActionsComponent } from '@app/directives/components/game-actions/game-actions.component';
@@ -14,7 +14,6 @@ import { GameInfoPanelComponent } from '@app/directives/components/game-info-pan
 import { GamePlayerPanelComponent } from '@app/directives/components/game-player-panel/game-player-panel.component';
 import { GamePlayersListComponent } from '@app/directives/components/game-players-list/game-players-list.component';
 import { GameTimerComponent } from '@app/directives/components/game-timer/game-timer.component';
-import { InventoryComponent } from '@app/directives/components/inventory/inventory.component';
 import { NextPlayerNotificationComponent } from '@app/directives/components/next-player-notification/next-player-notification.component';
 import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
 import { GameCleanupService } from '@app/services/game-cleanup.service';
@@ -36,15 +35,16 @@ import { Subject, takeUntil } from 'rxjs';
         GamePlayerPanelComponent,
         GameActionsComponent,
         NextPlayerNotificationComponent,
-        ChatRoomComponent,
-        InventoryComponent,
+        // ChatRoomComponent,
+        // InventoryComponent,
         NotificationDialogComponent,
         DebugModeIndicatorComponent,
         CombatNotificationComponent,
+        GameplayActionsComponent,
+        // CombatInterfaceComponent,
     ],
     templateUrl: './game-page.component.html',
     styleUrls: ['./game-page.component.scss'],
-    standalone: true,
 })
 export class GamePageComponent implements OnInit, OnDestroy {
     private static readonly refreshFlagKey = 'gamePageRefreshFlag';

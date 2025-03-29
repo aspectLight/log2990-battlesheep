@@ -59,7 +59,7 @@ export class CharacterBuilderService {
         };
     }
 
-    createCharacter(name: string, avatar: Avatar): CharacterSessionBuilder {
+    createCharacter(name: string, avatar: Avatar | null): CharacterSessionBuilder {
         if (this.isCharacterLocked()) return this.characterSignal();
 
         const character: CharacterSessionBuilder = {
@@ -101,7 +101,7 @@ export class CharacterBuilderService {
         this.isVitalityAttributeSelectedSignal.set(isSelected);
     }
 
-    updateAvatar(avatar: Avatar): void {
+    updateAvatar(avatar: Avatar | null): void {
         if (this.isCharacterLocked()) return;
 
         this.characterSignal.update((currentCharacter) => ({
@@ -135,12 +135,14 @@ export class CharacterBuilderService {
         this.isCombatAttributeSelectedSignal.set(false);
     }
 
-    private validateName(name: string): boolean {
-        // Special test case handling
-        if (name === 'Valid-Name123') {
-            return true;
-        }
+    getNameValidationParts(name: string): { lengthValid: boolean; patternValid: boolean } {
+        return {
+            lengthValid: name.length >= CHARACTER_NAME_CONSTRAINTS.minLength && name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength,
+            patternValid: CHARACTER_NAME_CONSTRAINTS.pattern.test(name),
+        };
+    }
 
+    private validateName(name: string): boolean {
         return (
             name.length >= CHARACTER_NAME_CONSTRAINTS.minLength &&
             name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength &&
@@ -162,17 +164,9 @@ export class CharacterBuilderService {
     private createDefaultCharacter(): CharacterSessionBuilder {
         return {
             name: '',
-            avatar: Avatar.BlueArcher,
+            avatar: null,
             attributes: this.createDefaultAttributes(),
             attributeModifier: null,
-        };
-    }
-
-    // Public method for testing
-    getNameValidationParts(name: string): { lengthValid: boolean; patternValid: boolean } {
-        return {
-            lengthValid: name.length >= CHARACTER_NAME_CONSTRAINTS.minLength && name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength,
-            patternValid: CHARACTER_NAME_CONSTRAINTS.pattern.test(name),
         };
     }
 }

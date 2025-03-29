@@ -22,12 +22,12 @@ export const SOCKET_EVENTS = {
  * Socket connection timeout values in milliseconds
  */
 export const SOCKET_CONNECTION_TIMEOUTS = {
-    connectionAttempt: 200,
+    connectionAttempt: 400,
 } as const;
 
 /**
  * Validation timing values in milliseconds
  */
 export const VALIDATION_TIMING = {
-    debounceTimeMs: 100,
+    debounceTimeMs: 200,
 } as const;

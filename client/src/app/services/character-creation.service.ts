@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, OnDestroy, Signal, signal } from '@angular/core';
 import { ROUTES } from '@app/constants/routes.constants';
 import { UserRole } from '@app/enums/connection.enum';
+import { RoomStatusType } from '@app/enums/room-status.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterCreationParams } from '@app/models/character';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
@@ -30,6 +31,11 @@ export class CharacterCreationService implements OnDestroy {
     readonly errorReason: Signal<RoomFailureReason | null>;
     readonly isCharacterConfirmed: Signal<boolean>;
 
+    readonly roomStatusType: Signal<RoomStatusType | null>;
+    readonly isRoomFull: Signal<boolean>;
+    readonly isRoomLocked: Signal<boolean>;
+    readonly isRoomAvailable: Signal<boolean>;
+
     private readonly errorMessageSignal = signal<string | null>(null);
     private readonly isLoadingSignal = signal<boolean>(false);
     private readonly isAvatarTakenSignal = signal<boolean>(false);
@@ -37,6 +43,7 @@ export class CharacterCreationService implements OnDestroy {
     private readonly sessionLoadingSignal = signal<boolean>(false);
     private readonly errorReasonSignal = signal<RoomFailureReason | null>(null);
     private readonly isCharacterConfirmedSignal = signal<boolean>(false);
+    private readonly roomStatusTypeSignal = signal<RoomStatusType | null>(null);
     private readonly destroy$ = new Subject<void>();
 
     private readonly characterBuilderService = inject(CharacterBuilderService);
@@ -60,6 +67,11 @@ export class CharacterCreationService implements OnDestroy {
         this.sessionLoading = computed(() => this.sessionLoadingSignal());
         this.errorReason = computed(() => this.errorReasonSignal());
         this.isCharacterConfirmed = computed(() => this.isCharacterConfirmedSignal());
+
+        this.roomStatusType = computed(() => this.roomStatusTypeSignal());
+        this.isRoomFull = computed(() => this.roomStatusTypeSignal() === RoomStatusType.Full);
+        this.isRoomLocked = computed(() => this.roomStatusTypeSignal() === RoomStatusType.Locked);
+        this.isRoomAvailable = computed(() => this.roomStatusTypeSignal() === null);
     }
 
     get roomId(): Signal<string | null> {
@@ -90,7 +102,6 @@ export class CharacterCreationService implements OnDestroy {
             throw new Error('Character data is missing');
         }
 
-        // Automatically lock the character for all users
         this.characterBuilderService.lockCharacter();
         this.isCharacterConfirmedSignal.set(true);
 
@@ -103,12 +114,38 @@ export class CharacterCreationService implements OnDestroy {
         return this.completeCharacterCreation(params).pipe(map(() => true));
     }
 
-    isRoomFull(): boolean {
-        return this.errorReason() === RoomFailureReason.RoomFull;
+    confirmCharacter(): Observable<boolean> {
+        this.isLoadingSignal.set(true);
+        this.errorMessageSignal.set(null);
+
+        const roomId = this.lobbyFacade.roomId();
+        const character = this.characterBuilderService.getCurrentCharacter();
+
+        if (!roomId) {
+            this.isLoadingSignal.set(false);
+            this.errorMessageSignal.set('Missing room information');
+            return from([false]);
+        }
+
+        if (!character.avatar) {
+            this.isLoadingSignal.set(false);
+            this.errorMessageSignal.set('No avatar selected');
+            return from([false]);
+        }
+
+        return this.claimAvatarAndUpdateState(roomId, character.avatar);
     }
 
-    isRoomLocked(): boolean {
-        return this.errorReason() === RoomFailureReason.RoomLocked;
+    setRoomStatus(status: RoomStatusType | null): void {
+        // Don't change from Full to Locked
+        if (status === RoomStatusType.Locked && this.isRoomFull()) {
+            return;
+        }
+        this.roomStatusTypeSignal.set(status);
+    }
+
+    clearRoomStatus(): void {
+        this.roomStatusTypeSignal.set(null);
     }
 
     cleanup(): void {
@@ -116,6 +153,7 @@ export class CharacterCreationService implements OnDestroy {
         this.sessionLoadingSignal.set(false);
         this.sessionErrorMessageSignal.set(null);
         this.errorReasonSignal.set(null);
+        this.roomStatusTypeSignal.set(null);
         this.destroy$.next();
         this.destroy$.complete();
     }
@@ -137,6 +175,9 @@ export class CharacterCreationService implements OnDestroy {
         const character = this.characterBuilderService.getCurrentCharacter();
         if (!character) {
             throw new Error('Character data is missing');
+        }
+        if (!character.avatar) {
+            throw new Error('Avatar must be selected');
         }
         const socketId = this.lobbyFacade.currentPlayerId();
         if (!socketId) {
@@ -188,22 +229,6 @@ export class CharacterCreationService implements OnDestroy {
         } else {
             this.errorReasonSignal.set(null);
         }
-    }
-
-    confirmCharacter(): Observable<boolean> {
-        this.isLoadingSignal.set(true);
-        this.errorMessageSignal.set(null);
-
-        const roomId = this.lobbyFacade.roomId();
-        const character = this.characterBuilderService.getCurrentCharacter();
-
-        if (!roomId) {
-            this.isLoadingSignal.set(false);
-            this.errorMessageSignal.set('Missing room information');
-            return from([false]);
-        }
-
-        return this.claimAvatarAndUpdateState(roomId, character.avatar);
     }
 
     private claimAvatarAndUpdateState(roomId: string, avatar: Avatar): Observable<boolean> {

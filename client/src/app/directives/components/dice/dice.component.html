@@ -1,0 +1,21 @@
+<svg [class]="'dice dice--' + (type() === diceTypeOverview.D4 ? 'd4' : 'd6')" viewBox="0 0 24 24" width="24" height="24">
+    <!-- D4 (Triangle) -->
+    @if (type() === diceTypeOverview.D4) {
+    <path d="M12 2L2 22h20L12 2z" fill="#6c757d" stroke="rgba(0,0,0,0.1)" stroke-width="1" />
+    <circle cx="12" cy="4" r="1" fill="white" />
+    <circle cx="8" cy="20" r="1" fill="white" />
+    <circle cx="16" cy="20" r="1" fill="white" />
+    <circle cx="12" cy="12" r="1" fill="white" />
+    }
+
+    <!-- D6 (Square) -->
+    @if (type() === diceTypeOverview.D6) {
+    <rect x="2" y="2" width="20" height="20" rx="2" fill="#e67e22" stroke="rgba(0,0,0,0.1)" stroke-width="1" />
+    <circle cx="6" cy="6" r="1" fill="white" />
+    <circle cx="18" cy="6" r="1" fill="white" />
+    <circle cx="6" cy="12" r="1" fill="white" />
+    <circle cx="18" cy="12" r="1" fill="white" />
+    <circle cx="6" cy="18" r="1" fill="white" />
+    <circle cx="18" cy="18" r="1" fill="white" />
+    }
+</svg>

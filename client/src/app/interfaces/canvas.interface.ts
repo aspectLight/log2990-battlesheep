@@ -113,6 +113,7 @@ export interface CanvasLayers {
     tilesCanvas: HTMLCanvasElement;
     itemsCanvas: HTMLCanvasElement;
     highlightCanvas: HTMLCanvasElement;
+    edgeHighlightCanvas: HTMLCanvasElement;
     infoCanvas: HTMLCanvasElement;
     pathCanvas: HTMLCanvasElement;
     avatarCanvas: HTMLCanvasElement;

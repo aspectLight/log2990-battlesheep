@@ -6,6 +6,7 @@ import { Position } from '@app/interfaces/game.interface';
 import { calculateGridIndex } from '@app/utils/grid-utils';
 import { AvatarRendererService } from './avatar-renderer.service';
 import { BoardStateService } from './board-state.service';
+import { EdgeHighlightRendererService } from './edge-highlight-renderer.service';
 import { GamePlayerService } from './game-player.service';
 import { HighlightRendererService } from './highlight-renderer.service';
 import { InfoRendererService } from './info-renderer.service';
@@ -20,13 +21,14 @@ export class GameCanvasRendererService implements OnDestroy {
     readonly isReady: Signal<boolean>;
 
     private readonly tileRenderer = inject(TileRendererService);
-    private readonly highlightRenderer = inject(HighlightRendererService);
     private readonly itemRenderer = inject(ItemRendererService);
     private readonly avatarRenderer = inject(AvatarRendererService);
+    private readonly highlightRenderer = inject(HighlightRendererService);
+    private readonly edgeHighlightRenderer = inject(EdgeHighlightRendererService);
     private readonly pathRenderer = inject(PathRendererService);
     private readonly infoRenderer = inject(InfoRendererService);
-    private readonly boardService = inject(BoardStateService);
     private readonly playerService = inject(GamePlayerService);
+    private readonly boardService = inject(BoardStateService);
     private readonly injector = inject(Injector);
     private readonly isInitialized: WritableSignal<boolean>;
     private readonly boardReady: WritableSignal<boolean>;
@@ -77,6 +79,7 @@ export class GameCanvasRendererService implements OnDestroy {
         this.itemRenderer.initializeCanvas(layers.itemsCanvas, LAYER_STACK_ORDER.item, HIDDEN_STYLE_VALUE);
         this.avatarRenderer.initializeCanvas(layers.avatarCanvas, LAYER_STACK_ORDER.avatar, HIDDEN_STYLE_VALUE);
         this.highlightRenderer.initializeCanvas(layers.highlightCanvas, LAYER_STACK_ORDER.highlight, HIDDEN_STYLE_VALUE);
+        this.edgeHighlightRenderer.initializeCanvas(layers.edgeHighlightCanvas, LAYER_STACK_ORDER.edgeHighlight, HIDDEN_STYLE_VALUE);
         this.pathRenderer.initializeCanvas(layers.pathCanvas, LAYER_STACK_ORDER.path, HIDDEN_STYLE_VALUE);
         this.infoRenderer.initializeCanvas(layers.infoCanvas, LAYER_STACK_ORDER.info, AUTO_STYLE);
     }

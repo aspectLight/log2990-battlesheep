@@ -1,15 +1,18 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { GAME_ACTION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
+import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
 import { GameAction } from '@app/interfaces/game.interface';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateService } from '@app/services/game-state.service';
+import { NotificationService } from '@app/services/notification.service';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
     selector: 'app-game-actions',
-    imports: [CommonModule],
+    imports: [CommonModule, NotificationDialogComponent],
     templateUrl: './game-actions.component.html',
     styleUrls: ['./game-actions.component.scss'],
 })
@@ -17,9 +20,12 @@ export class GameActionsComponent {
     private readonly gamePlayerService = inject(GamePlayerService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
+    private readonly notificationService = inject(NotificationService);
 
     async abandonGame(): Promise<void> {
-        await this.handleGameAction(this.gamePlayerService.abandonGame.bind(this.gamePlayerService), true);
+        this.notificationService.showConfirmation(GAME_ACTION_NOTIFICATIONS.confirmAbandon, async () => {
+            await this.handleGameAction(this.gamePlayerService.abandonGame.bind(this.gamePlayerService), true);
+        });
     }
 
     async endTurn(): Promise<void> {

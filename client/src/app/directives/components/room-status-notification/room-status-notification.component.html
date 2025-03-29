@@ -1,0 +1,20 @@
+@if (isVisible()) {
+<div class="room-status-notification-container">
+    <div class="room-status-notification" [ngClass]="statusType()">
+        <div class="room-status-notification-content">
+            <div class="room-status-notification-icon">
+                @if (statusType() === 'locked') {
+                <i class="material-icons">lock</i>
+                } @else if (statusType() === 'full') {
+                <i class="material-icons">people</i>
+                }
+            </div>
+            <div class="room-status-notification-message">
+                <h3 class="room-status-notification-title">{{ getStatusTitle() }}</h3>
+                <p class="room-status-notification-text">{{ getStatusMessage() }}</p>
+            </div>
+        </div>
+        <button class="room-status-notification-close" (click)="dismissNotification()" aria-label="Fermer">×</button>
+    </div>
+</div>
+}

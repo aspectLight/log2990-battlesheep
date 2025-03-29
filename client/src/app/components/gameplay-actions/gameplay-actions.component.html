@@ -1,0 +1,69 @@
+<div class="gameplay-actions">
+    <div class="actions-header">
+        <h3>Actions disponibles</h3>
+        @if (isPlayerMoving()) {
+        <div class="player-moving-badge">Déplacement en cours</div>
+        } @else if (!isMyTurn()) {
+        <div class="not-your-turn-badge">Ce n'est pas votre tour</div>
+        } @else if (actionsRemaining() === 0) {
+        <div class="no-actions-badge">0 actions restantes</div>
+        } @else {
+        <div class="actions-badge">{{ actionsRemaining() }} actions restantes</div>
+        }
+    </div>
+
+    <div class="actions-content">
+        @if (isPlayerMoving()) {
+        <div class="player-moving-message">
+            <p>Les actions sont indisponibles pendant un déplacement</p>
+        </div>
+        } @else if (!isMyTurn()) {
+        <div class="not-your-turn-message">
+            <p>Vous pourrez effectuer des actions lorsque ce sera votre tour</p>
+        </div>
+        } @else if (actionsRemaining() === 0) {
+        <div class="actions-exhausted-message">
+            <p>Vous avez utilisé toutes vos actions pour ce tour</p>
+        </div>
+        } @if (gameplayActionService.hasAvailableActions()) {
+        <!-- Attack Player Actions -->
+        @if (attackActions().length > 0) {
+        <div class="action-group">
+            <h4 class="group-title">Joueurs à proximité</h4>
+            <div class="action-list">
+                @for (action of attackActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
+                <app-gameplay-action-button
+                    [action]="action"
+                    [disabled]="isActionDisabled()"
+                    [disabledReason]="getDisabledReason()"
+                    (actionClick)="onActionClick($event)"
+                >
+                </app-gameplay-action-button>
+                }
+            </div>
+        </div>
+        }
+
+        <!-- Door Actions -->
+        @if (doorActions().length > 0) {
+        <div class="action-group">
+            <h4 class="group-title">Portes</h4>
+            <div class="action-list">
+                @for (action of doorActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
+                <app-gameplay-action-button
+                    [action]="action"
+                    [disabled]="isActionDisabled()"
+                    [disabledReason]="getDisabledReason()"
+                    (actionClick)="onActionClick($event)"
+                >
+                </app-gameplay-action-button>
+                }
+            </div>
+        </div>
+        } } @else {
+        <div class="no-actions-message">
+            <p>Aucune action disponible pour le moment</p>
+        </div>
+        }
+    </div>
+</div>

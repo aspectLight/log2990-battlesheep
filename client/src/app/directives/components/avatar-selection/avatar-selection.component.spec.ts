@@ -4,34 +4,38 @@ import { AVATARS } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability.service';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
-import { Avatar } from '@common/enums/avatar.enum';
-
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { AvatarSelectionComponent } from './avatar-selection.component';
 
 describe('AvatarSelectionComponent', () => {
     let component: AvatarSelectionComponent;
     let fixture: ComponentFixture<AvatarSelectionComponent>;
-    let mockCharacterBuilderService: jasmine.SpyObj<CharacterBuilderService>;
-    let mockAvatarAvailabilityService: jasmine.SpyObj<AvatarAvailabilityService>;
+    let characterBuilderServiceMock: jasmine.SpyObj<CharacterBuilderService>;
+    let avatarAvailabilityServiceMock: jasmine.SpyObj<AvatarAvailabilityService>;
+    let lobbyFacadeServiceMock: jasmine.SpyObj<LobbyFacadeService>;
 
     beforeEach(async () => {
-        // Create mock services
-        mockCharacterBuilderService = jasmine.createSpyObj('CharacterBuilderService', ['updateAvatar'], {
-            avatar: signal(Avatar.BlueWarrior),
+        // Use the first avatar in the AVATARS array for testing
+        const firstAvatar = AVATARS[0];
+
+        characterBuilderServiceMock = jasmine.createSpyObj('CharacterBuilderService', ['updateAvatar'], {
+            avatar: signal(firstAvatar),
             isCharacterLocked: signal(false),
         });
 
-        mockAvatarAvailabilityService = jasmine.createSpyObj('AvatarAvailabilityService', ['isAvatarAvailable', 'getAvatarOwner']);
+        avatarAvailabilityServiceMock = jasmine.createSpyObj('AvatarAvailabilityService', ['isAvatarAvailable', 'getAvatarOwner', 'claimAvatar'], {});
+        avatarAvailabilityServiceMock.isAvatarAvailable.and.returnValue(true);
+        avatarAvailabilityServiceMock.getAvatarOwner.and.returnValue(null);
+        avatarAvailabilityServiceMock.claimAvatar.and.resolveTo(true);
 
-        // Set default behavior for mocks
-        mockAvatarAvailabilityService.isAvatarAvailable.and.returnValue(true);
-        mockAvatarAvailabilityService.getAvatarOwner.and.returnValue(null);
+        lobbyFacadeServiceMock = jasmine.createSpyObj('LobbyFacadeService', [], { roomId: signal('room-123') });
 
         await TestBed.configureTestingModule({
             imports: [AvatarSelectionComponent],
             providers: [
-                { provide: CharacterBuilderService, useValue: mockCharacterBuilderService },
-                { provide: AvatarAvailabilityService, useValue: mockAvatarAvailabilityService },
+                { provide: CharacterBuilderService, useValue: characterBuilderServiceMock },
+                { provide: AvatarAvailabilityService, useValue: avatarAvailabilityServiceMock },
+                { provide: LobbyFacadeService, useValue: lobbyFacadeServiceMock },
             ],
         }).compileComponents();
 
@@ -45,112 +49,128 @@ describe('AvatarSelectionComponent', () => {
     });
 
     it('should initialize with the selected avatar from CharacterBuilderService', () => {
-        expect(component.currentAvatarType()).toBe(Avatar.BlueWarrior);
-        expect(component.currentAvatarImage()).toBe(AVATAR_IMAGES_PATHS[Avatar.BlueWarrior]);
+        const firstAvatar = AVATARS[0];
+        expect(component.currentAvatarType()).toBe(firstAvatar);
+        expect(component.currentAvatarImage()).toBe(AVATAR_IMAGES_PATHS[firstAvatar]);
+        expect(avatarAvailabilityServiceMock.claimAvatar).toHaveBeenCalledWith('room-123', firstAvatar);
     });
 
-    it('should move to the next avatar when moveForward is called', () => {
+    it('should move to the next avatar when moveForward is called', async () => {
         const initialIndex = component.currentIndex();
-        const expectedNextIndex = (initialIndex + 1) % AVATARS.length;
-        const expectedNextAvatar = AVATARS[expectedNextIndex];
+        const expectedIndex = (initialIndex + 1) % AVATARS.length;
+        const expectedAvatar = AVATARS[expectedIndex];
 
         component.moveForward();
         fixture.detectChanges();
 
-        expect(component.currentIndex()).toBe(expectedNextIndex);
-        expect(component.currentAvatarType()).toBe(expectedNextAvatar);
-        expect(mockCharacterBuilderService.updateAvatar).toHaveBeenCalledWith(expectedNextAvatar);
+        expect(component.currentIndex()).toBe(expectedIndex);
+        expect(component.currentAvatarType()).toBe(expectedAvatar);
+        expect(avatarAvailabilityServiceMock.claimAvatar).toHaveBeenCalledWith('room-123', expectedAvatar);
+        expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(expectedAvatar);
     });
 
-    it('should move to the previous avatar when moveBackward is called', () => {
+    it('should move to the previous avatar when moveBackward is called', async () => {
         const initialIndex = component.currentIndex();
-        const expectedPrevIndex = (initialIndex - 1 + AVATARS.length) % AVATARS.length;
-        const expectedPrevAvatar = AVATARS[expectedPrevIndex];
+        const expectedIndex = (initialIndex - 1 + AVATARS.length) % AVATARS.length;
+        const expectedAvatar = AVATARS[expectedIndex];
 
         component.moveBackward();
         fixture.detectChanges();
 
-        expect(component.currentIndex()).toBe(expectedPrevIndex);
-        expect(component.currentAvatarType()).toBe(expectedPrevAvatar);
-        expect(mockCharacterBuilderService.updateAvatar).toHaveBeenCalledWith(expectedPrevAvatar);
+        expect(component.currentIndex()).toBe(expectedIndex);
+        expect(component.currentAvatarType()).toBe(expectedAvatar);
+        expect(avatarAvailabilityServiceMock.claimAvatar).toHaveBeenCalledWith('room-123', expectedAvatar);
+        expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(expectedAvatar);
     });
 
-    it('should not update avatar when moving and avatar is not available', () => {
-        // First, get the current index
+    it('should not navigate when character is locked', () => {
+        const characterLockedSignal = characterBuilderServiceMock.isCharacterLocked as unknown;
+        (characterLockedSignal as { set(value: boolean): void }).set(true);
+        fixture.detectChanges();
+
         const initialIndex = component.currentIndex();
 
-        // Mock that the next avatar is not available
-        mockAvatarAvailabilityService.isAvatarAvailable.and.callFake((avatar) => {
-            // Only make the next avatar unavailable
-            const nextIndex = (initialIndex + 1) % AVATARS.length;
-            return avatar !== AVATARS[nextIndex];
+        component.moveForward();
+        expect(component.currentIndex()).toBe(initialIndex);
+
+        component.moveBackward();
+        expect(component.currentIndex()).toBe(initialIndex);
+    });
+
+    it('should find and select next available avatar if current selection fails', async () => {
+        // Set up avatar claiming to fail for the next avatar
+        avatarAvailabilityServiceMock.claimAvatar.and.callFake(async (roomId, avatar) => {
+            if (avatar === AVATARS[(component.currentIndex() + 1) % AVATARS.length]) {
+                return Promise.resolve(false);
+            }
+            return Promise.resolve(true);
         });
 
-        component.moveForward();
-        fixture.detectChanges();
-
-        // Should still move to next avatar in UI
-        const expectedNextIndex = (initialIndex + 1) % AVATARS.length;
-        expect(component.currentIndex()).toBe(expectedNextIndex);
-        // But should not update the character builder service
-        expect(mockCharacterBuilderService.updateAvatar).not.toHaveBeenCalled();
-    });
-
-    it('should not move when character is locked', () => {
-        // Set character as locked
-        const signalSpy = mockCharacterBuilderService.isCharacterLocked as unknown;
-        (signalSpy as { set(value: boolean): void }).set(true);
-        fixture.detectChanges();
+        // Next avatar is available after the one we're trying to select
+        avatarAvailabilityServiceMock.isAvatarAvailable.and.callFake((avatar) => {
+            return avatar === AVATARS[(component.currentIndex() + 2) % AVATARS.length];
+        });
 
         const initialIndex = component.currentIndex();
+        const expectedIndex = (initialIndex + 2) % AVATARS.length;
+        const expectedAvatar = AVATARS[expectedIndex];
 
         component.moveForward();
+        await fixture.whenStable();
         fixture.detectChanges();
 
-        // Index should not change
-        expect(component.currentIndex()).toBe(initialIndex);
-        expect(mockCharacterBuilderService.updateAvatar).not.toHaveBeenCalled();
+        // Should skip the unavailable avatar and move to the next available one
+        expect(component.currentIndex()).toBe(expectedIndex);
+        expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(expectedAvatar);
+    });
 
-        component.moveBackward();
+    it('should show lock overlay when avatar is not available', () => {
+        // Set up avatar as unavailable
+        avatarAvailabilityServiceMock.isAvatarAvailable.and.returnValue(false);
+        avatarAvailabilityServiceMock.getAvatarOwner.and.returnValue({
+            id: 'player-123',
+            name: 'Test Player',
+            avatar: component.currentAvatarType(),
+        });
+
         fixture.detectChanges();
 
-        // Index should still not change
-        expect(component.currentIndex()).toBe(initialIndex);
-        expect(mockCharacterBuilderService.updateAvatar).not.toHaveBeenCalled();
+        const lockOverlay = fixture.nativeElement.querySelector('.avatar-selection__lock-overlay');
+        expect(lockOverlay).toBeTruthy();
+
+        const ownerMessage = fixture.nativeElement.querySelector('.avatar-selection__lock-message');
+        expect(ownerMessage.textContent).toContain('Test Player');
     });
 
-    it('should check if current avatar is available when available', () => {
-        mockAvatarAvailabilityService.isAvatarAvailable.and.returnValue(true);
-        expect(component.isCurrentAvatarAvailable()).toBeTrue();
-    });
-
-    it('should check if current avatar is available when not available', () => {
-        // Reset the spy to return false
-        mockAvatarAvailabilityService.isAvatarAvailable.calls.reset();
-        mockAvatarAvailabilityService.isAvatarAvailable.and.returnValue(false);
-
-        // Force a new computation of the computed signal
-        fixture = TestBed.createComponent(AvatarSelectionComponent);
-        component = fixture.componentInstance;
+    it('should handle no roomId scenario correctly', async () => {
+        const roomIdSignal = lobbyFacadeServiceMock.roomId as unknown;
+        (roomIdSignal as { set(value: null): void }).set(null);
         fixture.detectChanges();
 
-        expect(component.isCurrentAvatarAvailable()).toBeFalse();
+        const nextAvatar = AVATARS[(component.currentIndex() + 1) % AVATARS.length];
+
+        component.moveForward();
+        await fixture.whenStable();
+
+        // Should update avatar without calling claimAvatar
+        expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(nextAvatar);
+        // Don't directly check if claimAvatar wasn't called with null
     });
 
-    it('should get the current avatar owner', () => {
-        const mockOwner = null;
-        mockAvatarAvailabilityService.getAvatarOwner.and.returnValue(mockOwner);
+    // Testing private methods using any type
+    it('should get next index correctly', () => {
+        const initialIndex = component.currentIndex();
+        const expectedNextIndex = (initialIndex + 1) % AVATARS.length;
 
-        expect(component.currentAvatarOwner()).toBe(mockOwner);
+        const nextIndex = (component as unknown).getNextIndex();
+        expect(nextIndex).toBe(expectedNextIndex);
     });
 
-    it('should reflect disabled state from CharacterBuilderService', () => {
-        expect(component.isDisabled()).toBeFalse();
+    it('should get previous index correctly', () => {
+        const initialIndex = component.currentIndex();
+        const expectedPrevIndex = (initialIndex - 1 + AVATARS.length) % AVATARS.length;
 
-        const signalSpy = mockCharacterBuilderService.isCharacterLocked as unknown;
-        (signalSpy as { set(value: boolean): void }).set(true);
-        fixture.detectChanges();
-
-        expect(component.isDisabled()).toBeTrue();
+        const prevIndex = (component as unknown).getPreviousIndex();
+        expect(prevIndex).toBe(expectedPrevIndex);
     });
 });

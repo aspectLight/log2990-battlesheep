@@ -46,6 +46,10 @@ export const CHARACTER_SESSION_NOTIFICATIONS = {
         message: errorMessage || CHARACTER_SESSION_NOTIFICATIONS.errors.unknown,
         dismissable: true,
     }),
+    gameAlreadyStarted: {
+        title: 'Partie déjà démarrée',
+        message: "La partie a déjà été lancée par l'administrateur. Vous ne pouvez plus y accéder.",
+    },
 } as const;
 
 /**

@@ -20,10 +20,11 @@ export const DOM_ELEMENT_TYPES = {
 export const LAYER_STACK_ORDER = {
     tile: 1,
     highlight: 2,
-    item: 3,
-    avatar: 4,
-    path: 5,
-    info: 6,
+    edgeHighlight: 3,
+    item: 4,
+    avatar: 5,
+    path: 6,
+    info: 7,
 } as const;
 
 /**

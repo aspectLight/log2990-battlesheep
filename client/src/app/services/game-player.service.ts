@@ -8,7 +8,12 @@ import { PlayerMapper } from '@app/services/player.mapper';
 import { SocketClientService } from '@app/services/socket-client.service';
 import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
 import { SessionParticipantDto } from '@common/dtos/game-event.dto';
-import { PlayerAbandonmentEventDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dtos/player-event.dto';
+import {
+    PlayerAbandonmentEventDto,
+    PlayerActionsPerRoundUpdatedEventDto,
+    PlayerAttributeUpdatedEventDto,
+    PlayerPositionEventDto,
+} from '@common/dtos/player-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 @Injectable({
@@ -32,6 +37,7 @@ export class GamePlayerService implements OnDestroy {
         this.setupPositionUpdates();
         this.setupAbandonmentUpdates();
         this.setupAttributeUpdates();
+        this.setupActionsPerRoundUpdates();
         this.setupPlayerIdSubscription();
         this.setupChannelIdSubscription();
         this.setupCombatCompletionUpdates();
@@ -109,6 +115,15 @@ export class GamePlayerService implements OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe((event: PlayerAttributeUpdatedEventDto) => {
                 this.handleAttributeUpdate(event);
+            });
+    }
+
+    private setupActionsPerRoundUpdates(): void {
+        this.playerSocket
+            .onActionsPerRoundChanged()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((event: PlayerActionsPerRoundUpdatedEventDto) => {
+                this.handleActionsPerRoundChange(event);
             });
     }
 
@@ -195,6 +210,23 @@ export class GamePlayerService implements OnDestroy {
                 ...player.attributes,
                 [event.attributeType]: event.newValue,
             },
+        };
+
+        this.players.set(updatedPlayers);
+    }
+
+    private handleActionsPerRoundChange(event: PlayerActionsPerRoundUpdatedEventDto): void {
+        const currentPlayers = this.players();
+        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
+
+        if (playerIndex === -1) return;
+
+        const updatedPlayers = [...currentPlayers];
+        const player = updatedPlayers[playerIndex];
+
+        updatedPlayers[playerIndex] = {
+            ...player,
+            actionsPerRound: event.newValue,
         };
 
         this.players.set(updatedPlayers);

@@ -103,19 +103,13 @@ export class GameCanvasControllerService implements OnDestroy {
         if (!this.channelId) return;
 
         try {
-            this.movementState.set(PlayerMovementState.Moving);
-
             await firstValueFrom(this.combatSocket.initiateCombat(defenderId, this.channelId));
-
-            this.movementState.set(PlayerMovementState.Idle);
         } catch (error) {
             this.movementState.set(PlayerMovementState.Idle);
         }
     }
 
     private requestMovement(position: Position): void {
-        this.movementState.set(PlayerMovementState.Moving);
-
         if (!this.channelId) {
             this.movementState.set(PlayerMovementState.Idle);
             return;

@@ -27,6 +27,7 @@ export const ROOM_ENDED_MESSAGES: {
 } = {
     [RoomEndReason.HostLeft]: "La session a été fermée car l'administrateur a quitté la salle d'attente.",
     [RoomFailureReason.RoomFull]: "La salle d'attente est complète. Vous ne pouvez pas y accéder.",
+    [RoomFailureReason.GameAlreadyStarted]: 'Cette partie a déjà démarré. Vous ne pouvez plus y accéder.',
     default: "Cette session n'est plus disponible.",
 } as const;
 
@@ -120,3 +121,30 @@ export const WAITING_ROOM_NOTIFICATIONS = {
         message: "Vous avez été redirigé car la page de la salle d'attente a été actualisée.",
     },
 };
+
+/**
+ * Character creation page notification configuration
+ */
+export const CHARACTER_CREATION_NOTIFICATIONS = {
+    pageRefreshed: {
+        type: NotificationType.Warning,
+        title: 'Page Actualisée',
+        message: 'Vous avez été redirigé car la page de création de personnage a été actualisée.',
+        dismissable: true,
+    },
+} as const;
+
+/**
+ * Game action notifications
+ */
+export const GAME_ACTION_NOTIFICATIONS = {
+    confirmAbandon: {
+        type: NotificationType.Warning,
+        title: "Confirmer l'abandon",
+        message: 'Êtes-vous sûr de vouloir abandonner la partie ? Cette action est irréversible.',
+        dismissable: true,
+        confirmable: true,
+        confirmText: 'Abandonner',
+        cancelText: 'Annuler',
+    },
+} as const;

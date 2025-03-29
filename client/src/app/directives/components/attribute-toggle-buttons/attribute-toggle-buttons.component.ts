@@ -1,38 +1,27 @@
 import { CommonModule } from '@angular/common';
 import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
 import { ATTRIBUTE_BONUS, COMBAT_ATTRIBUTES, VITALITY_ATTRIBUTES } from '@app/constants/character-config.constants';
+import { DiceComponent } from '@app/directives/components/dice/dice.component';
 import { DiceTypeOverview } from '@app/enums/game.enum';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
 import { Attribute } from '@common/enums/attribute.enum';
 
 @Component({
     selector: 'app-attribute-toggle-buttons',
-    imports: [CommonModule],
+    imports: [CommonModule, DiceComponent],
     templateUrl: './attribute-toggle-buttons.component.html',
     styleUrl: './attribute-toggle-buttons.component.scss',
 })
 export class AttributeToggleButtonsComponent {
     readonly attribute = Attribute;
-    readonly diceType = DiceTypeOverview;
     readonly characterBuilderService = inject(CharacterBuilderService);
+    readonly diceType = DiceTypeOverview;
 
     readonly selectedVitalityAttributeSignal: WritableSignal<Attribute | null> = signal(null);
     readonly selectedCombatAttributeSignal: WritableSignal<Attribute | null> = signal(null);
 
     readonly selectedVitalityAttribute = computed(() => this.selectedVitalityAttributeSignal());
     readonly selectedCombatAttribute = computed(() => this.selectedCombatAttributeSignal());
-
-    readonly attackDiceClass = computed(() => {
-        const selectedAttribute = this.selectedCombatAttribute();
-        if (selectedAttribute === null) return DiceTypeOverview.Unknown;
-        return selectedAttribute === Attribute.Attack ? DiceTypeOverview.D6 : DiceTypeOverview.D4;
-    });
-
-    readonly defenseDiceClass = computed(() => {
-        const selectedAttribute = this.selectedCombatAttribute();
-        if (selectedAttribute === null) return DiceTypeOverview.Unknown;
-        return selectedAttribute === Attribute.Defense ? DiceTypeOverview.D6 : DiceTypeOverview.D4;
-    });
 
     constructor() {
         this.initializeAttributes();

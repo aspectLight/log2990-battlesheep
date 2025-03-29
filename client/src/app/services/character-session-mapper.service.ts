@@ -13,6 +13,10 @@ export class CharacterSessionMapperService {
     mapCharacterToParticipant(character: CharacterSessionBuilder, playerId: string): CompleteLobbyParticipant {
         const defaultAttribute = character.attributeModifier || (Object.values(Attribute)[0] as Attribute);
 
+        if (!character.avatar) {
+            throw new Error('Character must have an avatar');
+        }
+
         return {
             id: playerId,
             name: character.name,

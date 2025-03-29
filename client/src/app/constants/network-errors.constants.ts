@@ -10,6 +10,7 @@ export const SERVER_ERROR_MESSAGES = {
     [RoomFailureReason.PlayerAlreadyInRoom]: 'Vous êtes déjà dans cette session.',
     [RoomFailureReason.NotAdmin]: "Vous n'avez pas les droits d'administrateur pour cette action.",
     [RoomFailureReason.ServerError]: 'Une erreur serveur est survenue. Veuillez réessayer plus tard.',
+    [RoomFailureReason.GameAlreadyStarted]: 'La partie a déjà commencé. Vous ne pouvez plus rejoindre cette session.',
 } as const;
 
 /**

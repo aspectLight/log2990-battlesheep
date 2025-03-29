@@ -11,7 +11,7 @@ export interface CharacterCreationParams {
     /** @property Chosen character name */
     readonly name: string;
     /** @property Chosen avatar */
-    readonly avatar: Avatar;
+    readonly avatar: Avatar | null;
     /** @property Primary attribute that gets bonuses */
     readonly attributeModifier: Attribute;
     /** @property Initial attribute values for the character */

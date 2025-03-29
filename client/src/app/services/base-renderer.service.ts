@@ -85,8 +85,17 @@ export class BaseRenderer {
         this.canvasContext?.clearRect(dimensions.x, dimensions.y, dimensions.width, dimensions.height);
     }
 
-    async loadUniqueImages(urls: Set<string>, imageMap: Map<string, HTMLImageElement>): Promise<void> {
-        const loadPromises = Array.from(urls).map(async (url) => {
+    async loadUniqueImages(urls: Set<string | { open: string; closed: string }>, imageMap: Map<string, HTMLImageElement>): Promise<void> {
+        const flattenedUrls: string[] = Array.from(urls).reduce<string[]>((acc, url) => {
+            if (typeof url === 'string') {
+                acc.push(url);
+            } else {
+                acc.push(url.open, url.closed);
+            }
+            return acc;
+        }, []);
+
+        const loadPromises = flattenedUrls.map(async (url: string) => {
             try {
                 if (!this.isImageCached(url)) {
                     const loadedImg = await this.loadImage(url);

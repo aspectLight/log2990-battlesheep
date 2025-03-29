@@ -14,4 +14,12 @@ export class NotificationDialogComponent {
     dismissNotification(): void {
         this.notificationService.clearNotification();
     }
+
+    confirmAction(): void {
+        this.notificationService.confirmAction();
+    }
+
+    cancelAction(): void {
+        this.notificationService.cancelAction();
+    }
 }
