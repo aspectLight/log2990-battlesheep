@@ -14,7 +14,7 @@ import {
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { BehaviorSubject, Subject, of } from 'rxjs';
-import { CombatSocketService } from './combat-socket.service';
+import { CombatSocketService } from './combat/combat-socket.service';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { GamePlayerService } from './game-player.service';
 import { PlayerSocketService } from './player-socket.service';

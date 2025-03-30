@@ -10,7 +10,7 @@
  */
 
 import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 
 export interface GridCoordinateDto {
     row: number;
@@ -21,6 +21,7 @@ export interface BoardElement {
     readonly position: GridCoordinateDto;
     readonly itemType?: ItemType;
     readonly tileType?: TileType;
+    readonly doorState?: DoorState;
 }
 
 export enum WorldGridEventType {

@@ -2,14 +2,13 @@ import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { MouseButton, PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { CombatSocketService } from '@app/services/combat-socket.service';
 import { DebugModeStateService } from '@app/services/debug-mode-state.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
 import { GameStateService } from '@app/services/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket.service';
 import { SelectedTileService } from '@app/services/selected-tile.service';
-import { Subject, firstValueFrom, takeUntil } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
@@ -21,7 +20,6 @@ export class GameCanvasControllerService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
     private readonly gameState = inject(GameStateService);
     private readonly gamePlayerService = inject(GamePlayerService);
-    private readonly combatSocket = inject(CombatSocketService);
     private readonly selectedTileService = inject(SelectedTileService);
     private readonly debugModeService = inject(DebugModeStateService);
 
@@ -55,10 +53,6 @@ export class GameCanvasControllerService implements OnDestroy {
             if (playerAtPosition.id === this.gameState.myPlayerId()) {
                 return;
             }
-
-            if (this.isPlayerAdjacent(playerAtPosition) && this.hasActionsAvailable()) {
-                this.initiateCombat(playerAtPosition.id);
-            }
         } else if (this.debugModeService.isDebugModeEnabled() || this.validatePosition(position)) {
             this.requestMovement(position);
         }
@@ -72,41 +66,10 @@ export class GameCanvasControllerService implements OnDestroy {
         return this.movementState() !== PlayerMovementState.Moving && !!this.channelId && this.gameState.isMyTurn();
     }
 
-    private hasActionsAvailable(): boolean {
-        const myPlayerId = this.gameState.myPlayerId();
-        if (!myPlayerId) return false;
-
-        const myPlayer = this.gamePlayerService.getPlayers().find((p) => p.id === myPlayerId);
-        return myPlayer ? myPlayer.actionsPerRound > 0 : false;
-    }
-
     private findPlayerAtPosition(position: Position): Player | undefined {
         return this.gamePlayerService
             .getPlayers()
             .find((player) => !player.hasAbandoned && player.position.row === position.row && player.position.col === position.col);
-    }
-
-    private isPlayerAdjacent(otherPlayer: Player): boolean {
-        const myPlayerId = this.gameState.myPlayerId();
-        if (!myPlayerId) return false;
-
-        const myPlayer = this.gamePlayerService.getPlayers().find((p) => p.id === myPlayerId);
-        if (!myPlayer) return false;
-
-        const rowDiff = Math.abs(myPlayer.position.row - otherPlayer.position.row);
-        const colDiff = Math.abs(myPlayer.position.col - otherPlayer.position.col);
-
-        return rowDiff <= 1 && colDiff <= 1 && !(rowDiff === 0 && colDiff === 0);
-    }
-
-    private async initiateCombat(defenderId: string): Promise<void> {
-        if (!this.channelId) return;
-
-        try {
-            await firstValueFrom(this.combatSocket.initiateCombat(defenderId, this.channelId));
-        } catch (error) {
-            this.movementState.set(PlayerMovementState.Idle);
-        }
     }
 
     private requestMovement(position: Position): void {

@@ -1,0 +1,95 @@
+import { AttackResult, DiceRollResult } from '@app/modules/live-session/interfaces/combat.interface';
+import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
+import { GridPositionService } from '@app/modules/live-session/services/grid-position/grid-position.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { Attribute } from '@common/enums/attribute.enum';
+import { TileType } from '@common/enums/tile.enum';
+import { Injectable } from '@nestjs/common';
+
+const ICE_TILE_PENALTY = -2;
+const DEFAULT_DICE_SIDES = 4;
+const ENHANCED_DICE_SIDES = 6;
+
+@Injectable()
+export class CombatCalculationService {
+    constructor(
+        private readonly gridPositionService: GridPositionService,
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
+    ) {}
+
+    calculateAttack(attacker: SessionParticipant, defender: SessionParticipant, channelId: string): AttackResult {
+        const attackValue = attacker.maxAttributes[Attribute.Attack];
+        const defenseValue = defender.maxAttributes[Attribute.Defense];
+
+        const terrainEffect = this.calculateTerrainEffect(attacker, channelId);
+
+        const attackerDiceSides = this.getDiceSidesForAttribute(Attribute.Attack);
+        const defenderDiceSides = this.getDiceSidesForAttribute(Attribute.Defense);
+
+        const attackerRoll = this.rollDice(attackerDiceSides);
+        const defenderRoll = this.rollDice(defenderDiceSides);
+
+        const attackerTotal = attackValue + attackerRoll.value + terrainEffect;
+        const defenderTotal = defenseValue + defenderRoll.value;
+
+        const isSuccessful = attackerTotal > defenderTotal;
+
+        let damage = 0;
+
+        if (isSuccessful) {
+            damage = attackerTotal - defenderTotal;
+
+            const remainingHealth = defender.attributes[Attribute.Health];
+            damage = Math.min(damage, remainingHealth);
+        }
+
+        return {
+            isSuccessful,
+            damage,
+            attackerRoll,
+            defenderRoll,
+            attackerTotal,
+            defenderTotal,
+        };
+    }
+
+    determineFirstAttacker(player1: SessionParticipant, player2: SessionParticipant, initialAttackerId: string): string {
+        const player1Speed = player1.maxAttributes[Attribute.Speed];
+        const player2Speed = player2.maxAttributes[Attribute.Speed];
+
+        if (player1Speed > player2Speed) {
+            return player1.id;
+        } else if (player2Speed > player1Speed) {
+            return player2.id;
+        }
+
+        return initialAttackerId;
+    }
+
+    private calculateTerrainEffect(player: SessionParticipant, channelId: string): number {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session?.worldMap) return 0;
+
+        const tile = this.gridPositionService.getTileAt(player.position, session.worldMap.terrain);
+
+        if (tile && tile.type === TileType.Ice) {
+            return ICE_TILE_PENALTY;
+        }
+
+        return 0;
+    }
+
+    private getDiceSidesForAttribute(attribute: Attribute): number {
+        if (attribute === Attribute.Attack || attribute === Attribute.Defense) {
+            return ENHANCED_DICE_SIDES;
+        }
+        return DEFAULT_DICE_SIDES;
+    }
+
+    private rollDice(sides: number = DEFAULT_DICE_SIDES): DiceRollResult {
+        return {
+            value: Math.floor(Math.random() * sides) + 1,
+            sides,
+        };
+    }
+}

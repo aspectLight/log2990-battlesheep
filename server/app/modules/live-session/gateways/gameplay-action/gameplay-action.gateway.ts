@@ -1,0 +1,177 @@
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import { Server, Socket } from 'socket.io';
+
+import { GameplayActionsAvailableEvent } from '@app/modules/live-session/events/event-payloads';
+import { BoardChangeOperation, GameplayActionEventType, PlayerEventType, WorldGridEventType } from '@app/modules/live-session/events/event-types';
+import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
+import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
+import { LiveSession } from '@app/modules/live-session/models/session.model';
+import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
+import { CombatLifecycleService } from '@app/modules/live-session/services/combat/combat-lifecycle.service';
+import { CombatTimerService } from '@app/modules/live-session/services/combat/combat-timer.service';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
+import { safeAsync, tryCatchSync } from '@app/modules/live-session/utils/async-utils';
+
+import { CombatSocketEvent } from '@common/dtos/combat-event.dto';
+import { GameplayActionSocketEvent, GameplayActionType, PerformActionRequestDto } from '@common/dtos/gameplay-action.dto';
+import { PlayerSocketEvent } from '@common/dtos/player-event.dto';
+import { DoorState, TileType } from '@common/enums/tile.enum';
+
+@WebSocketGateway({
+    cors: true,
+})
+@Injectable()
+export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
+    @Inject(CombatTimerService)
+    private readonly combatTimerService: CombatTimerService;
+
+    @WebSocketServer() private readonly server: Server;
+    private readonly subscriberId = 'gameplay-action-gateway';
+
+    constructor(
+        private readonly clientRoomMapping: ClientRoomMappingService,
+        private readonly eventBus: EventBusService,
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly playerManager: PlayerManager,
+        private readonly combatLifecycleService: CombatLifecycleService,
+    ) {}
+
+    @SubscribeMessage(GameplayActionSocketEvent.PerformAction)
+    async handlePerformAction(@ConnectedSocket() client: Socket, @MessageBody() data: PerformActionRequestDto): Promise<void> {
+        await safeAsync(async () => this.processAction(client.id, data));
+    }
+
+    onModuleInit(): void {
+        this.subscribeToEvents();
+    }
+
+    onModuleDestroy(): void {
+        this.eventBus.unsubscribeAll(this.subscriberId);
+    }
+
+    private async processAction(playerId: string, data: PerformActionRequestDto): Promise<void> {
+        const { targetPosition, actionType, channelId } = data;
+        const player = this.playerManager.getPlayer(channelId, playerId);
+        if (!player) return;
+
+        const newActionsPerRound = player.actionsPerRound - 1;
+        this.playerManager.decrementActionsPerRound(channelId, playerId);
+        this.emitActionsPerRoundChanged(channelId, playerId, newActionsPerRound);
+
+        if (actionType === GameplayActionType.ToggleDoor) {
+            this.handleToggleDoor(channelId, targetPosition);
+        } else if (actionType === GameplayActionType.AttackPlayer) {
+            this.handleAttackPlayer(channelId, playerId, targetPosition);
+        }
+    }
+
+    private emitActionsPerRoundChanged(channelId: string, playerId: string, newValue: number): void {
+        this.eventBus.emit(PlayerEventType.ActionsPerRoundChanged, {
+            channelId,
+            playerId,
+            newValue,
+        });
+
+        const socketId = this.clientRoomMapping.getClientSocketId(playerId);
+        if (socketId) {
+            this.server.to(socketId).emit(PlayerSocketEvent.ActionsPerRoundChanged, {
+                channelId,
+                playerId,
+                newValue,
+            });
+        }
+    }
+
+    private handleToggleDoor(channelId: string, position: GridCoordinate): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return;
+
+        const { row, col } = position;
+        const tile = session.worldMap.terrain[row]?.[col];
+        if (!tile || tile.type !== TileType.Door) return;
+
+        tile.doorState = tile.doorState === DoorState.Open ? DoorState.Closed : DoorState.Open;
+
+        this.eventBus.emit(WorldGridEventType.BoardChanged, {
+            channelId,
+            operationType: BoardChangeOperation.Changed,
+            targetElement: {
+                position: { row, col },
+                tileType: TileType.Door,
+                doorState: tile.doorState,
+            },
+        });
+    }
+
+    private handleAttackPlayer(channelId: string, attackerId: string, targetPosition: GridCoordinate): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return;
+
+        const defender = this.findDefenderAtPosition(session, attackerId, targetPosition);
+        if (!defender) return;
+
+        this.initializeCombatAndNotifyClients(channelId, attackerId, defender);
+    }
+
+    private findDefenderAtPosition(session: LiveSession, attackerId: string, targetPosition: GridCoordinate): SessionParticipant | null {
+        return (
+            session.participants.find(
+                (participant) =>
+                    participant.position.row === targetPosition.row &&
+                    participant.position.col === targetPosition.col &&
+                    participant.id !== attackerId &&
+                    !participant.hasAbandoned,
+            ) || null
+        );
+    }
+
+    private initializeCombatAndNotifyClients(channelId: string, attackerId: string, defender: SessionParticipant): void {
+        const result = tryCatchSync(() => this.combatLifecycleService.initializeCombat(attackerId, defender.id, channelId));
+
+        if (result.error || !result.data) return;
+
+        const combatState = result.data;
+
+        const combatRoomId = `${channelId}:${attackerId}:${defender.id}`;
+
+        const attackerSocketId = this.clientRoomMapping.getClientSocketId(attackerId);
+        const defenderSocketId = this.clientRoomMapping.getClientSocketId(defender.id);
+
+        if (attackerSocketId) {
+            this.server.sockets.sockets.get(attackerSocketId)?.join(combatRoomId);
+        }
+
+        if (defenderSocketId) {
+            this.server.sockets.sockets.get(defenderSocketId)?.join(combatRoomId);
+        }
+
+        this.server.to(combatRoomId).emit(CombatSocketEvent.Initialized, {
+            channelId: combatState.channelId,
+            attackerId: combatState.attackerId,
+            defenderId: combatState.defenderId,
+            currentAttackerId: combatState.combatTurn.currentAttackerId,
+            turnTimeRemaining: combatState.combatTurn.turnTimeRemaining,
+            turnDuration: combatState.combatTurn.turnDuration || 0,
+            evasionAttemptsLeft: combatState.evasionAttemptsLeft,
+        });
+    }
+
+    private subscribeToEvents(): void {
+        this.eventBus.on(GameplayActionEventType.AvailableActionsUpdated, this.handleAvailableActionsUpdated.bind(this), this.subscriberId);
+    }
+
+    private handleAvailableActionsUpdated(event: GameplayActionsAvailableEvent): void {
+        const { channelId, playerId, actions } = event;
+        const socketId = this.clientRoomMapping.getClientSocketId(playerId);
+
+        if (socketId) {
+            this.server.to(socketId).emit(GameplayActionSocketEvent.AvailableActionsUpdated, {
+                actions,
+                channelId,
+            });
+        }
+    }
+}

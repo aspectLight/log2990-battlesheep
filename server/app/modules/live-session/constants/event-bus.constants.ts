@@ -1,1 +1,1 @@
-export const DEFAULT_MAX_LISTENERS = 30;
+export const DEFAULT_MAX_LISTENERS = 50;

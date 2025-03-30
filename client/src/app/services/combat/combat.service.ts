@@ -1,45 +1,80 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AttackResult, CombatAction, CombatParticipant, CombatState } from '@app/interfaces/combat';
+import { CombatAction, CombatParticipant, CombatState } from '@app/interfaces/combat';
 import { Player } from '@app/interfaces/player.interface';
 import { CombatSocketService } from '@app/services/combat-socket.service/combat-socket.service';
 import { GamePlayerService } from '@app/services/game-player.service';
-import { CombatActionResponseDto, CombatInitializedEventDto, CombatTurnEventDto } from '@common/dtos/combat-event.dto';
+import {
+    CombatActionCompletedEventDto,
+    CombatCompletedEventDto,
+    CombatEndReasonType,
+    CombatInitializedEventDto,
+    CombatTurnEventDto,
+} from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 
-/**
- * Service responsible for managing the combat state and interactions
- * between players during combat encounters.
- */
 @Injectable({
     providedIn: 'root',
 })
 export class CombatService {
-    /** Signal indicating if the player is currently in combat */
-    readonly inCombat = signal<boolean>(false);
-
-    /** Signal containing the current combat state */
     readonly combatState = signal<CombatState | null>(null);
-
-    /** Signal indicating if it's the current player's turn */
-    readonly isPlayerTurn = signal<boolean>(false);
-
-    /** Signal containing the result of the latest attack */
-    readonly attackResult = signal<AttackResult | null>(null);
-
-    /** Signal containing the attacker's combat information */
-    readonly attacker = signal<CombatParticipant | null>(null);
-
-    /** Signal containing the defender's combat information */
-    readonly defender = signal<CombatParticipant | null>(null);
-
-    /** Signal containing the current player's ID */
+    readonly lastActionSuccessful = signal<boolean | null>(null);
     readonly playerId = signal<string | null>(null);
+    readonly combatEndReason = signal<CombatEndReasonType | null>(null);
+    readonly inCombat = computed(() => {
+        const state = this.combatState();
+        const playerIdValue = this.playerId();
 
-    /**
-     * Computed signal that determines if the player can evade based on
-     * the current combat state and available evasion attempts.
-     */
+        if (!state || !playerIdValue) {
+            return false;
+        }
+
+        return playerIdValue === state.attackerId || playerIdValue === state.defenderId;
+    });
+
+    readonly isPlayerTurn = computed(() => {
+        const state = this.combatState();
+        const playerIdValue = this.playerId();
+
+        if (!state || !playerIdValue) {
+            return false;
+        }
+
+        return playerIdValue === state.currentAttackerId;
+    });
+
+    readonly attacker = computed(() => {
+        const state = this.combatState();
+        if (!state) {
+            return null;
+        }
+
+        const players = this.gamePlayerService.getPlayers();
+        const player = players.find((p: Player) => p.id === state.attackerId);
+
+        if (!player) {
+            return null;
+        }
+
+        return this.mapPlayerToCombatParticipant(player);
+    });
+
+    readonly defender = computed(() => {
+        const state = this.combatState();
+        if (!state) {
+            return null;
+        }
+
+        const players = this.gamePlayerService.getPlayers();
+        const player = players.find((p: Player) => p.id === state.defenderId);
+
+        if (!player) {
+            return null;
+        }
+
+        return this.mapPlayerToCombatParticipant(player);
+    });
+
     readonly canEvadeSignal = computed(() => {
         const state = this.combatState();
         const playerIdValue = this.playerId();
@@ -51,10 +86,6 @@ export class CombatService {
         return state.evasionAttemptsLeft[playerIdValue] > 0;
     });
 
-    /**
-     * Computed signal that returns the number of evasion attempts left
-     * for the current player.
-     */
     readonly evasionAttemptsLeft = computed(() => {
         const state = this.combatState();
         const playerIdValue = this.playerId();
@@ -62,6 +93,27 @@ export class CombatService {
             return state.evasionAttemptsLeft[playerIdValue] || 0;
         }
         return 0;
+    });
+
+    readonly turnTimeRemaining = computed(() => {
+        const state = this.combatState();
+        return state?.turnTimeRemaining ?? 0;
+    });
+
+    readonly combatEndMessage = computed(() => {
+        const reason = this.combatEndReason();
+        if (!reason) return '';
+
+        switch (reason) {
+            case CombatEndReasonType.PlayerVictory:
+                return 'Combat ended with a victory';
+            case CombatEndReasonType.PlayerEvasion:
+                return 'Combat ended due to successful evasion';
+            case CombatEndReasonType.PlayerAbandonment:
+                return 'Combat ended because a player left';
+            default:
+                return 'Combat ended';
+        }
     });
 
     private readonly destroyRef = inject(DestroyRef);
@@ -74,10 +126,6 @@ export class CombatService {
         this.setupPlayerIdSubscription();
     }
 
-    /**
-     * Performs a combat action (attack or evade).
-     * @param action The combat action to perform
-     */
     performCombatAction(action: CombatAction): void {
         const state = this.combatState();
         const playerIdValue = this.playerId();
@@ -86,20 +134,13 @@ export class CombatService {
             return;
         }
 
-        this.combatSocket.performCombatAction(action, playerIdValue, state.channelId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+        this.combatSocket.performCombatAction(action, playerIdValue, state.channelId);
     }
 
-    /**
-     * Checks if the player can evade combat.
-     * @returns True if the player can evade, false otherwise
-     */
     canEvade(): boolean {
         return this.canEvadeSignal();
     }
 
-    /**
-     * Sets up the socket listeners for combat events.
-     */
     private setupSocketListeners(): void {
         this.combatSocket
             .onCombatInitialized()
@@ -116,42 +157,35 @@ export class CombatService {
             });
 
         this.combatSocket
-            .onCombatActionResult()
+            .onCombatActionCompleted()
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((result: CombatActionResponseDto) => {
-                const attackResult: AttackResult = {
-                    isSuccessful: result.isSuccessful ?? false,
-                    damage: result.damage ?? 0,
-                    attackerRoll: {
-                        value: result.attackerRoll ?? 0,
-                        sides: 6,
-                    },
-                    defenderRoll: {
-                        value: result.defenderRoll ?? 0,
-                        sides: 6,
-                    },
-                    attackerTotal: result.attackerTotal ?? 0,
-                    defenderTotal: result.defenderTotal ?? 0,
-                };
-
-                this.attackResult.set(attackResult);
+            .subscribe((data: CombatActionCompletedEventDto) => {
+                this.lastActionSuccessful.set(data.isSuccessful);
             });
 
         this.combatSocket
             .onCombatCompleted()
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => {
+            .subscribe((data: CombatCompletedEventDto) => {
+                this.combatEndReason.set(data.endReason);
                 this.resetCombatState();
+            });
+
+        this.combatSocket
+            .onCombatTimerUpdate()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((data: { turnTimeRemaining: number }) => {
+                const currentState = this.combatState();
+                if (currentState) {
+                    this.combatState.set({
+                        ...currentState,
+                        turnTimeRemaining: data.turnTimeRemaining,
+                    });
+                }
             });
     }
 
-    /**
-     * Handles the combat initialization event data.
-     * @param data The combat initialization event data
-     */
     private handleCombatInitialized(data: CombatInitializedEventDto): void {
-        const playerIdValue = this.playerId();
-
         this.combatState.set({
             attackerId: data.attackerId,
             defenderId: data.defenderId,
@@ -162,20 +196,11 @@ export class CombatService {
             evasionAttemptsLeft: data.evasionAttemptsLeft,
         });
 
-        const isInvolved = playerIdValue === data.attackerId || playerIdValue === data.defenderId;
-        this.inCombat.set(isInvolved);
-        this.isPlayerTurn.set(playerIdValue === data.currentAttackerId);
-
-        this.updateCombatParticipants(data.attackerId, data.defenderId);
+        this.combatEndReason.set(null);
+        this.lastActionSuccessful.set(null);
     }
 
-    /**
-     * Handles the combat turn event data.
-     * @param data The combat turn event data
-     */
     private handleCombatTurn(data: CombatTurnEventDto): void {
-        const playerIdValue = this.playerId();
-
         this.combatState.set({
             attackerId: data.attackerId,
             defenderId: data.defenderId,
@@ -185,46 +210,8 @@ export class CombatService {
             turnDuration: data.turnDuration,
             evasionAttemptsLeft: data.evasionAttemptsLeft,
         });
-
-        const isInvolved = playerIdValue === data.attackerId || playerIdValue === data.defenderId;
-        this.inCombat.set(isInvolved);
-
-        this.isPlayerTurn.set(playerIdValue === data.currentAttackerId);
-
-        this.updateCombatParticipants(data.attackerId, data.defenderId);
     }
 
-    /**
-     * Updates the combat participants based on the current game player state.
-     * @param attackerId The ID of the attacker
-     * @param defenderId The ID of the defender
-     */
-    private updateCombatParticipants(attackerId: string, defenderId: string): void {
-        const players = this.gamePlayerService.getPlayers();
-
-        const attackerPlayer = players.find((p: Player) => p.id === attackerId);
-        const defenderPlayer = players.find((p: Player) => p.id === defenderId);
-
-        if (attackerPlayer) {
-            const attackerParticipant = this.mapPlayerToCombatParticipant(attackerPlayer);
-            this.attacker.set(attackerParticipant);
-        } else {
-            this.attacker.set(null);
-        }
-
-        if (defenderPlayer) {
-            const defenderParticipant = this.mapPlayerToCombatParticipant(defenderPlayer);
-            this.defender.set(defenderParticipant);
-        } else {
-            this.defender.set(null);
-        }
-    }
-
-    /**
-     * Maps a Player object to a CombatParticipant object.
-     * @param player The player to map
-     * @returns A CombatParticipant object
-     */
     private mapPlayerToCombatParticipant(player: Player): CombatParticipant {
         return {
             id: player.id,
@@ -235,9 +222,6 @@ export class CombatService {
         };
     }
 
-    /**
-     * Sets up the player ID subscription to track the current player's socket ID.
-     */
     private setupPlayerIdSubscription(): void {
         this.combatSocket
             .getSocketId$()
@@ -247,15 +231,8 @@ export class CombatService {
             });
     }
 
-    /**
-     * Resets the combat state when combat is completed.
-     */
     private resetCombatState(): void {
-        this.inCombat.set(false);
         this.combatState.set(null);
-        this.isPlayerTurn.set(false);
-        this.attackResult.set(null);
-        this.attacker.set(null);
-        this.defender.set(null);
+        this.lastActionSuccessful.set(null);
     }
 }

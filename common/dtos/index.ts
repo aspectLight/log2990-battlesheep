@@ -9,6 +9,7 @@ import { WorldGridEvent, WorldSocketEventMap } from './board-event.dto';
 import { CombatSocketEvent, CombatSocketEventMap } from './combat-event.dto';
 import { DebugModeEventMap, DebugModeEventType } from './debug-event.dto';
 import { GameSocketEvent, GameSocketEventMap, GameStateEventMap, GameStateSocketEvent } from './game-event.dto';
+import { GameplayActionSocketEvent, GameplayActionSocketEventMap } from './gameplay-action.dto';
 import { PlayerSocketEvent, PlayerSocketEventMap } from './player-event.dto';
 import { WaitingRoomEvent, WaitingRoomEventMap } from './room-event.dto';
 import { TimerEvent, TimerEventMap } from './time-event.dto';
@@ -27,7 +28,8 @@ export type SocketEventType =
     | PlayerSocketEvent
     | TimerEvent
     | WorldGridEvent
-    | WaitingRoomEvent;
+    | WaitingRoomEvent
+    | GameplayActionSocketEvent;
 
 /**
  * Event payload map
@@ -42,7 +44,8 @@ export interface EventPayloadMap
         PlayerSocketEventMap,
         TimerEventMap,
         WorldSocketEventMap,
-        WaitingRoomEventMap {}
+        WaitingRoomEventMap,
+        GameplayActionSocketEventMap {}
 
 export * from './game.dto';
 export * from './position.dto';

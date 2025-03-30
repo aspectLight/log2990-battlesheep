@@ -12,8 +12,13 @@ import { GameStateService } from '@app/services/game-state.service';
 export class GameTimerComponent {
     readonly gameState = inject(GameStateService);
     readonly timer: Signal<number> = this.gameState.timer;
+    readonly isTimerPaused = this.gameState.isTimerPaused;
 
     readonly formattedTime: Signal<string> = computed(() => {
+        if (this.isTimerPaused()) {
+            return '--:--';
+        }
+
         const seconds = this.timer();
         if (seconds === undefined || seconds === null) return TIME_FORMAT.defaultDisplay;
 

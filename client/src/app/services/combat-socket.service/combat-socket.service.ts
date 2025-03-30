@@ -2,15 +2,15 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { CombatAction } from '@app/interfaces/combat';
 import { SocketClientService } from '@app/services/socket-client.service';
 import {
+    CombatActionCompletedEventDto,
     CombatActionRequestDto,
-    CombatActionResponseDto,
     CombatCompletedEventDto,
     CombatInitializedEventDto,
-    CombatResponseStatus,
     CombatSocketEvent,
+    CombatTimerUpdateDto,
     CombatTurnEventDto,
 } from '@common/dtos/combat-event.dto';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 @Injectable({
@@ -21,9 +21,9 @@ export class CombatSocketService implements OnDestroy {
 
     constructor(private readonly socketClient: SocketClientService) {}
 
-    performCombatAction(action: CombatAction, playerId: string, channelId: string): Observable<CombatActionResponseDto> {
+    performCombatAction(action: CombatAction, playerId: string, channelId: string): void {
         if (!playerId || !channelId) {
-            return of({ status: CombatResponseStatus.ServerError });
+            return;
         }
 
         const payload: CombatActionRequestDto = {
@@ -32,18 +32,12 @@ export class CombatSocketService implements OnDestroy {
             action,
         };
 
-        return this.socketClient.sendObservable<typeof CombatSocketEvent.Action, CombatActionRequestDto, CombatActionResponseDto>(
-            CombatSocketEvent.Action,
-            payload,
-            this.destroy$,
-        );
+        this.socketClient.send(CombatSocketEvent.Action, payload);
     }
 
     onCombatInitialized(): Observable<CombatInitializedEventDto> {
         return new Observable<CombatInitializedEventDto>((observer) => {
-            this.socketClient.on(CombatSocketEvent.Initialized, (data) => {
-                // eslint-disable-next-line no-console
-                console.log('Combat initialized', data);
+            this.socketClient.on(CombatSocketEvent.Initialized, (data: CombatInitializedEventDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));
@@ -51,15 +45,15 @@ export class CombatSocketService implements OnDestroy {
 
     onCombatTurn(): Observable<CombatTurnEventDto> {
         return new Observable<CombatTurnEventDto>((observer) => {
-            this.socketClient.on(CombatSocketEvent.Turn, (data) => {
+            this.socketClient.on(CombatSocketEvent.Turn, (data: CombatTurnEventDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));
     }
 
-    onCombatActionResult(): Observable<CombatActionResponseDto> {
-        return new Observable<CombatActionResponseDto>((observer) => {
-            this.socketClient.on(CombatSocketEvent.ActionCompleted, (data) => {
+    onCombatActionCompleted(): Observable<CombatActionCompletedEventDto> {
+        return new Observable<CombatActionCompletedEventDto>((observer) => {
+            this.socketClient.on(CombatSocketEvent.ActionCompleted, (data: CombatActionCompletedEventDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));
@@ -67,7 +61,15 @@ export class CombatSocketService implements OnDestroy {
 
     onCombatCompleted(): Observable<CombatCompletedEventDto> {
         return new Observable<CombatCompletedEventDto>((observer) => {
-            this.socketClient.on(CombatSocketEvent.Completed, (data) => {
+            this.socketClient.on(CombatSocketEvent.Completed, (data: CombatCompletedEventDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onCombatTimerUpdate(): Observable<CombatTimerUpdateDto> {
+        return new Observable<CombatTimerUpdateDto>((observer) => {
+            this.socketClient.on(CombatSocketEvent.TimerUpdate, (data: CombatTimerUpdateDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));
@@ -75,10 +77,6 @@ export class CombatSocketService implements OnDestroy {
 
     getSocketId$(): Observable<string | null> {
         return this.socketClient.getSocketId$();
-    }
-
-    isCombatSuccessful(response: { status: CombatResponseStatus }): boolean {
-        return response.status === CombatResponseStatus.Success;
     }
 
     ngOnDestroy(): void {

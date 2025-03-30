@@ -20,7 +20,8 @@ export class ImageService {
      * @param configService The NestJS config service for retrieving application settings
      */
     constructor(private readonly configService: ConfigService) {
-        this.uploadDir = path.join(process.cwd(), 'server', 'uploads', 'images');
+        const baseDir = path.resolve(process.cwd());
+        this.uploadDir = path.join(baseDir, 'uploads', 'images');
         this.ensureUploadDirectory();
     }
 

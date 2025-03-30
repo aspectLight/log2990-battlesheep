@@ -13,13 +13,14 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { GridCoordinateDto } from './board-event.dto';
 import { TimerUpdateEventDto } from './time-event.dto';
 
 export interface TerrainTileDto {
     readonly position: GridCoordinateDto;
     readonly type: TileType;
+    readonly doorState?: DoorState;
 }
 
 export interface SessionParticipantDto {
@@ -56,7 +57,6 @@ export interface SessionStateDto {
     readonly currentTurnPlayerId: string;
     readonly turnTimeRemaining: number;
     readonly activeParticipantCount: number;
-    readonly possiblePositions: GridCoordinateDto[];
 }
 
 export interface LiveSessionDto {
@@ -118,7 +118,6 @@ export enum GameEndReason {
 export interface CurrentPlayerChangedEventDto {
     readonly channelId: string;
     readonly playerId: string;
-    readonly possiblePositions: GridCoordinateDto[];
 }
 
 export interface NextPlayerChangedEventDto {

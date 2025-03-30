@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { CombatInterfaceComponent } from '@app/components/combat-interface/combat-interface.component';
 import { GameplayActionsComponent } from '@app/components/gameplay-actions/gameplay-actions.component';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
@@ -41,7 +42,7 @@ import { Subject, takeUntil } from 'rxjs';
         DebugModeIndicatorComponent,
         CombatNotificationComponent,
         GameplayActionsComponent,
-        // CombatInterfaceComponent,
+        CombatInterfaceComponent,
     ],
     templateUrl: './game-page.component.html',
     styleUrls: ['./game-page.component.scss'],

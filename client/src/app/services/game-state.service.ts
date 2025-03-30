@@ -28,6 +28,7 @@ export class GameStateService {
     readonly isInitialized = signal<boolean>(false);
     readonly isMyTurn: Signal<boolean>;
     readonly gameSize = signal<GameSize | undefined>(undefined);
+    readonly isTimerPaused = signal<boolean>(false);
 
     private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
@@ -53,6 +54,7 @@ export class GameStateService {
         this.otherPlayers = this.createOtherPlayersSignal();
         this.setupPlayerUpdateSubscriptions();
         this.setupGameInitSubscription();
+        this.setupTimerSubscriptions();
     }
 
     private setupPlayerUpdateSubscriptions(): void {
@@ -101,6 +103,7 @@ export class GameStateService {
                     this.nextPlayerIdSignal.set(state.activePlayerId);
                     this.turnTimeRemaining.set(state.turnTimeRemaining);
                     this.activeParticipantCount.set(state.activeParticipantCount);
+                    this.isTimerPaused.set(false);
                     this.isInitialized.set(true);
                 }
             });
@@ -137,5 +140,21 @@ export class GameStateService {
             const players = this.gamePlayerService.players();
             return players.filter((player) => player.id !== myId);
         });
+    }
+
+    private setupTimerSubscriptions(): void {
+        this.timerSocket
+            .onTimerPaused()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.isTimerPaused.set(true);
+            });
+
+        this.timerSocket
+            .onTimerResumed()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.isTimerPaused.set(false);
+            });
     }
 }

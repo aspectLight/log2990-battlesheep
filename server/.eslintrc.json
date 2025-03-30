@@ -4,11 +4,7 @@
     "plugins": ["@typescript-eslint"],
     "ignorePatterns": ["projects/**/*"],
     "extends": ["../.eslintrc.json"],
-    "rules": {
-        "jsdoc/check-indentation": "off",
-        "@typescript-eslint/no-explicit-any": "off",
-        "@typescript-eslint/member-ordering": "off"
-    },
+    "rules": {},
     "globals": {
         "NodeJS": true,
         "Express": true,

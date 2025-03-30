@@ -1,5 +1,5 @@
 <div class="timer-container">
-    <div class="timer">
+    <div class="timer" [class.paused]="isTimerPaused()">
         <div class="timer-text">{{ formattedTime() }}</div>
     </div>
 </div>

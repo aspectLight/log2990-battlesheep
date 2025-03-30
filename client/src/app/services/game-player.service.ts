@@ -1,7 +1,6 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { CombatSocketService } from '@app/services/combat-socket.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
 import { PlayerSocketService } from '@app/services/player-socket.service';
 import { PlayerMapper } from '@app/services/player.mapper';
@@ -15,6 +14,7 @@ import {
     PlayerPositionEventDto,
 } from '@common/dtos/player-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
+import { CombatSocketService } from './combat-socket.service/combat-socket.service';
 
 @Injectable({
     providedIn: 'root',

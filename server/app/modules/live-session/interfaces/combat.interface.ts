@@ -1,13 +1,24 @@
-import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
+import { CombatEndReasonType } from '@app/modules/live-session/events/event-types';
 
-/**
- * Combat result including updated participants and winner information
- */
-export interface CombatResult {
-    readonly attacker: SessionParticipant;
-    readonly defender: SessionParticipant;
-    readonly winnerId: string;
-    readonly newPosition: GridCoordinate;
-    readonly hasReachedWinThreshold?: boolean;
+export interface DiceRollResult {
+    value: number;
+    sides: number;
+}
+
+export interface AttackResult {
+    isSuccessful: boolean;
+    damage: number;
+    attackerRoll: DiceRollResult;
+    defenderRoll: DiceRollResult;
+    attackerTotal: number;
+    defenderTotal: number;
+}
+
+export interface CombatEndEventParams {
+    channelId: string;
+    attackerId: string;
+    defenderId: string;
+    endReason: CombatEndReasonType;
+    winnerId?: string;
+    loserId?: string;
 }

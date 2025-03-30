@@ -12,24 +12,20 @@ const PERCENTAGE_MULTIPLIER = 100;
     imports: [CommonModule],
     templateUrl: './combat-interface.component.html',
     styleUrls: ['./combat-interface.component.scss'],
-    standalone: true,
 })
 export class CombatInterfaceComponent {
     readonly inCombat = inject(CombatService).inCombat;
     readonly isPlayerTurn = inject(CombatService).isPlayerTurn;
     readonly attacker = inject(CombatService).attacker;
     readonly defender = inject(CombatService).defender;
-    readonly attackResult = inject(CombatService).attackResult;
+    readonly lastActionSuccessful = inject(CombatService).lastActionSuccessful;
     readonly evasionAttemptsLeft = inject(CombatService).evasionAttemptsLeft;
     readonly canEvadeSignal = inject(CombatService).canEvadeSignal;
+    readonly turnTimeRemaining = inject(CombatService).turnTimeRemaining;
+    readonly combatEndMessage = inject(CombatService).combatEndMessage;
 
-    readonly showDiceResults = computed(() => this.attackResult() !== null);
-    readonly isAttackSuccessful = computed(() => this.attackResult()?.isSuccessful ?? false);
-    readonly attackDamage = computed(() => this.attackResult()?.damage ?? 0);
-    readonly attackerRollValue = computed(() => this.attackResult()?.attackerRoll.value ?? 0);
-    readonly defenderRollValue = computed(() => this.attackResult()?.defenderRoll.value ?? 0);
-    readonly attackerTotal = computed(() => this.attackResult()?.attackerTotal ?? 0);
-    readonly defenderTotal = computed(() => this.attackResult()?.defenderTotal ?? 0);
+    readonly showActionResult = computed(() => this.lastActionSuccessful() !== null);
+    readonly hasCombatParticipants = computed(() => this.inCombat() && this.attacker() !== null && this.defender() !== null);
 
     readonly avatarPaths = AVATAR_IMAGES_PATHS;
 
@@ -57,9 +53,5 @@ export class CombatInterfaceComponent {
 
     getEvasionAttemptsLeft(): number {
         return this.evasionAttemptsLeft();
-    }
-
-    hasCombatParticipants(): boolean {
-        return this.inCombat() && this.attacker() !== null && this.defender() !== null;
     }
 }

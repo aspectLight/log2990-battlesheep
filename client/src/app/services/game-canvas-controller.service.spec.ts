@@ -7,7 +7,7 @@ import { MovementCompletionDto } from '@common/dto/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { of, Subject } from 'rxjs';
-import { CombatSocketService } from './combat-socket.service';
+import { CombatSocketService } from './combat/combat-socket.service';
 import { DebugModeStateService } from './debug-mode-state.service';
 import { GameCanvasControllerService } from './game-canvas-controller.service';
 import { GameInitializationSocketService } from './game-initialization-socket.service';

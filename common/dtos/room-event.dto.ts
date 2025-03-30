@@ -28,6 +28,7 @@ export enum RoomFailureReason {
     RoomLocked = 'room_locked',
     AvatarAlreadyClaimed = 'avatar_already_claimed',
     Unauthorized = 'unauthorized',
+    GameAlreadyStarted = 'game_already_started',
 }
 
 export enum StartGameFailureReason {
@@ -36,7 +37,6 @@ export enum StartGameFailureReason {
     TooManyPlayers = 'too_many_players',
     RoomNotFound = 'room_not_found',
     TransitionFailed = 'transition_failed',
-    IncompleteSetup = 'incomplete_setup',
     ServerError = 'server_error',
     InitializationFailed = 'initialization_failed',
 }
@@ -63,6 +63,12 @@ export interface AdminLeftNotificationDto {
 export interface RoomLockStatusChangedDto {
     readonly roomId: string;
     readonly isLocked: boolean;
+}
+
+export interface RoomFullEventDto {
+    readonly roomId: string;
+    readonly maxPlayers: number;
+    readonly currentPlayers: number;
 }
 
 export interface AvailableCharacterEventDto {
@@ -116,7 +122,7 @@ export interface RoomJoinedResponseDto {
 export interface CreateRoomRequestDto {
     readonly gameTemplateId: string;
     readonly hostName: string;
-    readonly hostAvatar: Avatar;
+    readonly hostAvatar: Avatar | null;
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
 }
@@ -129,7 +135,7 @@ export interface LeaveRoomRequestDto {
 export interface CompleteCharacterCreationRequestDto {
     readonly roomId: string;
     readonly playerName: string;
-    readonly playerAvatar: Avatar;
+    readonly playerAvatar: Avatar | null;
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
 }
@@ -213,6 +219,7 @@ export enum WaitingRoomEvent {
     LockRoom = 'waiting-room:lock-room',
     UnlockRoom = 'waiting-room:unlock-room',
     RoomLockStatusChanged = 'waiting-room:room-lock-status-changed',
+    RoomFull = 'waiting-room:room-full',
     ClaimAvatar = 'waiting-room:claim-avatar',
     AvatarClaimCountChanged = 'waiting-room:avatar-claim-count-changed',
 }
@@ -234,6 +241,7 @@ export interface WaitingRoomEventMap {
     [WaitingRoomEvent.LockRoom]: ToggleRoomLockRequestDto;
     [WaitingRoomEvent.UnlockRoom]: ToggleRoomLockRequestDto;
     [WaitingRoomEvent.RoomLockStatusChanged]: RoomLockStatusChangedDto;
+    [WaitingRoomEvent.RoomFull]: RoomFullEventDto;
     [WaitingRoomEvent.ClaimAvatar]: ClaimAvatarRequestDto;
     [WaitingRoomEvent.AvatarClaimCountChanged]: AvatarClaimCountChangedDto;
 }

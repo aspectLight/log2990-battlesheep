@@ -1,11 +1,11 @@
 @if (isVisible()) {
-<div class="combat-notification-container">
-    <div class="combat-notification">
-        <div class="combat-notification-content">
-            <div class="combat-notification-icon">🏆</div>
-            <div class="combat-notification-message">{{ message() }}</div>
+<div class="notification-overlay" role="dialog" aria-labelledby="notification-message">
+    <div class="notification-container">
+        <div class="notification-content">
+            <h3 id="notification-message" class="notification-title">Combat Terminé</h3>
+            <p class="notification-message">{{ message() }}</p>
+            <button type="button" class="notification-dismiss" (click)="dismissNotification()">Fermer</button>
         </div>
-        <button class="combat-notification-close" (click)="dismissNotification()">×</button>
     </div>
 </div>
 }

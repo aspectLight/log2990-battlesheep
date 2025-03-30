@@ -20,6 +20,11 @@ export enum TimerEventType {
     InternalTimerReset = 'INTERNAL_TIMER_RESET',
     TimerInitialized = 'TIMER_INITIALIZED',
     TimerStop = 'TIMER_STOP',
+    TimerPaused = 'TIMER_PAUSED',
+    TimerResumed = 'TIMER_RESUMED',
+    CombatTurnEnd = 'COMBAT_TURN_END',
+    CombatTimerUpdate = 'COMBAT_TIMER_UPDATE',
+    CombatTimerExpired = 'COMBAT_TIMER_EXPIRED',
 }
 
 /**
@@ -45,6 +50,7 @@ export enum PlayerEventType {
     PositionUpdated = 'PLAYER_POSITION_UPDATED',
     MovementCompleted = 'PLAYER_MOVEMENT_COMPLETED',
     AttributeUpdated = 'PLAYER_ATTRIBUTE_UPDATED',
+    ActionsPerRoundChanged = 'PLAYER_ACTIONS_PER_ROUND_CHANGED',
 }
 
 /**
@@ -79,10 +85,45 @@ export enum BoardChangeOperation {
 }
 
 /**
+ * Message event types
+ */
+export enum MessageEventType {
+    Message = 'MESSAGE',
+}
+
+/**
  * Room management event types
  */
 export enum RoomEventType {
     RoomLockChanged = 'ROOM_LOCK_CHANGED',
+}
+
+/**
+ * Gameplay action event types
+ */
+export enum GameplayActionEventType {
+    AvailableActionsUpdated = 'GameplayActionEventType.AvailableActionsUpdated',
+}
+
+/**
+ * Combat event types
+ */
+export enum CombatEventType {
+    TurnChanged = 'COMBAT_TURN_CHANGED',
+    AttackSuccess = 'COMBAT_ATTACK_SUCCESS',
+    AttackMiss = 'COMBAT_ATTACK_MISS',
+    EvasionSuccess = 'COMBAT_EVASION_SUCCESS',
+    EvasionFailure = 'COMBAT_EVASION_FAILURE',
+    CombatEnded = 'COMBAT_ENDED',
+}
+
+/**
+ * Combat end reason types
+ */
+export enum CombatEndReasonType {
+    PlayerVictory = 'PLAYER_VICTORY',
+    PlayerEvasion = 'PLAYER_EVASION',
+    PlayerAbandonment = 'PLAYER_ABANDONMENT',
 }
 
 /**
@@ -95,4 +136,6 @@ export type GameEventType =
     | PlayerEventType
     | WorldGridEventType
     | PlayerAbandonmentType
-    | RoomEventType;
+    | RoomEventType
+    | GameplayActionEventType
+    | CombatEventType;

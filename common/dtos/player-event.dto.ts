@@ -22,6 +22,7 @@ export enum PlayerSocketEvent {
     MoveToPosition = 'player:action:moveToPosition',
     MovementComplete = 'player:movement:complete',
     AttributeUpdated = 'player:attribute:updated',
+    ActionsPerRoundChanged = 'player:actions:perRoundChanged',
 }
 
 export enum PositionUpdateType {
@@ -46,7 +47,6 @@ export interface MovementCompletionDto {
     readonly channelId: string;
     readonly playerId: string;
     readonly finalPosition: GridCoordinateDto;
-    readonly possiblePositions: GridCoordinateDto[];
 }
 
 export interface PlayerAbandonmentRequestDto {
@@ -92,6 +92,12 @@ export interface PlayerAttributeUpdatedEventDto {
     readonly newValue: number;
 }
 
+export interface PlayerActionsPerRoundUpdatedEventDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly newValue: number;
+}
+
 export type PlayerSocketEventMap = {
     [PlayerSocketEvent.Abandon]: PlayerAbandonmentRequestDto;
     [PlayerSocketEvent.EndTurn]: PlayerEndTurnRequestDto;
@@ -100,4 +106,5 @@ export type PlayerSocketEventMap = {
     [PlayerSocketEvent.MoveToPosition]: PlayerMovementRequestDto;
     [PlayerSocketEvent.MovementComplete]: MovementCompletionDto;
     [PlayerSocketEvent.AttributeUpdated]: PlayerAttributeUpdatedEventDto;
+    [PlayerSocketEvent.ActionsPerRoundChanged]: PlayerActionsPerRoundUpdatedEventDto;
 };
