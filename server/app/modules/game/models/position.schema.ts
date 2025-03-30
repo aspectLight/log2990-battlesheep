@@ -1,6 +1,7 @@
 import { PositionDto } from '@common/dtos/position.dto';
-import { Prop } from '@nestjs/mongoose';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
+@Schema({ _id: false })
 export class PositionSchema implements PositionDto {
     @Prop({ required: true, type: Number })
     row: number;
@@ -8,3 +9,5 @@ export class PositionSchema implements PositionDto {
     @Prop({ required: true, type: Number })
     col: number;
 }
+
+export const positionSchema = SchemaFactory.createForClass(PositionSchema);

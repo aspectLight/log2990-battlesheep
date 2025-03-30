@@ -2,8 +2,8 @@ import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { Item } from './item.schema';
-import { Tile } from './tile.schema';
+import { Item, itemSchema } from './item.schema';
+import { Tile, tileSchema } from './tile.schema';
 
 export type GameDocument = Game & Document;
 
@@ -21,10 +21,10 @@ export class Game {
     @Prop({ required: true })
     description: string;
 
-    @Prop({ required: true, type: [[Tile]] })
+    @Prop({ required: true, type: [[tileSchema]] })
     tiles: Tile[][];
 
-    @Prop({ required: true, type: [Item] })
+    @Prop({ required: true, type: [itemSchema] })
     items: Item[];
 
     @Prop({ required: true })

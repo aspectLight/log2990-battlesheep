@@ -1,10 +1,11 @@
 import { TileDto } from '@common/dtos/game.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Prop } from '@nestjs/mongoose';
-import { PositionSchema } from './position.schema';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { PositionSchema, positionSchema } from './position.schema';
 
+@Schema({ _id: false })
 export class Tile implements TileDto {
-    @Prop({ required: true, type: PositionSchema })
+    @Prop({ required: true, type: positionSchema })
     position: PositionSchema;
 
     @Prop({ required: true, enum: TileType })
@@ -13,3 +14,5 @@ export class Tile implements TileDto {
     @Prop({ enum: DoorState })
     doorState?: DoorState;
 }
+
+export const tileSchema = SchemaFactory.createForClass(Tile);
