@@ -4,11 +4,12 @@
     <div class="waiting-room-content">
         <div class="waiting-room-left-panel">
             <div class="top-controls">
-                <div class="room-info-panel" *appHasRole="'creator'">
+                @if(isCreator()) {
+                <div class="room-info-panel">
                     <app-access-code-display />
                 </div>
 
-                <div class="admin-dashboard" *appHasRole="'creator'">
+                <div class="admin-dashboard">
                     <div class="control-container">
                         <div class="lock-control">
                             <button
@@ -68,6 +69,7 @@
                     </div>
                     }
                 </div>
+                }
             </div>
 
             <div class="players-panel">

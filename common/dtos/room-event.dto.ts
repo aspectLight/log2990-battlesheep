@@ -1,44 +1,33 @@
-/**
- * This file contains all interfaces, enums, and type mappings related to game events.
- * We prefer keeping all event-related types in a single centralized file for easier
- * understanding and maintenance of our event system, rather than separating DTOs and
- * enums into different files. This approach makes it simpler to understand the entire
- * event flow without switching between multiple files.
- *
- * If this file becomes too large to maintain effectively, we may consider splitting
- * it into more focused modules.
- */
-
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
 export enum RoomEndReason {
-    HostLeft = 'host_left',
-    PlayerLeft = 'player_left',
-    AdminLeft = 'admin_left',
-    PlayerKicked = 'player_kicked',
+    HostLeft = 'HOST_LEFT',
+    PlayerLeft = 'PLAYER_LEFT',
+    AdminLeft = 'ADMIN_LEFT',
+    PlayerKicked = 'PLAYER_KICKED',
 }
 
 export enum RoomFailureReason {
-    RoomNotFound = 'room_not_found',
-    RoomFull = 'room_full',
-    NotAdmin = 'not_admin',
-    ServerError = 'server_error',
-    PlayerAlreadyInRoom = 'player_already_in_room',
-    RoomLocked = 'room_locked',
-    AvatarAlreadyClaimed = 'avatar_already_claimed',
-    Unauthorized = 'unauthorized',
-    GameAlreadyStarted = 'game_already_started',
+    RoomNotFound = 'ROOM_NOT_FOUND',
+    RoomFull = 'ROOM_FULL',
+    NotAdmin = 'NOT_ADMIN',
+    ServerError = 'SERVER_ERROR',
+    PlayerAlreadyInRoom = 'PLAYER_ALREADY_IN_ROOM',
+    RoomLocked = 'ROOM_LOCKED',
+    AvatarAlreadyClaimed = 'AVATAR_ALREADY_CLAIMED',
+    Unauthorized = 'UNAUTHORIZED',
+    GameAlreadyStarted = 'GAME_ALREADY_STARTED',
 }
 
 export enum StartGameFailureReason {
-    NotAdmin = 'not_admin',
-    NotEnoughPlayers = 'not_enough_players',
-    TooManyPlayers = 'too_many_players',
-    RoomNotFound = 'room_not_found',
-    TransitionFailed = 'transition_failed',
-    ServerError = 'server_error',
-    InitializationFailed = 'initialization_failed',
+    NotAdmin = 'NOT_ADMIN',
+    NotEnoughPlayers = 'NOT_ENOUGH_PLAYERS',
+    TooManyPlayers = 'TOO_MANY_PLAYERS',
+    RoomNotFound = 'ROOM_NOT_FOUND',
+    TransitionFailed = 'TRANSITION_FAILED',
+    ServerError = 'SERVER_ERROR',
+    InitializationFailed = 'INITIALIZATION_FAILED',
 }
 
 export interface AdminLeftNotificationDto {
@@ -156,10 +145,6 @@ export interface WaitingRoomPlayerDto {
 export interface StartLiveSessionResponseDto {
     readonly success: boolean;
     readonly reason?: StartGameFailureReason;
-}
-
-export interface LeaveRoomResponseDto {
-    readonly success: boolean;
 }
 
 export interface ToggleRoomLockResponseDto {

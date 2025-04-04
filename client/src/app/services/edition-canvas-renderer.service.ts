@@ -81,7 +81,9 @@ export class EditionCanvasRendererService implements OnDestroy {
         }
         ctx.drawImage(tilesCanvas, 0, 0);
         ctx.drawImage(itemsCanvas, 0, 0);
-        return resultCanvas.toDataURL(EXPORT_IMAGE_FORMAT);
+
+        const imageQuality = 0.2;
+        return resultCanvas.toDataURL(EXPORT_IMAGE_FORMAT, imageQuality);
     }
 
     async redrawCanvas(): Promise<void> {

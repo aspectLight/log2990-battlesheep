@@ -1,16 +1,17 @@
+import { GameStateEventType } from '@app/modules/live-session/events/event-types';
 import { isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
 import { ParticipantInitialState, SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { AccessCodeService } from '@app/modules/live-session/services/access-code/access-code.service';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionFactory } from '@app/modules/live-session/services/live-session-factory/live-session-factory.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
-import { PlayerMovementFacadeService } from '@app/modules/live-session/services/player-movement-facade/player-movement-facade.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { TimerService } from '@app/modules/live-session/services/timer/timer.service';
 import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameInitializationResponseDto, LiveSessionDto, SessionParticipantDto, SessionStateDto } from '@common/dtos/game-event.dto';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Server } from 'socket.io';
 
 interface TransitionResult {
@@ -33,18 +34,15 @@ export class SessionTransitionService {
     private readonly accessCodeService: AccessCodeService;
 
     @Inject()
-    private readonly playerMovementService: PlayerMovementFacadeService;
-
-    @Inject()
     private readonly timerService: TimerService;
 
-    private readonly logger = new Logger(SessionTransitionService.name);
+    @Inject()
+    private readonly eventBus: EventBusService;
 
     async transitionToLiveSession(server: Server, roomId: string): Promise<TransitionResult> {
         const result = await tryCatch(this.executeTransition(server, roomId));
 
         if (result.error) {
-            this.logger.error(`Error transitioning to live session: ${result.error.message}`);
             return { success: false };
         }
 
@@ -55,7 +53,6 @@ export class SessionTransitionService {
         const result = await tryCatch(this.executeCleanup(roomId));
 
         if (result.error) {
-            this.logger.error(`Error cleaning up session after game end: ${result.error.message}`);
             return false;
         }
 
@@ -92,6 +89,8 @@ export class SessionTransitionService {
             liveSession: this.mapToLiveSessionDto(liveSession),
         };
 
+        this.eventBus.emit(GameStateEventType.GameSessionInitialized, { channelId: roomId });
+
         return { success: true, initResponse };
     }
 
@@ -118,11 +117,7 @@ export class SessionTransitionService {
     }
 
     private async verifyRoomConnections(server: Server, roomId: string): Promise<void> {
-        const sockets = await server.in(roomId).fetchSockets();
-
-        if (sockets.length === 0) {
-            this.logger.warn(`No sockets found in room ${roomId}`);
-        }
+        await server.in(roomId).fetchSockets();
     }
 
     private async executeCleanup(roomId: string): Promise<boolean> {

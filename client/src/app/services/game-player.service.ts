@@ -5,7 +5,7 @@ import { GameInitializationSocketService } from '@app/services/game-initializati
 import { PlayerSocketService } from '@app/services/player-socket.service';
 import { PlayerMapper } from '@app/services/player.mapper';
 import { SocketClientService } from '@app/services/socket-client.service';
-import { CombatCompletedEventDto } from '@common/dtos/combat-event.dto';
+import { CombatWinsUpdatedDto } from '@common/dtos/combat-event.dto';
 import { SessionParticipantDto } from '@common/dtos/game-event.dto';
 import {
     PlayerAbandonmentEventDto,
@@ -40,7 +40,7 @@ export class GamePlayerService implements OnDestroy {
         this.setupActionsPerRoundUpdates();
         this.setupPlayerIdSubscription();
         this.setupChannelIdSubscription();
-        this.setupCombatCompletionUpdates();
+        this.setupCombatWinsUpdates();
     }
 
     ngOnDestroy(): void {
@@ -147,12 +147,12 @@ export class GamePlayerService implements OnDestroy {
             });
     }
 
-    private setupCombatCompletionUpdates(): void {
+    private setupCombatWinsUpdates(): void {
         this.combatSocket
-            .onCombatCompleted()
+            .onCombatWinsUpdated()
             .pipe(takeUntil(this.destroy$))
-            .subscribe((event: CombatCompletedEventDto) => {
-                this.handleCombatCompletion(event);
+            .subscribe((event: CombatWinsUpdatedDto) => {
+                this.handleCombatWinsUpdate(event);
             });
     }
 
@@ -232,19 +232,18 @@ export class GamePlayerService implements OnDestroy {
         this.players.set(updatedPlayers);
     }
 
-    private handleCombatCompletion(event: CombatCompletedEventDto): void {
+    private handleCombatWinsUpdate(event: CombatWinsUpdatedDto): void {
         const currentPlayers = this.players();
-        const winnerIndex = currentPlayers.findIndex((p) => p.id === event.winnerId);
+        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
 
-        if (winnerIndex === -1) return;
+        if (playerIndex === -1) return;
 
         const updatedPlayers = [...currentPlayers];
-        const winner = updatedPlayers[winnerIndex];
+        const player = updatedPlayers[playerIndex];
 
-        updatedPlayers[winnerIndex] = {
-            ...winner,
-            combatsWon: winner.combatsWon + 1,
-            actionsPerRound: Math.max(0, winner.actionsPerRound - 1),
+        updatedPlayers[playerIndex] = {
+            ...player,
+            combatsWon: event.newValue,
         };
 
         this.players.set(updatedPlayers);

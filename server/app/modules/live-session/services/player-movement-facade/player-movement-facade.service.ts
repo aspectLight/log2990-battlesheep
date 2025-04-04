@@ -2,22 +2,21 @@ import { MovementCompletedEvent, PlayerPositionUpdatedEvent } from '@app/modules
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { GridPositionService } from '@app/modules/live-session/services/grid-position/grid-position.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { MovementAnimationService } from '@app/modules/live-session/services/movement-animation/movement-animation.service';
 import { PlayerMovementCoreService } from '@app/modules/live-session/services/player-movement-core/player-movement-core.service';
 import { tryCatchSync } from '@app/modules/live-session/utils/async-utils';
-import { Attribute } from '@common/enums/attribute.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PlayerMovementFacadeService {
-    private readonly logger = new Logger(PlayerMovementFacadeService.name);
-
     constructor(
         private readonly movementCore: PlayerMovementCoreService,
         private readonly movementAnimation: MovementAnimationService,
         private readonly eventBus: EventBusService,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly gridPosition: GridPositionService,
     ) {}
 
     movePlayer(channelId: string, playerId: string, destination: GridCoordinate): boolean {
@@ -35,7 +34,6 @@ export class PlayerMovementFacadeService {
 
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
-            this.logger.warn(`Session ${channelId} not found`);
             return false;
         }
 
@@ -54,11 +52,8 @@ export class PlayerMovementFacadeService {
         if (teleportSuccess) {
             this.emitPositionUpdateEvent(channelId, playerId, destination);
             this.emitMovementCompletedEvent(channelId, playerId, destination);
-
-            this.logger.log(`Player ${playerId} teleported to position (${destination.row},${destination.col}) in debug mode`);
             return true;
         } else {
-            this.logger.warn(`Teleport failed for player ${playerId}`);
             return false;
         }
     }
@@ -99,21 +94,35 @@ export class PlayerMovementFacadeService {
             return false;
         }
 
-        const pointsUpdated = this.movementCore.updateMovementPoints(channelId, playerId, pathResult.newMovementPoints);
-
-        if (!pointsUpdated) {
+        const stepCosts = this.calculateStepCosts(channelId, pathResult.path);
+        if (!stepCosts || stepCosts.length === 0) {
             return false;
         }
-
-        this.eventBus.emit(PlayerEventType.AttributeUpdated, {
-            channelId,
-            playerId,
-            attributeType: Attribute.Speed,
-            newValue: pathResult.newMovementPoints,
-        });
-
-        this.movementAnimation.startMovementAnimation(channelId, playerId, pathResult.path);
+        const currentSpeed = pathResult.newMovementPoints + pathResult.cost;
+        this.movementAnimation.startMovementAnimation(channelId, playerId, pathResult.path, stepCosts, currentSpeed);
 
         return true;
+    }
+
+    private calculateStepCosts(channelId: string, path: GridCoordinate[]): number[] {
+        if (!path || path.length < 2) {
+            return [];
+        }
+
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            return [];
+        }
+
+        const stepCosts: number[] = [];
+
+        for (let i = 1; i < path.length; i++) {
+            const position = path[i];
+            const tile = this.gridPosition.getTileAt(position, session.worldMap.terrain);
+            const cost = this.gridPosition.getTileCost(tile);
+            stepCosts.push(cost);
+        }
+
+        return stepCosts;
     }
 }

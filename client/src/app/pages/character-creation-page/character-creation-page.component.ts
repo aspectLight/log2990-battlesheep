@@ -2,19 +2,20 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, HostListener, OnDestroy, OnInit, Signal, computed, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { AttributeToggleButtonsComponent } from '@app/components/attribute-toggle-buttons/attribute-toggle-buttons.component';
+import { AvatarSelectionComponent } from '@app/components/avatar-selection/avatar-selection.component';
+import { CharacterMetadataInputComponent } from '@app/components/character-metadata-input/character-metadata-input.component';
+import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
+import { RoomStatusNotificationComponent } from '@app/components/room-status-notification/room-status-notification.component';
 import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
 import { CHARACTER_CREATION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { AttributeToggleButtonsComponent } from '@app/directives/components/attribute-toggle-buttons/attribute-toggle-buttons.component';
-import { AvatarSelectionComponent } from '@app/directives/components/avatar-selection/avatar-selection.component';
-import { CharacterMetadataInputComponent } from '@app/directives/components/character-metadata-input/character-metadata-input.component';
-import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
-import { RoomStatusNotificationComponent } from '@app/directives/components/room-status-notification/room-status-notification.component';
 import { NotificationType, UserRole } from '@app/enums/connection.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
 import { CharacterBuilderService } from '@app/services/character-builder.service';
-import { CharacterCreationService } from '@app/services/character-creation.service';
+import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation.service';
 import { NotificationService } from '@app/services/notification.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
@@ -66,6 +67,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     private readonly notificationNavService = inject(NotificationNavigationService);
     private readonly characterBuilderService = inject(CharacterBuilderService);
     private readonly waitingRoomSocketService = inject(WaitingRoomSocketService);
+    private readonly lobbyFacade = inject(LobbyFacadeService);
 
     constructor() {
         this.isCharacterLocked = this.characterCreationService.isCharacterLocked;
@@ -218,9 +220,14 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
                 targetRoute,
             );
 
-            this.router.navigate([targetRoute]);
             this.gameSelectionService.clearSelection();
             this.characterCreationService.cleanup();
+            const roomId = this.lobbyFacade.roomId();
+            if (roomId) {
+                this.lobbyFacade.leaveRoom(roomId).subscribe();
+                this.lobbyFacade.resetRoomState();
+            }
+            this.router.navigate([targetRoute]);
         } catch (error) {
             this.router.navigate([ROUTES.home]);
         }
@@ -232,6 +239,12 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
             this.notificationNavService.showRoomEndedNotificationAndNavigate(roomEndReason, ROUTES.home);
             this.gameSelectionService.clearSelection();
             this.characterCreationService.cleanup();
+
+            const roomId = this.lobbyFacade.roomId();
+            if (roomId) {
+                this.lobbyFacade.leaveRoom(roomId).subscribe();
+                this.lobbyFacade.resetRoomState();
+            }
         } catch (error) {
             this.router.navigate([ROUTES.home]);
         }

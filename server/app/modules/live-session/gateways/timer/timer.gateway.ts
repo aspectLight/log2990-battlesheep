@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
@@ -15,14 +15,10 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus/ev
 import { TimerService } from '@app/modules/live-session/services/timer/timer.service';
 import { TimerEvent, TimerPausedEventDto, TimerResumedEventDto, TimerUpdateEventDto } from '@common/dtos/time-event.dto';
 
-/**
- * Gateway responsible for handling timer events and broadcasting them to clients
- */
 @WebSocketGateway({ cors: true })
 @Injectable()
 export class TimerGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-    private readonly logger = new Logger(TimerGateway.name);
     private readonly connectedClients = new Set<string>();
     private readonly eventSubscriptions = new Set<EventSubscription>();
     private readonly activeTimerChannels = new Set<string>();
@@ -87,17 +83,11 @@ export class TimerGateway implements OnGatewayConnection, OnGatewayDisconnect, O
     }
 
     private subscribeToTimerEvents(): void {
-        const timerInitSub = this.eventBus.on(TimerEventType.TimerInitialized, this.handleTimerInitializedEvent.bind(this), this.subscriberId);
-        const timerUpdateSub = this.eventBus.on(TimerEventType.TimerUpdated, this.handleTimerUpdatedEvent.bind(this), this.subscriberId);
-        const timerStopSub = this.eventBus.on(TimerEventType.TimerStop, this.handleTimerStopEvent.bind(this), this.subscriberId);
-        const timerPausedSub = this.eventBus.on(TimerEventType.TimerPaused, this.handleTimerPausedEvent.bind(this), this.subscriberId);
-        const timerResumedSub = this.eventBus.on(TimerEventType.TimerResumed, this.handleTimerResumedEvent.bind(this), this.subscriberId);
-
-        this.eventSubscriptions.add(timerInitSub);
-        this.eventSubscriptions.add(timerUpdateSub);
-        this.eventSubscriptions.add(timerStopSub);
-        this.eventSubscriptions.add(timerPausedSub);
-        this.eventSubscriptions.add(timerResumedSub);
+        this.eventBus.on(TimerEventType.TimerInitialized, this.handleTimerInitializedEvent.bind(this), this.subscriberId);
+        this.eventBus.on(TimerEventType.TimerUpdated, this.handleTimerUpdatedEvent.bind(this), this.subscriberId);
+        this.eventBus.on(TimerEventType.TimerStop, this.handleTimerStopEvent.bind(this), this.subscriberId);
+        this.eventBus.on(TimerEventType.TimerPaused, this.handleTimerPausedEvent.bind(this), this.subscriberId);
+        this.eventBus.on(TimerEventType.TimerResumed, this.handleTimerResumedEvent.bind(this), this.subscriberId);
     }
 
     private handleTimerInitializedEvent(event: TimerInitializedEvent): void {
@@ -122,7 +112,6 @@ export class TimerGateway implements OnGatewayConnection, OnGatewayDisconnect, O
         };
 
         this.server.to(event.channelId).emit(TimerEvent.Paused, pausedEventDto);
-        this.logger.debug(`Timer paused for channel ${event.channelId} with ${event.timeRemaining}s remaining`);
     }
 
     private handleTimerResumedEvent(event: TimerResumedEvent): void {
@@ -134,7 +123,6 @@ export class TimerGateway implements OnGatewayConnection, OnGatewayDisconnect, O
         };
 
         this.server.to(event.channelId).emit(TimerEvent.Resumed, resumedEventDto);
-        this.logger.debug(`Timer resumed for channel ${event.channelId} with ${event.timeRemaining}s remaining`);
     }
 
     private cleanupEventListeners(): void {

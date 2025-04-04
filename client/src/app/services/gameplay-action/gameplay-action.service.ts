@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActionParameters, GameplayAction, GridCoordinate, PerformActionRequest } from '@app/interfaces/gameplay-action.interface';
 import { GameStateService } from '@app/services/game-state.service';
@@ -22,6 +22,13 @@ export class GameplayActionService {
         private readonly gameStateService: GameStateService,
     ) {
         this.setupSubscriptions();
+
+        effect(() => {
+            const sessionId = this.gameStateService.sessionId();
+            if (sessionId) {
+                this.gameplayActionSocket.requestAvailableActions(sessionId);
+            }
+        });
     }
 
     performAction(params: ActionParameters): void {

@@ -3,7 +3,7 @@ import { SOCKET_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
 import { SOCKET_CONFIG, SOCKET_EVENTS } from '@app/constants/network-socket.constants';
 import { EventPayloadMap } from '@common/dtos/index';
 import { BehaviorSubject, from, Observable, Subject } from 'rxjs';
-import { catchError, distinctUntilChanged, map, shareReplay, takeUntil } from 'rxjs/operators';
+import { catchError, takeUntil } from 'rxjs/operators';
 import { io, Socket } from 'socket.io-client';
 
 @Injectable({
@@ -86,16 +86,6 @@ export class SocketClientService implements OnDestroy {
         return destroySignal$ ? observable.pipe(takeUntil(destroySignal$)) : observable;
     }
 
-    createState<T>(initialValue?: T): BehaviorSubject<T | undefined> {
-        return new BehaviorSubject<T | undefined>(initialValue);
-    }
-
-    select<T, R>(state$: BehaviorSubject<T | undefined>, selector: (state: T | undefined) => R, destroySignal$?: Subject<void>): Observable<R> {
-        const observable = state$.pipe(map(selector), distinctUntilChanged(), shareReplay(1));
-
-        return destroySignal$ ? observable.pipe(takeUntil(destroySignal$)) : observable;
-    }
-
     getSocketId(): string | undefined {
         return this.socket?.id;
     }
@@ -113,14 +103,6 @@ export class SocketClientService implements OnDestroy {
         }
 
         this.socket?.emit(SOCKET_EVENTS.joinRoom, { channelId, playerId });
-    }
-
-    joinRoom(roomId: string): void {
-        if (!this.isSocketAlive()) {
-            return;
-        }
-
-        this.socket?.emit(SOCKET_EVENTS.joinRoom, roomId);
     }
 
     private ensureConnection(): void {

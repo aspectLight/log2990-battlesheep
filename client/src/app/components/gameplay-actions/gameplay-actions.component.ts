@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { DisabledReason, GameplayActionButtonComponent } from '@app/components/gameplay-action-button/gameplay-action-button.component';
+import { GameplayActionButtonComponent } from '@app/components/gameplay-action-button/gameplay-action-button.component';
 import { ACTION_ICONS } from '@app/constants/images.constants';
 import { PlayerMovementState } from '@app/enums/game.enum';
+import { DisabledReason } from '@app/enums/gameplay.enum';
 import { ActionParameters, GameplayAction } from '@app/interfaces/gameplay-action.interface';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
 import { GamePlayerService } from '@app/services/game-player.service';

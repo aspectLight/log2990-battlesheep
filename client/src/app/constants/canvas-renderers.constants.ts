@@ -1,48 +1,5 @@
-import { TileValueMap } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { PathRendererConfig, TileValueMap } from '@app/interfaces/canvas.interface';
 import { TileType } from '@common/enums/tile.enum';
-
-/**
- * Interface for tracking active info displays
- */
-export interface InfoDisplay {
-    position: Position;
-    timeoutId: number;
-}
-
-/**
- * Direction enum for path rendering
- */
-export enum Direction {
-    Horizontal = 'horizontal',
-    Vertical = 'vertical',
-}
-
-/**
- * Path renderer configuration interface and settings
- */
-export interface PathRendererConfig {
-    fillColor: string;
-    strokeColor: string;
-    dotRadius: number;
-    turnDotRadius: number;
-    dotSpacing: number;
-    half: number;
-    fullCircle: number;
-    minTurnPathLength: number;
-    innerDotRatio: number;
-    lineWidth: number;
-}
-
-/**
- * Parameters for line rendering calculations
- */
-export interface LineParameters {
-    dx: number;
-    dy: number;
-    distance: number;
-    dotCount: number;
-}
 
 export const PATH_RENDERER_CONFIG: PathRendererConfig = {
     fillColor: 'white',
@@ -57,9 +14,6 @@ export const PATH_RENDERER_CONFIG: PathRendererConfig = {
     lineWidth: 1,
 };
 
-/**
- * Info display configuration constants
- */
 export const TOOLTIP_DISPLAY_DURATION = 5000;
 export const GRID_CELL_CENTER = 0.5;
 export const TOOLTIP_PADDING = 10;
@@ -71,9 +25,6 @@ export const INFO_STROKE_WIDTH = 3;
 export const TEXT_HORIZONTAL_ALIGN = 'center';
 export const TEXT_VERTICAL_ALIGN = 'middle';
 
-/**
- * Text labels used in info displays
- */
 export const INFO_TEXT_LABELS = {
     tile: 'Tuile',
     value: 'Valeur',
@@ -83,18 +34,12 @@ export const INFO_TEXT_LABELS = {
     stateClose: 'État: Fermé',
 } as const;
 
-/**
- * Sizing factors for info display rendering
- */
 export const INFO_BACKGROUND_WIDTH_FACTOR = 1.1;
 export const INFO_TEXT_WIDTH_FACTOR = 1.0;
 export const TEXT_PADDING_FACTOR = 0.6;
 export const INFO_FONT_SIZE = '11px Arial';
 export const SELECTION_CHECK_INTERVAL_MS = 50;
 
-/**
- * Default tile values for different tile types
- */
 export const DEFAULT_TILE_VALUES: TileValueMap = {
     [TileType.Ice]: 0,
     [TileType.Grass]: 1,
@@ -111,9 +56,6 @@ export const TILE_EFFECT_DESCRIPTIONS = {
     [TileType.Grass]: 'Régénération',
 };
 
-/**
- * Edge highlight renderer configuration
- */
 export const EDGE_HIGHLIGHT_COLOR = '#f44336';
 export const EDGE_HIGHLIGHT_WIDTH = 3;
 export const EDGE_HIGHLIGHT_BASE_BLUR = 5;

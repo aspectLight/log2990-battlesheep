@@ -1,37 +1,17 @@
-/**
- * Waiting room error types
- */
-export enum WaitingRoomError {
-    RoomNotFound = 'RoomNotFound',
-    StartGameFailed = 'StartGameFailed',
-    ConnectionLost = 'ConnectionLost',
-    InvalidState = 'InvalidState',
-    PlayerKicked = 'PlayerKicked',
-    RoomClosed = 'RoomClosed',
-    NotEnoughPlayers = 'NotEnoughPlayers',
-    TooManyPlayers = 'TooManyPlayers',
-}
-/**
- * Access code configuration and validation
- */
+import { WaitingRoomError } from '@app/enums/session.enum';
+
 export const GAME_ACCESS_CODE_CONFIG = {
     feedbackDurationMs: 2000,
     length: 4,
     pattern: /^\d{4}$/,
 } as const;
 
-/**
- * Access code validation error messages
- */
 export const ACCESS_CODE_VALIDATION_ERRORS = {
     required: 'Access code is required',
     pattern: 'Access code must contain only 4 digits',
     maxLength: 'Access code must be 4 digits',
 } as const;
 
-/**
- * Join session error messages
- */
 export const SESSION_JOIN_ERROR_MESSAGES = {
     unexpected: 'An unexpected error occurred. Please try again',
     defaultFailure: 'Failed to join session. Please try again',
@@ -40,9 +20,6 @@ export const SESSION_JOIN_ERROR_MESSAGES = {
     roomDisabled: 'This session is no longer available.',
 } as const;
 
-/**
- * Waiting room error messages by error type
- */
 export const WAITING_ROOM_MESSAGES = {
     errors: {
         [WaitingRoomError.RoomNotFound]: {
@@ -80,9 +57,6 @@ export const WAITING_ROOM_MESSAGES = {
     },
 } as const;
 
-/**
- * Messages displayed when a game is disconnected due to page refresh
- */
 export const GAME_DISCONNECTED_MESSAGES = {
     title: 'Game Disconnected',
     message: 'You were disconnected from the game because the page was refreshed.',

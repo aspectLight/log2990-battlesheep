@@ -32,8 +32,7 @@ export class WorldGridGateway implements OnModuleInit, OnModuleDestroy {
     }
 
     private subscribeToBoardChangedEvents(): void {
-        const boardChangedSub = this.eventBus.on(WorldGridEventType.BoardChanged, this.handleBoardChangedEvent.bind(this), this.subscriberId);
-        this.eventSubscriptions.add(boardChangedSub);
+        this.eventBus.on(WorldGridEventType.BoardChanged, this.handleBoardChangedEvent.bind(this), this.subscriberId);
     }
 
     private handleBoardChangedEvent(event: BoardChangedEvent): void {
@@ -46,6 +45,7 @@ export class WorldGridGateway implements OnModuleInit, OnModuleDestroy {
             channelId: event.channelId,
             operationType: event.operationType,
             targetElement: event.targetElement,
+            playerId: event.playerId,
         };
     }
 

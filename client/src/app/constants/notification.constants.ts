@@ -2,26 +2,17 @@ import { NotificationType } from '@app/enums/connection.enum';
 import { NotificationMessage } from '@app/interfaces/session.interface';
 import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
-/**
- * Notification timing constants
- */
 export const NOTIFICATION_TIMING = {
     displayDelay: 100,
     safetyTimeout: 10000,
     forcedNavigationDelay: 3000,
 } as const;
 
-/**
- * Room-related notification text
- */
 export const NOTIFICATION_TEXT = {
     roomEndedTitle: 'Session terminée',
     removedByAdmin: "Vous avez été retiré de la salle d'attente par l'administrateur.",
 } as const;
 
-/**
- * Messages for different room end reasons
- */
 export const ROOM_ENDED_MESSAGES: {
     [key in RoomEndReason | RoomFailureReason | 'default']?: string;
 } = {
@@ -31,33 +22,21 @@ export const ROOM_ENDED_MESSAGES: {
     default: "Cette session n'est plus disponible.",
 } as const;
 
-/**
- * Default notification configuration
- */
 export const DEFAULT_NOTIFICATION_CONFIG = {
     dismissable: true,
     modal: true,
 } as const;
 
-/**
- * Error notification configuration
- */
 export const ERROR_NOTIFICATION_CONFIG = {
     ...DEFAULT_NOTIFICATION_CONFIG,
     type: NotificationType.Error,
 } as const;
 
-/**
- * Warning notification configuration
- */
 export const WARNING_NOTIFICATION_CONFIG = {
     ...DEFAULT_NOTIFICATION_CONFIG,
     type: NotificationType.Warning,
 } as const;
 
-/**
- * Room ended notification configuration
- */
 export const ROOM_ENDED_NOTIFICATION_CONFIG = {
     ...WARNING_NOTIFICATION_CONFIG,
     title: NOTIFICATION_TEXT.roomEndedTitle,
@@ -84,17 +63,11 @@ export const PLAYER_NOTIFICATIONS = {
     }),
 } as const;
 
-/**
- * Next player notification timing interval in seconds
- */
 export const NEXT_PLAYER_NOTIFICATION_INTERVAL = {
     minValue: 0,
     maxValue: 3,
 } as const;
 
-/**
- * Waiting room notification configuration
- */
 export const WAITING_ROOM_NOTIFICATIONS = {
     failedUnlockRoom: {
         title: 'Échec du déverrouillage de la salle',
@@ -122,9 +95,6 @@ export const WAITING_ROOM_NOTIFICATIONS = {
     },
 };
 
-/**
- * Character creation page notification configuration
- */
 export const CHARACTER_CREATION_NOTIFICATIONS = {
     pageRefreshed: {
         type: NotificationType.Warning,
@@ -134,9 +104,6 @@ export const CHARACTER_CREATION_NOTIFICATIONS = {
     },
 } as const;
 
-/**
- * Game action notifications
- */
 export const GAME_ACTION_NOTIFICATIONS = {
     confirmAbandon: {
         type: NotificationType.Warning,
@@ -148,3 +115,18 @@ export const GAME_ACTION_NOTIFICATIONS = {
         cancelText: 'Annuler',
     },
 } as const;
+
+export const GAME_ADMIN_NOTIFICATIONS = {
+    confirmDelete: {
+        type: NotificationType.Warning,
+        title: 'Supprimer le jeu',
+        message: "Êtes-vous sûr de vouloir supprimer ce jeu ? Cette action n'est pas réversible.",
+        modal: true,
+        dismissable: false,
+        confirmable: true,
+        confirmText: 'Supprimer',
+        cancelText: 'Annuler',
+    },
+} as const;
+
+export const NOTIFICATION_TIMEOUT_MS = 5000;

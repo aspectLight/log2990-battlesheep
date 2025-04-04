@@ -1,15 +1,10 @@
-/**
- * This file contains all interfaces, enums, and type mappings related to gameplay actions.
- * These are context-sensitive actions that a player can perform based on their surroundings,
- * such as interacting with doors, attacking nearby players, etc.
- */
-
 import { GridCoordinateDto } from './board-event.dto';
 
 export enum GameplayActionSocketEvent {
     AvailableActionsResponse = 'player:gameplay:actions:available',
     PerformAction = 'player:gameplay:actions:perform',
     AvailableActionsUpdated = 'player:gameplay:actions:updated',
+    RequestAvailableActions = 'player:gameplay:actions:request',
 }
 
 export enum GameplayActionType {
@@ -38,8 +33,13 @@ export interface AvailableActionsUpdatedDto {
     readonly actions: GameplayRequestActionDto[];
 }
 
+export interface RequestAvailableActionsDto {
+    readonly channelId: string;
+}
+
 export type GameplayActionSocketEventMap = {
     [GameplayActionSocketEvent.AvailableActionsResponse]: AvailableActionsResponseDto;
     [GameplayActionSocketEvent.PerformAction]: PerformActionRequestDto;
     [GameplayActionSocketEvent.AvailableActionsUpdated]: AvailableActionsUpdatedDto;
+    [GameplayActionSocketEvent.RequestAvailableActions]: RequestAvailableActionsDto;
 };

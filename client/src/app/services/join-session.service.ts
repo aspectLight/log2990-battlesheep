@@ -10,7 +10,7 @@ import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.
 import { ConnectionStatus, JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session.interface';
 import { LobbyFacadeService } from '@app/services/lobby-facade.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
-import { BehaviorSubject, catchError, map, merge, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
+import { BehaviorSubject, catchError, map, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import { SocketClientService } from './socket-client.service';
 import { UserRoleService } from './user-role.service';
 import { WaitingRoomSocketService } from './waiting-room-socket.service';
@@ -46,16 +46,22 @@ export class JoinSessionService implements OnDestroy {
     private socketConnectionTimeout: number | null = null;
 
     constructor() {
-        this.error$ = merge(
-            this.joinForm.get(JoinFormControl.AccessCode)?.valueChanges.pipe(
-                takeUntil(this.destroy$),
-                map(() => this.getAccessCodeValidationError()),
-            ) || of(null),
-            this.state.pipe(
-                takeUntil(this.destroy$),
-                map((state) => state.error),
-            ),
+        this.error$ = this.state.pipe(
+            takeUntil(this.destroy$),
+            map((state) => state.error),
         );
+
+        this.joinForm
+            .get(JoinFormControl.AccessCode)
+            ?.valueChanges.pipe(takeUntil(this.destroy$))
+            .subscribe(() => {
+                const validationError = this.getAccessCodeValidationError();
+                if (validationError) {
+                    this.setErrorMessage(validationError);
+                } else {
+                    this.clearErrorMessage();
+                }
+            });
 
         this.lobbyFacade.roomEvents$.pipe(takeUntil(this.destroy$)).subscribe((event) => {
             if (event.type === RoomEventType.Error) {
@@ -79,53 +85,8 @@ export class JoinSessionService implements OnDestroy {
         });
     }
 
-    verifyAccessCode(accessCode: string, setParticipantRole: boolean, autoJoin: boolean): Observable<JoinGameResponse> {
-        if (setParticipantRole) {
-            this.userRoleService.setParticipant();
-        }
-
-        if (!this.validateAccessCodeFormat(accessCode)) {
-            return of({ success: false, accessCode });
-        }
-
-        const sanitizedCode = this.sanitizeAccessCode(accessCode);
-        return this.waitingRoomService.joinRoom({ roomId: sanitizedCode, accessCode: sanitizedCode }).pipe(
-            map((response) => {
-                const result: VerifyAccessCodeResponse = {
-                    isValid: !!response.isJoined,
-                    accessCode: sanitizedCode,
-                    reason: response.reason,
-                };
-                return result;
-            }),
-            switchMap((result) => this.handleVerificationResult(result, sanitizedCode, autoJoin)),
-            catchError(() => this.handleVerificationError(sanitizedCode)),
-        );
-    }
-
     verifyAndJoinRoom(accessCode: string): Observable<boolean> {
         return this.verifyAccessCode(accessCode, true, true).pipe(map((response) => response.success && response.joinedRoom === true));
-    }
-
-    joinRoom(roomId: string): Observable<boolean> {
-        const socketId = this.socketClient.getSocketId();
-        if (!socketId) {
-            this.setErrorMessage(CONNECTION_ERROR_MESSAGES.connectionFailure);
-            return of(false);
-        }
-
-        return this.lobbyFacade.joinRoom(roomId).pipe(
-            map(() => true),
-            catchError((error) => {
-                const errorMessage = error.message;
-                this.setErrorMessage(errorMessage);
-                return of(false);
-            }),
-        );
-    }
-
-    currentErrorReason(): RoomFailureReason | undefined {
-        return this.state.value.errorReason;
     }
 
     ngOnDestroy(): void {
@@ -148,6 +109,30 @@ export class JoinSessionService implements OnDestroy {
     reconnectToSocketServer(): void {
         this.connectionStatus$.next({ state: ConnectionState.Connecting });
         this.initializeSocketConnection();
+    }
+
+    private verifyAccessCode(accessCode: string, setParticipantRole: boolean, autoJoin: boolean): Observable<JoinGameResponse> {
+        if (setParticipantRole) {
+            this.userRoleService.setParticipant();
+        }
+
+        if (!this.validateAccessCodeFormat(accessCode)) {
+            return of({ success: false, accessCode });
+        }
+
+        const sanitizedCode = this.sanitizeAccessCode(accessCode);
+        return this.waitingRoomService.joinRoom({ roomId: sanitizedCode, accessCode: sanitizedCode }).pipe(
+            map((response) => {
+                const result: VerifyAccessCodeResponse = {
+                    isValid: !!response.isJoined,
+                    accessCode: sanitizedCode,
+                    reason: response.reason,
+                };
+                return result;
+            }),
+            switchMap((result) => this.handleVerificationResult(result, sanitizedCode, autoJoin)),
+            catchError(() => this.handleVerificationError(sanitizedCode)),
+        );
     }
 
     private initializeSocketConnection(): void {
@@ -194,7 +179,7 @@ export class JoinSessionService implements OnDestroy {
 
     private getAccessCodeValidationError(): string | null {
         const control = this.joinForm.get(JoinFormControl.AccessCode);
-        if (!control?.errors) return null;
+        if (!control?.errors || !control.touched) return null;
 
         const errorType = Object.keys(control.errors)[0] as keyof typeof ValidationErrorMessages;
         return ValidationErrorMessages[errorType] || null;

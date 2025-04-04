@@ -4,7 +4,7 @@ import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.in
 import { CharacterCreationParams } from '@app/models/character';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { AvatarAvailabilityService } from './avatar-availability.service';
+import { AvatarAvailabilityService } from './avatar-availability/avatar-availability.service';
 
 @Injectable({
     providedIn: 'root',

@@ -1,10 +1,10 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { AbandonmentAttributes } from '@app/modules/live-session/interfaces/player-abandonment.interface';
+import { AbandonmentPlayer } from '@app/modules/live-session/interfaces/player-abandonment.interface';
 import { ClientMapping, JoinRoomData } from '@app/modules/live-session/interfaces/player-disconnect.interface';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat/combat-lifecycle.service';
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat/combat-orchestrator.service';
@@ -21,7 +21,6 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
     private readonly socketPlayerMap = new Map<string, string>();
     private readonly eventSubscriptions = new Set<EventSubscription>();
     private readonly subscriberId = 'player-disconnect-gateway';
-    private readonly logger = new Logger(PlayerDisconnectGateway.name);
 
     constructor(
         private readonly playerAbandonmentService: PlayerAbandonmentService,
@@ -44,16 +43,6 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
 
     handleDisconnect(client: Socket): void {
         this.processClientDisconnect(client);
-
-        const playerId = this.socketPlayerMap.get(client.id);
-        if (!playerId) return;
-
-        const channelId = this.playerRoomMap.get(playerId);
-        if (!channelId) return;
-
-        this.logger.log(`Client ${client.id} disconnected. Handling potential player abandonment.`);
-
-        this.handleCombatAbandonment({ socketId: client.id, playerId, channelId });
     }
 
     private setupEventListeners(): void {
@@ -66,8 +55,10 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
     }
 
     private handleJoinRoom(client: Socket, data: JoinRoomData): void {
-        this.registerClientMappings({ socketId: client.id, ...data });
-        client.join(data.channelId);
+        if (data.playerId && data.channelId) {
+            this.registerClientMappings({ socketId: client.id, ...data });
+            client.join(data.channelId);
+        }
     }
 
     private registerClientMappings(mapping: ClientMapping): void {
@@ -81,51 +72,50 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
         if (!playerId) {
             return;
         }
-
         const channelId = this.playerRoomMap.get(playerId);
-        if (!channelId) return;
-
+        if (!channelId) {
+            return;
+        }
         this.playerAbandonmentService.handlePlayerAbandonment(channelId, playerId);
         this.cleanupPlayerMappings(client.id, playerId);
     }
 
-    private handleCombatAbandonment(mapping: ClientMapping): void {
-        const { channelId, playerId } = mapping;
-
-        const combat = this.combatOrchestrator.getPlayerCombat(channelId, playerId);
-        if (!combat) return;
-
-        const { attackerId, defenderId } = combat;
-
-        this.logger.log(`Player ${playerId} disconnected during combat. Handling combat abandonment.`);
-
-        this.combatLifecycleService.handlePlayerAbandonment(channelId, attackerId, defenderId, playerId);
-    }
-
     private handlePlayerAbandonedEvent(event: { playerId: string; channelId: string }): void {
+        this.handleCombatAbandonment(event);
         const abandonmentContext = this.getAbandonmentContext(event);
         if (abandonmentContext) {
             this.broadcastAbandonmentUpdate(abandonmentContext);
         }
     }
 
-    private getAbandonmentContext(event: { playerId: string; channelId: string }): AbandonmentAttributes | null {
+    private handleCombatAbandonment(event: { channelId: string; playerId: string }): void {
+        const { channelId, playerId } = event;
+
+        const combat = this.combatOrchestrator.getPlayerCombat(channelId, playerId);
+        if (!combat) {
+            return;
+        }
+
+        const { attackerId, defenderId } = combat;
+
+        this.combatLifecycleService.handlePlayerAbandonment(channelId, attackerId, defenderId, playerId);
+    }
+
+    private getAbandonmentContext(event: { playerId: string; channelId: string }): AbandonmentPlayer | null {
         const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
         if (!player) return null;
 
         return {
             channelId: event.channelId,
             playerId: event.playerId,
-            attributes: player.attributes,
             hasAbandoned: player.hasAbandoned,
         };
     }
 
-    private broadcastAbandonmentUpdate(attributes: AbandonmentAttributes): void {
+    private broadcastAbandonmentUpdate(attributes: AbandonmentPlayer): void {
         const dto: PlayerAbandonmentEventDto = {
             playerId: attributes.playerId,
             channelId: attributes.channelId,
-            attributes: attributes.attributes,
             hasAbandoned: attributes.hasAbandoned,
         };
 

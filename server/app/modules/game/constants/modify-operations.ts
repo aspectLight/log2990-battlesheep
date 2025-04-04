@@ -5,9 +5,6 @@ import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { HttpStatus } from '@nestjs/common';
 
-/**
- * Swagger documentation for game modification operations
- */
 export const modifyOperationsDoc = {
     createGame: {
         summary: 'Create a new game',

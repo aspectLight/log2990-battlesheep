@@ -56,7 +56,7 @@ export class CombatTurnGateway implements OnModuleInit, OnModuleDestroy {
             evasionAttemptsLeft: combat.evasionAttemptsLeft,
         };
 
-        const combatRoomId = `${channelId}:${attackerId}:${defenderId}`;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.Turn, turnEvent);
     }

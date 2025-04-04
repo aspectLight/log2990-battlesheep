@@ -7,12 +7,10 @@ import { LobbyManagementService } from '@app/modules/live-session/services/lobby
 import { NameManagerService } from '@app/modules/live-session/services/name-manager/name-manager.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { tryCatchSync } from '@app/modules/live-session/utils/async-utils';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PlayerWaitingService {
-    private readonly logger = new Logger(PlayerWaitingService.name);
-
     constructor(
         private readonly avatarManager: AvatarManagerService,
         private readonly nameManager: NameManagerService,
@@ -24,7 +22,6 @@ export class PlayerWaitingService {
         const result = tryCatchSync(() => this.executeAddPlayer(channelId, participant));
 
         if (result.error) {
-            this.logger.error(`Failed to add player ${participant.id} to lobby ${channelId}: ${result.error.message}`);
             return false;
         }
 
@@ -35,7 +32,6 @@ export class PlayerWaitingService {
         const result = tryCatchSync(() => this.executeCompleteCharacterCreation(params));
 
         if (result.error) {
-            this.logger.error(`Failed to complete character creation for player ${params.playerId}: ${result.error.message}`);
             return false;
         }
 
@@ -46,7 +42,6 @@ export class PlayerWaitingService {
         const result = tryCatchSync(() => this.executeRemovePlayer(participant));
 
         if (result.error) {
-            this.logger.error(`Failed to remove player ${participant.id}: ${result.error.message}`);
             return false;
         }
 
@@ -63,32 +58,49 @@ export class PlayerWaitingService {
     }
 
     private executeAddPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
+        const validationResult = this.validateAddPlayer(channelId, participant);
+        if (!validationResult) {
+            return false;
+        }
+
+        return this.performAddPlayer(channelId, participant);
+    }
+
+    private validateAddPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
         const lobby = this.sessionRegistry.getSession(channelId);
         if (!lobby) {
-            this.logger.warn(`Cannot add player to ${channelId}: lobby not found`);
             return false;
         }
 
         const completedPlayersCount = countCompletedParticipants(lobby.players);
         if (completedPlayersCount >= lobby.maxPlayers) {
-            this.logger.warn(`Cannot add player to ${channelId}: lobby has maximum completed players (${completedPlayersCount}/${lobby.maxPlayers})`);
             return false;
         }
 
         if (lobby.isLocked && participant.id !== lobby.hostId) {
-            this.logger.warn(`Cannot add player to ${channelId}: lobby is locked`);
             return false;
         }
 
         if (lobby.players.some((p) => p.id === participant.id)) {
-            this.logger.log(`Player ${participant.id} is already in lobby ${channelId}`);
             return true;
         }
 
         const existingLobby = this.findPlayerLobby(participant.id);
         if (existingLobby && existingLobby.channelId !== channelId) {
-            this.logger.warn(`Player ${participant.id} is already in lobby ${existingLobby.channelId}`);
             return false;
+        }
+
+        return true;
+    }
+
+    private performAddPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
+        const lobby = this.sessionRegistry.getSession(channelId);
+        if (!lobby) {
+            return false;
+        }
+
+        if (lobby.players.some((p) => p.id === participant.id)) {
+            return true;
         }
 
         lobby.players.push(participant);
@@ -96,47 +108,53 @@ export class PlayerWaitingService {
         if (isCompleteParticipant(participant) && countCompletedParticipants(lobby.players) >= lobby.maxPlayers) {
             const previousLockState = !!lobby.isLocked;
             lobby.isLocked = true;
-            this.logger.log(
-                `Auto-locking lobby ${channelId}: max completed players (${countCompletedParticipants(lobby.players)}/${lobby.maxPlayers})`,
-            );
 
             if (!previousLockState) {
                 this.lobbyManagement.emitRoomLockChanged(channelId, true);
             }
         }
 
-        this.logger.log(`Added player ${participant.id} to lobby ${channelId}`);
         return true;
     }
 
     private executeCompleteCharacterCreation(params: CharacterCreationParams): boolean {
-        const lobby = this.findPlayerLobby(params.playerId);
-        if (!lobby) {
-            this.logger.warn(`Cannot complete character creation: player ${params.playerId} not in any lobby`);
+        const validationResult = this.validateCharacterCreation(params);
+        if (!validationResult) {
             return false;
         }
 
-        const channelId = lobby.channelId;
+        return this.performCharacterCreation(params, validationResult);
+    }
+
+    private validateCharacterCreation(params: CharacterCreationParams): GameLobby | false {
+        const lobby = this.findPlayerLobby(params.playerId);
+        if (!lobby) {
+            return false;
+        }
 
         const playerIndex = lobby.players.findIndex((p) => p.id === params.playerId);
         if (playerIndex === -1) {
-            this.logger.warn(`Cannot complete character creation: player ${params.playerId} not found in lobby ${channelId}`);
             return false;
         }
 
         const player = lobby.players[playerIndex];
-
         if (isCompleteParticipant(player)) {
-            this.logger.warn(`Character creation already completed for player ${params.playerId}`);
             return false;
         }
+
+        return lobby;
+    }
+
+    private performCharacterCreation(params: CharacterCreationParams, lobby: GameLobby): boolean {
+        const channelId = lobby.channelId;
+        const playerIndex = lobby.players.findIndex((p) => p.id === params.playerId);
+        const player = lobby.players[playerIndex];
 
         const uniqueName = this.nameManager.suggestUniqueName(channelId, params.name);
 
         const nameReserved = this.nameManager.reserveName(channelId, uniqueName);
         if (!nameReserved) {
             this.avatarManager.releaseAvatar(channelId, params.avatar);
-            this.logger.warn(`Failed to reserve name ${uniqueName} for player ${params.playerId}`);
             return false;
         }
 
@@ -150,43 +168,55 @@ export class PlayerWaitingService {
 
         lobby.players[playerIndex] = completePlayer;
 
-        this.logger.log(`Completed character creation for player ${params.playerId} in lobby ${channelId}`);
         return true;
     }
 
     private executeRemovePlayer(participant: BasicLobbyParticipant): boolean {
-        const lobby = this.findPlayerLobby(participant.id);
-        if (!lobby) {
-            this.logger.warn(`Cannot remove player ${participant.id}: not in any lobby`);
+        const validationResult = this.validateRemovePlayer(participant);
+        if (!validationResult) {
             return false;
         }
 
-        const channelId = lobby.channelId;
-
-        const playerIndex = lobby.players.findIndex((p) => p.id === participant.id);
-        if (playerIndex === -1) {
-            this.logger.warn(`Cannot remove player ${participant.id}: not found in lobby ${channelId}`);
-            return false;
-        }
-
+        const [lobby, playerIndex] = validationResult;
         const isHost = participant.id === lobby.hostId;
 
         if (isHost) {
-            this.logger.log(`Host ${participant.id} is leaving lobby ${channelId}, disbanding the lobby`);
+            return this.handleHostRemoval(lobby);
+        } else {
+            return this.handlePlayerRemoval(lobby, playerIndex);
+        }
+    }
 
-            for (const player of lobby.players) {
-                if (isCompleteParticipant(player)) {
-                    this.avatarManager.releaseAvatar(channelId, player.avatar);
-                    this.nameManager.releaseName(channelId, player.name);
-                    this.logger.log(`Released resources for player ${player.id} in disbanded lobby ${channelId}`);
-                }
-            }
-
-            this.sessionRegistry.deleteSession(channelId);
-            this.logger.log(`Deleted lobby ${channelId} because host left`);
-            return true;
+    private validateRemovePlayer(participant: BasicLobbyParticipant): [GameLobby, number] | false {
+        const lobby = this.findPlayerLobby(participant.id);
+        if (!lobby) {
+            return false;
         }
 
+        const playerIndex = lobby.players.findIndex((p) => p.id === participant.id);
+        if (playerIndex === -1) {
+            return false;
+        }
+
+        return [lobby, playerIndex];
+    }
+
+    private handleHostRemoval(lobby: GameLobby): boolean {
+        const channelId = lobby.channelId;
+
+        for (const player of lobby.players) {
+            if (isCompleteParticipant(player)) {
+                this.avatarManager.releaseAvatar(channelId, player.avatar);
+                this.nameManager.releaseName(channelId, player.name);
+            }
+        }
+
+        this.sessionRegistry.deleteSession(channelId);
+        return true;
+    }
+
+    private handlePlayerRemoval(lobby: GameLobby, playerIndex: number): boolean {
+        const channelId = lobby.channelId;
         const playerToRemove = lobby.players[playerIndex];
 
         if (isCompleteParticipant(playerToRemove)) {
@@ -201,18 +231,14 @@ export class PlayerWaitingService {
 
         if (wasAtMaxCapacity && countCompletedParticipants(lobby.players) < lobby.maxPlayers && lobby.isLocked) {
             lobby.isLocked = false;
-            this.logger.log(`Auto-unlocking lobby ${channelId}: no longer at maximum completed players`);
 
             if (previousLockState) {
                 this.lobbyManagement.emitRoomLockChanged(channelId, false);
             }
         }
 
-        this.logger.log(`Removed player ${participant.id} from lobby ${channelId}`);
-
         if (lobby.players.length === 0) {
             this.sessionRegistry.deleteSession(channelId);
-            this.logger.log(`Deleted empty lobby ${channelId}`);
         }
 
         return true;

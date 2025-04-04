@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CharacterCreationService } from './character-creation.service';
+import { CharacterCreationService } from './character-creation/character-creation.service';
 import { GameBoardService } from './game-board.service';
 import { GameCleanupService } from './game-cleanup.service';
 import { GameInitializationSocketService } from './game-initialization-socket.service';

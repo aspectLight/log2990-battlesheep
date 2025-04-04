@@ -10,7 +10,7 @@ import { ClientRoomMappingService } from '@app/modules/live-session/services/cli
 import { PlayerDtoMapperService } from '@app/modules/live-session/services/player-dto-mapper/player-dto-mapper.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
-import { RoomCreationValidator } from '@app/modules/live-session/validators/room-creation.validator';
+import { RoomCreationValidator } from '@app/modules/live-session/validators/room-creation/room-creation.validator';
 
 import {
     CreateRoomRequestDto,
@@ -47,7 +47,7 @@ export class RoomCreationGateway {
     }
 
     @SubscribeMessage(WaitingRoomEvent.VerifyAccessCode)
-    handleVerifyAccessCode(@ConnectedSocket() client: Socket, @MessageBody() data: VerifyAccessCodeRequestDto): VerifyAccessCodeResponseDto {
+    handleVerifyAccessCode(@ConnectedSocket() _: Socket, @MessageBody() data: VerifyAccessCodeRequestDto): VerifyAccessCodeResponseDto {
         const lobby = this.sessionRegistry.getSession(data.accessCode) as GameLobby | null;
         const validationResult = RoomCreationValidator.validateAccessCode(lobby);
 
@@ -79,7 +79,7 @@ export class RoomCreationGateway {
         };
     }
 
-    private createErrorResponse(reason?: RoomFailureReason): VerifyAccessCodeResponseDto {
+    private createErrorResponse(reason: RoomFailureReason): VerifyAccessCodeResponseDto {
         return {
             isValid: false,
             reason: reason ?? RoomFailureReason.RoomNotFound,

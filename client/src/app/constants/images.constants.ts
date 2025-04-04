@@ -1,10 +1,9 @@
+import { TileImage } from '@app/types/image.type';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
-
-type TileImage = string | { open: string; closed: string };
 
 export const TILE_IMAGES_PATHS: Record<TileType, TileImage> = {
     [TileType.Water]: './assets/shared/tiles/water.png',

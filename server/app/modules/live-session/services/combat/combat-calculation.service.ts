@@ -21,7 +21,8 @@ export class CombatCalculationService {
         const attackValue = attacker.maxAttributes[Attribute.Attack];
         const defenseValue = defender.maxAttributes[Attribute.Defense];
 
-        const terrainEffect = this.calculateTerrainEffect(attacker, channelId);
+        const attackerTerrainEffect = this.calculateTerrainEffect(attacker, channelId, Attribute.Attack);
+        const defenderTerrainEffect = this.calculateTerrainEffect(defender, channelId, Attribute.Defense);
 
         const attackerDiceSides = this.getDiceSidesForAttribute(Attribute.Attack);
         const defenderDiceSides = this.getDiceSidesForAttribute(Attribute.Defense);
@@ -29,15 +30,16 @@ export class CombatCalculationService {
         const attackerRoll = this.rollDice(attackerDiceSides);
         const defenderRoll = this.rollDice(defenderDiceSides);
 
-        const attackerTotal = attackValue + attackerRoll.value + terrainEffect;
-        const defenderTotal = defenseValue + defenderRoll.value;
+        const attackerTotal = attackValue + attackerRoll.value + attackerTerrainEffect;
+        const defenderTotal = defenseValue + defenderRoll.value + defenderTerrainEffect;
 
-        const isSuccessful = attackerTotal > defenderTotal;
+        const difference = attackerTotal - defenderTotal;
+        const isSuccessful = difference > 0;
 
         let damage = 0;
 
         if (isSuccessful) {
-            damage = attackerTotal - defenderTotal;
+            damage = difference;
 
             const remainingHealth = defender.attributes[Attribute.Health];
             damage = Math.min(damage, remainingHealth);
@@ -66,13 +68,13 @@ export class CombatCalculationService {
         return initialAttackerId;
     }
 
-    private calculateTerrainEffect(player: SessionParticipant, channelId: string): number {
+    private calculateTerrainEffect(player: SessionParticipant, channelId: string, attribute: Attribute): number {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session?.worldMap) return 0;
 
         const tile = this.gridPositionService.getTileAt(player.position, session.worldMap.terrain);
 
-        if (tile && tile.type === TileType.Ice) {
+        if (tile && tile.type === TileType.Ice && (attribute === Attribute.Attack || attribute === Attribute.Defense)) {
             return ICE_TILE_PENALTY;
         }
 

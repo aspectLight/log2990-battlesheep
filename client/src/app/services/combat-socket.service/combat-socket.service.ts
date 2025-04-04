@@ -1,14 +1,16 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { CombatAction } from '@app/interfaces/combat';
+import { CombatAction } from '@app/enums/combat.enum';
 import { SocketClientService } from '@app/services/socket-client.service';
 import {
     CombatActionCompletedEventDto,
     CombatActionRequestDto,
     CombatCompletedEventDto,
+    CombatEvasionAttemptsUpdatedDto,
     CombatInitializedEventDto,
     CombatSocketEvent,
     CombatTimerUpdateDto,
     CombatTurnEventDto,
+    CombatWinsUpdatedDto,
 } from '@common/dtos/combat-event.dto';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -70,6 +72,22 @@ export class CombatSocketService implements OnDestroy {
     onCombatTimerUpdate(): Observable<CombatTimerUpdateDto> {
         return new Observable<CombatTimerUpdateDto>((observer) => {
             this.socketClient.on(CombatSocketEvent.TimerUpdate, (data: CombatTimerUpdateDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onEvasionAttemptsUpdated(): Observable<CombatEvasionAttemptsUpdatedDto> {
+        return new Observable<CombatEvasionAttemptsUpdatedDto>((observer) => {
+            this.socketClient.on(CombatSocketEvent.EvasionAttemptsUpdated, (data: CombatEvasionAttemptsUpdatedDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onCombatWinsUpdated(): Observable<CombatWinsUpdatedDto> {
+        return new Observable<CombatWinsUpdatedDto>((observer) => {
+            this.socketClient.on(CombatSocketEvent.CombatWinsUpdated, (data: CombatWinsUpdatedDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));

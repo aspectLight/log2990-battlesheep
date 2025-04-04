@@ -16,12 +16,10 @@ import { MovementCalculatorService } from '@app/modules/live-session/services/mo
 import { PathAnalyzerService } from '@app/modules/live-session/services/path-analyzer/path-analyzer.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PlayerMovementCoreService {
-    private readonly logger = new Logger(PlayerMovementCoreService.name);
-
     constructor(
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
         private readonly playerManager: PlayerManager,
@@ -43,8 +41,6 @@ export class PlayerMovementCoreService {
     }
 
     teleportPlayer(channelId: string, playerId: string, destination: GridCoordinate): boolean {
-        this.logger.log(`Attempting to teleport player ${playerId} to position (${destination.row},${destination.col})`);
-
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
             return false;
@@ -75,24 +71,20 @@ export class PlayerMovementCoreService {
         const teleportSuccess = this.playerManager.updatePosition(channelId, playerId, destination);
 
         if (!teleportSuccess) {
-            this.logger.error(`Failed to update position for player ${playerId} during teleport`);
             return false;
         }
 
-        this.logger.log(`Successfully teleported player ${playerId} to (${destination.row},${destination.col})`);
         return true;
     }
 
     validateAndCalculateMovementPath(channelId: string, playerId: string, destination: GridCoordinate): MovementPathValidationResult {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
-            this.logger.warn(`Session ${channelId} not found`);
             return { valid: false };
         }
 
         const player = this.playerManager.getPlayer(channelId, playerId);
         if (!player) {
-            this.logger.warn(`Player ${playerId} not found in session ${channelId}`);
             return { valid: false };
         }
 

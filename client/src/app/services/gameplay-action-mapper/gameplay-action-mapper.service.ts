@@ -7,9 +7,6 @@ import { AvailableActionsResponseDto, GameplayActionType, GameplayRequestActionD
     providedIn: 'root',
 })
 export class GameplayActionMapperService {
-    /**
-     * Maps DTO position to domain position
-     */
     mapPosition(dto: GridCoordinateDto): GridCoordinate {
         return {
             row: dto.row,
@@ -17,9 +14,6 @@ export class GameplayActionMapperService {
         };
     }
 
-    /**
-     * Maps domain position to DTO position
-     */
     mapPositionToDto(position: GridCoordinate): GridCoordinateDto {
         return {
             row: position.row,
@@ -27,9 +21,6 @@ export class GameplayActionMapperService {
         };
     }
 
-    /**
-     * Maps DTO action to domain action
-     */
     mapAction(dto: GameplayRequestActionDto): GameplayAction {
         return {
             type: dto.type,
@@ -37,9 +28,6 @@ export class GameplayActionMapperService {
         };
     }
 
-    /**
-     * Maps domain action to DTO action
-     */
     mapToDto(action: GameplayAction): GameplayRequestActionDto {
         return {
             type: action.type,
@@ -47,9 +35,6 @@ export class GameplayActionMapperService {
         };
     }
 
-    /**
-     * Maps available actions response DTO to domain model
-     */
     mapAvailableActionsResponse(dto: AvailableActionsResponseDto): GameplayAction[] {
         if (!dto?.actions || !Array.isArray(dto.actions)) {
             return [];
@@ -57,9 +42,6 @@ export class GameplayActionMapperService {
         return dto.actions.map((action) => this.mapAction(action));
     }
 
-    /**
-     * Maps domain perform action request to DTO
-     */
     mapPerformActionRequestToDto(request: PerformActionRequest): PerformActionRequestDto {
         return {
             actionId: request.actionId,
@@ -69,9 +51,6 @@ export class GameplayActionMapperService {
         };
     }
 
-    /**
-     * Creates a perform action request
-     */
     createPerformActionRequest(
         actionId: string,
         playerId: string,

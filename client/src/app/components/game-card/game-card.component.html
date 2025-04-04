@@ -1,0 +1,23 @@
+<div class="game-card">
+    <div class="img-container"><img [src]="cardImage()" [alt]="cardTitle()" /></div>
+    <div class="info-container">
+        <div class="title">{{ cardTitle() }}</div>
+        <div class="metadata">
+            <div class="metadata-badge size-badge">
+                <span class="material-icons">grid_on</span>
+                Taille: {{ cardSize() }}
+                <div class="metadata-tooltip">{{ sizeTooltip() }}</div>
+            </div>
+            <div class="metadata-badge mode-badge">
+                <span class="material-icons">videogame_asset</span>
+                Mode: {{ cardMode() }}
+                <div class="metadata-tooltip">{{ modeTooltip() }}</div>
+            </div>
+        </div>
+        <p class="description">{{ cardDescription() }}</p>
+        <div class="date">
+            <span class="material-icons">calendar_today</span>
+            {{ cardDate() | date: 'dd MMM yyyy, HH:mm' }}
+        </div>
+    </div>
+</div>

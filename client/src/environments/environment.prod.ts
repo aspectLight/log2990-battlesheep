@@ -1,4 +1,5 @@
 export const environment = {
     production: true,
-    serverUrl: 'http://ec2-35-183-101-49.ca-central-1.compute.amazonaws.com:3000', // TODO: Add remote server URL
+    serverUrl: 'http://ec2-3-145-195-77.us-east-2.compute.amazonaws.com:3000',
+    socketUrl: 'http://ec2-3-145-195-77.us-east-2.compute.amazonaws.com:3000',
 };

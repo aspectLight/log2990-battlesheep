@@ -7,10 +7,6 @@ import { join } from 'path';
 import { GameModule } from './modules/game/game.module';
 import { LiveSessionModule } from './modules/live-session/live-session.module';
 
-/**
- * Main application module
- * Configures global settings and imports feature modules
- */
 @Module({
     imports: [
         ConfigModule.forRoot({

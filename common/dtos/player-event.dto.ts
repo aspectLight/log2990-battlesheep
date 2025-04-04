@@ -1,14 +1,3 @@
-/**
- * This file contains all interfaces, enums, and type mappings related to game events.
- * We prefer keeping all event-related types in a single centralized file for easier
- * understanding and maintenance of our event system, rather than separating DTOs and
- * enums into different files. This approach makes it simpler to understand the entire
- * event flow without switching between multiple files.
- *
- * If this file becomes too large to maintain effectively, we may consider splitting
- * it into more focused modules.
- */
-
 import { PositionDto } from '@common/dtos/position.dto';
 
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
@@ -67,7 +56,6 @@ export interface PlayerMovementRequestDto {
 export interface PlayerAbandonmentEventDto {
     readonly playerId: string;
     readonly channelId: string;
-    readonly attributes: Record<Attribute, number>;
     readonly hasAbandoned: boolean;
 }
 
@@ -76,13 +64,6 @@ export interface PlayerPositionEventDto {
     readonly playerId: string;
     readonly positionUpdate: GridCoordinateDto;
     readonly updateType: PositionUpdateType;
-}
-
-export interface PlayerMovementCompletedEventDto {
-    readonly channelId: string;
-    readonly playerId: string;
-    readonly finalPosition: GridCoordinateDto;
-    readonly remainingMovementPoints: number;
 }
 
 export interface PlayerAttributeUpdatedEventDto {

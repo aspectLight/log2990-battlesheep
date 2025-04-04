@@ -8,9 +8,6 @@ import { EventSubscription } from '@app/modules/live-session/interfaces/event-su
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { CombatSocketEvent, CombatTimerUpdateDto } from '@common/dtos/combat-event.dto';
 
-/**
- * Gateway responsible for handling combat timer events and broadcasting them to clients
- */
 @WebSocketGateway({ cors: true })
 @Injectable()
 export class CombatTimerGateway implements OnModuleInit, OnModuleDestroy {

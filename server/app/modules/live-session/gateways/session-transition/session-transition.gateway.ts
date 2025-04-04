@@ -7,7 +7,7 @@ import { countCompletedParticipants } from '@app/modules/live-session/guards/par
 import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
-import { SessionTransitionValidator } from '@app/modules/live-session/validators/session-transition.validator';
+import { SessionTransitionValidator } from '@app/modules/live-session/validators/session-transition/session-transition.validator';
 
 import { GameSocketEvent } from '@common/dtos/game-event.dto';
 import {

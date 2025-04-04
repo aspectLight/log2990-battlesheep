@@ -11,7 +11,7 @@ export class PlayerTurnGateway {
     constructor(private readonly turnConditionService: TurnConditionService) {}
 
     @SubscribeMessage(PlayerSocketEvent.EndTurn)
-    handleEndTurn(@ConnectedSocket() client: Socket, @MessageBody() request: PlayerEndTurnRequestDto): PlayerEndTurnResponseDto {
+    handleEndTurn(@ConnectedSocket() _: Socket, @MessageBody() request: PlayerEndTurnRequestDto): PlayerEndTurnResponseDto {
         return { success: this.turnConditionService.handleForwardTurn(request.channelId, request.playerId) };
     }
 }

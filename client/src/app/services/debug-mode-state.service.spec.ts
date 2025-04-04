@@ -12,7 +12,7 @@ describe('DebugModeStateService', () => {
     let debugModeSocketMock: jasmine.SpyObj<DebugModeSocketService>;
 
     let debugModeChangedSubject: Subject<DebugModeChangedEventDto>;
-    let toggleDebugModeResponseSubject: Subject<any>;
+    let toggleDebugModeResponseSubject: Subject<unknown>;
 
     const mockMyPlayerId = 'player123';
     const mockAdminId = 'player123';
@@ -28,7 +28,7 @@ describe('DebugModeStateService', () => {
 
     beforeEach(() => {
         debugModeChangedSubject = new Subject<DebugModeChangedEventDto>();
-        toggleDebugModeResponseSubject = new Subject<any>();
+        toggleDebugModeResponseSubject = new Subject<unknown>();
 
         gameStateMock = jasmine.createSpyObj('GameStateService', [], {
             myPlayerId: jasmine.createSpy('myPlayerId').and.returnValue(mockMyPlayerId),
@@ -189,7 +189,7 @@ describe('DebugModeStateService', () => {
         it('should update subject and signal when debug mode changes', () => {
             expect(debugModeSocketMock.onDebugModeChanged).toHaveBeenCalled();
 
-            const subjectSpy = spyOn<any>(service['isDebugModeEnabledSubject'], 'next').and.callThrough();
+            const subjectSpy = spyOn<unknown>(service['isDebugModeEnabledSubject'], 'next').and.callThrough();
 
             debugModeChangedSubject.next({ channelId: 'channel1', debugModeEnabled: true });
 

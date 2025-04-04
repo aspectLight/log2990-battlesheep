@@ -9,21 +9,18 @@ import { WorldMap } from '@app/modules/live-session/models/world-map.model';
 import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 @Injectable()
 export class LiveSessionFactory {
-    private readonly logger = new Logger(LiveSessionFactory.name);
-
     constructor(@InjectModel(Game.name) private readonly gameModel: Model<Game>) {}
 
     async createLiveSession(params: SessionCreationParams): Promise<LiveSession | null> {
         const result = await tryCatch(this.executeCreateLiveSession(params));
 
         if (result.error) {
-            this.logger.error(`Failed to create live session: ${result.error.message}`);
             return null;
         }
 
@@ -33,13 +30,11 @@ export class LiveSessionFactory {
     private async executeCreateLiveSession(params: SessionCreationParams): Promise<LiveSession | null> {
         const gameTemplate = await this.fetchGameTemplate(params.gameTemplateId);
         if (!gameTemplate) {
-            this.logger.warn(`Game template not found: ${params.gameTemplateId}`);
             return null;
         }
 
         const spawnPoints = gameTemplate.items.filter((item) => item.type === ItemType.SpawnPoint).map((item) => item.position);
         if (spawnPoints.length < params.participantsInitialState.length) {
-            this.logger.warn(`Not enough spawn points (${spawnPoints.length}) for requested players (${params.participantsInitialState.length})`);
             return null;
         }
 
@@ -51,7 +46,6 @@ export class LiveSessionFactory {
         const result = await tryCatch(this.executeFetchGameTemplate(templateId));
 
         if (result.error) {
-            this.logger.error(`Error fetching game template: ${result.error.message}`);
             return null;
         }
 
@@ -61,7 +55,6 @@ export class LiveSessionFactory {
     private async executeFetchGameTemplate(templateId: string): Promise<GameTemplate | null> {
         const game = await this.gameModel.findById(templateId).lean().exec();
         if (!game) {
-            this.logger.warn(`Game template ${templateId} not found`);
             return null;
         }
 
@@ -126,9 +119,6 @@ export class LiveSessionFactory {
             worldMap: components.worldMap,
         };
 
-        this.logger.log(
-            `Created new LiveSession with channelId: ${components.channelId}, removed ${components.unusedSpawnPoints} unused spawn points`,
-        );
         return liveSession;
     }
 

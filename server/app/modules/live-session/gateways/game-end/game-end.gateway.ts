@@ -3,13 +3,14 @@ import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { GameEndContext, GameEndedEvent, GameSessionParticipant } from '@app/modules/live-session/interfaces/game-end.interface';
+import { GameEndContext, GameEndedEvent } from '@app/modules/live-session/interfaces/game-end.interface';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
 
-import { PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
-import { GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
+import { REQUIRED_COMBAT_WINS } from '@app/modules/live-session/constants/game-state.constants';
+import { CombatWinsUpdatedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
+import { CombatEventType, GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
 import { SocketCleanupResult } from '@app/modules/live-session/interfaces/validation-result.interface';
 import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameEndedEventDto, GameEndReason, GameSocketEvent } from '@common/dtos/game-event.dto';
@@ -57,6 +58,20 @@ export class GameEndGateway implements OnModuleInit, OnModuleDestroy {
         );
 
         this.eventSubscriptions.add(this.eventBus.on(GameStateEventType.GameEnded, this.handleGameEndedEvent.bind(this), this.subscriberId));
+
+        this.eventSubscriptions.add(this.eventBus.on(CombatEventType.CombatWinsUpdated, this.handleCombatWinsUpdated.bind(this), this.subscriberId));
+    }
+
+    private handleCombatWinsUpdated(event: CombatWinsUpdatedEvent): void {
+        const { channelId, playerId, newValue } = event;
+
+        if (newValue >= REQUIRED_COMBAT_WINS) {
+            this.handleGameEndByCombat({
+                channelId,
+                winnerId: playerId,
+                reason: GameEndReason.CombatDomination,
+            });
+        }
     }
 
     private handlePlayerAbandonedEvent(event: PlayerAbandonedEvent): void {
@@ -73,14 +88,14 @@ export class GameEndGateway implements OnModuleInit, OnModuleDestroy {
 
         const activePlayers = session.participants.filter((player) => !player.hasAbandoned);
         if (activePlayers.length === 1) {
-            this.handleSinglePlayerVictory(channelId, activePlayers[0]);
+            this.handleSinglePlayerVictory(channelId, activePlayers[0].id);
         }
     }
 
-    private handleSinglePlayerVictory(channelId: string, winner: GameSessionParticipant): void {
+    private handleSinglePlayerVictory(channelId: string, winnerId: string): void {
         this.emitGameEnded({
             channelId,
-            winnerId: winner.id,
+            winnerId,
             reason: GameEndReason.DefaultWin,
         });
 

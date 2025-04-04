@@ -121,7 +121,7 @@ export class MovementCalculatorService {
     }
 
     private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number): GridCoordinate[] {
-        const { terrain, objects } = mapContext;
+        const { terrain } = mapContext;
         const directions = this.gridPosition.getDirections();
 
         while (bfs.queue.length > 0) {
@@ -133,7 +133,7 @@ export class MovementCalculatorService {
                     col: position.col + direction.col,
                 };
 
-                if (this.gridPosition.isOutOfBounds(nextPos, terrain) || this.gridPosition.isPositionBlocked(nextPos, terrain, objects)) {
+                if (this.gridPosition.isOutOfBounds(nextPos, terrain) || this.gridPosition.isPositionBlocked(nextPos, terrain)) {
                     continue;
                 }
 

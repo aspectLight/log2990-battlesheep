@@ -12,7 +12,6 @@ import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto
 @Injectable()
 export class DebugModeGateway {
     @WebSocketServer() private readonly server: Server;
-
     constructor(private readonly sessionOrchestrator: LiveSessionOrchestrator) {}
 
     @SubscribeMessage(DebugModeEventType.ToggleDebugMode)

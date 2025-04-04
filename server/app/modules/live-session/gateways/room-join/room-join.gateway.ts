@@ -8,7 +8,7 @@ import { ClientRoomMappingService } from '@app/modules/live-session/services/cli
 import { PlayerDtoMapperService } from '@app/modules/live-session/services/player-dto-mapper/player-dto-mapper.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
-import { RoomJoinValidator } from '@app/modules/live-session/validators/room-join.validator';
+import { RoomJoinValidator } from '@app/modules/live-session/validators/room-join/room-join.validator';
 
 import { JoinRoomRequestDto, RoomFailureReason, RoomJoinedResponseDto, WaitingRoomEvent } from '@common/dtos/room-event.dto';
 

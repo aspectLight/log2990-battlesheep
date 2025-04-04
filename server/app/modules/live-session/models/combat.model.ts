@@ -22,6 +22,8 @@ export interface CombatTurn {
     turnDuration: number;
     /** @property Remaining turn time in seconds */
     turnTimeRemaining: number;
+    /** @property Indicates whether an action has been performed this turn */
+    hasPerformedAction?: boolean;
 }
 
 /**

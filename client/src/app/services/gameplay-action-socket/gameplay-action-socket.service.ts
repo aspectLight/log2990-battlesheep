@@ -19,6 +19,10 @@ export class GameplayActionSocketService implements OnDestroy {
         this.socketClient.send(GameplayActionSocketEvent.PerformAction, payload);
     }
 
+    requestAvailableActions(channelId: string): void {
+        this.socketClient.send(GameplayActionSocketEvent.RequestAvailableActions, { channelId });
+    }
+
     getAvailableActionsUpdates(): Observable<GameplayAction[]> {
         return new Observable<GameplayAction[]>((observer) => {
             this.socketClient.on(GameplayActionSocketEvent.AvailableActionsUpdated, (data) => {

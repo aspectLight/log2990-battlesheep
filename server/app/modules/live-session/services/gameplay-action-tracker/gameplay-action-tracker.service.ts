@@ -1,18 +1,20 @@
-import { PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
-import { GameplayActionEventType, PlayerEventType } from '@app/modules/live-session/events/event-types';
+import {
+    GameplayActionPerformedEvent,
+    GameSessionInitializedEvent,
+    PlayerPositionUpdatedEvent,
+} from '@app/modules/live-session/events/event-payloads';
+import { GameplayActionEventType, GameStateEventType, PlayerEventType } from '@app/modules/live-session/events/event-types';
 import { AvailableAction } from '@app/modules/live-session/interfaces/gameplay-action.interface';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { DoorActionService } from '@app/modules/live-session/services/door-action/door-action.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
-import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 
 @Injectable()
 export class GameplayActionTrackerService implements OnModuleDestroy {
-    private readonly logger = new Logger(GameplayActionTrackerService.name);
     private readonly subscriberId = 'gameplay-action-tracker-service';
 
     constructor(
@@ -27,18 +29,31 @@ export class GameplayActionTrackerService implements OnModuleDestroy {
         this.eventBus.unsubscribeAll(this.subscriberId);
     }
 
-    async updateAvailableActionsForAllPlayers(channelId: string): Promise<void> {
-        const result = await tryCatch(this.processActionsForAllPlayers(channelId));
-        if (result.error) {
-            this.logger.error(`Error updating actions for all players in ${channelId}: ${result.error.message}`);
-        }
+    playerHasAvailableActions(channelId: string, playerId: string): boolean {
+        const actions = this.getAvailableActionsForPlayer(channelId, playerId);
+        return actions.length > 0;
     }
 
-    async updateAvailableActionsForPlayer(channelId: string, playerId: string): Promise<void> {
-        const result = await tryCatch(this.processActionsForPlayer(channelId, playerId));
-        if (result.error) {
-            this.logger.error(`Error updating actions for player ${playerId}: ${result.error.message}`);
-        }
+    getAvailableActionsForPlayer(channelId: string, playerId: string): AvailableAction[] {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return [];
+
+        const player = session.participants.find((p) => p.id === playerId && !p.hasAbandoned);
+        if (!player) return [];
+
+        return this.calculateAvailableActions(channelId, player, session.participants);
+    }
+
+    private async handlePlayerPositionUpdated(event: PlayerPositionUpdatedEvent): Promise<void> {
+        await this.processActionsForAllPlayers(event.channelId);
+    }
+
+    private async handleGameSessionInitialized(event: GameSessionInitializedEvent): Promise<void> {
+        await this.processActionsForAllPlayers(event.channelId);
+    }
+
+    private async handleActionPerformed(event: GameplayActionPerformedEvent): Promise<void> {
+        await this.processActionsForAllPlayers(event.channelId);
     }
 
     private async processActionsForAllPlayers(channelId: string): Promise<void> {
@@ -65,10 +80,8 @@ export class GameplayActionTrackerService implements OnModuleDestroy {
 
     private subscribeToEvents(): void {
         this.eventBus.on(PlayerEventType.PositionUpdated, this.handlePlayerPositionUpdated.bind(this), this.subscriberId);
-    }
-
-    private async handlePlayerPositionUpdated(event: PlayerPositionUpdatedEvent): Promise<void> {
-        await this.updateAvailableActionsForAllPlayers(event.channelId);
+        this.eventBus.on(GameStateEventType.GameSessionInitialized, this.handleGameSessionInitialized.bind(this), this.subscriberId);
+        this.eventBus.on(GameplayActionEventType.ActionPerformed, this.handleActionPerformed.bind(this), this.subscriberId);
     }
 
     private calculateAvailableActions(channelId: string, player: SessionParticipant, allPlayers: SessionParticipant[]): AvailableAction[] {

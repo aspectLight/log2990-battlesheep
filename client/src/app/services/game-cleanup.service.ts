@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { CharacterCreationService } from './character-creation.service';
+import { CharacterCreationService } from './character-creation/character-creation.service';
 import { GameBoardService } from './game-board.service';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 import { GameMetadataService } from './game-metadata.service';

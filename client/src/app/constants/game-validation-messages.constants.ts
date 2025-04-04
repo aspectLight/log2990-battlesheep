@@ -1,6 +1,3 @@
-/**
- * Game validation messages for board validation
- */
 export const VALIDATION_MESSAGES = {
     boardNotInitialized: "Le plateau n'est pas initialisé",
     flagRequirement: 'Le mode Capture The Flag nécessite exactement un drapeau',
@@ -12,32 +9,20 @@ export const VALIDATION_MESSAGES = {
     invalidMetadata: 'Veuillez compléter correctement le formulaire de métadonnées du jeu',
 } as const;
 
-/**
- * Form control names
- */
 export const GAME_EDITOR_FORM_CONTROLS = {
     name: 'name',
     description: 'description',
 } as const;
 
-/**
- * Form error messages
- */
 export const GAME_EDITOR_FORM_ERRORS = {
     initError: "Les contrôles du formulaire n'ont pas été correctement initialisés.",
 } as const;
 
-/**
- * Metadata validation messages prefixes
- */
 export const METADATA_VALIDATION_MESSAGES = {
     namePrefix: 'Nom du jeu : ',
     descriptionPrefix: 'Description du jeu : ',
 } as const;
 
-/**
- * Game metadata length limits
- */
 export const GAME_METADATA_LIMITS = {
     name: {
         maxLength: 10,
@@ -49,9 +34,6 @@ export const GAME_METADATA_LIMITS = {
     },
 } as const;
 
-/**
- * Game metadata validation configuration
- */
 export const GAME_METADATA = {
     name: {
         maxLength: GAME_METADATA_LIMITS.name.maxLength,

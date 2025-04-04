@@ -1,14 +1,11 @@
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
-import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class GridPositionService {
-    private readonly logger = new Logger(GridPositionService.name);
-
     private readonly tileCosts: Record<TileType, number> = {
         [TileType.Ice]: 0,
         [TileType.Grass]: 1,
@@ -21,25 +18,16 @@ export class GridPositionService {
         return players.some((player) => player.position.row === position.row && player.position.col === position.col);
     }
 
-    isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][], objects: WorldObject[]): boolean {
+    isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
         const tile = this.getTileAt(position, terrain);
         if (!tile) return true;
 
         if (tile.type === TileType.Wall) return true;
 
-        const objectsAtPosition = objects.filter((obj) => obj.position.row === position.row && obj.position.col === position.col);
-
-        const hasBlockingObject = objectsAtPosition.some((obj) => this.isBlockingObject(obj.type));
-        if (hasBlockingObject) return true;
-
         if (tile.type === TileType.Door) {
             if (tile.doorState === DoorState.Closed) {
-                this.logger.debug(`Door at (${position.row}, ${position.col}) is closed`);
                 return true;
             }
-
-            const hasDoorGate = objectsAtPosition.some((obj) => obj.type === ItemType.Gate);
-            if (hasDoorGate) return true;
         }
 
         return false;
@@ -107,15 +95,10 @@ export class GridPositionService {
 
     getDirections(): GridCoordinate[] {
         return [
-            { row: -1, col: 0 }, // Up
-            { row: 0, col: 1 }, // Right
-            { row: 1, col: 0 }, // Down
-            { row: 0, col: -1 }, // Left
+            { row: -1, col: 0 },
+            { row: 0, col: 1 },
+            { row: 1, col: 0 },
+            { row: 0, col: -1 },
         ];
-    }
-
-    private isBlockingObject(itemType: ItemType): boolean {
-        const blockingTypes = [ItemType.Trap, ItemType.Gate];
-        return blockingTypes.includes(itemType);
     }
 }

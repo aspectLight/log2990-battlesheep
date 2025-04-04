@@ -4,9 +4,6 @@ import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { NOTIFICATION_TIMING } from './notification.constants';
 
-/**
- * Game card error messages organized by user type
- */
 export const GAME_CARD_ERROR_MESSAGES = {
     user: {
         [GameError.NotFound]: "Ce jeu n'est plus disponible",
@@ -20,9 +17,6 @@ export const GAME_CARD_ERROR_MESSAGES = {
     } as Record<GameError, string>,
 } as const;
 
-/**
- * State parameter names for routing and form handling
- */
 export const STATE_PARAMS = {
     game: {
         mode: 'gameMode',
@@ -31,9 +25,6 @@ export const STATE_PARAMS = {
     },
 } as const;
 
-/**
- * Default state values for forms
- */
 export const STATE_DEFAULTS = {
     form: {
         gameMode: GameMode.Classic,
@@ -41,9 +32,6 @@ export const STATE_DEFAULTS = {
     },
 } as const;
 
-/**
- * Game end message constants
- */
 export const GAME_MESSAGES = {
     titles: {
         victory: 'Victoire !',
@@ -63,9 +51,6 @@ export const GAME_MESSAGES = {
     },
 } as const;
 
-/**
- * Time formatting constants
- */
 export const TIME_FORMAT = {
     secondsInMinute: 60,
     padding: {

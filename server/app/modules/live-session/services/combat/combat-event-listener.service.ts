@@ -75,8 +75,8 @@ export class CombatEventListenerService implements OnModuleInit, OnModuleDestroy
     }
 
     private handleEvasionSuccess(payload: CombatEvasionSuccessEvent): void {
-        const { channelId, attackerId, defenderId } = payload;
-        this.combatLifecycleService.handleEvasionSuccess(channelId, attackerId, defenderId);
+        const { channelId, attackerId, defenderId, playerId } = payload;
+        this.combatLifecycleService.handleEvasionSuccess(channelId, attackerId, defenderId, playerId);
     }
 
     private handleEvasionFailure(payload: CombatEvasionFailureEvent): void {

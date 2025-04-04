@@ -4,7 +4,7 @@ import { Server, Socket } from 'socket.io';
 
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { AbandonmentAttributes } from '@app/modules/live-session/interfaces/player-abandonment.interface';
+import { AbandonmentPlayer } from '@app/modules/live-session/interfaces/player-abandonment.interface';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment/player-abandonment.service';
@@ -58,14 +58,13 @@ export class PlayerAbandonmentGateway implements OnModuleInit, OnModuleDestroy {
         }
     }
 
-    private getPlayerAbandonmentData(channelId: string, playerId: string): AbandonmentAttributes | null {
+    private getPlayerAbandonmentData(channelId: string, playerId: string): AbandonmentPlayer | null {
         const player = this.playerAbandonmentService.getAbandonedPlayer(channelId, playerId);
         if (!player) return null;
 
         return {
             channelId,
             playerId,
-            attributes: player.attributes,
             hasAbandoned: player.hasAbandoned,
         };
     }
@@ -87,17 +86,16 @@ export class PlayerAbandonmentGateway implements OnModuleInit, OnModuleDestroy {
         return true;
     }
 
-    private broadcastAbandonmentAttributes(attributes: AbandonmentAttributes): void {
+    private broadcastAbandonmentAttributes(attributes: AbandonmentPlayer): void {
         const eventPayload = this.createAbandonmentEventDto(attributes);
         this.server.to(attributes.channelId).emit(PlayerSocketEvent.AbandonmentUpdated, eventPayload);
     }
 
-    private createAbandonmentEventDto(attributes: AbandonmentAttributes): PlayerAbandonmentEventDto {
-        const { playerId, channelId, attributes: playerAttributes, hasAbandoned } = attributes;
+    private createAbandonmentEventDto(attributes: AbandonmentPlayer): PlayerAbandonmentEventDto {
+        const { playerId, channelId, hasAbandoned } = attributes;
         return {
             playerId,
             channelId,
-            attributes: playerAttributes,
             hasAbandoned,
         };
     }

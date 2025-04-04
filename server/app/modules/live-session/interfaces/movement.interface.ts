@@ -101,3 +101,20 @@ export interface CandidatePositionParams {
     start: GridCoordinate;
     maxPoints: number;
 }
+
+export interface MovementStepExecutionParams {
+    channelId: string;
+    playerId: string;
+    currentIndex: number;
+    currentSpeed: number;
+    timerKey: string;
+    nextPosition: GridCoordinate;
+    path: GridCoordinate[];
+    stepCosts: number[];
+}
+
+export interface PathStepCosts {
+    path: GridCoordinate[];
+    stepCosts: number[];
+    totalCost: number;
+}

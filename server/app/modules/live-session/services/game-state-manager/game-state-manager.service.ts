@@ -1,11 +1,9 @@
 import { LiveSession, SessionState } from '@app/modules/live-session/models/session.model';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class GameStateManager {
-    private readonly logger = new Logger(GameStateManager.name);
-
     constructor(private readonly sessionOrchestrator: LiveSessionOrchestrator) {}
 
     updateCurrentTurnPlayer(channelId: string, newTurnPlayerId: string): boolean {
@@ -18,7 +16,6 @@ export class GameStateManager {
     updateSessionAdmin(channelId: string, newAdminId: string): boolean {
         return this.sessionOrchestrator.updateSession(channelId, (session) => {
             session.hostId = newAdminId;
-            this.logger.log(`Updated admin for session ${channelId} to ${newAdminId}`);
             return session;
         });
     }
@@ -63,13 +60,11 @@ export class GameStateManager {
     advanceToNextTurn(channelId: string, turnDurationSeconds: number): boolean {
         const session = this.getSessionState(channelId);
         if (!session) {
-            this.logger.warn(`Cannot advance turn: Session ${channelId} not found`);
             return false;
         }
 
         const activePlayers = session.participants.filter((p) => !p.hasAbandoned);
         if (activePlayers.length === 0) {
-            this.logger.warn(`Cannot advance turn: No active players in session ${channelId}`);
             return false;
         }
 

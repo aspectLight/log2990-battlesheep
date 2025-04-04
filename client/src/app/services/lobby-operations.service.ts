@@ -35,7 +35,7 @@ export class LobbyOperationsService {
                 if (!response.roomId) {
                     throw new Error(RoomFailureReason.ServerError);
                 }
-                this.socketClient.registerPlayerWithRoom(response.roomId, socketId);
+                // this.socketClient.registerPlayerWithRoom(response.roomId, socketId);
                 this.lobbyState.updateRoomState(response.roomId, socketId, socketId);
             }),
             catchError((error) => this.errorHandler.handleOperationError(error)),
@@ -58,7 +58,7 @@ export class LobbyOperationsService {
                 if (!response.isJoined) {
                     throw new Error(response.reason ?? RoomFailureReason.ServerError);
                 }
-                this.socketClient.registerPlayerWithRoom(roomId, socketId);
+                // this.socketClient.registerPlayerWithRoom(roomId, socketId);
                 this.lobbyState.updateRoomState(roomId, socketId, response.hostId ?? '');
             }),
             catchError((error) => this.errorHandler.handleOperationError(error)),

@@ -2,7 +2,6 @@ import { GridCoordinate } from '@app/modules/live-session/models/coordinates.mod
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { RoomFailureReason, StartGameFailureReason } from '@common/dtos/room-event.dto';
-import { TileType } from '@common/enums/tile.enum';
 
 export interface BaseValidationResult {
     isValid: boolean;
@@ -35,7 +34,6 @@ export interface AvatarValidationResult {
 
 export interface SocketCleanupResult {
     success: boolean;
-    error?: Error;
 }
 
 export interface TerrainContext {
@@ -48,12 +46,6 @@ export interface PositionValidationParams {
     position: GridCoordinate;
     terrainContext: TerrainContext;
     otherPlayers?: SessionParticipant[];
-}
-
-export interface DoorCheckParams {
-    position: GridCoordinate;
-    tileType: TileType;
-    objects: WorldObject[];
 }
 
 export interface PathValidationParams {

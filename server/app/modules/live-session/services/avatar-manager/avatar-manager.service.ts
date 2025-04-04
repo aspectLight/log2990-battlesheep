@@ -1,9 +1,8 @@
 import { Avatar } from '@common/enums/avatar.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AvatarManagerService {
-    private readonly logger = new Logger(AvatarManagerService.name);
     private readonly usedAvatarsMap = new Map<string, Set<Avatar>>();
 
     getAvailableAvatars(roomId: string): Avatar[] {
@@ -21,7 +20,6 @@ export class AvatarManagerService {
 
     claimAvatar(roomId: string, avatar: Avatar): boolean {
         if (!this.isAvatarAvailable(roomId, avatar)) {
-            this.logger.warn(`Avatar ${avatar} already in use in room ${roomId}`);
             return false;
         }
 
@@ -30,7 +28,6 @@ export class AvatarManagerService {
         }
 
         this.usedAvatarsMap.get(roomId).add(avatar);
-        this.logger.debug(`Avatar ${avatar} claimed for room ${roomId}`);
         return true;
     }
 
@@ -39,7 +36,6 @@ export class AvatarManagerService {
 
         if (usedAvatars?.has(avatar)) {
             usedAvatars.delete(avatar);
-            this.logger.debug(`Avatar ${avatar} released from room ${roomId}`);
 
             if (usedAvatars.size === 0) {
                 this.usedAvatarsMap.delete(roomId);
@@ -50,7 +46,6 @@ export class AvatarManagerService {
     cleanupRoom(roomId: string): void {
         if (this.usedAvatarsMap.has(roomId)) {
             this.usedAvatarsMap.delete(roomId);
-            this.logger.debug(`Cleaned up all avatars for room ${roomId}`);
         }
     }
 }

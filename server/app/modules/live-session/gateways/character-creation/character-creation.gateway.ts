@@ -10,7 +10,7 @@ import { SessionRegistryService } from '@app/modules/live-session/services/sessi
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
 import { safeAsync } from '@app/modules/live-session/utils/async-utils';
 
-import { RoomValidator } from '@app/modules/live-session/validators/room.validator';
+import { RoomValidator } from '@app/modules/live-session/validators/room/room.validator';
 import {
     AvailableCharacterEventDto,
     CompleteCharacterCreationRequestDto,

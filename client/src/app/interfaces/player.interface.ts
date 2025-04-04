@@ -4,9 +4,6 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Position } from './game.interface';
 
-/**
- * Interface for player data
- */
 export interface Player {
     id: string;
     name: string;
@@ -21,9 +18,6 @@ export interface Player {
     actionsPerRound: number;
 }
 
-/**
- * Interface for simplified player model
- */
 export interface SimplePlayer {
     readonly id: string;
     readonly name: string;
@@ -31,9 +25,6 @@ export interface SimplePlayer {
     readonly avatar: Avatar;
 }
 
-/**
- * Interface for character session builder
- */
 export interface CharacterSessionBuilder {
     name: string;
     attributes: Record<Attribute, number>;
@@ -41,9 +32,6 @@ export interface CharacterSessionBuilder {
     attributeModifier: Attribute | null;
 }
 
-/**
- * Interface for attribute mapping
- */
 export interface AttributeMap {
     [Attribute.Health]: number;
     [Attribute.Speed]: number;
@@ -51,9 +39,6 @@ export interface AttributeMap {
     [Attribute.Defense]: number;
 }
 
-/**
- * Interface for navigation request
- */
 export interface NavigationRequest {
     route: string;
     error?: {
@@ -62,22 +47,13 @@ export interface NavigationRequest {
     };
 }
 
-/**
- * Interface for name form
- */
 export interface NameForm {
     name: FormControl<string>;
 }
 
-/**
- * Interface representing the availability status of an avatar in the lobby
- */
 export interface AvatarStatus {
     readonly isAvailable: boolean;
     readonly owner: CompleteLobbyParticipant | null;
 }
 
-/**
- * Type representing availability status for all avatars
- */
 export type AvatarStatusMap = Record<Avatar, AvatarStatus>;

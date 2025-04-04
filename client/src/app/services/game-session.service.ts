@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import { switchMap, takeUntil, tap } from 'rxjs/operators';
+import { switchMap, takeUntil } from 'rxjs/operators';
 
 import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
 import { GameStartedNotificationDto, StartLiveSessionResponseDto } from '@common/dtos/room-event.dto';
@@ -44,9 +44,9 @@ export class GameSessionService implements OnDestroy {
                 return this.waitingRoomService.onGameStarted();
             }),
 
-            tap((notification) => {
-                this.socketClient.registerPlayerWithRoom(notification.roomId, playerId);
-            }),
+            // tap((notification) => {
+            //     this.socketClient.registerPlayerWithRoom(notification.roomId, playerId);
+            // }),
 
             switchMap(() => {
                 return this.onGameInitialized();
@@ -57,9 +57,9 @@ export class GameSessionService implements OnDestroy {
     listenForGameSession(playerId: string): Observable<GameInitializationResponseDto> {
         return this.waitingRoomService.onGameStarted().pipe(
             takeUntil(this.destroy$),
-            tap((notification) => {
-                this.socketClient.registerPlayerWithRoom(notification.roomId, playerId);
-            }),
+            // tap((notification) => {
+            //     this.socketClient.registerPlayerWithRoom(notification.roomId, playerId);
+            // }),
 
             switchMap(() => {
                 return this.onGameInitialized();

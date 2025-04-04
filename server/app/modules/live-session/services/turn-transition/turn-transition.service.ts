@@ -1,14 +1,12 @@
+import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
 import { GameTurnEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class TurnTransitionService {
-    private readonly logger = new Logger(TurnTransitionService.name);
-    private readonly defaultTurnDuration = 30;
-
     constructor(
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
         private readonly eventBus: EventBusService,
@@ -18,13 +16,11 @@ export class TurnTransitionService {
     updateNextPlayer(channelId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
-            this.logger.warn(`Cannot update next player: session ${channelId} not found`);
             return false;
         }
 
         const nextPlayerId = this.determineNextPlayerId(channelId, session.state.currentTurnPlayerId);
         if (!nextPlayerId) {
-            this.logger.warn(`Cannot determine next player for session ${channelId}`);
             return false;
         }
 
@@ -33,16 +29,12 @@ export class TurnTransitionService {
     }
 
     advanceToNextPlayer(channelId: string): boolean {
-        this.logger.log(`Advancing to next player in session ${channelId}`);
-
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
-            this.logger.warn(`Cannot advance to next player: session ${channelId} not found`);
             return false;
         }
 
         if (!session.state.nextPlayerId) {
-            this.logger.warn(`Cannot advance to next player: no next player defined for session ${channelId}`);
             return false;
         }
 
@@ -53,11 +45,9 @@ export class TurnTransitionService {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) return false;
 
-        this.logger.log(`Changing turn from ${session.state.currentTurnPlayerId} to ${nextPlayerId} in session ${channelId}`);
-
         this.sessionOrchestrator.updateSession(channelId, (liveSession) => {
             liveSession.state.currentTurnPlayerId = nextPlayerId;
-            liveSession.state.turnTimeRemaining = this.defaultTurnDuration;
+            liveSession.state.turnTimeRemaining = GAME_SESSION_CONSTANTS.defaultTurnTimeSeconds;
         });
 
         this.resetAllPlayersActions(channelId);
@@ -66,7 +56,7 @@ export class TurnTransitionService {
 
         this.eventBus.emit(TimerEventType.InternalTimerReset, {
             channelId,
-            newTime: this.defaultTurnDuration,
+            newTime: GAME_SESSION_CONSTANTS.defaultTurnTimeSeconds,
         });
 
         this.emitCurrentPlayerChanged(channelId, nextPlayerId);
@@ -84,7 +74,6 @@ export class TurnTransitionService {
         const activePlayers = session.participants.filter((p) => !p.hasAbandoned && p.id !== currentPlayerId);
 
         if (activePlayers.length === 0) {
-            this.logger.warn(`No active players found in session ${channelId}`);
             return null;
         }
 
@@ -119,7 +108,6 @@ export class TurnTransitionService {
 
         const player = this.playerManager.getPlayer(channelId, nextPlayerId);
         if (!player) {
-            this.logger.warn(`Player ${nextPlayerId} not found in session ${channelId}`);
             return;
         }
 
@@ -128,8 +116,6 @@ export class TurnTransitionService {
         });
 
         this.emitNextPlayerChanged(channelId, nextPlayerId);
-
-        this.logger.log(`Updated next player to ${nextPlayerId} in session ${channelId}`);
     }
 
     private emitCurrentPlayerChanged(channelId: string, playerId: string): void {

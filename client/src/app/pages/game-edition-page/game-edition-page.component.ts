@@ -1,13 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { EditionCanvasComponent } from '@app//components/edition-canvas/edition-canvas.component';
+import { EditorMetadataFormComponent } from '@app//components/editor-metadata-form/editor-metadata-form.component';
+import { EditorTilePickerComponent } from '@app//components/editor-tile-picker/editor-tile-picker.component';
+import { EditorValidationComponent } from '@app//components/editor-validation/editor-validation.component';
+import { DraggableItemListComponent } from '@app/components/draggable-item-list/draggable-item-list.component';
 import { STATE_PARAMS } from '@app/constants/game-state.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { DraggableItemListComponent } from '@app/directives/components/draggable-item-list/draggable-item-list.component';
-import { EditionCanvasComponent } from '@app/directives/components/edition-canvas/edition-canvas.component';
-import { EditorMetadataFormComponent } from '@app/directives/components/editor-metadata-form/editor-metadata-form.component';
-import { EditorTilePickerComponent } from '@app/directives/components/editor-tile-picker/editor-tile-picker.component';
-import { EditorValidationComponent } from '@app/directives/components/editor-validation/editor-validation.component';
 import { GameEditionPageMode } from '@app/enums/game.enum';
 import { EditionPageInitializerService } from '@app/services/edition-page-initializer.service';
 import { GameCreationService } from '@app/services/game-creation.service';

@@ -12,7 +12,3 @@ export function isDoorWithState(tile: CanvasTile, state: DoorState): boolean {
 export function isOpenDoor(tile: CanvasTile): boolean {
     return isDoorWithState(tile, DoorState.Open);
 }
-
-export function isClosedDoor(tile: CanvasTile): boolean {
-    return isDoorWithState(tile, DoorState.Closed);
-}

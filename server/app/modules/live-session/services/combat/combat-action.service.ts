@@ -4,6 +4,7 @@ import { CombatManager } from '@app/modules/live-session/services/combat/combat-
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
+import { CombatActionType } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
@@ -11,17 +12,17 @@ const EVASION_SUCCESS_CHANCE = 0.3;
 
 @Injectable()
 export class CombatActionService {
-    private readonly logger: Logger = new Logger(CombatActionService.name);
+    private readonly logger = new Logger(CombatActionService.name);
 
     constructor(
+        @Inject(EventBusService) private readonly eventBus: EventBusService,
+        @Inject(CombatOrchestratorService) private readonly combatOrchestrator: CombatOrchestratorService,
         @Inject(PlayerManager) private readonly playerManager: PlayerManager,
         @Inject(CombatCalculationService) private readonly combatCalculation: CombatCalculationService,
-        @Inject(CombatOrchestratorService) private readonly combatOrchestrator: CombatOrchestratorService,
         @Inject(CombatManager) private readonly combatManager: CombatManager,
-        @Inject(EventBusService) private readonly eventBus: EventBusService,
     ) {}
 
-    attack(channelId: string, attackerId: string): void {
+    attack(channelId: string, attackerId: string, actionType: CombatActionType = CombatActionType.Manual): void {
         const combat = this.combatOrchestrator.getPlayerCombat(channelId, attackerId);
         if (!combat) {
             return;
@@ -36,6 +37,12 @@ export class CombatActionService {
             return;
         }
 
+        if (actionType === CombatActionType.Manual) {
+            this.combatManager.updateHasPerformedAction(channelId, combat.attackerId, combat.defenderId, true);
+        }
+
+        this.logger.log(`${actionType === CombatActionType.Automatic ? 'Automatic' : 'Manual'} attack from ${attackerId} to ${defenderId}`);
+
         const attackResult = this.combatCalculation.calculateAttack(attacker, defender, channelId);
 
         if (attackResult.isSuccessful) {
@@ -45,12 +52,22 @@ export class CombatActionService {
                 channelId,
                 attackerId,
                 defenderId,
+                actionType,
+                attackerRoll: attackResult.attackerRoll,
+                defenderRoll: attackResult.defenderRoll,
+                attackerTotal: attackResult.attackerTotal,
+                defenderTotal: attackResult.defenderTotal,
             });
         } else {
             this.eventBus.emit(CombatEventType.AttackMiss, {
                 channelId,
                 attackerId,
                 defenderId,
+                actionType,
+                attackerRoll: attackResult.attackerRoll,
+                defenderRoll: attackResult.defenderRoll,
+                attackerTotal: attackResult.attackerTotal,
+                defenderTotal: attackResult.defenderTotal,
             });
         }
     }
@@ -60,6 +77,8 @@ export class CombatActionService {
         if (!combat) {
             return;
         }
+
+        this.combatManager.updateHasPerformedAction(channelId, combat.attackerId, combat.defenderId, true);
 
         this.combatManager.decrementEvasionAttempts(channelId, combat.attackerId, combat.defenderId, playerId);
 
@@ -71,6 +90,7 @@ export class CombatActionService {
                 playerId,
                 attackerId: combat.attackerId,
                 defenderId: combat.defenderId,
+                actionType: CombatActionType.Manual,
             });
         } else {
             this.eventBus.emit(CombatEventType.EvasionFailure, {
@@ -78,6 +98,7 @@ export class CombatActionService {
                 playerId,
                 attackerId: combat.attackerId,
                 defenderId: combat.defenderId,
+                actionType: CombatActionType.Manual,
             });
         }
     }

@@ -37,7 +37,6 @@ export class GameInitializationSocketService implements OnDestroy {
     private setupListener(): void {
         this.socketClient.on(GameSocketEvent.InitializeResponse, (data: GameInitializationResponseDto) => {
             if (data?.success && data.liveSession && data.sessionId) {
-                this.socketClient.joinRoom(data.sessionId);
                 this.gameInitialization$.next(data);
             }
         });

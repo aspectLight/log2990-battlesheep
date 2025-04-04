@@ -54,14 +54,17 @@ export class CombatLifecycleService {
         const loserId = winnerId === attackerId ? defenderId : attackerId;
         const loser = this.playerManager.getPlayer(channelId, loserId);
 
-        this.eventBus.emit(CombatEventType.AttackSuccess, {
-            channelId,
-            attackerId: winnerId,
-            defenderId: loserId,
-        });
-
         this.handlePlayerDefeat(channelId, loserId, loser);
         this.playerManager.incrementCombatsWon(channelId, winnerId);
+
+        const winner = this.playerManager.getPlayer(channelId, winnerId);
+        if (winner) {
+            this.eventBus.emit(CombatEventType.CombatWinsUpdated, {
+                channelId,
+                playerId: winnerId,
+                newValue: winner.combatsWon,
+            });
+        }
 
         this.emitCombatEndedEvent({
             channelId,
@@ -74,18 +77,26 @@ export class CombatLifecycleService {
         this.cleanupCombat(channelId, attackerId, defenderId);
     }
 
-    handleEvasionSuccess(channelId: string, attackerId: string, defenderId: string): void {
+    handleEvasionSuccess(channelId: string, attackerId: string, defenderId: string, evadingPlayerId: string): void {
+        const loserId = evadingPlayerId;
+        const winnerId = evadingPlayerId === attackerId ? defenderId : attackerId;
+
         this.emitCombatEndedEvent({
             channelId,
             attackerId,
             defenderId,
             endReason: CombatEndReasonType.PlayerEvasion,
+            winnerId,
+            loserId,
         });
         this.cleanupCombat(channelId, attackerId, defenderId);
     }
 
     handlePlayerAbandonment(channelId: string, attackerId: string, defenderId: string, abandoningPlayerId: string): void {
         const remainingPlayerId = abandoningPlayerId === attackerId ? defenderId : attackerId;
+
+        this.playerManager.incrementCombatsWon(channelId, remainingPlayerId);
+
         this.emitCombatEndedEvent({
             channelId,
             attackerId,

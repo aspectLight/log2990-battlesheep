@@ -1,14 +1,22 @@
-<main class="admin-games-container">
-    <header>
-        <h1>Gestion des jeux</h1>
-    </header>
+<div class="admin-games-container">
+    <div class="title-container">
+        <h1 class="page-title">Gestion des jeux</h1>
+        <p class="subtitle">Créez, modifiez ou supprimez des jeux</p>
+    </div>
 
     <section class="games-list-section">
         <app-game-display-list [isAdmin]="isAdmin"></app-game-display-list>
     </section>
 
-    <footer class="button-container">
-        <button type="button" class="action-button return-button" (click)="onReturn()" aria-label="Retourner à la page d'accueil">Retour</button>
-        <button type="button" class="action-button create-button" (click)="createGame()" aria-label="Créer un nouveau jeu">Créer un jeu</button>
-    </footer>
-</main>
+    <button class="create-game-button" (click)="createGame()">
+        <span class="material-icons">add</span>
+        Créer un jeu
+    </button>
+
+    <button class="return-button" (click)="onReturn()">
+        <span class="material-icons">arrow_back</span>
+        Retour
+    </button>
+
+    <app-notification-dialog></app-notification-dialog>
+</div>

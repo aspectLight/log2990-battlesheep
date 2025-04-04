@@ -1,17 +1,15 @@
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { tryCatchSync } from '@app/modules/live-session/utils/async-utils';
 import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
-import { Injectable, Logger } from '@nestjs/common';
-import { LiveSessionOrchestrator } from '../live-session-orchestrator/live-session-orchestrator.service';
-import { PlayerManager } from '../player-manager/player-manager.service';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PlayerAbandonmentService {
-    private readonly logger = new Logger(PlayerAbandonmentService.name);
-
     constructor(
         private readonly playerManager: PlayerManager,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
@@ -22,7 +20,6 @@ export class PlayerAbandonmentService {
         const result = tryCatchSync(() => this.executePlayerAbandonment(channelId, playerId));
 
         if (result.error) {
-            this.logger.error(`Error handling abandonment for player ${playerId} in session ${channelId}: ${result.error.message}`);
             return false;
         }
 
@@ -43,8 +40,6 @@ export class PlayerAbandonmentService {
     }
 
     private executePlayerAbandonment(channelId: string, playerId: string): boolean {
-        this.logger.log(`Handling abandonment for player ${playerId} in session ${channelId}`);
-
         const validationResult = this.validateSessionAndPlayer(channelId, playerId);
         if (!validationResult) {
             if (this.isPlayerAbandoned(channelId, playerId)) {
@@ -59,19 +54,15 @@ export class PlayerAbandonmentService {
     private validateSessionAndPlayer(channelId: string, playerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
-            this.logger.warn(`Cannot handle abandonment: Session ${channelId} not found`);
             return false;
         }
 
         const player = session.participants.find((p) => p.id === playerId);
         if (!player) {
-            this.logger.warn(`Cannot handle abandonment: Player ${playerId} not found in session ${channelId}`);
             return false;
         }
 
         if (player.hasAbandoned) {
-            this.logger.warn(`Player ${playerId} is already marked as abandoned in session ${channelId}`);
-
             return false;
         }
 
@@ -88,7 +79,6 @@ export class PlayerAbandonmentService {
 
         const updated = this.playerManager.markPlayerAbandoned(channelId, playerId);
         if (!updated) {
-            this.logger.error(`Failed to mark player ${playerId} as abandoned in session ${channelId}`);
             return false;
         }
 
@@ -99,8 +89,6 @@ export class PlayerAbandonmentService {
         });
 
         this.emitBoardChangeForPlayerAbandonment(channelId, player);
-
-        this.logger.log(`Player ${playerId} has been marked as abandoned in session ${channelId}`);
         return true;
     }
 
@@ -115,9 +103,9 @@ export class PlayerAbandonmentService {
                 },
                 itemType: ItemType.SpawnPoint,
             },
+            playerId: player.id,
         };
 
         this.eventBus.emit(WorldGridEventType.BoardChanged, boardChangeEvent);
-        this.logger.log(`Emitted board change event to remove spawn point for player ${player.id}`);
     }
 }

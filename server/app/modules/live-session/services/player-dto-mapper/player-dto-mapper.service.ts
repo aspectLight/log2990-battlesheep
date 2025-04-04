@@ -4,10 +4,6 @@ import { isCompleteParticipant } from '@app/modules/live-session/guards/particip
 import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { CompleteLobbyParticipantDto, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 
-/**
- * Service responsible for mapping between domain models and DTOs
- * for player and participant objects
- */
 @Injectable()
 export class PlayerDtoMapperService {
     mapPlayersToDto(players: (BasicLobbyParticipant | CompleteLobbyParticipant)[]): WaitingRoomPlayerDto[] {

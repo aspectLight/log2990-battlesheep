@@ -14,7 +14,14 @@ import { CombatActionService } from '@app/modules/live-session/services/combat/c
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 
-import { CombatAction, CombatActionCompletedEventDto, CombatActionRequestDto, CombatSocketEvent } from '@common/dtos/combat-event.dto';
+import {
+    CombatAction,
+    CombatActionCompletedEventDto,
+    CombatActionRequestDto,
+    CombatActionType,
+    CombatEvasionAttemptsUpdatedDto,
+    CombatSocketEvent,
+} from '@common/dtos/combat-event.dto';
 
 @WebSocketGateway({ cors: true })
 @Injectable()
@@ -37,6 +44,7 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             this.combatActionService.attack(channelId, playerId);
         } else if (action === CombatAction.Evade) {
             this.combatActionService.evade(channelId, playerId);
+            this.updateAndEmitEvasionAttempts(channelId, playerId);
         }
     }
 
@@ -55,13 +63,9 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
         this.eventSubscriptions.add(this.eventBus.on(CombatEventType.EvasionFailure, this.handleEvasionFailure.bind(this), this.subscriberId));
     }
 
-    private getCombatRoomId(channelId: string, attackerId: string, defenderId: string): string {
-        return `${channelId}:${attackerId}:${defenderId}`;
-    }
-
     private handleAttackSuccess(event: CombatAttackSuccessEvent): void {
-        const { channelId, attackerId, defenderId } = event;
-        const combatRoomId = this.getCombatRoomId(channelId, attackerId, defenderId);
+        const { channelId, attackerId, defenderId, actionType, attackerRoll, defenderRoll, attackerTotal, defenderTotal } = event;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
 
         const turnCompletedEvent: CombatActionCompletedEventDto = {
             channelId,
@@ -69,17 +73,24 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Attack,
             isSuccessful: true,
+            actionType: actionType || CombatActionType.Manual,
+            attackerRoll,
+            defenderRoll,
+            attackerTotal,
+            defenderTotal,
         };
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.ActionCompleted, turnCompletedEvent);
     }
 
     private handleAttackMiss(event: CombatAttackMissEvent): void {
-        const { channelId, attackerId, defenderId } = event;
-        const combatRoomId = this.getCombatRoomId(channelId, attackerId, defenderId);
+        const { channelId, attackerId, defenderId, actionType, attackerRoll, defenderRoll, attackerTotal, defenderTotal } = event;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
 
         const combat = this.combatOrchestrator.getCombat(channelId, attackerId, defenderId);
-        if (!combat) return;
+        if (!combat) {
+            return;
+        }
 
         const turnCompletedEvent: CombatActionCompletedEventDto = {
             channelId,
@@ -87,14 +98,19 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Attack,
             isSuccessful: false,
+            actionType: actionType || CombatActionType.Manual,
+            attackerRoll,
+            defenderRoll,
+            attackerTotal,
+            defenderTotal,
         };
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.ActionCompleted, turnCompletedEvent);
     }
 
     private handleEvasionSuccess(event: CombatEvasionSuccessEvent): void {
-        const { channelId, attackerId, defenderId } = event;
-        const combatRoomId = this.getCombatRoomId(channelId, attackerId, defenderId);
+        const { channelId, attackerId, defenderId, actionType } = event;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
 
         const turnCompletedEvent: CombatActionCompletedEventDto = {
             channelId,
@@ -102,14 +118,15 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Evade,
             isSuccessful: true,
+            actionType: actionType || CombatActionType.Manual,
         };
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.ActionCompleted, turnCompletedEvent);
     }
 
     private handleEvasionFailure(event: CombatEvasionFailureEvent): void {
-        const { channelId, attackerId, defenderId } = event;
-        const combatRoomId = this.getCombatRoomId(channelId, attackerId, defenderId);
+        const { channelId, attackerId, defenderId, actionType } = event;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
 
         const combat = this.combatOrchestrator.getCombat(channelId, attackerId, defenderId);
         if (!combat) return;
@@ -120,8 +137,30 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Evade,
             isSuccessful: false,
+            actionType: actionType || CombatActionType.Manual,
         };
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.ActionCompleted, turnCompletedEvent);
+    }
+
+    private updateAndEmitEvasionAttempts(channelId: string, playerId: string): void {
+        const combat = this.combatOrchestrator.getPlayerCombat(channelId, playerId);
+
+        if (!combat) {
+            return;
+        }
+
+        const { attackerId, defenderId } = combat;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
+
+        const evasionUpdateEvent: CombatEvasionAttemptsUpdatedDto = {
+            channelId,
+            attackerId,
+            defenderId,
+            evasionAttemptsLeft: combat.evasionAttemptsLeft,
+            playerId,
+        };
+
+        this.server.to(combatRoomId).emit(CombatSocketEvent.EvasionAttemptsUpdated, evasionUpdateEvent);
     }
 }

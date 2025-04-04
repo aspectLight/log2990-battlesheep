@@ -5,10 +5,9 @@ import { Router } from '@angular/router';
 import { ROUTES } from '@app/constants/routes.constants';
 import { ConnectionState } from '@app/enums/connection.enum';
 import { JoinFormControl } from '@app/enums/validation.enum';
-import { ConnectionStatus, ConnectionUIState, LoadingState } from '@app/interfaces/session.interface';
+import { ConnectionStatus, ConnectionUIState } from '@app/interfaces/session.interface';
 import { JoinSessionService } from '@app/services/join-session.service';
 import { UserRoleService } from '@app/services/user-role.service';
-import { RoomFailureReason } from '@common/dtos/room-event.dto';
 
 import { Observable, Subject, takeUntil } from 'rxjs';
 
@@ -22,20 +21,16 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     readonly joinForm: FormGroup;
     readonly error$: Observable<string | null>;
 
-    readonly loading = signal<LoadingState>({ isLoading: false });
-    readonly isLoading = computed(() => this.loading().isLoading);
+    readonly loading = signal<boolean>(false);
+    readonly isLoading = computed(() => this.loading());
 
     readonly connection = signal<ConnectionUIState>({
         isConnected: false,
         isConnecting: true,
     });
+
     readonly isConnected = computed(() => this.connection().isConnected);
     readonly isConnecting = computed(() => this.connection().isConnecting);
-
-    readonly accessCodeInvalid = computed(() => {
-        const control = this.joinForm.get(JoinFormControl.AccessCode);
-        return control?.touched && control?.invalid;
-    });
 
     private readonly joinGameService = inject(JoinSessionService);
     private readonly userRoleService = inject(UserRoleService);
@@ -61,7 +56,7 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
             return;
         }
 
-        const accessCode = this.getAccessCode();
+        const accessCode = this.joinForm.get(JoinFormControl.AccessCode)?.value ?? '';
         this.processJoinGame(accessCode);
     }
 
@@ -71,14 +66,6 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
 
     tryReconnect(): void {
         this.joinGameService.reconnectToSocketServer();
-    }
-
-    isRoomFull(): boolean {
-        return this.joinGameService.currentErrorReason() === RoomFailureReason.RoomFull;
-    }
-
-    isRoomLocked(): boolean {
-        return this.joinGameService.currentErrorReason() === RoomFailureReason.RoomLocked;
     }
 
     onReturn(): void {
@@ -103,9 +90,9 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     private setupFormConnectionEffect(): void {
         effect(() => {
             if (this.isConnected()) {
-                this.enableForm();
+                this.joinForm.enable();
             } else {
-                this.disableForm();
+                this.joinForm.disable();
             }
         });
     }
@@ -139,21 +126,9 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
         }
     }
 
-    private disableForm(): void {
-        this.joinForm.disable();
-    }
-
-    private enableForm(): void {
-        this.joinForm.enable();
-    }
-
     private cleanupSubscriptions(): void {
         this.destroy$.next();
         this.destroy$.complete();
-    }
-
-    private getAccessCode(): string {
-        return this.joinForm.get(JoinFormControl.AccessCode)?.value ?? '';
     }
 
     private processJoinGame(accessCode: string): void {
@@ -180,6 +155,6 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     }
 
     private setLoading(isLoading: boolean): void {
-        this.loading.update(() => ({ isLoading }));
+        this.loading.update(() => isLoading);
     }
 }

@@ -1,10 +1,9 @@
 import { MAX_NAME_SUGGESTION_ATTEMPTS } from '@app/modules/live-session/constants/name-manager.constants';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class NameManagerService {
-    private readonly logger = new Logger(NameManagerService.name);
     private readonly sessionPlayerNames = new Map<string, Set<string>>();
 
     constructor(private readonly sessionRegistry: SessionRegistryService) {}
@@ -25,7 +24,6 @@ export class NameManagerService {
         const normalizedName = name.toLowerCase();
 
         if (!this.sessionRegistry.sessionExists(sessionId)) {
-            this.logger.warn(`Cannot reserve name: session ${sessionId} not found`);
             return false;
         }
 
@@ -36,12 +34,10 @@ export class NameManagerService {
         }
 
         if (sessionNames.has(normalizedName)) {
-            this.logger.warn(`Name '${name}' is already in use in session ${sessionId}`);
             return false;
         }
 
         sessionNames.add(normalizedName);
-        this.logger.log(`Reserved name '${name}' in session ${sessionId}`);
         return true;
     }
 
@@ -60,10 +56,6 @@ export class NameManagerService {
             this.sessionPlayerNames.delete(sessionId);
         }
 
-        if (released) {
-            this.logger.log(`Released name '${name}' in session ${sessionId}`);
-        }
-
         return released;
     }
 
@@ -80,14 +72,12 @@ export class NameManagerService {
             suggestedName = `${originalName}-${counter}`;
         }
 
-        this.logger.log(`Suggested unique name '${suggestedName}' for original name '${originalName}'`);
         return suggestedName;
     }
 
     clearSessionNames(sessionId: string): void {
         if (this.sessionPlayerNames.has(sessionId)) {
             this.sessionPlayerNames.delete(sessionId);
-            this.logger.log(`Cleared all names for session ${sessionId}`);
         }
     }
 }

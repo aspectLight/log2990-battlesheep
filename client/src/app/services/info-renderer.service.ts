@@ -9,7 +9,6 @@ import {
     INFO_STROKE_WIDTH,
     INFO_TEXT_LABELS,
     INFO_TEXT_WIDTH_FACTOR,
-    InfoDisplay,
     SELECTION_CHECK_INTERVAL_MS,
     TEXT_HORIZONTAL_ALIGN,
     TEXT_PADDING_FACTOR,
@@ -22,7 +21,7 @@ import {
     TOOLTIP_PADDING,
     TOOLTIP_TEXT_COLOR,
 } from '@app/constants/canvas-renderers.constants';
-import { CanvasTile, TileValueMap } from '@app/interfaces/canvas.interface';
+import { CanvasTile, InfoDisplay, TileValueMap } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
 import { BoardStateService } from '@app/services/board-state.service';

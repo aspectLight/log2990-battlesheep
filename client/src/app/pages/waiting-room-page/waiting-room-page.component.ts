@@ -2,15 +2,17 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, HostListener, inject, OnDestroy, OnInit, Signal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { WAITING_ROOM_MESSAGES, WaitingRoomError } from '@app/constants/game-session.constants';
+import { AccessCodeDisplayComponent } from '@app/components/access-code-display/access-code-display.component';
+import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
+import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
+import { WaitingRoomPlayerListComponent } from '@app/components/waiting-room-player-list/waiting-room-player-list.component';
+import { WAITING_ROOM_MESSAGES } from '@app/constants/game-session.constants';
 import { WAITING_ROOM_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { AccessCodeDisplayComponent } from '@app/directives/components/access-code-display/access-code-display.component';
-import { ChatRoomComponent } from '@app/directives/components/chat-room/chat-room.component';
-import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
-import { WaitingRoomPlayerListComponent } from '@app/directives/components/waiting-room-player-list/waiting-room-player-list.component';
-import { HasRoleDirective } from '@app/directives/structural/has-role.directive';
 import { RoomEventType } from '@app/enums/connection.enum';
+import { WaitingRoomError } from '@app/enums/session.enum';
+import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
+import { ChatRoomService } from '@app/services/chat-room-service/chat-room.service';
 import { GameBoardService } from '@app/services/game-board.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
 import { LobbyFacadeService } from '@app/services/lobby-facade.service';
@@ -23,14 +25,7 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
     selector: 'app-waiting-room-page',
-    imports: [
-        CommonModule,
-        WaitingRoomPlayerListComponent,
-        AccessCodeDisplayComponent,
-        HasRoleDirective,
-        NotificationDialogComponent,
-        ChatRoomComponent,
-    ],
+    imports: [CommonModule, WaitingRoomPlayerListComponent, AccessCodeDisplayComponent, NotificationDialogComponent, ChatRoomComponent],
     templateUrl: './waiting-room-page.component.html',
     styleUrls: ['./waiting-room-page.component.scss'],
 })
@@ -58,6 +53,8 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     private readonly gameInitSocket = inject(GameInitializationSocketService);
     private readonly gameBoard = inject(GameBoardService);
     private readonly socketClient = inject(SocketClientService);
+    private readonly chatPlayerContext = inject(ChatPlayerContextService);
+    private readonly chatService = inject(ChatRoomService);
 
     private readonly pageState = signal<{ isStartingGame: boolean; error: WaitingRoomError | null; isLeavingRoom: boolean }>({
         isStartingGame: false,
@@ -92,6 +89,8 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        this.chatPlayerContext.setGameMode(false);
+        this.chatService.clearMessagesUnlessTransitioning();
         this.checkForRefresh();
         this.setupRoomJoining();
     }
@@ -123,7 +122,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
 
         try {
             await firstValueFrom(this.lobbyFacade.leaveRoom(roomId));
-
             this.router.navigate([ROUTES.home]);
         } catch (error) {
             this.notificationService.showErrorAndNavigate(
@@ -184,8 +182,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         const roomId = this.lobbyFacade.roomId();
 
         if (roomId) {
-            this.socketClient.joinRoom(roomId);
-
             this.socketClient
                 .getSocketId$()
                 .pipe(takeUntilDestroyed(this.destroyRef))
@@ -263,6 +259,8 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
                     try {
                         sessionStorage.removeItem(WaitingRoomPageComponent.refreshFlagKey);
                         await this.gameBoard.initializeFromGameInit(data);
+                        this.chatService.markTransitioningToGame();
+
                         this.router.navigate([ROUTES.game]);
                     } catch (error) {
                         this.handleError(WaitingRoomError.StartGameFailed);

@@ -65,8 +65,9 @@ export class CombatOrchestratorService {
         return Object.keys(this.combatRegistry).length;
     }
 
-    private generateCombatKey(channelId: string, attackerId: string, defenderId: string): string {
-        return `${channelId}:${attackerId}:${defenderId}`;
+    generateCombatKey(channelId: string, attackerId: string, defenderId: string): string {
+        const players = [attackerId, defenderId].sort((a, b) => a.localeCompare(b));
+        return `${channelId}:${players[0]}:${players[1]}`;
     }
 
     private registerCombat(combat: CombatState): void {

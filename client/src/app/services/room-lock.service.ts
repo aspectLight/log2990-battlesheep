@@ -55,17 +55,10 @@ export class RoomLockService {
         this.setupPlayersChangedSubscription();
     }
 
-    /**
-     * Determine if the unlock button should be disabled
-     * Only disable if at max capacity and NOT manually locked
-     */
     isUnlockButtonDisabled(): boolean {
         return this.isAtMaxCapacity() && !this.isManuallyLocked();
     }
 
-    /**
-     * Toggle the room's lock status
-     */
     async toggleRoomLock(): Promise<void> {
         const roomId = this.lobbyFacade.roomId();
         if (!roomId) {
@@ -113,9 +106,6 @@ export class RoomLockService {
         }
     }
 
-    /**
-     * Subscribe to room lock status changes
-     */
     private setupRoomLockStatusSubscription(): void {
         this.waitingRoomSocket
             .onRoomLockStatusChanged()
@@ -139,9 +129,6 @@ export class RoomLockService {
             });
     }
 
-    /**
-     * Subscribe to player count changes
-     */
     private setupPlayersChangedSubscription(): void {
         this.waitingRoomSocket
             .onPlayersChanged()

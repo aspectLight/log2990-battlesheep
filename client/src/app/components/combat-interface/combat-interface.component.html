@@ -2,92 +2,136 @@
 <div class="combat-overlay">
     <div class="combat-interface">
         <header class="combat-header">
-            <h2>Combat en cours</h2>
+            <h2 class="combat-title">Combat</h2>
             <div class="turn-info">
                 @if(isPlayerTurn()) {
-                <output class="turn-indicator" aria-live="polite">Votre tour</output>
+                <output class="turn-indicator player-turn" aria-live="polite">
+                    <span class="turn-text">Votre tour</span>
+                </output>
                 } @else {
-                <output class="turn-indicator enemy-turn" aria-live="polite">Tour adverse</output>
+                <output class="turn-indicator enemy-turn" aria-live="polite">
+                    <span class="turn-text">Tour adverse</span>
+                </output>
                 }
                 <div class="timer" aria-label="Temps restant pour ce tour">
-                    <span class="timer-icon">⏱️</span>
-                    <span class="timer-value">{{ turnTimeRemaining() }}s</span>
+                    <span class="timer-value">⏰ {{ turnTimeRemaining() }}s</span>
                 </div>
             </div>
         </header>
 
         <div class="players-container">
-            <!-- Player Info -->
-            <section class="player-card" aria-label="Votre personnage">
+            <section class="player-card" aria-label="Votre personnage" [class.active]="isPlayerActive(currentPlayer()?.id)">
                 <div class="player-avatar">
-                    <img [src]="getAvatarPath(attacker()!.avatar)" alt="Avatar du joueur" />
+                    <img [src]="getAvatarPath(currentPlayer()!.avatar)" alt="Avatar du joueur" />
+                    @if(isPlayerTurn()) {
+                    <div class="active-indicator"></div>
+                    }
                 </div>
                 <div class="player-info">
-                    <h3>{{ attacker()!.name }}</h3>
+                    <h3 class="player-name">{{ currentPlayer()!.name }}</h3>
                     <div class="health-bar-container">
                         <progress
                             class="health-bar"
-                            [value]="attacker()!.health"
-                            [max]="attacker()!.maxHealth"
-                            [attr.aria-label]="'Santé: ' + attacker()!.health + ' sur ' + attacker()!.maxHealth"
-                            [title]="'Santé: ' + attacker()!.health + ' sur ' + attacker()!.maxHealth"
+                            [value]="currentPlayer()!.health"
+                            [max]="currentPlayer()!.maxHealth"
+                            [attr.aria-label]="'Santé: ' + currentPlayer()!.health + ' sur ' + currentPlayer()!.maxHealth"
+                            [title]="'Santé: ' + currentPlayer()!.health + ' sur ' + currentPlayer()!.maxHealth"
                         ></progress>
-                        <div class="health-fill" [style.width.%]="getHealthPercentage(attacker()!.health, attacker()!.maxHealth)"></div>
+                        <div class="health-fill" [style.width.%]="getHealthPercentage(currentPlayer()!.health, currentPlayer()!.maxHealth)"></div>
                     </div>
-                    <div class="health-text">{{ attacker()!.health }} / {{ attacker()!.maxHealth }}</div>
-                    <div class="evasion-info">Tentatives d'évasion: {{ getEvasionAttemptsLeft() }}</div>
+                    <div class="stats">
+                        <div class="health-text">
+                            <span class="stat-icon">❤️</span>
+                            <span>{{ currentPlayer()!.health }} / {{ currentPlayer()!.maxHealth }}</span>
+                        </div>
+                        <div class="evasion-info">
+                            <span class="stat-icon">🏃</span>
+                            <span>{{ getEvasionAttemptsLeft() }} évasions restantes</span>
+                        </div>
+                    </div>
                 </div>
             </section>
 
-            <!-- VS Symbol -->
-            <div class="vs-symbol" aria-hidden="true">VS</div>
+            <div class="vs-container">
+                <div class="vs-symbol" aria-hidden="true">VS</div>
+            </div>
 
-            <!-- Opponent Info -->
-            <section class="player-card opponent" aria-label="Adversaire">
+            <section class="player-card opponent" aria-label="Adversaire" [class.active]="isPlayerActive(opponent()?.id)">
                 <div class="player-avatar">
-                    <img [src]="getAvatarPath(defender()!.avatar)" alt="Avatar de l'adversaire" />
+                    <img [src]="getAvatarPath(opponent()!.avatar)" alt="Avatar de l'adversaire" />
+                    @if(!isPlayerTurn()) {
+                    <div class="active-indicator"></div>
+                    }
                 </div>
                 <div class="player-info">
-                    <h3>{{ defender()!.name }}</h3>
+                    <h3 class="player-name">{{ opponent()!.name }}</h3>
                     <div class="health-bar-container">
                         <progress
                             class="health-bar"
-                            [value]="defender()!.health"
-                            [max]="defender()!.maxHealth"
-                            [attr.aria-label]="'Santé: ' + defender()!.health + ' sur ' + defender()!.maxHealth"
-                            [title]="'Santé: ' + defender()!.health + ' sur ' + defender()!.maxHealth"
+                            [value]="opponent()!.health"
+                            [max]="opponent()!.maxHealth"
+                            [attr.aria-label]="'Santé: ' + opponent()!.health + ' sur ' + opponent()!.maxHealth"
+                            [title]="'Santé: ' + opponent()!.health + ' sur ' + opponent()!.maxHealth"
                         ></progress>
-                        <div class="health-fill" [style.width.%]="getHealthPercentage(defender()!.health, defender()!.maxHealth)"></div>
+                        <div class="health-fill" [style.width.%]="getHealthPercentage(opponent()!.health, opponent()!.maxHealth)"></div>
                     </div>
-                    <div class="health-text">{{ defender()!.health }} / {{ defender()!.maxHealth }}</div>
+                    <div class="stats">
+                        <div class="health-text">
+                            <span class="stat-icon">❤️</span>
+                            <span>{{ opponent()!.health }} / {{ opponent()!.maxHealth }}</span>
+                        </div>
+                    </div>
                 </div>
             </section>
         </div>
 
-        <!-- Action Result -->
-        @if(showActionResult()) {
-        <section class="action-result" aria-label="Résultat de l'action">
-            <output class="result-message" [class.success]="lastActionSuccessful()" [class.failure]="!lastActionSuccessful()" aria-live="polite">
-                {{ lastActionSuccessful() ? 'Action réussie!' : 'Action échouée!' }}
-            </output>
-        </section>
-        }
-
-        <!-- Action Buttons -->
-        @if(isPlayerTurn()) {
-        <fieldset class="combat-actions" aria-label="Actions de combat">
-            <legend class="visually-hidden">Actions de combat</legend>
-            <button class="action-btn attack" (click)="onAttack()" aria-label="Attaquer votre adversaire">Attaquer</button>
-            <button
-                class="action-btn evade"
-                [disabled]="!canEvade()"
-                (click)="onEvade()"
-                [attr.aria-label]="'S\'évader, ' + getEvasionAttemptsLeft() + ' tentatives restantes'"
+        <output class="action-result-container" aria-live="assertive">
+            @if(showActionResult()) {
+            <div
+                class="action-result"
+                [class.success]="isActionSuccessful()"
+                [class.failure]="!isActionSuccessful()"
+                [class.automatic]="isAutomaticAttack()"
             >
-                S'évader ({{ getEvasionAttemptsLeft() }} restantes)
-            </button>
-        </fieldset>
-        }
+                <div class="result-icon">
+                    @if(isActionSuccessful()) {
+                    <span>✅</span>
+                    } @else {
+                    <span>❌</span>
+                    }
+                </div>
+                <div class="result-text">
+                    {{ actionResultMessage() }}
+                </div>
+            </div>
+            }
+        </output>
+
+        <div class="combat-actions-container">
+            <fieldset class="combat-actions" aria-label="Actions de combat">
+                <legend class="visually-hidden">Actions de combat</legend>
+                <button
+                    class="action-btn attack"
+                    (click)="onAttack()"
+                    [disabled]="!canPerformAction()"
+                    [class.unavailable]="!isPlayerTurn()"
+                    aria-label="Attaquer votre adversaire"
+                >
+                    <span class="btn-icon">⚔️</span>
+                    <span class="btn-text">Attaquer</span>
+                </button>
+                <button
+                    class="action-btn evade"
+                    [disabled]="!canEvade() || !canPerformAction()"
+                    [class.unavailable]="!isPlayerTurn()"
+                    (click)="onEvade()"
+                    [attr.aria-label]="'S\'évader, ' + getEvasionAttemptsLeft() + ' tentatives restantes'"
+                >
+                    <span class="btn-icon">🏃</span>
+                    <span class="btn-text">S'évader ({{ getEvasionAttemptsLeft() }})</span>
+                </button>
+            </fieldset>
+        </div>
     </div>
 </div>
 }

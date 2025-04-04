@@ -1,28 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, inject, input, output } from '@angular/core';
+import { ACTION_ICONS } from '@app/constants/gameplay-action-icons.constants';
+import { DISABLED_TOOLTIPS } from '@app/constants/gameplay-action-tooltips.constants';
 import { ACTION_LABELS, DOOR_ACTION_LABELS } from '@app/constants/gameplay-actions.constants';
-import { ACTION_ICONS } from '@app/constants/images.constants';
+import { DisabledReason } from '@app/enums/gameplay.enum';
 import { GameplayAction } from '@app/interfaces/gameplay-action.interface';
 import { BoardStateService } from '@app/services/board-state.service';
 import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer.service';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-
-export enum DisabledReason {
-    NotYourTurn = 'notYourTurn',
-    NoActionsRemaining = 'noActionsRemaining',
-    ActionInProgress = 'actionInProgress',
-    PlayerMoving = 'playerMoving',
-    None = 'none',
-}
-
-const DISABLED_TOOLTIPS: Record<DisabledReason, string> = {
-    [DisabledReason.NotYourTurn]: 'Attendez votre tour pour utiliser cette action',
-    [DisabledReason.NoActionsRemaining]: 'Vous avez utilisé toutes vos actions pour ce tour',
-    [DisabledReason.ActionInProgress]: 'Action en cours...',
-    [DisabledReason.PlayerMoving]: "Impossible d'effectuer des actions pendant un déplacement",
-    [DisabledReason.None]: '',
-};
 
 @Component({
     selector: 'app-gameplay-action-button',
@@ -58,7 +44,8 @@ export class GameplayActionButtonComponent implements OnDestroy {
     }
 
     getActionIcon(): string {
-        return ACTION_ICONS[this.action().type];
+        const actionType = this.action().type;
+        return ACTION_ICONS[actionType];
     }
 
     getActionLabel(): string {

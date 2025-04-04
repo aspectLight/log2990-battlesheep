@@ -1,13 +1,11 @@
 import { GameLobby } from '@app/modules/live-session/models/lobby';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class SessionRegistryService {
-    private readonly logger = new Logger(SessionRegistryService.name);
     private readonly lobbies = new Map<string, GameLobby>();
 
     registerSession(channelId: string, lobby: GameLobby): void {
-        this.logger.log(`Registering lobby ${channelId}`);
         this.lobbies.set(channelId, lobby);
     }
 
@@ -16,7 +14,6 @@ export class SessionRegistryService {
     }
 
     deleteSession(channelId: string): boolean {
-        this.logger.log(`Deleting lobby ${channelId}`);
         return this.lobbies.delete(channelId);
     }
 

@@ -9,14 +9,15 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat/combat-lifecycle.service';
-import { CombatTimerService } from '@app/modules/live-session/services/combat/combat-timer.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { GameplayActionTrackerService } from '@app/modules/live-session/services/gameplay-action-tracker/gameplay-action-tracker.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { safeAsync, tryCatchSync } from '@app/modules/live-session/utils/async-utils';
 
+import { CombatOrchestratorService } from '@app/modules/live-session/services/combat/combat-orchestrator.service';
 import { CombatSocketEvent } from '@common/dtos/combat-event.dto';
-import { GameplayActionSocketEvent, GameplayActionType, PerformActionRequestDto } from '@common/dtos/gameplay-action.dto';
+import { GameplayActionSocketEvent, GameplayActionType, PerformActionRequestDto, RequestAvailableActionsDto } from '@common/dtos/gameplay-action.dto';
 import { PlayerSocketEvent } from '@common/dtos/player-event.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
@@ -25,23 +26,38 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
 })
 @Injectable()
 export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
-    @Inject(CombatTimerService)
-    private readonly combatTimerService: CombatTimerService;
+    @Inject(CombatOrchestratorService)
+    private readonly combatOrchestrator: CombatOrchestratorService;
+
+    @Inject(ClientRoomMappingService)
+    private readonly clientRoomMapping: ClientRoomMappingService;
+
+    @Inject(EventBusService)
+    private readonly eventBus: EventBusService;
+
+    @Inject(LiveSessionOrchestrator)
+    private readonly sessionOrchestrator: LiveSessionOrchestrator;
+
+    @Inject(PlayerManager)
+    private readonly playerManager: PlayerManager;
+
+    @Inject(CombatLifecycleService)
+    private readonly combatLifecycleService: CombatLifecycleService;
+
+    @Inject(GameplayActionTrackerService)
+    private readonly gameplayActionTracker: GameplayActionTrackerService;
 
     @WebSocketServer() private readonly server: Server;
     private readonly subscriberId = 'gameplay-action-gateway';
 
-    constructor(
-        private readonly clientRoomMapping: ClientRoomMappingService,
-        private readonly eventBus: EventBusService,
-        private readonly sessionOrchestrator: LiveSessionOrchestrator,
-        private readonly playerManager: PlayerManager,
-        private readonly combatLifecycleService: CombatLifecycleService,
-    ) {}
-
     @SubscribeMessage(GameplayActionSocketEvent.PerformAction)
     async handlePerformAction(@ConnectedSocket() client: Socket, @MessageBody() data: PerformActionRequestDto): Promise<void> {
         await safeAsync(async () => this.processAction(client.id, data));
+    }
+
+    @SubscribeMessage(GameplayActionSocketEvent.RequestAvailableActions)
+    async handleRequestAvailableActions(@ConnectedSocket() client: Socket, @MessageBody() data: RequestAvailableActionsDto): Promise<void> {
+        await safeAsync(async () => this.sendAvailableActionsToClient(client.id, data.channelId));
     }
 
     onModuleInit(): void {
@@ -66,6 +82,14 @@ export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
         } else if (actionType === GameplayActionType.AttackPlayer) {
             this.handleAttackPlayer(channelId, playerId, targetPosition);
         }
+
+        await this.updateAvailableActions(channelId);
+    }
+
+    private async updateAvailableActions(channelId: string): Promise<void> {
+        this.eventBus.emit(GameplayActionEventType.ActionPerformed, {
+            channelId,
+        });
     }
 
     private emitActionsPerRoundChanged(channelId: string, playerId: string, newValue: number): void {
@@ -103,6 +127,7 @@ export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
                 tileType: TileType.Door,
                 doorState: tile.doorState,
             },
+            playerId: session.state.currentTurnPlayerId,
         });
     }
 
@@ -135,16 +160,13 @@ export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
 
         const combatState = result.data;
 
-        const combatRoomId = `${channelId}:${attackerId}:${defender.id}`;
+        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defender.id);
 
         const attackerSocketId = this.clientRoomMapping.getClientSocketId(attackerId);
         const defenderSocketId = this.clientRoomMapping.getClientSocketId(defender.id);
 
-        if (attackerSocketId) {
+        if (attackerSocketId || defenderSocketId) {
             this.server.sockets.sockets.get(attackerSocketId)?.join(combatRoomId);
-        }
-
-        if (defenderSocketId) {
             this.server.sockets.sockets.get(defenderSocketId)?.join(combatRoomId);
         }
 
@@ -166,7 +188,18 @@ export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
     private handleAvailableActionsUpdated(event: GameplayActionsAvailableEvent): void {
         const { channelId, playerId, actions } = event;
         const socketId = this.clientRoomMapping.getClientSocketId(playerId);
+        if (socketId) {
+            this.server.to(socketId).emit(GameplayActionSocketEvent.AvailableActionsUpdated, {
+                actions,
+                channelId,
+            });
+        }
+    }
 
+    private async sendAvailableActionsToClient(playerId: string, channelId: string): Promise<void> {
+        const actions = this.gameplayActionTracker.getAvailableActionsForPlayer(channelId, playerId);
+
+        const socketId = this.clientRoomMapping.getClientSocketId(playerId);
         if (socketId) {
             this.server.to(socketId).emit(GameplayActionSocketEvent.AvailableActionsUpdated, {
                 actions,

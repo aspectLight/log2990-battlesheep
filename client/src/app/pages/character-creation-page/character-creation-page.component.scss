@@ -6,14 +6,19 @@
     min-height: 100vh;
     box-sizing: border-box;
     background-color: #f8f9fa;
-    animation: fadeIn 0.2s ease-out forwards;
+    will-change: opacity;
+    animation: fadeIn 0.3s ease-out forwards;
+    opacity: 0;
 
     .page-title {
         margin-bottom: 2rem;
         font-size: 2.5rem;
         text-align: center;
         color: #333;
-        animation: fadeInDown 0.2s ease-out forwards;
+        will-change: transform, opacity;
+        animation: fadeInDown 0.3s ease-out forwards;
+        opacity: 0;
+        transform: translateY(-10px);
     }
 
     .content-grid {
@@ -23,7 +28,9 @@
         width: 100%;
         max-width: 1200px;
         align-items: center;
-        animation: fadeIn 0.2s ease-out 0.1s forwards;
+        will-change: opacity;
+        animation: fadeIn 0.3s ease-out 0.1s forwards;
+        opacity: 0;
 
         @media (max-width: 992px) {
             grid-template-columns: 1fr;
@@ -393,7 +400,7 @@
 @keyframes fadeInDown {
     from {
         opacity: 0;
-        transform: translateY(-5px);
+        transform: translateY(-10px);
     }
     to {
         opacity: 1;

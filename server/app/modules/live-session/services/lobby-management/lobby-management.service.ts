@@ -8,12 +8,10 @@ import { SessionFactoryService } from '@app/modules/live-session/services/sessio
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { tryCatch, tryCatchSync } from '@app/modules/live-session/utils/async-utils';
 import { Avatar } from '@common/enums/avatar.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class LobbyManagementService {
-    private readonly logger = new Logger(LobbyManagementService.name);
-
     constructor(
         private readonly avatarManager: AvatarManagerService,
         private readonly nameManager: NameManagerService,
@@ -26,7 +24,6 @@ export class LobbyManagementService {
         const result = await tryCatch(this.executeCreateLobby(params));
 
         if (result.error) {
-            this.logger.error(`Failed to create lobby: ${result.error.message}`);
             return null;
         }
 
@@ -41,7 +38,6 @@ export class LobbyManagementService {
         const result = tryCatchSync(() => this.executeLockLobby(roomId));
 
         if (result.error) {
-            this.logger.error(`Failed to lock lobby ${roomId}: ${result.error.message}`);
             return false;
         }
 
@@ -52,7 +48,6 @@ export class LobbyManagementService {
         const result = tryCatchSync(() => this.executeUnlockLobby(roomId));
 
         if (result.error) {
-            this.logger.error(`Failed to unlock lobby ${roomId}: ${result.error.message}`);
             return false;
         }
 
@@ -63,7 +58,6 @@ export class LobbyManagementService {
         const result = tryCatchSync(() => this.executeIsLobbyLocked(roomId));
 
         if (result.error) {
-            this.logger.error(`Failed to check if lobby ${roomId} is locked: ${result.error.message}`);
             return false;
         }
 
@@ -75,22 +69,15 @@ export class LobbyManagementService {
             channelId: roomId,
             isLocked,
         });
-
-        this.logger.log(`Emitted ${RoomEventType.RoomLockChanged} event for room ${roomId}, locked=${isLocked}`);
     }
 
     private async executeCreateLobby(params: LobbyCreationParams): Promise<GameLobby | null> {
-        const hostId = params.participant.id;
-        this.logger.log(`Creating lobby for host ${hostId}`);
-
         const lobby = await this.sessionFactory.createLobby(params);
         const channelId = lobby.channelId;
 
-        this.logger.log(`Registering lobby ${channelId} in session registry`);
         this.sessionRegistry.registerSession(channelId, lobby);
 
         if (!this.avatarManager.isAvatarAvailable(channelId, params.participant.avatar)) {
-            this.logger.warn(`Avatar ${params.participant.avatar} is already in use in room ${channelId}`);
             return null;
         }
 
@@ -98,7 +85,6 @@ export class LobbyManagementService {
 
         this.nameManager.reserveName(channelId, params.participant.name);
 
-        this.logger.log(`Created lobby ${channelId} for host ${hostId}`);
         return lobby;
     }
 
@@ -108,7 +94,6 @@ export class LobbyManagementService {
 
         const previousLockState = !!lobby.isLocked;
         lobby.isLocked = true;
-        this.logger.log(`Locked lobby ${roomId}`);
 
         if (!previousLockState) {
             this.emitRoomLockChanged(roomId, true);
@@ -123,13 +108,11 @@ export class LobbyManagementService {
 
         const completedPlayersCount = countCompletedParticipants(lobby.players);
         if (completedPlayersCount >= lobby.maxPlayers) {
-            this.logger.log(`Cannot unlock lobby ${roomId}: already at max completed players (${completedPlayersCount}/${lobby.maxPlayers})`);
             return false;
         }
 
         const previousLockState = !!lobby.isLocked;
         lobby.isLocked = false;
-        this.logger.log(`Unlocked lobby ${roomId}`);
 
         if (previousLockState) {
             this.emitRoomLockChanged(roomId, false);

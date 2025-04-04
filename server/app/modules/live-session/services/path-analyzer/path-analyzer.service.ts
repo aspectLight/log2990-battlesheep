@@ -8,11 +8,10 @@ import { GridCoordinate } from '@app/modules/live-session/models/coordinates.mod
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PathAnalyzerService {
-    private readonly logger = new Logger(PathAnalyzerService.name);
     private readonly tileCosts: Record<TileType, number> = {
         [TileType.Ice]: 0,
         [TileType.Grass]: 1,
@@ -87,12 +86,6 @@ export class PathAnalyzerService {
 
         const isValid = this.isValidPositionForPath(positionParams);
 
-        if (!isValid) {
-            this.logger.warn(`Invalid teleport destination: (${destination.row},${destination.col})`);
-        } else {
-            this.logger.log(`Valid teleport destination: (${destination.row},${destination.col})`);
-        }
-
         return isValid;
     }
 
@@ -106,12 +99,10 @@ export class PathAnalyzerService {
         const { path, availablePoints, pathCost } = params;
 
         if (path.length === 0) {
-            this.logger.warn('Attempted to validate an empty path');
             return false;
         }
 
         if (pathCost > availablePoints) {
-            this.logger.warn(`Path cost (${pathCost}) exceeds available points (${availablePoints})`);
             return false;
         }
 

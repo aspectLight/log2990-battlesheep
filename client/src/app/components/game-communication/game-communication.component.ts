@@ -1,0 +1,112 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, effect, inject, signal } from '@angular/core';
+import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
+import { GameJournalComponent } from '@app/components/game-journal/game-journal.component';
+import { CommunicationTab } from '@app/enums/game.enum';
+import { JournalEntry } from '@app/interfaces/journal.interface';
+import { ChatRoomService } from '@app/services/chat-room-service/chat-room.service';
+import { GameJournalService } from '@app/services/game-journal/game-journal.service';
+import { Subject, takeUntil } from 'rxjs';
+
+@Component({
+    selector: 'app-game-communication',
+    imports: [CommonModule, ChatRoomComponent, GameJournalComponent],
+    templateUrl: './game-communication.component.html',
+    styleUrl: './game-communication.component.scss',
+})
+export class GameCommunicationComponent implements OnInit, OnDestroy {
+    readonly tabs = CommunicationTab;
+    activeTab = signal<CommunicationTab>(CommunicationTab.Chat);
+
+    unreadChatMessages = signal<number>(0);
+    unreadJournalEntries = signal<number>(0);
+
+    private lastSeenChatCount = 0;
+    private lastSeenJournalCount = 0;
+    private readonly destroy$ = new Subject<void>();
+
+    private readonly chatService = inject(ChatRoomService);
+    private readonly journalService = inject(GameJournalService);
+
+    constructor() {
+        effect(() => {
+            this.updateChatUnreadCount(this.chatService.messages().length);
+        });
+    }
+
+    ngOnInit(): void {
+        this.setupJournalEntriesListener();
+    }
+
+    ngOnDestroy(): void {
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
+
+    setActiveTab(tab: CommunicationTab): void {
+        this.activeTab.set(tab);
+
+        if (tab === CommunicationTab.Chat) {
+            this.resetUnreadChatMessages();
+        } else {
+            this.resetUnreadJournalEntries();
+        }
+    }
+
+    isActiveTab(tab: CommunicationTab): boolean {
+        return this.activeTab() === tab;
+    }
+
+    private updateChatUnreadCount(currentCount: number): void {
+        if (currentCount === 0) {
+            this.resetUnreadChatMessages();
+            this.lastSeenChatCount = 0;
+            return;
+        }
+
+        if (this.activeTab() !== CommunicationTab.Chat && currentCount > this.lastSeenChatCount) {
+            const newCount = currentCount - this.lastSeenChatCount;
+            this.unreadChatMessages.update((count) => count + newCount);
+        }
+
+        if (this.activeTab() === CommunicationTab.Chat) {
+            this.resetUnreadChatMessages();
+        }
+
+        this.lastSeenChatCount = currentCount;
+    }
+
+    private setupJournalEntriesListener(): void {
+        this.journalService
+            .getEntries()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((entries: JournalEntry[]) => {
+                this.processJournalEntries(entries);
+            });
+    }
+
+    private processJournalEntries(entries: JournalEntry[]): void {
+        if (entries.length === 0) {
+            this.resetUnreadJournalEntries();
+            this.lastSeenJournalCount = 0;
+            return;
+        }
+
+        if (this.activeTab() !== CommunicationTab.Journal && entries.length > this.lastSeenJournalCount) {
+            const newCount = entries.length - this.lastSeenJournalCount;
+            this.unreadJournalEntries.update((count) => count + newCount);
+        } else if (this.activeTab() === CommunicationTab.Journal) {
+            this.resetUnreadJournalEntries();
+        }
+
+        this.lastSeenJournalCount = entries.length;
+    }
+
+    private resetUnreadChatMessages(): void {
+        this.unreadChatMessages.set(0);
+    }
+
+    private resetUnreadJournalEntries(): void {
+        this.unreadJournalEntries.set(0);
+    }
+}

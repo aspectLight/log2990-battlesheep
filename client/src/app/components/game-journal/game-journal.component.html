@@ -1,0 +1,22 @@
+<div class="journal-container">
+    <div class="journal-header">
+        <h2>Journal de jeu</h2>
+        <button class="filter-button" (click)="toggleMyMessages()" [class.active]="showOnlyMyMessages()">
+            <i class="fa fa-filter"></i>
+            {{ showOnlyMyMessages() ? 'Tous les messages' : 'Mes messages' }}
+        </button>
+    </div>
+    <div class="journal-entries">
+        @for (entry of filteredEntries(); track entry.timestamp) {
+        <div class="journal-entry" [ngClass]="getEntryClass(entry.type)">
+            <div class="entry-header">
+                <span class="entry-icon-wrapper">
+                    <i class="{{ getEntryIcon(entry.type) }}"></i>
+                </span>
+                <span class="timestamp">{{ formatTimestamp(entry.timestamp) }}</span>
+            </div>
+            <div class="entry-content">{{ entry.message }}</div>
+        </div>
+        }
+    </div>
+</div>

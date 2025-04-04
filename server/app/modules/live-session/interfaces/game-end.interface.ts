@@ -9,8 +9,3 @@ export interface GameEndContext {
 export interface GameEndedEvent {
     readonly channelId: string;
 }
-
-export interface GameSessionParticipant {
-    readonly id: string;
-    readonly hasAbandoned: boolean;
-}

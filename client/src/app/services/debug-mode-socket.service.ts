@@ -35,10 +35,6 @@ export class DebugModeSocketService implements OnDestroy {
         }).pipe(takeUntil(this.destroy$));
     }
 
-    isDebugModeEnabled(response: DebugModeToggleResponseDto): boolean {
-        return response.success && response.debugModeEnabled === true;
-    }
-
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();

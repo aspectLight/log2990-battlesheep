@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 .combat-overlay {
     position: fixed;
     top: 0;
@@ -9,44 +11,33 @@
     justify-content: center;
     align-items: center;
     z-index: 999;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
 }
 
 .combat-interface {
     width: 100%;
-    max-width: 800px;
+    max-width: 900px;
     margin: 0;
-    padding: 20px;
-    background-color: rgba(0, 0, 0, 0.8);
+    padding: 2rem;
+    background-color: #f8f9fa;
     border-radius: 10px;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-    color: white;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    color: #333;
     z-index: 1000;
     position: relative;
+    border: 1px solid #e0e0e0;
+    animation: fadeIn 0.2s ease-out forwards;
+}
 
-    .action-result {
-        background-color: rgba(0, 0, 0, 0.7);
-        border-radius: 8px;
-        padding: 15px;
-        margin: 15px 0;
-        text-align: center;
-
-        .result-message {
-            font-size: 1.2rem;
-            font-weight: bold;
-            padding: 8px 15px;
-            border-radius: 4px;
-            display: inline-block;
-
-            &.success {
-                background-color: #4caf50;
-                color: white;
-            }
-
-            &.failure {
-                background-color: #f44336;
-                color: white;
-            }
-        }
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }
 
@@ -54,62 +45,182 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #444;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.combat-title {
+    font-size: 2rem;
+    margin: 0;
+    font-weight: bold;
+    color: #333;
+}
+
+.turn-info {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
 }
 
 .turn-indicator {
-    padding: 5px 15px;
-    background-color: #4caf50;
-    border-radius: 20px;
-    font-weight: bold;
-    font-size: 0.9rem;
-    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.15s ease;
+    min-width: 150px;
+    border: 1px solid #e0e0e0;
+}
+
+.turn-indicator.player-turn {
+    background-color: rgba(76, 175, 80, 0.9);
+    color: white;
+    border-color: rgba(76, 175, 80, 0.3);
+    animation: pulse 2s infinite alternate;
 }
 
 .turn-indicator.enemy-turn {
-    background-color: #f44336;
+    background-color: rgba(244, 67, 54, 0.9);
+    color: white;
+    border-color: rgba(244, 67, 54, 0.3);
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+    }
+}
+
+.timer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 100px;
+}
+
+.timer-progress {
+    width: 100%;
+    height: 8px;
+    background-color: #e0e0e0;
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.timer-fill {
+    height: 100%;
+    background-color: #ff9800;
+    border-radius: 5px;
+    transition: width 0.9s linear;
+    will-change: width;
+}
+
+.timer-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #333;
 }
 
 .players-container {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
+    align-items: stretch;
+    margin-bottom: 2rem;
+    gap: 1.5rem;
+    height: 280px;
 }
 
 .player-card {
     flex: 1;
-    padding: 15px;
-    background-color: rgba(255, 255, 255, 0.1);
-    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    background-color: #ffffff;
+    border-radius: 10px;
     text-align: center;
+    border: 1px solid #e0e0e0;
+    transition: box-shadow 0.15s ease;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.player-card.active {
+    border-color: rgba(76, 175, 80, 0.3);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    z-index: 2;
+}
+
+.player-card.opponent {
+    background-color: #ffffff;
 }
 
 .player-avatar {
-    width: 80px;
-    height: 80px;
-    margin: 0 auto 10px;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 1rem;
     border-radius: 50%;
     overflow: hidden;
-    border: 3px solid #444;
+    border: 2px solid #e0e0e0;
+    position: relative;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .player-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.15s ease;
+}
+
+.player-card:hover .player-avatar img {
+    transform: scale(1.05);
+}
+
+.active-indicator {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #4caf50;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    animation: fadeInUp 0.2s ease-out forwards;
+}
+
+.player-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.player-name {
+    font-size: 1.3rem;
+    margin: 0 0 1rem 0;
+    color: #333;
+    font-weight: 600;
 }
 
 .health-bar-container {
     position: relative;
     width: 100%;
     height: 20px;
-    background-color: #444;
+    background-color: #e0e0e0;
     border-radius: 10px;
     margin: 10px 0;
     overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 progress.health-bar {
@@ -139,120 +250,193 @@ progress.health-bar::-moz-progress-bar {
     top: 0;
     left: 0;
     height: 100%;
-    background-color: #4caf50;
-    transition: width 0.3s ease;
+    background-color: rgba(76, 175, 80, 0.9);
+    transition: width 0.5s ease;
     z-index: 0;
 }
 
 .player-card.opponent .health-fill {
-    background-color: #f44336;
+    background-color: rgba(244, 67, 54, 0.9);
 }
 
-.vs-symbol {
-    font-size: 2rem;
-    font-weight: bold;
-    margin: 0 15px;
-    color: #ffeb3b;
-}
-
-.dice-results {
-    margin-bottom: 30px;
-    padding: 15px;
-    background-color: rgba(255, 255, 255, 0.1);
-    border-radius: 5px;
+.stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 1rem;
     text-align: center;
 }
 
-.dice-container {
+.health-text,
+.evasion-info {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #666;
     display: flex;
-    justify-content: space-around;
-    margin: 15px 0;
+    align-items: center;
+    justify-content: center;
 }
 
-.dice-roll {
+.vs-container {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: space-between;
+    margin: 0 -10px;
 }
 
-.dice-value {
-    width: 60px;
-    height: 60px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: white;
-    color: black;
-    font-size: 1.5rem;
+.vs-symbol {
+    font-size: 2.5rem;
     font-weight: bold;
-    border-radius: 10px;
-    margin: 10px 0;
+    color: #ff9800;
+    margin: 20px 0;
 }
 
-.dice-total {
-    font-weight: bold;
-}
-
-.attack-result {
-    font-size: 1.2rem;
-    font-weight: bold;
-    margin-top: 15px;
+.action-result-container {
     display: block;
+    width: 100%;
+    max-width: 500px;
+    margin: 1rem auto;
+    min-height: 60px;
+
+    .action-result {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        background-color: #f5f5f5;
+        transition: all 0.3s ease;
+        animation: fadeIn 0.3s ease;
+
+        &.success {
+            background-color: rgba(76, 175, 80, 0.1);
+            border-left: 4px solid #4caf50;
+        }
+
+        &.failure {
+            background-color: rgba(244, 67, 54, 0.1);
+            border-left: 4px solid #f44336;
+        }
+
+        &.automatic {
+            background-color: rgba(33, 150, 243, 0.1);
+            border-left: 4px solid #2196f3;
+        }
+
+        .result-icon {
+            font-size: 1.5rem;
+            margin-right: 0.75rem;
+        }
+
+        .result-text {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #333;
+        }
+    }
 }
 
-.attack-result.success {
-    color: #4caf50;
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.attack-result.failure {
-    color: #f44336;
+.combat-actions-container {
+    padding: 1.5rem 0 0;
+    margin-top: 0.5rem;
+    border-top: 1px solid #e0e0e0;
 }
 
 .combat-actions {
     display: flex;
     justify-content: center;
-    gap: 20px;
+    gap: 2rem;
     border: none;
     padding: 0;
     margin: 0;
 }
 
 .action-btn {
-    padding: 10px 20px;
-    border: none;
-    border-radius: 5px;
-    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.875rem 1.75rem;
+    border: 2px solid;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 1.125rem;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+    min-width: 180px;
+}
+
+.action-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: 0.2s;
+}
+
+.action-btn:not(:disabled):hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.action-btn:not(:disabled):hover::before {
+    left: 100%;
+}
+
+.action-btn:not(:disabled):active {
+    transform: translateY(0);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.btn-icon {
+    font-size: 1.5rem;
+    margin-bottom: 5px;
 }
 
 .action-btn.attack {
-    background-color: #f44336;
+    background-color: rgba(244, 67, 54, 0.9);
     color: white;
+    border-color: rgba(244, 67, 54, 0.3);
 }
 
-.action-btn.attack:hover {
-    background-color: #d32f2f;
+.action-btn.attack:not(:disabled):hover {
+    background-color: rgba(244, 67, 54, 1);
 }
 
 .action-btn.evade {
-    background-color: #2196f3;
+    background-color: rgba(33, 150, 243, 0.9);
     color: white;
+    border-color: rgba(33, 150, 243, 0.3);
 }
 
-.action-btn.evade:hover {
-    background-color: #1976d2;
+.action-btn.evade:not(:disabled):hover {
+    background-color: rgba(33, 150, 243, 1);
 }
 
 .action-btn:disabled {
-    background-color: #777;
+    opacity: 0.6;
     cursor: not-allowed;
 }
 
-.health-text,
-.evasion-info {
-    margin-top: 5px;
-    font-size: 0.9rem;
+.action-btn.unavailable:not(:disabled) {
+    opacity: 0.6;
 }
 
 .visually-hidden {
@@ -267,35 +451,28 @@ progress.health-bar::-moz-progress-bar {
     border: 0;
 }
 
-.timer-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 120px;
-}
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .combat-interface {
+        padding: 1rem;
+    }
 
-.timer-bar-container {
-    width: 100%;
-    height: 10px;
-    background-color: #333;
-    border-radius: 5px;
-    overflow: hidden;
-    margin-bottom: 5px;
-}
+    .players-container {
+        flex-direction: column;
+        height: auto;
+    }
 
-.timer-bar {
-    height: 100%;
-    background-color: #ff9800;
-    transition: width 1s linear;
-}
+    .vs-container {
+        flex-direction: row;
+        margin: 10px 0;
+    }
 
-.timer-text {
-    font-size: 0.8rem;
-    color: #ccc;
-}
+    .combat-actions {
+        flex-direction: column;
+        gap: 1rem;
+    }
 
-.dice-sides {
-    font-size: 0.9rem;
-    color: #ffeb3b;
-    margin-bottom: 5px;
+    .action-btn {
+        width: 100%;
+    }
 }

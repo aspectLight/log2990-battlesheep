@@ -25,9 +25,7 @@
         <div class="actions-exhausted-message">
             <p>Vous avez utilisé toutes vos actions pour ce tour</p>
         </div>
-        } @if (gameplayActionService.hasAvailableActions()) {
-        <!-- Attack Player Actions -->
-        @if (attackActions().length > 0) {
+        } @if (gameplayActionService.hasAvailableActions()) { @if (attackActions().length > 0) {
         <div class="action-group">
             <h4 class="group-title">Joueurs à proximité</h4>
             <div class="action-list">
@@ -42,10 +40,7 @@
                 }
             </div>
         </div>
-        }
-
-        <!-- Door Actions -->
-        @if (doorActions().length > 0) {
+        } @if (doorActions().length > 0) {
         <div class="action-group">
             <h4 class="group-title">Portes</h4>
             <div class="action-list">

@@ -1,0 +1,30 @@
+<div class="game-communication-container">
+    <div class="tabs">
+        <button class="tab" [class.active]="isActiveTab(tabs.Chat)" (click)="setActiveTab(tabs.Chat)">
+            <i class="fa fa-comments"></i>
+            <span class="tab-label">Chat</span>
+            @if (unreadChatMessages() > 0) {
+            <span class="notification-badge">{{ unreadChatMessages() }}</span>
+            }
+        </button>
+        <button class="tab" [class.active]="isActiveTab(tabs.Journal)" (click)="setActiveTab(tabs.Journal)">
+            <i class="fa fa-book"></i>
+            <span class="tab-label">Journal</span>
+            @if (unreadJournalEntries() > 0) {
+            <span class="notification-badge">{{ unreadJournalEntries() }}</span>
+            }
+        </button>
+    </div>
+
+    <div class="tab-content">
+        @if (isActiveTab(tabs.Chat)) {
+        <div class="tab-pane">
+            <app-chat-room></app-chat-room>
+        </div>
+        } @if (isActiveTab(tabs.Journal)) {
+        <div class="tab-pane">
+            <app-game-journal></app-game-journal>
+        </div>
+        }
+    </div>
+</div>

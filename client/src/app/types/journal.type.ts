@@ -1,0 +1,27 @@
+import { CombatRole } from '@app/enums/journal.enum';
+import { AbandonmentMessageHandlers, DiceRolls, EvasionMessageHandlers, VictoryMessageHandlers } from '@app/interfaces/journal.interface';
+import { CombatAction } from '@common/dtos/combat-event.dto';
+
+export type GetPlayerNameFn = (id: string) => string;
+
+export type CombatActionMessageHandler = (
+    getPlayerName: GetPlayerNameFn,
+    attackerId: string,
+    defenderId: string,
+    isSuccess: boolean,
+    diceRolls: DiceRolls,
+) => string;
+
+export type RoleMessageHandlersType = Record<CombatRole, (getPlayerName: GetPlayerNameFn, attackerId: string, defenderId: string) => string>;
+
+export type CombatActionHandlersType = Record<CombatAction, Record<CombatRole, CombatActionMessageHandler>>;
+
+export type VictoryMessageHandlersFn = (getPlayerName: GetPlayerNameFn) => VictoryMessageHandlers;
+
+export type EvasionMessageHandlersFn = (getPlayerName: GetPlayerNameFn) => EvasionMessageHandlers;
+
+export type AbandonmentMessageHandlersFn = (getPlayerName: GetPlayerNameFn) => AbandonmentMessageHandlers;
+
+export type DoorStateHandlersFn = (getPlayerName: GetPlayerNameFn, playerId?: string) => Record<string, Record<string, string>>;
+
+export type DebugModeHandlersType = Record<string, Record<string, string>>;
