@@ -1,9 +1,8 @@
 import { ACCESS_CODE_LENGTH, ACCESS_CODE_PADDING, ACCESS_CODE_RANGE } from '@app/modules/live-session/constants/access-code.constants';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AccessCodeService {
-    private readonly logger = new Logger(AccessCodeService.name);
     private readonly usedCodes = new Set<string>();
 
     generateUniqueCode(): string {
@@ -17,8 +16,6 @@ export class AccessCodeService {
             attempts++;
 
             if (attempts >= maxAttempts) {
-                this.logger.warn(`Failed to generate a unique code after ${maxAttempts} attempts`);
-
                 const timestamp = Date.now().toString().slice(-ACCESS_CODE_LENGTH);
                 accessCode = timestamp.padStart(ACCESS_CODE_LENGTH, ACCESS_CODE_PADDING);
                 break;
@@ -26,7 +23,6 @@ export class AccessCodeService {
         } while (this.isCodeInUse(accessCode));
 
         this.usedCodes.add(accessCode);
-        this.logger.log(`Generated access code: ${accessCode}`);
         return accessCode;
     }
 

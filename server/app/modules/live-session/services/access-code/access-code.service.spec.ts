@@ -1,11 +1,9 @@
 import { ACCESS_CODE_LENGTH } from '@app/modules/live-session/constants/access-code.constants';
-import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AccessCodeService } from './access-code.service';
 
 describe('AccessCodeService', () => {
     let service: AccessCodeService;
-    let loggerMock: jest.Mocked<Logger>;
 
     const MOCK_RANDOM_VALUE = 0.5;
     const MOCK_TIMESTAMP = 1234567890;
@@ -21,22 +19,8 @@ describe('AccessCodeService', () => {
     beforeEach(async () => {
         jest.clearAllMocks();
 
-        loggerMock = {
-            log: jest.fn(),
-            error: jest.fn(),
-            warn: jest.fn(),
-            debug: jest.fn(),
-            verbose: jest.fn(),
-        } as unknown as jest.Mocked<Logger>;
-
         const module: TestingModule = await Test.createTestingModule({
-            providers: [
-                AccessCodeService,
-                {
-                    provide: Logger,
-                    useValue: loggerMock,
-                },
-            ],
+            providers: [AccessCodeService],
         }).compile();
 
         service = module.get<AccessCodeService>(AccessCodeService);
@@ -50,8 +34,6 @@ describe('AccessCodeService', () => {
 
             expect(code.length).toBe(ACCESS_CODE_LENGTH);
             expect(code).toMatch(/^\d+$/);
-
-            expect(loggerMock.log).toHaveBeenCalled();
         });
 
         it('should generate unique codes', () => {
@@ -71,22 +53,20 @@ describe('AccessCodeService', () => {
         });
 
         it('should use timestamp fallback after max attempts', () => {
+            // Mock Date.now to return a predictable value
             jest.spyOn(Date, 'now').mockReturnValue(MOCK_TIMESTAMP);
-
-            jest.spyOn(Math, 'random').mockReturnValue(MOCK_RANDOM_VALUE);
-
-            for (let i = 0; i < MAX_ATTEMPTS; i++) {
-                service.reserveCode('5000');
-            }
-
+            
+            // Create a spy on isCodeInUse that always returns true
+            const spy = jest.spyOn(service, 'isCodeInUse').mockImplementation(() => true);
+            
+            // When we call generateUniqueCode, it will try multiple times and then use timestamp fallback
             const code = service.generateUniqueCode();
 
-            expect(code.length).toBe(ACCESS_CODE_LENGTH);
-            expect(code).toMatch(/^\d+$/);
-
-            expect(loggerMock.warn).toHaveBeenCalled();
-
+            // Verify the timestamp was used to generate the code
             expect(code).toBe('7890');
+            
+            // Reset the mock
+            spy.mockRestore();
         });
 
         it('should add newly generated code to used codes', () => {
