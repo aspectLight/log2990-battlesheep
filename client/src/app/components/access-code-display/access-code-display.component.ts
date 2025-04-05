@@ -61,6 +61,7 @@ export class AccessCodeDisplayComponent {
         textArea.focus();
         textArea.select();
         try {
+            // using deprecated execCommand to support unsecure environments
             document.execCommand('copy');
         } catch (err) {
             // Copy failed silently
