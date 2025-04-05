@@ -35,13 +35,37 @@ export class AccessCodeDisplayComponent {
         const code = this.accessCode();
         if (!code || !this.isHost()) return;
 
-        navigator.clipboard.writeText(code);
-        this.showCopiedFeedback();
+        if (navigator.clipboard) {
+            navigator.clipboard
+                .writeText(code)
+                .then(() => this.showCopiedFeedback())
+                .catch(() => {
+                    this.unsecuredCopyToClipboard(code);
+                    this.showCopiedFeedback();
+                });
+        } else {
+            this.unsecuredCopyToClipboard(code);
+            this.showCopiedFeedback();
+        }
     }
 
     getAccessCodeDigits(): string[] {
         const code = this.accessCode();
         return code && this.isHost() ? code.split('') : [];
+    }
+
+    private unsecuredCopyToClipboard(text: string): void {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            document.execCommand('copy');
+        } catch (err) {
+            // Copy failed silently
+        }
+        document.body.removeChild(textArea);
     }
 
     private showCopiedFeedback(): void {
