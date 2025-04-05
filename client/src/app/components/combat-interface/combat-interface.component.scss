@@ -15,25 +15,105 @@
     backdrop-filter: blur(3px);
 }
 
+/* Health vignette effect */
+.health-vignette {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1400;
+    background: radial-gradient(circle at center, transparent 30%, rgba(150, 0, 0, 0.5) 100%);
+    box-shadow: inset 0 0 100px 40px rgba(150, 0, 0, 0.5);
+    transition: opacity 0.5s ease;
+}
+
+/* Damage flash effect */
+.damage-flash-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(244, 67, 54, 0.3);
+    pointer-events: none;
+    z-index: 1500;
+    animation: damageFlash 0.3s ease-out;
+}
+
+@keyframes damageFlash {
+    0% {
+        opacity: 0;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
 .combat-interface {
     width: 100%;
-    max-width: 900px;
+    max-width: 1100px;
+    height: auto;
+    max-height: 90vh;
     margin: 0;
-    padding: 2rem;
+    padding: 1.5rem;
     background-color: #f8f9fa;
-    border-radius: 10px;
+    border-radius: 8px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
     color: #333;
     z-index: 1000;
     position: relative;
     border: 1px solid #e0e0e0;
-    animation: fadeIn 0.2s ease-out forwards;
+    animation: fadeIn 0.3s ease-out forwards;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.combat-main-content {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 1.5rem;
+    min-height: 0; /* Important for proper flexbox overflow */
+}
+
+.combat-players-and-actions {
+    flex: 3;
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+    overflow: auto;
+}
+
+.commentary-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 30%;
+    max-width: 30%;
+    border-left: 1px solid #e0e0e0;
+    padding-left: 1.5rem;
+    overflow: hidden;
+}
+
+.commentary-title {
+    font-size: 1.1rem;
+    margin: 0 0 0.5rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e0e0e0;
+    color: #555;
+    font-weight: 600;
 }
 
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(-5px);
+        transform: translateY(-10px);
     }
     to {
         opacity: 1;
@@ -45,13 +125,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
     border-bottom: 1px solid #e0e0e0;
 }
 
 .combat-title {
-    font-size: 2rem;
+    font-size: 1.8rem;
     margin: 0;
     font-weight: bold;
     color: #333;
@@ -65,27 +145,27 @@
 
 .turn-indicator {
     padding: 0.5rem 1rem;
-    border-radius: 10px;
+    border-radius: 6px;
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 0.9rem;
     display: flex;
     align-items: center;
     justify-content: center;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
     transition: all 0.15s ease;
-    min-width: 150px;
+    min-width: 120px;
     border: 1px solid #e0e0e0;
 }
 
 .turn-indicator.player-turn {
-    background-color: rgba(76, 175, 80, 0.9);
+    background-color: #4caf50;
     color: white;
     border-color: rgba(76, 175, 80, 0.3);
     animation: pulse 2s infinite alternate;
 }
 
 .turn-indicator.enemy-turn {
-    background-color: rgba(244, 67, 54, 0.9);
+    background-color: #f44336;
     color: white;
     border-color: rgba(244, 67, 54, 0.3);
 }
@@ -95,7 +175,7 @@
         box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4);
     }
     70% {
-        box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+        box-shadow: 0 0 0 5px rgba(76, 175, 80, 0);
     }
     100% {
         box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
@@ -106,58 +186,48 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 100px;
-}
-
-.timer-progress {
-    width: 100%;
-    height: 8px;
-    background-color: #e0e0e0;
-    border-radius: 5px;
-    overflow: hidden;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.timer-fill {
-    height: 100%;
-    background-color: #ff9800;
-    border-radius: 5px;
-    transition: width 0.9s linear;
-    will-change: width;
+    min-width: 80px;
+    background: #f5f5f5;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid #e0e0e0;
 }
 
 .timer-value {
-    font-size: 1.1rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: #333;
+    color: #555;
 }
 
 .players-container {
     display: flex;
     justify-content: space-between;
     align-items: stretch;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
     gap: 1.5rem;
-    height: 280px;
 }
 
 .player-card {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 1.5rem;
+    padding: 1.25rem;
     background-color: #ffffff;
-    border-radius: 10px;
+    border-radius: 8px;
     text-align: center;
     border: 1px solid #e0e0e0;
-    transition: box-shadow 0.15s ease;
+    transition: all 0.15s ease;
     position: relative;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+
+    &:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
 }
 
 .player-card.active {
-    border-color: rgba(76, 175, 80, 0.3);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    border-color: #4caf50;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.15);
     z-index: 2;
 }
 
@@ -166,37 +236,53 @@
 }
 
 .player-avatar {
-    width: 100px;
-    height: 100px;
+    width: 90px;
+    height: 90px;
     margin: 0 auto 1rem;
     border-radius: 50%;
     overflow: hidden;
     border: 2px solid #e0e0e0;
     position: relative;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
 }
 
 .player-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.15s ease;
+    transition: transform 0.2s ease;
 }
 
-.player-card:hover .player-avatar img {
-    transform: scale(1.05);
+.player-card:hover .player-avatar {
+    border-color: #4a90e2;
+
+    img {
+        transform: scale(1.05);
+    }
 }
 
 .active-indicator {
     position: absolute;
     bottom: -5px;
     right: -5px;
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background-color: #4caf50;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     animation: fadeInUp 0.2s ease-out forwards;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .player-info {
@@ -206,8 +292,8 @@
 }
 
 .player-name {
-    font-size: 1.3rem;
-    margin: 0 0 1rem 0;
+    font-size: 1.2rem;
+    margin: 0 0 0.75rem 0;
     color: #333;
     font-weight: 600;
 }
@@ -215,12 +301,12 @@
 .health-bar-container {
     position: relative;
     width: 100%;
-    height: 20px;
-    background-color: #e0e0e0;
-    border-radius: 10px;
-    margin: 10px 0;
+    height: 16px;
+    background-color: #f5f5f5;
+    border-radius: 8px;
+    margin: 8px 0;
     overflow: hidden;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 progress.health-bar {
@@ -250,134 +336,106 @@ progress.health-bar::-moz-progress-bar {
     top: 0;
     left: 0;
     height: 100%;
-    background-color: rgba(76, 175, 80, 0.9);
-    transition: width 0.5s ease;
-    z-index: 0;
-}
-
-.player-card.opponent .health-fill {
-    background-color: rgba(244, 67, 54, 0.9);
+    background: linear-gradient(to right, #ff7043, #f44336);
+    border-radius: 8px;
+    transition: width 0.3s ease;
 }
 
 .stats {
     display: flex;
-    justify-content: space-around;
-    margin-top: 1rem;
-    text-align: center;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
 }
 
 .health-text,
 .evasion-info {
-    font-size: 1rem;
-    font-weight: 500;
-    color: #666;
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
+    color: #555;
+}
+
+.stat-icon {
+    font-size: 1.1rem;
 }
 
 .vs-container {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    margin: 0 -10px;
+    justify-content: center;
+    width: 60px;
 }
 
 .vs-symbol {
-    font-size: 2.5rem;
+    font-size: 1.5rem;
     font-weight: bold;
-    color: #ff9800;
-    margin: 20px 0;
+    color: #555;
+    background-color: #f8f9fa;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    position: relative;
+    border: 1px solid #e0e0e0;
 }
 
-.action-result-container {
-    display: block;
-    width: 100%;
-    max-width: 500px;
-    margin: 1rem auto;
-    min-height: 60px;
-
-    .action-result {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.75rem 1rem;
-        border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-        background-color: #f5f5f5;
-        transition: all 0.3s ease;
-        animation: fadeIn 0.3s ease;
-
-        &.success {
-            background-color: rgba(76, 175, 80, 0.1);
-            border-left: 4px solid #4caf50;
-        }
-
-        &.failure {
-            background-color: rgba(244, 67, 54, 0.1);
-            border-left: 4px solid #f44336;
-        }
-
-        &.automatic {
-            background-color: rgba(33, 150, 243, 0.1);
-            border-left: 4px solid #2196f3;
-        }
-
-        .result-icon {
-            font-size: 1.5rem;
-            margin-right: 0.75rem;
-        }
-
-        .result-text {
-            font-weight: 600;
-            font-size: 1rem;
-            color: #333;
-        }
-    }
+.vs-symbol::before,
+.vs-symbol::after {
+    content: '';
+    position: absolute;
+    width: 25px;
+    height: 1px;
+    background-color: #e0e0e0;
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.vs-symbol::before {
+    top: -15px;
+    transform: translateX(-50%);
+}
+
+.vs-symbol::after {
+    bottom: -15px;
+    transform: translateX(-50%);
 }
 
 .combat-actions-container {
-    padding: 1.5rem 0 0;
-    margin-top: 0.5rem;
-    border-top: 1px solid #e0e0e0;
+    margin-top: auto;
 }
 
 .combat-actions {
     display: flex;
     justify-content: center;
-    gap: 2rem;
-    border: none;
-    padding: 0;
+    gap: 1.5rem;
     margin: 0;
+    padding: 1.25rem 0 0;
+    border: none;
+    border-top: 1px solid #e0e0e0;
 }
 
 .action-btn {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 0.875rem 1.75rem;
-    border: 2px solid;
-    border-radius: 10px;
+    padding: 0.75rem 1.5rem;
+    min-width: 130px;
+    border: 1px solid;
+    border-radius: 6px;
+    font-size: 0.9rem;
     font-weight: 600;
-    font-size: 1.125rem;
+    color: white;
     cursor: pointer;
     transition: all 0.15s ease;
-    position: relative;
+    outline: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
     overflow: hidden;
-    min-width: 180px;
 }
 
 .action-btn::before {
@@ -392,8 +450,8 @@ progress.health-bar::-moz-progress-bar {
 }
 
 .action-btn:not(:disabled):hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
 }
 
 .action-btn:not(:disabled):hover::before {
@@ -402,52 +460,55 @@ progress.health-bar::-moz-progress-bar {
 
 .action-btn:not(:disabled):active {
     transform: translateY(0);
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-}
-
-.btn-icon {
-    font-size: 1.5rem;
-    margin-bottom: 5px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .action-btn.attack {
-    background-color: rgba(244, 67, 54, 0.9);
-    color: white;
+    background-color: #f44336;
     border-color: rgba(244, 67, 54, 0.3);
 }
 
 .action-btn.attack:not(:disabled):hover {
-    background-color: rgba(244, 67, 54, 1);
+    background-color: #e53935;
 }
 
 .action-btn.evade {
-    background-color: rgba(33, 150, 243, 0.9);
-    color: white;
+    background-color: #2196f3;
     border-color: rgba(33, 150, 243, 0.3);
 }
 
 .action-btn.evade:not(:disabled):hover {
-    background-color: rgba(33, 150, 243, 1);
+    background-color: #1e88e5;
 }
 
-.action-btn:disabled {
-    opacity: 0.6;
+.action-btn:disabled,
+.action-btn.unavailable {
     cursor: not-allowed;
+    background-color: #9e9e9e;
+    color: rgba(255, 255, 255, 0.7);
+    border-color: rgba(158, 158, 158, 0.3);
+    box-shadow: none;
+    transform: none;
+    opacity: 0.8;
 }
 
-.action-btn.unavailable:not(:disabled) {
-    opacity: 0.6;
+.btn-icon {
+    font-size: 1.3rem;
+    margin-bottom: 0.5rem;
+}
+
+.btn-text {
+    font-size: 0.9rem;
 }
 
 .visually-hidden {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
     margin: -1px;
+    padding: 0;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
     border: 0;
 }
 
@@ -457,6 +518,24 @@ progress.health-bar::-moz-progress-bar {
         padding: 1rem;
     }
 
+    .combat-main-content {
+        flex-direction: column;
+    }
+
+    .combat-players-and-actions {
+        max-width: 100%;
+    }
+
+    .commentary-section {
+        min-width: 100%;
+        max-width: 100%;
+        border-left: none;
+        border-top: 1px solid #e0e0e0;
+        padding-left: 0;
+        padding-top: 1rem;
+        margin-top: 1rem;
+    }
+
     .players-container {
         flex-direction: column;
         height: auto;
@@ -464,7 +543,7 @@ progress.health-bar::-moz-progress-bar {
 
     .vs-container {
         flex-direction: row;
-        margin: 10px 0;
+        margin: 5px 0;
     }
 
     .combat-actions {

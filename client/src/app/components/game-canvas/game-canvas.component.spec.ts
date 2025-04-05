@@ -1,8 +1,8 @@
 import { ElementRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Position } from '@app/interfaces/game.interface';
-import { DebugModeStateService } from '@app/services/debug-mode-state.service';
-import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer.service';
 import { PossibleMovesHighlightService } from '@app/services/possible-moves-highlight.service';
 import { GameCanvasComponent } from './game-canvas.component';

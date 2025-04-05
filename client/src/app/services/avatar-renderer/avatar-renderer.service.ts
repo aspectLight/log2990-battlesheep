@@ -1,14 +1,14 @@
 import { Injectable, OnDestroy, effect, inject } from '@angular/core';
 
-import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
+import { AVATAR_HIGHLIGHT_COLOR, AVATAR_HIGHLIGHT_PADDING, AVATAR_HIGHLIGHT_WIDTH, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
-import { BoardStateService } from '@app/services/board-state.service';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { GameStateService } from '@app/services/game-state.service';
+import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { Avatar } from '@common/enums/avatar.enum';
-import { BaseRenderer } from '../base-renderer.service';
 
 @Injectable({
     providedIn: 'root',
@@ -18,10 +18,6 @@ export class AvatarRendererService implements OnDestroy {
     private readonly boardService = inject(BoardStateService);
     private readonly gameStateService = inject(GameStateService);
     private readonly baseRenderer: BaseRenderer;
-
-    private readonly highlightColor = '#ffcc00';
-    private readonly highlightWidth = 4;
-    private readonly highlightPadding = 2;
 
     constructor() {
         this.baseRenderer = new BaseRenderer(this.boardService);
@@ -118,12 +114,12 @@ export class AvatarRendererService implements OnDestroy {
 
         ctx.save();
 
-        ctx.strokeStyle = this.highlightColor;
-        ctx.lineWidth = this.highlightWidth;
+        ctx.strokeStyle = AVATAR_HIGHLIGHT_COLOR;
+        ctx.lineWidth = AVATAR_HIGHLIGHT_WIDTH;
 
         const centerX = x + cellSize / 2;
         const centerY = y + cellSize / 2;
-        const radius = cellSize / 2 - this.highlightPadding;
+        const radius = cellSize / 2 - AVATAR_HIGHLIGHT_PADDING;
 
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);

@@ -68,3 +68,15 @@ export const TILE_BUTTON_LABELS: Record<TileType, string> = {
     [TileType.Ice]: 'Glace',
     [TileType.Grass]: 'Herbe',
 } as const;
+
+export const ITEM_DESCRIPTIONS: Record<ItemType, string> = {
+    [ItemType.Potion]: 'Restaure les points de vie',
+    [ItemType.Trap]: 'Inflige des dégâts aux joueurs qui marchent dessus',
+    [ItemType.Switch]: 'Active ou désactive une porte à distance',
+    [ItemType.Gate]: 'Permet de se téléporter à un autre portail',
+    [ItemType.Booster]: 'Augmente temporairement les attributs du joueur',
+    [ItemType.SpawnPoint]: 'Point de départ pour les joueurs',
+    [ItemType.Bone]: 'Objet à collecter pour gagner des points',
+    [ItemType.Earthquake]: 'Provoque un tremblement qui affecte tous les joueurs proches',
+    [ItemType.Flag]: 'Objectif à capturer pour gagner des points',
+};

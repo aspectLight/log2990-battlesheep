@@ -8,13 +8,39 @@
     aria-labelledby="notification-title"
     [attr.open]="true"
 >
+    <app-confetti [active]="isVictoryNotification()"></app-confetti>
     <div
         class="notification-container"
         [class]="'notification-type-' + notification.type"
+        [class.notification-context-combat]="notification.contextType === notificationContextType.Combat"
+        [class.notification-context-room]="notification.contextType === notificationContextType.Room"
+        [class.notification-context-character]="notification.contextType === notificationContextType.Character"
+        [class.notification-context-admin]="notification.contextType === notificationContextType.Admin"
+        [class.notification-context-game]="notification.contextType === notificationContextType.Game"
+        [class.notification-context-victory]="notification.contextType === notificationContextType.Victory"
+        [class.notification-context-defeat]="notification.contextType === notificationContextType.Defeat"
+        [class.notification-confirmation]="notification.confirmable"
         (click)="$event.stopPropagation()"
         (keydown)="$event.stopPropagation()"
     >
         <div class="notification-header">
+            @if (notification.confirmable) {
+            <div class="confirmation-icon">❓</div>
+            } @else if (notification.contextType === notificationContextType.Victory) {
+            <div class="trophy-icon">🏆</div>
+            } @else if (notification.contextType === notificationContextType.Defeat) {
+            <div class="defeat-icon">💀</div>
+            } @else if (notification.contextType === notificationContextType.Combat) {
+            <div class="combat-icon">⚔️</div>
+            } @else if (notification.contextType === notificationContextType.Room) {
+            <div class="room-icon">🚪</div>
+            } @else if (notification.contextType === notificationContextType.Character) {
+            <div class="character-icon">👤</div>
+            } @else if (notification.contextType === notificationContextType.Admin) {
+            <div class="admin-icon">🛡️</div>
+            } @else if (notification.contextType === notificationContextType.Game) {
+            <div class="game-icon">🎮</div>
+            }
             <h3 id="notification-title">{{ notification.title }}</h3>
         </div>
         <div class="notification-body">

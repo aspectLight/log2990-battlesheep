@@ -3,7 +3,7 @@
         <h2>Salon de discussion</h2>
     </div>
 
-    <div class="chat-messages">
+    <div class="chat-messages" #chatMessages>
         @for (message of messages(); track message.id) {
         <app-chat-message [message]="message"></app-chat-message>
         }

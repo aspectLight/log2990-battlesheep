@@ -3,8 +3,8 @@ import { Component, WritableSignal, computed, inject, signal } from '@angular/co
 import { AVATARS, AVATAR_DISPLAY_NAMES, AVATAR_LORE } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
-import { LobbyFacadeService } from '@app/services/lobby-facade.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 
 import { Avatar } from '@common/enums/avatar.enum';
 

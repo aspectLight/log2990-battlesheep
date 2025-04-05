@@ -5,11 +5,11 @@ import { ACTION_ICONS } from '@app/constants/images.constants';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { DisabledReason } from '@app/enums/gameplay.enum';
 import { ActionParameters, GameplayAction } from '@app/interfaces/gameplay-action.interface';
-import { GameCanvasControllerService } from '@app/services/game-canvas-controller.service';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { GameplayActionService } from '@app/services/gameplay-action/gameplay-action.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 
 @Component({

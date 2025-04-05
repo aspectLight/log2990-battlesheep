@@ -5,9 +5,6 @@ import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Visibility } from '@common/enums/visibility.enum';
 
-/**
- * Swagger documentation for game retrieval operations
- */
 export const getOperationsDoc = {
     getGamesDisplay: {
         summary: 'Get all games with display information',

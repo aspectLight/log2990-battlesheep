@@ -4,7 +4,7 @@ import { NOTIFICATION_TIMEOUT_MS } from '@app/constants/notification.constants';
 import { ROOM_STATUS_MESSAGES, ROOM_STATUS_TITLES } from '@app/constants/room-status.constants';
 import { RoomStatusType } from '@app/enums/room-status.enum';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
-import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
+import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({

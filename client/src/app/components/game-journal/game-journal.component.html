@@ -6,7 +6,7 @@
             {{ showOnlyMyMessages() ? 'Tous les messages' : 'Mes messages' }}
         </button>
     </div>
-    <div class="journal-entries">
+    <div class="journal-entries" #journalEntries>
         @for (entry of filteredEntries(); track entry.timestamp) {
         <div class="journal-entry" [ngClass]="getEntryClass(entry.type)">
             <div class="entry-header">

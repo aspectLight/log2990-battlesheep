@@ -3,11 +3,12 @@ import { UNKNOWN_PLAYER_NAME } from '@app/constants/chat.constants';
 import { JOURNAL_MESSAGES } from '@app/constants/journal-messages.constants';
 import { JournalEventType } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/journal.interface';
-import { DebugModeSocketService } from '@app/services/debug-mode-socket.service';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { GameStateSocketService } from '@app/services/game-state-socket.service';
-import { GameStateService } from '@app/services/game-state.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { DebugModeSocketService } from '@app/services/debug-mode-socket/debug-mode-socket.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
+import { JournalMessageHandlersService } from '@app/services/journal-message-handler/journal-message-handlers.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { EventPayloadMap } from '@common/dtos';
 import { WorldGridEvent } from '@common/dtos/board-event.dto';
 import { CombatAction, CombatSocketEvent } from '@common/dtos/combat-event.dto';
@@ -15,7 +16,6 @@ import { GameSocketEvent } from '@common/dtos/game-event.dto';
 import { WaitingRoomEvent } from '@common/dtos/room-event.dto';
 import { DoorState } from '@common/enums/tile.enum';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { JournalMessageHandlersService } from './journal-message-handlers.service';
 
 @Injectable({
     providedIn: 'root',
@@ -72,12 +72,12 @@ export class GameJournalService implements OnDestroy {
 
     private getMyPlayerIdOrDefault(): string {
         const playerId = this.gameState.myPlayerId();
-        return playerId || '';
+        return playerId ?? '';
     }
 
     private getAdminIdOrDefault(): string {
         const adminId = this.gameState.adminId();
-        return adminId || '';
+        return adminId ?? '';
     }
 
     private setupSocketListeners(): void {

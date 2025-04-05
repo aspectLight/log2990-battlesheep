@@ -1,0 +1,17 @@
+@if (tooltipData().visible) {
+<div
+    class="tile-info-tooltip"
+    role="tooltip"
+    [style.top]="tooltipPosition().top"
+    [style.bottom]="tooltipPosition().bottom"
+    [style.left]="tooltipPosition().left"
+    [style.right]="tooltipPosition().right"
+>
+    <div class="tooltip-header">
+        <div class="tooltip-title">{{ tooltipData().title }}</div>
+    </div>
+    <div class="tooltip-content">
+        <div class="tooltip-description">{{ tooltipData().description }}</div>
+    </div>
+</div>
+}

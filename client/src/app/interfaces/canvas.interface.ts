@@ -15,6 +15,13 @@ export interface InfoDisplay {
     timeoutId: number;
 }
 
+export interface TooltipInfo {
+    visible: boolean;
+    text: string;
+    x: number;
+    y: number;
+}
+
 export interface PathRendererConfig {
     fillColor: string;
     strokeColor: string;
@@ -64,6 +71,7 @@ export interface DragState {
     lastPosition: Position | null;
     selectedItem: CanvasItem | null;
     button: MouseButton | null;
+    itemIndex?: number;
 }
 
 export interface CellDimensions {

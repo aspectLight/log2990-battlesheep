@@ -2,17 +2,16 @@ import { computed, inject, Injectable, OnDestroy, Signal, signal } from '@angula
 import { ROUTES } from '@app/constants/routes.constants';
 import { UserRole } from '@app/enums/connection.enum';
 import { RoomStatusType } from '@app/enums/room-status.enum';
-import { NavigationRequest } from '@app/interfaces/player.interface';
-import { CharacterCreationParams } from '@app/models/character';
+import { CharacterCreationParams, NavigationRequest } from '@app/interfaces/player.interface';
+import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
+import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
+import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { catchError, from, map, Observable, Subject, tap } from 'rxjs';
-import { AvatarAvailabilityService } from '../avatar-availability/avatar-availability.service';
-import { CharacterBuilderService } from '../character-builder.service';
-import { GameSelectionService } from '../game-selection.service';
-import { LobbyFacadeService } from '../lobby-facade.service';
-import { UserRoleService } from '../user-role.service';
 
 @Injectable({
     providedIn: 'root',

@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VALIDATION_TIMING } from '@app/constants/network-socket.constants';
-import { GameValidationService } from '@app/services/game-validation.service';
+import { GameValidationService } from '@app/services/game-validation/game-validation.service';
 import { debounceTime, Subject } from 'rxjs';
 
 @Component({

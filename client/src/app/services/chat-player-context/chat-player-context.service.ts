@@ -1,8 +1,8 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { UNKNOWN_PLAYER_NAME } from '@app/constants/chat.constants';
-import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { LobbyStateService } from '@app/services/lobby-state.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 

@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { CombatNotificationComponent } from '@app//components/combat-notification/combat-notification.component';
 import { CombatInterfaceComponent } from '@app/components/combat-interface/combat-interface.component';
 import { DebugModeIndicatorComponent } from '@app/components/debug-mode-indicator/debug-mode-indicator.component';
 import { GameActionsComponent } from '@app/components/game-actions/game-actions.component';
@@ -18,14 +17,16 @@ import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constant
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
 import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
+import { NotificationContextType } from '@app/enums/notification.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
-import { ChatRoomService } from '@app/services/chat-room-service/chat-room.service';
-import { GameCleanupService } from '@app/services/game-cleanup.service';
-import { GameStateSocketService } from '@app/services/game-state-socket.service';
-import { NotificationNavigationService } from '@app/services/notification-navigation.service';
-import { NotificationService } from '@app/services/notification.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
+import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
+import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
+import { NotificationService } from '@app/services/notification/notification.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameEndReason } from '@common/dtos/game-event.dto';
+
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -42,7 +43,6 @@ import { Subject, takeUntil } from 'rxjs';
         // InventoryComponent,
         NotificationDialogComponent,
         DebugModeIndicatorComponent,
-        CombatNotificationComponent,
         GameplayActionsComponent,
         CombatInterfaceComponent,
         GameCommunicationComponent,
@@ -129,6 +129,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
             ...WARNING_NOTIFICATION_CONFIG,
             title,
             message,
+            contextType: isWinner ? NotificationContextType.Victory : NotificationContextType.Defeat,
         });
 
         this.gameCleanupService.cleanupGameState();

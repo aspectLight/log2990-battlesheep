@@ -9,7 +9,7 @@ import { GameEditionPageMode } from '@app/enums/game.enum';
 import { GameMetadataValidation } from '@app/interfaces/game.interface';
 import { EditionPageInitializerService } from '@app/services/edition-page-initializer.service';
 import { GameCreationService } from '@app/services/game-creation.service';
-import { GameManagerService } from '@app/services/game-manager.service';
+import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { GameMetadataService } from '@app/services/game-metadata.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';

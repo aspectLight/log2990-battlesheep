@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
 import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
 import { GameJournalComponent } from '@app/components/game-journal/game-journal.component';
 import { CommunicationTab } from '@app/enums/game.enum';
 import { JournalEntry } from '@app/interfaces/journal.interface';
-import { ChatRoomService } from '@app/services/chat-room-service/chat-room.service';
+import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -15,6 +15,9 @@ import { Subject, takeUntil } from 'rxjs';
     styleUrl: './game-communication.component.scss',
 })
 export class GameCommunicationComponent implements OnInit, OnDestroy {
+    @ViewChild(ChatRoomComponent) private readonly chatComponent!: ChatRoomComponent;
+    @ViewChild(GameJournalComponent) private readonly journalComponent!: GameJournalComponent;
+
     readonly tabs = CommunicationTab;
     activeTab = signal<CommunicationTab>(CommunicationTab.Chat);
 
@@ -48,8 +51,18 @@ export class GameCommunicationComponent implements OnInit, OnDestroy {
 
         if (tab === CommunicationTab.Chat) {
             this.resetUnreadChatMessages();
+            setTimeout(() => {
+                if (this.chatComponent) {
+                    this.chatComponent.scrollToBottom();
+                }
+            });
         } else {
             this.resetUnreadJournalEntries();
+            setTimeout(() => {
+                if (this.journalComponent) {
+                    this.journalComponent.scrollToBottom();
+                }
+            });
         }
     }
 

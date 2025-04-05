@@ -5,6 +5,15 @@
     [attr.aria-disabled]="isDisabled()"
     (dragstart)="onDragStart($event)"
     [attr.aria-label]="'Drag ' + itemLabel()"
+    (mouseenter)="showItemTooltip()"
+    (mouseleave)="hideItemTooltip()"
 >
-    <img [src]="itemImageUrl()" [alt]="itemLabel()" [title]="itemLabel()" loading="lazy" />
+    <img [src]="itemImageUrl()" [alt]="itemLabel()" loading="lazy" />
+
+    @if (showTooltip()) {
+    <div class="item-tooltip">
+        <div class="tooltip-title">{{ itemLabel() }}</div>
+        <div class="tooltip-description">{{ itemDescription() }}</div>
+    </div>
+    }
 </div>

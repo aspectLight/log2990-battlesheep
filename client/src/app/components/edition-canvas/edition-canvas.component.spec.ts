@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Position } from '@app/interfaces/game.interface';
-import { CanvasControllerService } from '@app/services/canvas-controller.service';
-import { EditionCanvasRendererService } from '@app/services/edition-canvas-renderer.service';
+import { CanvasControllerService } from '@app/services/canvas-controller/canvas-controller.service';
+import { EditionCanvasRendererService } from '@app/services/edition-canvas-renderer/edition-canvas-renderer.service';
 import { EditionCanvasComponent } from './edition-canvas.component';
 
 describe('EditionCanvasComponent', () => {

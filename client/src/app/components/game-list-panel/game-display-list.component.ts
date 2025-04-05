@@ -6,9 +6,9 @@ import { GameCardUserComponent } from '@app/components/game-card-user/game-card-
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameEditionPageMode, GameError } from '@app/enums/game.enum';
 import { GameDisplay, GameVisibilityAction } from '@app/interfaces/game.interface';
-import { GameDisplayService } from '@app/services/game-display.service';
-import { GameSelectionService } from '@app/services/game-selection.service';
-import { UserRoleService } from '@app/services/user-role.service';
+import { GameDisplayService } from '@app/services/game-display/game-display.service';
+import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
+import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { Visibility } from '@common/enums/visibility.enum';
 
 @Component({

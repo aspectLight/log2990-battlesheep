@@ -1,10 +1,16 @@
 import { FormControl } from '@angular/forms';
-import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
+import { ConnectionState, NotificationType, RoomEventType } from '@app/enums/connection.enum';
+import { NotificationContextType } from '@app/enums/notification.enum';
 import { WaitingRoomError } from '@app/enums/session.enum';
-import { CompleteLobbyParticipant } from '@app/models/participants';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+import { CompleteLobbyParticipant } from './player.interface';
+
+export interface LobbyCreationParams {
+    readonly gameTemplateId: string;
+    readonly participant: CompleteLobbyParticipant;
+}
 
 export interface AccessCodeConfig {
     readonly length: number;
@@ -12,7 +18,7 @@ export interface AccessCodeConfig {
 }
 
 export interface NotificationMessage {
-    type: string;
+    type: NotificationType;
     title: string;
     message: string;
     dismissable?: boolean;
@@ -22,6 +28,7 @@ export interface NotificationMessage {
     cancelText?: string;
     onConfirm?: () => void;
     onCancel?: () => void;
+    contextType?: NotificationContextType | null;
 }
 
 export interface JoinGameForm {
@@ -31,17 +38,17 @@ export interface JoinGameForm {
 export interface JoinGameResponse {
     readonly success: boolean;
     readonly accessCode: string;
-    readonly joinedRoom?: boolean;
+    readonly joinedRoom: boolean;
 }
 
 export interface JoinGameState {
     readonly error: string | null;
-    errorReason?: RoomFailureReason;
+    readonly errorReason?: RoomFailureReason;
 }
 
 export interface VerifyAccessCodeResponse {
     readonly isValid: boolean;
-    readonly accessCode?: string;
+    readonly accessCode: string;
     readonly reason?: string;
 }
 
@@ -90,4 +97,12 @@ export interface LobbyState {
 export interface RoomEvent<T = void> {
     type: RoomEventType;
     data?: T;
+}
+
+export interface RoomLockState {
+    isRoomLocked: boolean;
+    isToggling: boolean;
+    playerCount: number;
+    maxPlayers: number;
+    manuallyLocked: boolean;
 }

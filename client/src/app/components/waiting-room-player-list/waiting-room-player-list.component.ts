@@ -4,10 +4,10 @@ import { WaitingRoomPlayerCardComponent } from '@app/components/waiting-room-pla
 import { PLAYER_LABELS } from '@app/constants/game-ui.constants';
 import { PLAYER_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
+import { CompleteLobbyParticipant } from '@app/interfaces/player.interface';
 import { NotificationMessage } from '@app/interfaces/session.interface';
-import { CompleteLobbyParticipant } from '@app/models/participants';
-import { LobbyFacadeService } from '@app/services/lobby-facade.service';
-import { NotificationService } from '@app/services/notification.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
@@ -47,12 +47,13 @@ export class WaitingRoomPlayerListComponent {
 
         const playerName = this.findPlayerNameById(playerId);
 
-        try {
-            await firstValueFrom(this.lobbyFacade.kickPlayer(playerId));
-            this.showNotification(PLAYER_NOTIFICATIONS.playerRemoved(playerName));
-        } catch (error) {
-            this.showNotification(PLAYER_NOTIFICATIONS.removalError(playerName));
-        }
+        this.notificationService.showConfirmation(PLAYER_NOTIFICATIONS.confirmRemoval(playerName), async () => {
+            try {
+                await firstValueFrom(this.lobbyFacade.kickPlayer(playerId));
+            } catch (error) {
+                this.showNotification(PLAYER_NOTIFICATIONS.removalError(playerName));
+            }
+        });
     }
 
     private showNotification(config: NotificationMessage): void {

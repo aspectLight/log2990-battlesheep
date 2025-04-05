@@ -27,8 +27,8 @@ export class CombatCalculationService {
         const attackerDiceSides = this.getDiceSidesForAttribute(Attribute.Attack);
         const defenderDiceSides = this.getDiceSidesForAttribute(Attribute.Defense);
 
-        const attackerRoll = this.rollDice(attackerDiceSides);
-        const defenderRoll = this.rollDice(defenderDiceSides);
+        const attackerRoll = this.rollDiceWithDebugCheck(attackerDiceSides, Attribute.Attack, channelId);
+        const defenderRoll = this.rollDiceWithDebugCheck(defenderDiceSides, Attribute.Defense, channelId);
 
         const attackerTotal = attackValue + attackerRoll.value + attackerTerrainEffect;
         const defenderTotal = defenseValue + defenderRoll.value + defenderTerrainEffect;
@@ -86,6 +86,26 @@ export class CombatCalculationService {
             return ENHANCED_DICE_SIDES;
         }
         return DEFAULT_DICE_SIDES;
+    }
+
+    private rollDiceWithDebugCheck(sides: number, attribute: Attribute, channelId: string): DiceRollResult {
+        const session = this.sessionOrchestrator.getSession(channelId);
+
+        if (session?.state.debugModeEnabled) {
+            if (attribute === Attribute.Attack) {
+                return {
+                    value: sides,
+                    sides,
+                };
+            } else if (attribute === Attribute.Defense) {
+                return {
+                    value: 1,
+                    sides,
+                };
+            }
+        }
+
+        return this.rollDice(sides);
     }
 
     private rollDice(sides: number = DEFAULT_DICE_SIDES): DiceRollResult {

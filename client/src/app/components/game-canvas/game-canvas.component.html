@@ -8,6 +8,8 @@
     <canvas #avatarCanvas class="canvas-layer" id="avatar-layer" tabindex="-1"></canvas>
     <canvas #interactionCanvas class="canvas-layer" id="interaction-layer" tabindex="0"></canvas>
 
+    <app-tile-info></app-tile-info>
+
     @if (isLoading()) {
     <output class="loading-overlay" aria-live="polite">
         <div class="loading-spinner" aria-hidden="true"></div>

@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActionParameters, GameplayAction, GridCoordinate, PerformActionRequest } from '@app/interfaces/gameplay-action.interface';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { GameplayActionSocketService } from '@app/services/gameplay-action-socket/gameplay-action-socket.service';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 

@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CombatAction } from '@app/enums/combat.enum';
-import { CombatSocketService } from '@app/services/combat-socket.service/combat-socket.service';
+import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { CombatStateService } from '@app/services/combat-state/combat-state.service';
 import {
     CombatActionCompletedEventDto,

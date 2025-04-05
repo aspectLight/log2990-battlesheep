@@ -9,6 +9,10 @@ export const VALIDATION_MESSAGES = {
     invalidMetadata: 'Veuillez compléter correctement le formulaire de métadonnées du jeu',
 } as const;
 
+export const GAME_CREATION_ERRORS = {
+    nameAlreadyExists: 'Un jeu avec ce nom existe déjà',
+} as const;
+
 export const GAME_EDITOR_FORM_CONTROLS = {
     name: 'name',
     description: 'description',

@@ -1,3 +1,4 @@
+import { CommentaryCategory, CommentaryMessageType } from '@app/enums/combat-commentary.enum';
 import { CombatAction } from '@app/enums/combat.enum';
 import { CombatActionType } from '@common/dtos/combat-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -27,4 +28,12 @@ export interface ActionResult {
     actionTaken: CombatAction;
     isPlayerAction: boolean;
     actionType: CombatActionType;
+}
+
+export interface CommentaryMessage {
+    id: number;
+    type: CommentaryMessageType;
+    category: CommentaryCategory;
+    text: string;
+    timestamp: Date;
 }

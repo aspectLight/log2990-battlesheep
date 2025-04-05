@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewChecked, AfterViewInit, Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { JOURNAL_ENTRY_CLASS_MAP, JOURNAL_ENTRY_ICON_MAP } from '@app/constants/journal-ui.constants';
 import { JournalEventType } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/journal.interface';
 import { GameJournalService } from '@app/services/game-journal/game-journal.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -14,7 +14,9 @@ import { takeUntil } from 'rxjs/operators';
     styleUrls: ['./game-journal.component.scss'],
     imports: [CommonModule],
 })
-export class GameJournalComponent implements OnInit, OnDestroy {
+export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
+    @ViewChild('journalEntries') private readonly entriesContainer: ElementRef;
+
     entries = signal<JournalEntry[]>([]);
     showOnlyMyMessages = signal(false);
 
@@ -32,6 +34,8 @@ export class GameJournalComponent implements OnInit, OnDestroy {
     private readonly destroy$ = new Subject<void>();
     private readonly gameJournalService = inject(GameJournalService);
     private readonly socketClient = inject(SocketClientService);
+    private shouldAutoScroll = true;
+    private mutationObserver: MutationObserver;
 
     ngOnInit(): void {
         this.gameJournalService
@@ -42,7 +46,22 @@ export class GameJournalComponent implements OnInit, OnDestroy {
             });
     }
 
+    ngAfterViewInit(): void {
+        this.scrollToBottom();
+        this.setupScrollListener();
+        this.observeContentChanges();
+    }
+
+    ngAfterViewChecked(): void {
+        if (this.shouldAutoScroll) {
+            this.scrollToBottom();
+        }
+    }
+
     ngOnDestroy(): void {
+        if (this.mutationObserver) {
+            this.mutationObserver.disconnect();
+        }
         this.gameJournalService.clear();
         this.destroy$.next();
         this.destroy$.complete();
@@ -50,6 +69,10 @@ export class GameJournalComponent implements OnInit, OnDestroy {
 
     toggleMyMessages(): void {
         this.showOnlyMyMessages.update((value) => !value);
+        setTimeout(() => {
+            this.shouldAutoScroll = true;
+            this.scrollToBottom();
+        });
     }
 
     getEntryClass(type: JournalEventType): string {
@@ -62,6 +85,38 @@ export class GameJournalComponent implements OnInit, OnDestroy {
 
     formatTimestamp(date: Date): string {
         return new Date(date).toLocaleTimeString();
+    }
+
+    scrollToBottom(): void {
+        if (this.entriesContainer) {
+            const element = this.entriesContainer.nativeElement;
+            element.scrollTop = element.scrollHeight;
+        }
+    }
+
+    private setupScrollListener(): void {
+        if (this.entriesContainer) {
+            this.entriesContainer.nativeElement.addEventListener('scroll', () => {
+                const element = this.entriesContainer.nativeElement;
+                const isAtBottom = element.scrollHeight - element.scrollTop - element.clientHeight <= 1;
+                this.shouldAutoScroll = isAtBottom;
+            });
+        }
+    }
+
+    private observeContentChanges(): void {
+        if (this.entriesContainer) {
+            this.mutationObserver = new MutationObserver(() => {
+                if (this.shouldAutoScroll) {
+                    this.scrollToBottom();
+                }
+            });
+
+            this.mutationObserver.observe(this.entriesContainer.nativeElement, {
+                childList: true,
+                subtree: true,
+            });
+        }
     }
 
     private isRelevantToCurrentPlayer(entry: JournalEntry): boolean {

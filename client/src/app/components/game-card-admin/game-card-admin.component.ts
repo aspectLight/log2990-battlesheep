@@ -8,7 +8,7 @@ import { VISIBILITY_ICON } from '@app/constants/images.constants';
 import { GAME_ADMIN_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { GameError } from '@app/enums/game.enum';
 import { GameDisplay, GameVisibilityAction } from '@app/interfaces/game.interface';
-import { NotificationService } from '@app/services/notification.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 
 @Component({
     selector: 'app-game-card-admin',

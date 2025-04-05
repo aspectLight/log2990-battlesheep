@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { GameplayAction, PerformActionRequest } from '@app/interfaces/gameplay-action.interface';
 import { GameplayActionMapperService } from '@app/services/gameplay-action-mapper/gameplay-action-mapper.service';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameplayActionSocketEvent } from '@common/dtos/gameplay-action.dto';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';

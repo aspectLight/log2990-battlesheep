@@ -12,14 +12,14 @@ import { ROUTES } from '@app/constants/routes.constants';
 import { RoomEventType } from '@app/enums/connection.enum';
 import { WaitingRoomError } from '@app/enums/session.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
-import { ChatRoomService } from '@app/services/chat-room-service/chat-room.service';
-import { GameBoardService } from '@app/services/game-board.service';
-import { GameInitializationSocketService } from '@app/services/game-initialization-socket.service';
-import { LobbyFacadeService } from '@app/services/lobby-facade.service';
-import { NotificationNavigationService } from '@app/services/notification-navigation.service';
-import { RoomLockService } from '@app/services/room-lock.service';
-import { SocketClientService } from '@app/services/socket-client.service';
-import { UserRoleService } from '@app/services/user-role.service';
+import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
+import { GameBoardService } from '@app/services/game-board/game-board.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
+import { RoomLockService } from '@app/services/room-lock/room-lock.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { RoomEndReason } from '@common/dtos/room-event.dto';
 import { firstValueFrom } from 'rxjs';
 
@@ -43,6 +43,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     readonly maxPlayers: Signal<number>;
     readonly isManuallyLocked: Signal<boolean>;
     readonly isAtMaxCapacity: Signal<boolean>;
+    readonly hasOnlyOnePlayer: Signal<boolean>;
 
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
@@ -78,6 +79,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         this.maxPlayers = this.roomLockService.maxPlayers;
         this.isManuallyLocked = this.roomLockService.isManuallyLocked;
         this.isAtMaxCapacity = this.roomLockService.isAtMaxCapacity;
+        this.hasOnlyOnePlayer = computed(() => this.playerCount() <= 1);
 
         this.setupRoomEventsSubscription();
         this.setupGameInitializationSubscription();
@@ -97,6 +99,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.lobbyFacade.cleanup();
+        this.roomLockService.cleanup();
     }
 
     isUnlockButtonDisabled(): boolean {

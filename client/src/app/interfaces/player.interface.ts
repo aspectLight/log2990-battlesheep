@@ -1,8 +1,7 @@
 import { FormControl } from '@angular/forms';
-import { CompleteLobbyParticipant } from '@app/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { Position } from './game.interface';
+import { GridCoordinate, Position } from './game.interface';
 
 export interface Player {
     id: string;
@@ -16,6 +15,33 @@ export interface Player {
     hasAbandoned: boolean;
     position: Position;
     actionsPerRound: number;
+}
+
+export interface SessionParticipant {
+    id: string;
+    name: string;
+    position: GridCoordinate;
+    attributes: Record<Attribute, number>;
+    hasAbandoned: boolean;
+}
+
+export interface BasicLobbyParticipant {
+    readonly id: string;
+}
+
+export interface CompleteLobbyParticipant extends BasicLobbyParticipant {
+    readonly name: string;
+    readonly avatar: Avatar;
+    readonly attributeModifier: Attribute;
+    readonly attributes: Record<Attribute, number>;
+}
+
+export interface CharacterCreationParams {
+    readonly playerId: string;
+    readonly name: string;
+    readonly avatar: Avatar | null;
+    readonly attributeModifier: Attribute;
+    readonly attributes: Record<Attribute, number>;
 }
 
 export interface SimplePlayer {

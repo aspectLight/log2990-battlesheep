@@ -5,8 +5,8 @@ import { DISABLED_TOOLTIPS } from '@app/constants/gameplay-action-tooltips.const
 import { ACTION_LABELS, DOOR_ACTION_LABELS } from '@app/constants/gameplay-actions.constants';
 import { DisabledReason } from '@app/enums/gameplay.enum';
 import { GameplayAction } from '@app/interfaces/gameplay-action.interface';
-import { BoardStateService } from '@app/services/board-state.service';
-import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer/edge-highlight-renderer.service';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 

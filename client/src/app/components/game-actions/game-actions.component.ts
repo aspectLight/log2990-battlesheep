@@ -5,9 +5,9 @@ import { NotificationDialogComponent } from '@app/components/notification-dialog
 import { GAME_ACTION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameAction } from '@app/interfaces/game.interface';
-import { GamePlayerService } from '@app/services/game-player.service';
-import { GameStateService } from '@app/services/game-state.service';
-import { NotificationService } from '@app/services/notification.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 import { firstValueFrom } from 'rxjs';
 
 @Component({

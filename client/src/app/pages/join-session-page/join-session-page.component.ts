@@ -6,8 +6,8 @@ import { ROUTES } from '@app/constants/routes.constants';
 import { ConnectionState } from '@app/enums/connection.enum';
 import { JoinFormControl } from '@app/enums/validation.enum';
 import { ConnectionStatus, ConnectionUIState } from '@app/interfaces/session.interface';
-import { JoinSessionService } from '@app/services/join-session.service';
-import { UserRoleService } from '@app/services/user-role.service';
+import { JoinSessionService } from '@app/services/join-session/join-session.service';
+import { UserRoleService } from '@app/services/user-role/user-role.service';
 
 import { Observable, Subject, takeUntil } from 'rxjs';
 

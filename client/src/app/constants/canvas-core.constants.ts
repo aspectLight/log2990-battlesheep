@@ -25,6 +25,10 @@ export const DYNAMIC_STYLE_VALUE = 'auto';
 export const HIDDEN_STYLE_VALUE = 'none';
 export const RENDER_BATCH_SIZE = 10;
 export const HIGHLIGHT_COLOR = 'rgba(255, 255, 0, 0.3)';
+export const AVATAR_HIGHLIGHT_COLOR = '#ffcc00';
+export const AVATAR_HIGHLIGHT_WIDTH = 4;
+export const AVATAR_HIGHLIGHT_PADDING = 2;
+export const TOOLTIP_DELAY = 500;
 
 export const CONTAINER_LAYOUT: CanvasContainerConfig = {
     position: 'relative',

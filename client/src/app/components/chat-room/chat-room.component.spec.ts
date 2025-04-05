@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { ChatMessageComponent } from '@app/components/chat-message/chat-message.component';
-import { ChatRoomService } from '@app/services/chat-room-service/chat-room.service';
+import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { ChatMessage } from '@common/chat.interface';
 import { ChatRoomComponent } from './chat-room.component';
 

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { DebugModeStateService } from '@app/services/debug-mode-state.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 
 @Component({
     selector: 'app-debug-mode-indicator',
@@ -11,4 +11,5 @@ import { DebugModeStateService } from '@app/services/debug-mode-state.service';
 export class DebugModeIndicatorComponent {
     readonly debugModeService = inject(DebugModeStateService);
     readonly isDebugModeEnabled = this.debugModeService.isDebugModeEnabled;
+    readonly canToggleDebugMode = this.debugModeService.canToggleDebugMode;
 }

@@ -41,7 +41,7 @@
                             <button
                                 class="start-game-button"
                                 (click)="startGame()"
-                                [disabled]="isStartingGame() || isLoading() || !isRoomLocked()"
+                                [disabled]="isStartingGame() || isLoading() || !isRoomLocked() || hasOnlyOnePlayer()"
                                 [class.disabled-not-locked]="!isRoomLocked() && !isStartingGame() && !isLoading()"
                             >
                                 @if (!isStartingGame() && !isLoading()) {
@@ -74,7 +74,11 @@
 
             <div class="players-panel">
                 <h3 class="panel-title">Joueurs</h3>
+                @if (hasOnlyOnePlayer()) {
+                <p class="waiting-message">En attente d'un autre joueur pour pouvoir démarrer la partie...</p>
+                } @else {
                 <p class="waiting-message">En attente de joueurs supplémentaires...</p>
+                }
                 <app-waiting-room-player-list />
             </div>
 

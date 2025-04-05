@@ -1,4 +1,5 @@
 import { NotificationType } from '@app/enums/connection.enum';
+import { NotificationContextType } from '@app/enums/notification.enum';
 import { NotificationMessage } from '@app/interfaces/session.interface';
 import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
@@ -40,26 +41,33 @@ export const WARNING_NOTIFICATION_CONFIG = {
 export const ROOM_ENDED_NOTIFICATION_CONFIG = {
     ...WARNING_NOTIFICATION_CONFIG,
     title: NOTIFICATION_TEXT.roomEndedTitle,
+    contextType: NotificationContextType.Room,
 } as const;
 
 export const PLAYER_NOTIFICATIONS = {
-    playerRemoved: (playerName: string): NotificationMessage => ({
-        type: NotificationType.Success,
-        title: 'Joueur retiré',
-        message: `${playerName} a été retiré de la salle d'attente.`,
+    confirmRemoval: (playerName: string): NotificationMessage => ({
+        type: NotificationType.Warning,
+        title: 'Confirmation',
+        message: `Êtes-vous sûr de vouloir expulser ${playerName} de la salle d'attente?`,
         dismissable: true,
+        confirmable: true,
+        confirmText: 'Expulser',
+        cancelText: 'Annuler',
+        contextType: NotificationContextType.Admin,
     }),
     removalError: (playerName: string): NotificationMessage => ({
         type: NotificationType.Error,
         title: 'Erreur',
         message: `Impossible de retirer ${playerName} de la salle d'attente.`,
         dismissable: true,
+        contextType: NotificationContextType.Admin,
     }),
     serverError: (): NotificationMessage => ({
         type: NotificationType.Error,
         title: 'Erreur de serveur',
         message: 'Une erreur est survenue lors de la tentative de retrait du joueur.',
         dismissable: true,
+        contextType: NotificationContextType.Admin,
     }),
 } as const;
 
@@ -72,26 +80,32 @@ export const WAITING_ROOM_NOTIFICATIONS = {
     failedUnlockRoom: {
         title: 'Échec du déverrouillage de la salle',
         message: "L'opération n'a pas pu être effectuée",
+        contextType: NotificationContextType.Room,
     },
     failedLockRoom: {
         title: 'Échec du verrouillage de la salle',
         message: "L'opération n'a pas pu être effectuée",
+        contextType: NotificationContextType.Room,
     },
     toggleError: {
         title: 'Erreur',
         message: 'Échec de la modification du statut de verrouillage de la salle',
+        contextType: NotificationContextType.Room,
     },
     leaveError: {
         title: 'Erreur',
         message: 'Échec de la sortie de la salle',
+        contextType: NotificationContextType.Room,
     },
     roomNotLocked: {
         title: 'Salle non verrouillée',
         message: 'Veuillez verrouiller la salle avant de commencer le jeu',
+        contextType: NotificationContextType.Room,
     },
     pageRefreshed: {
         title: 'Page actualisée',
         message: "Vous avez été redirigé car la page de la salle d'attente a été actualisée.",
+        contextType: NotificationContextType.Room,
     },
 };
 
@@ -101,6 +115,7 @@ export const CHARACTER_CREATION_NOTIFICATIONS = {
         title: 'Page Actualisée',
         message: 'Vous avez été redirigé car la page de création de personnage a été actualisée.',
         dismissable: true,
+        contextType: NotificationContextType.Character,
     },
 } as const;
 
@@ -113,6 +128,7 @@ export const GAME_ACTION_NOTIFICATIONS = {
         confirmable: true,
         confirmText: 'Abandonner',
         cancelText: 'Annuler',
+        contextType: NotificationContextType.Game,
     },
 } as const;
 
@@ -126,6 +142,7 @@ export const GAME_ADMIN_NOTIFICATIONS = {
         confirmable: true,
         confirmText: 'Supprimer',
         cancelText: 'Annuler',
+        contextType: NotificationContextType.Admin,
     },
 } as const;
 

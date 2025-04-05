@@ -1,69 +1,36 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { ACTION_RESULT_MESSAGES, COMBAT_END_MESSAGES, PERCENTAGE_MULTIPLIER, RESULT_DISPLAY_DURATION } from '@app/constants/combat.constants';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CombatCommentaryComponent } from '@app/components/combat-commentary/combat-commentary.component';
+import { DAMAGE_FLASH_DURATION, HIGH_HEALTH_THRESHOLD, LOW_HEALTH_THRESHOLD, MAX_VIGNETTE_OPACITY } from '@app/constants/combat-interface.constants';
+import { PERCENTAGE_MULTIPLIER } from '@app/constants/combat.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { CombatAction } from '@app/enums/combat.enum';
 import { CombatActionService } from '@app/services/combat-action/combat-action.service';
-import { ActionResult, CombatStateService } from '@app/services/combat-state/combat-state.service';
-import { CombatActionType } from '@common/dtos/combat-event.dto';
+import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
+import { CombatStateService } from '@app/services/combat-state/combat-state.service';
+import { CombatActionCompletedEventDto } from '@common/dtos/combat-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
 
 @Component({
     selector: 'app-combat-interface',
-    imports: [CommonModule],
     templateUrl: './combat-interface.component.html',
     styleUrls: ['./combat-interface.component.scss'],
+    imports: [CombatCommentaryComponent],
 })
 export class CombatInterfaceComponent {
     readonly inCombat = inject(CombatStateService).inCombat;
     readonly isPlayerTurn = inject(CombatStateService).isPlayerTurn;
     readonly attacker = inject(CombatStateService).attacker;
     readonly defender = inject(CombatStateService).defender;
-    readonly lastActionResult = inject(CombatStateService).lastActionResult;
     readonly evasionAttemptsLeft = inject(CombatStateService).evasionAttemptsLeft;
     readonly canEvadeSignal = inject(CombatStateService).canEvadeSignal;
     readonly turnTimeRemaining = inject(CombatStateService).turnTimeRemaining;
     readonly turnDuration = inject(CombatStateService).turnDuration;
-    readonly combatEndReason = inject(CombatStateService).combatEndReason;
     readonly hasPerformedAction = inject(CombatStateService).hasPerformedAction;
     readonly playerId = inject(CombatStateService).playerId;
     readonly avatarPaths = AVATAR_IMAGES_PATHS;
 
-    readonly combatEndMessages = COMBAT_END_MESSAGES;
-    readonly actionResultMessages = ACTION_RESULT_MESSAGES;
-
-    readonly combatEndMessage = computed(() => {
-        const reason = this.combatEndReason();
-        if (!reason) return '';
-        return this.combatEndMessages[reason];
-    });
-
-    readonly showActionResult = computed(() => this.lastActionResult() !== null);
-
-    readonly actionResultMessage = computed(() => {
-        const result = this.lastActionResult();
-        if (!result) return '';
-
-        if (this.isAutomaticAttack()) {
-            return this.getAutomaticAttackMessage(result);
-        }
-
-        if (result.isPlayerAction) {
-            return this.getPlayerActionMessage(result.actionTaken, result.isSuccessful);
-        } else {
-            return this.getOpponentActionMessage(result.actionTaken, result.isSuccessful);
-        }
-    });
-
-    readonly isActionSuccessful = computed(() => {
-        const result = this.lastActionResult();
-        return result ? result.isSuccessful : false;
-    });
-
-    readonly isAutomaticAttack = computed(() => {
-        const result = this.lastActionResult();
-        return result?.actionType === CombatActionType.Automatic;
-    });
+    readonly showDamageFlash = signal(false);
 
     readonly hasCombatParticipants = computed(() => this.inCombat() && this.attacker() !== null && this.defender() !== null);
 
@@ -99,18 +66,35 @@ export class CombatInterfaceComponent {
         return this.defender();
     });
 
+    readonly vignetteOpacity = computed(() => {
+        const player = this.currentPlayer();
+        if (!player) return 0;
+
+        const healthPercentage = player.health / player.maxHealth;
+
+        if (healthPercentage > HIGH_HEALTH_THRESHOLD) return 0;
+
+        if (healthPercentage <= LOW_HEALTH_THRESHOLD) return MAX_VIGNETTE_OPACITY;
+
+        const normalizedHealth = (HIGH_HEALTH_THRESHOLD - healthPercentage) / (HIGH_HEALTH_THRESHOLD - LOW_HEALTH_THRESHOLD);
+        return normalizedHealth * MAX_VIGNETTE_OPACITY;
+    });
+
     private readonly combatState = inject(CombatStateService);
     private readonly combatAction = inject(CombatActionService);
-    private resultTimeout: ReturnType<typeof setTimeout> | null = null;
+    private readonly combatSocket = inject(CombatSocketService);
+    private readonly destroyRef = inject(DestroyRef);
+
+    constructor() {
+        this.setupDamageListener();
+    }
 
     onAttack(): void {
         this.combatAction.performCombatAction(CombatAction.Attack);
-        this.setupResultAutoHide();
     }
 
     onEvade(): void {
         this.combatAction.performCombatAction(CombatAction.Evade);
-        this.setupResultAutoHide();
     }
 
     getHealthPercentage(current: number, max: number): number {
@@ -140,37 +124,25 @@ export class CombatInterfaceComponent {
         return this.evasionAttemptsLeft();
     }
 
-    private setupResultAutoHide(): void {
-        if (this.resultTimeout) {
-            clearTimeout(this.resultTimeout);
-        }
-
-        this.resultTimeout = setTimeout(() => {
-            this.combatState.clearLastActionResult();
-        }, RESULT_DISPLAY_DURATION);
+    private setupDamageListener(): void {
+        this.combatSocket
+            .onCombatActionCompleted()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((data: CombatActionCompletedEventDto) => {
+                const currentPlayerId = this.playerId();
+                const isPlayerDefender = data.defenderId === currentPlayerId;
+                if (data.actionTaken === CombatAction.Attack && data.isSuccessful && isPlayerDefender) {
+                    this.triggerDamageFlash();
+                }
+            });
     }
 
-    private getPlayerActionMessage(action: CombatAction, isSuccessful: boolean): string {
-        if (action === CombatAction.Attack) {
-            return isSuccessful ? this.actionResultMessages.playerAttackSuccess : this.actionResultMessages.playerAttackFailure;
-        } else {
-            return isSuccessful ? this.actionResultMessages.playerEvasionSuccess : this.actionResultMessages.playerEvasionFailure;
-        }
-    }
+    private triggerDamageFlash(): void {
+        if (this.showDamageFlash()) return;
 
-    private getOpponentActionMessage(action: CombatAction, isSuccessful: boolean): string {
-        if (action === CombatAction.Attack) {
-            return isSuccessful ? this.actionResultMessages.opponentAttackSuccess : this.actionResultMessages.opponentAttackFailure;
-        } else {
-            return isSuccessful ? this.actionResultMessages.opponentEvasionSuccess : this.actionResultMessages.opponentEvasionFailure;
-        }
-    }
-
-    private getAutomaticAttackMessage(result: ActionResult): string {
-        if (result.isPlayerAction) {
-            return result.isSuccessful ? this.actionResultMessages.automaticAttackSuccess : this.actionResultMessages.automaticAttackFailure;
-        } else {
-            return result.isSuccessful ? this.actionResultMessages.opponentAttackSuccess : this.actionResultMessages.opponentAttackFailure;
-        }
+        this.showDamageFlash.set(true);
+        setTimeout(() => {
+            this.showDamageFlash.set(false);
+        }, DAMAGE_FLASH_DURATION);
     }
 }

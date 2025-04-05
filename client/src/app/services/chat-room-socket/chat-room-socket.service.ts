@@ -1,5 +1,5 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
-import { SocketClientService } from '@app/services/socket-client.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { ChatMessageRequestDto, ChatMessageResponseDto, ChatSocketEvent } from '@common/dtos/chat-event.dto';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';

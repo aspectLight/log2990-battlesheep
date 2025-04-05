@@ -12,13 +12,14 @@ import { CHARACTER_CREATION_NOTIFICATIONS } from '@app/constants/notification.co
 import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationType, UserRole } from '@app/enums/connection.enum';
 import { NavigationRequest } from '@app/interfaces/player.interface';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
-import { GameSelectionService } from '@app/services/game-selection.service';
-import { LobbyFacadeService } from '@app/services/lobby-facade.service';
-import { NotificationNavigationService } from '@app/services/notification-navigation.service';
-import { NotificationService } from '@app/services/notification.service';
-import { WaitingRoomSocketService } from '@app/services/waiting-room-socket.service';
+import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
+import { NotificationService } from '@app/services/notification/notification.service';
+import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
+
 import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
 @Component({
@@ -104,27 +105,9 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.checkForRefresh();
-
-        this.characterCreationService
-            .getNavigationRequests()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((request: NavigationRequest) => {
-                this.handleNavigationRequest(request);
-            });
-
-        this.waitingRoomSocketService
-            .onGameStarted()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => {
-                this.handleGameStarted();
-            });
-
-        this.waitingRoomSocketService
-            .onAdminLeftNotification()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => {
-                this.handleRoomEnded(RoomEndReason.AdminLeft);
-            });
+        this.setupNavigationRequestHandling();
+        this.setupGameStartedHandling();
+        this.setupAdminLeftHandling();
     }
 
     onReturn(): void {
@@ -155,6 +138,33 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     ngOnDestroy(): void {
         sessionStorage.removeItem(CharacterCreationPageComponent.refreshFlagKey);
         this.characterCreationService.cleanup();
+    }
+
+    private setupNavigationRequestHandling(): void {
+        this.characterCreationService
+            .getNavigationRequests()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((request: NavigationRequest) => {
+                this.handleNavigationRequest(request);
+            });
+    }
+
+    private setupGameStartedHandling(): void {
+        this.waitingRoomSocketService
+            .onGameStarted()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.handleGameStarted();
+            });
+    }
+
+    private setupAdminLeftHandling(): void {
+        this.waitingRoomSocketService
+            .onAdminLeftNotification()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.handleRoomEnded(RoomEndReason.AdminLeft);
+            });
     }
 
     private checkForRefresh(): void {
