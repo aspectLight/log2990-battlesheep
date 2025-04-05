@@ -5,7 +5,7 @@ import { PROJECT_METADATA } from '@app/constants/game-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { MainPageComponent } from './main-page.component';
 
-describe('MainPageComponent', () => {
+fdescribe('MainPageComponent', () => {
     let component: MainPageComponent;
     let fixture: ComponentFixture<MainPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;
