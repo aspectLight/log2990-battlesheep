@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { GameplayActionButtonComponent } from '@app/components/gameplay-action-button/gameplay-action-button.component';
 import { ACTION_ICONS } from '@app/constants/images.constants';
 import { PlayerMovementState } from '@app/enums/game.enum';
@@ -14,7 +15,7 @@ import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 
 @Component({
     selector: 'app-gameplay-actions',
-    imports: [CommonModule, GameplayActionButtonComponent],
+    imports: [CommonModule, GameplayActionButtonComponent, MatIconModule],
     templateUrl: './gameplay-actions.component.html',
     styleUrls: ['./gameplay-actions.component.scss'],
 })

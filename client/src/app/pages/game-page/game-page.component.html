@@ -1,27 +1,31 @@
 <div class="game-page">
-    <div class="game-header">
-        <app-game-info-panel></app-game-info-panel>
-        <app-game-timer></app-game-timer>
+    <app-game-info-panel></app-game-info-panel>
+    <app-game-timer></app-game-timer>
+
+    <app-game-canvas></app-game-canvas>
+
+    <div class="left-panel">
+        <app-game-players-list></app-game-players-list>
+        <app-game-communication></app-game-communication>
     </div>
 
-    <div class="game-content">
-        <div class="left-panel">
+    <div class="right-panel">
+        <div class="player-container">
             <app-game-player-panel></app-game-player-panel>
-            <app-game-players-list></app-game-players-list>
-            <!-- <app-inventory></app-inventory> -->
+            <app-inventory></app-inventory>
         </div>
 
-        <app-game-canvas></app-game-canvas>
-
-        <div class="right-panel">
+        <div class="actions-container">
             <app-game-actions></app-game-actions>
             <app-gameplay-actions></app-gameplay-actions>
-            <app-game-communication></app-game-communication>
         </div>
     </div>
-</div>
 
-<app-next-player-notification></app-next-player-notification>
-<app-notification-dialog></app-notification-dialog>
-<app-debug-mode-indicator></app-debug-mode-indicator>
-<app-combat-interface></app-combat-interface>
+    <!-- Notifications -->
+    <app-next-player-notification></app-next-player-notification>
+    <app-notification-dialog></app-notification-dialog>
+    <app-debug-mode-indicator></app-debug-mode-indicator>
+
+    <!-- Combat interface - positioned in center of screen -->
+    <app-combat-interface></app-combat-interface>
+</div>

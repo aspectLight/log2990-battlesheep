@@ -1,8 +1,4 @@
 <div class="chat-container">
-    <div class="chat-header">
-        <h2>Salon de discussion</h2>
-    </div>
-
     <div class="chat-messages" #chatMessages>
         @for (message of messages(); track message.id) {
         <app-chat-message [message]="message"></app-chat-message>
@@ -10,8 +6,19 @@
     </div>
 
     <div class="input-container">
-        <div class="character-count" [class.near-limit]="message.length > 180">{{ message.length }}/200</div>
-        <input type="text" [(ngModel)]="message" (keyup.enter)="sendMessage()" maxlength="200" placeholder="Type your message..." />
-        <button (click)="sendMessage()" [disabled]="!message.trim()">Send</button>
+        <div class="input-wrapper">
+            <input
+                type="text"
+                [(ngModel)]="message"
+                (keyup.enter)="sendMessage()"
+                maxlength="200"
+                placeholder="Tapez votre message..."
+                aria-label="Message input"
+            />
+            <div class="character-count" [class.near-limit]="message.length > 180">{{ message.length }}/200</div>
+        </div>
+        <button (click)="sendMessage()" [disabled]="!message.trim()">
+            <i class="material-icons">send</i>
+        </button>
     </div>
 </div>

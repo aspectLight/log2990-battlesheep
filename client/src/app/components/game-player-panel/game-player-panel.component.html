@@ -1,58 +1,95 @@
 <div class="player-panel">
-    <h2>Votre Personnage</h2>
+    <div class="panel-header">
+        <i class="material-icons">person</i>
+        <span>Votre Personnage</span>
+    </div>
 
-    @if (isMyTurn()) {
-    <div class="turn-indicator">C'est votre tour !</div>
-    } @if (myPlayer(); as player) {
+    @if (myPlayer(); as player) {
     <div class="player-content">
-        <div class="player-avatar" [class.active-turn]="isMyTurn()">
-            <img [src]="getAvatarImagePath(player.avatar)" [alt]="player.name" />
-        </div>
-        <div class="player-name">{{ player.name }}</div>
-
-        <div class="stat-container">
-            <div class="stat-label">Santé</div>
-            <div class="stat-value">{{ player.attributes[attributeEnum.Health] }} / {{ player.maxAttributes[attributeEnum.Health] }}</div>
+        <div class="player-identity">
+            <div class="player-avatar">
+                <img [src]="getAvatarImagePath(player.avatar)" [alt]="player.name" />
+            </div>
+            <div class="player-name">{{ player.name }}</div>
         </div>
 
-        <div class="stat-container">
-            <div class="stat-label">Vitesse</div>
-            <div class="stat-value">
-                @if (movementCost() !== null) {
-                <span
-                    >{{ player.attributes[attributeEnum.Speed] }}
-                    <span class="cost-indicator">- {{ movementCost() }}</span>
-                    / {{ player.maxAttributes[attributeEnum.Speed] }}
-                </span>
-                } @else {
-                <span>{{ player.attributes[attributeEnum.Speed] }} / {{ player.maxAttributes[attributeEnum.Speed] }}</span>
-                }
+        <div class="attribute-modifier">
+            <i class="material-icons">auto_fix_high</i>
+            <span class="modifier-label">Attribut spécial:</span>
+            <div [ngClass]="'attribute-badge attribute-badge--' + getAttributeClass(player.attributeModifier)">
+                {{ player.attributeModifier }}
             </div>
         </div>
 
-        <div class="stat-container">
-            <div class="stat-label">Attaque</div>
-            <div class="stat-value">{{ player.attributes[attributeEnum.Attack] }} / {{ player.maxAttributes[attributeEnum.Attack] }}</div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--health">
+                    <i class="material-icons">favorite</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Santé</div>
+                    <div class="stat-value">{{ player.attributes[attributeEnum.Health] }} / {{ player.maxAttributes[attributeEnum.Health] }}</div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--speed">
+                    <i class="material-icons">bolt</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Vitesse</div>
+                    <div class="stat-value">
+                        @if (movementCost() !== null) {
+                        <span
+                            >{{ player.attributes[attributeEnum.Speed] }}
+                            <span class="cost-indicator">- {{ movementCost() }}</span>
+                            / {{ player.maxAttributes[attributeEnum.Speed] }}
+                        </span>
+                        } @else {
+                        <span>{{ player.attributes[attributeEnum.Speed] }} / {{ player.maxAttributes[attributeEnum.Speed] }}</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--attack">
+                    <i class="material-icons">gavel</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Attaque</div>
+                    <div class="stat-value">{{ player.attributes[attributeEnum.Attack] }} / {{ player.maxAttributes[attributeEnum.Attack] }}</div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--defense">
+                    <i class="material-icons">shield</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Défense</div>
+                    <div class="stat-value">{{ player.attributes[attributeEnum.Defense] }} / {{ player.maxAttributes[attributeEnum.Defense] }}</div>
+                </div>
+            </div>
         </div>
 
-        <div class="stat-container">
-            <div class="stat-label">Défense</div>
-            <div class="stat-value">{{ player.attributes[attributeEnum.Defense] }} / {{ player.maxAttributes[attributeEnum.Defense] }}</div>
-        </div>
-
-        <div class="stat-container">
-            <div class="stat-label">Actions par Tour</div>
-            <div class="stat-value">{{ player.actionsPerRound }}</div>
-        </div>
-
-        <div class="stat-container">
-            <div class="stat-label">Combats Gagnés</div>
-            <div class="stat-value">0</div>
+        <div class="secondary-stats">
+            <div class="secondary-stat">
+                <i class="material-icons">sync</i>
+                <span class="secondary-label">Actions:</span>
+                <span class="secondary-value">{{ player.actionsPerRound }}</span>
+            </div>
+            <div class="secondary-stat">
+                <i class="material-icons">military_tech</i>
+                <span class="secondary-label">Victoires:</span>
+                <span class="secondary-value">0</span>
+            </div>
         </div>
     </div>
     } @else {
-    <div class="player-content">
-        <p>Chargement des informations du joueur...</p>
+    <div class="player-content loading">
+        <i class="material-icons">hourglass_empty</i>
+        <p>Chargement des informations...</p>
     </div>
     }
 </div>

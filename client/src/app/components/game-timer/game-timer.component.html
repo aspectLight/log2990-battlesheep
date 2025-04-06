@@ -1,5 +1,6 @@
 <div class="timer-container">
-    <div class="timer" [class.paused]="isTimerPaused()">
-        <div class="timer-text">{{ formattedTime() }}</div>
+    <i class="material-icons timer-icon">timer</i>
+    <div class="timer">
+        <div class="timer-text" [class.paused]="isTimerPaused()">{{ formattedTime() }}</div>
     </div>
 </div>

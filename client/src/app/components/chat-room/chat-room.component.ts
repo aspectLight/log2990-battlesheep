@@ -1,14 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewChecked, AfterViewInit, Component, ElementRef, inject, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
 import { ChatMessageComponent } from '@app/components/chat-message/chat-message.component';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 
 @Component({
     selector: 'app-chat-room',
-    imports: [CommonModule, FormsModule, ChatMessageComponent],
+    imports: [CommonModule, FormsModule, ChatMessageComponent, MatIconModule],
     templateUrl: './chat-room.component.html',
     styleUrls: ['./chat-room.component.scss'],
+    standalone: true,
 })
 export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDestroy {
     @ViewChild('chatMessages') private readonly messagesContainer: ElementRef;
@@ -24,12 +26,14 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
         this.scrollToBottom();
         this.setupScrollListener();
         this.observeContentChanges();
+        this.checkForOverflow();
     }
 
     ngAfterViewChecked(): void {
         if (this.shouldAutoScroll) {
             this.scrollToBottom();
         }
+        this.checkForOverflow();
     }
 
     ngOnDestroy(): void {
@@ -74,6 +78,19 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
                 childList: true,
                 subtree: true,
             });
+        }
+    }
+
+    private checkForOverflow(): void {
+        if (this.messagesContainer) {
+            const element = this.messagesContainer.nativeElement;
+            const isOverflowing = element.scrollHeight > element.clientHeight;
+
+            if (isOverflowing) {
+                element.classList.add('overflowing');
+            } else {
+                element.classList.remove('overflowing');
+            }
         }
     }
 }

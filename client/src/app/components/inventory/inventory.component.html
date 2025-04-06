@@ -1,11 +1,22 @@
 <div class="inventory-container">
-    <h2 class="inventory-title">Inventaire</h2>
-    <div class="inventory-items">
-        @for (item of items; track item.type) {
-        <div class="item-box">
-            <img [src]="item.imagePath" [alt]="item.name" class="item-image" />
-            <div class="item-name">{{ item.name }}</div>
+    <div class="inventory-header">
+        <i class="material-icons">inventory_2</i>
+        <h2 class="inventory-title">Inventaire</h2>
+    </div>
+
+    <div class="inventory-content">
+        <div class="inventory-items">
+            @if (items.length > 0) { @for (item of items; track item.type) {
+            <div class="item-box">
+                <img [src]="item.imagePath" [alt]="item.name" class="item-image" />
+                <div class="item-name">{{ item.name }}</div>
+            </div>
+            } } @else {
+            <div class="empty-inventory">
+                <i class="material-icons empty-icon">inventory</i>
+                <p>Aucun objet dans l'inventaire</p>
+            </div>
+            }
         </div>
-        }
     </div>
 </div>

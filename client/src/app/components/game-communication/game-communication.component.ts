@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
 import { GameJournalComponent } from '@app/components/game-journal/game-journal.component';
 import { CommunicationTab } from '@app/enums/game.enum';
@@ -10,9 +11,10 @@ import { Subject, takeUntil } from 'rxjs';
 
 @Component({
     selector: 'app-game-communication',
-    imports: [CommonModule, ChatRoomComponent, GameJournalComponent],
     templateUrl: './game-communication.component.html',
-    styleUrl: './game-communication.component.scss',
+    styleUrls: ['./game-communication.component.scss'],
+    standalone: true,
+    imports: [CommonModule, ChatRoomComponent, GameJournalComponent, MatIconModule],
 })
 export class GameCommunicationComponent implements OnInit, OnDestroy {
     @ViewChild(ChatRoomComponent) private readonly chatComponent!: ChatRoomComponent;

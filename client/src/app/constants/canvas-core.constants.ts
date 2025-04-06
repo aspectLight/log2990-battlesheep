@@ -2,7 +2,7 @@ import { CanvasContainerConfig, DragDataTransfer } from '@app/interfaces/canvas.
 import { ItemTrackingConfig } from '@app/interfaces/game.interface';
 import { PathRenderOptions, TileRenderOptions } from '@app/types/canvas.type';
 
-export const CANVAS_DIMENSION_PX = 500;
+export const CANVAS_DIMENSION_PX = 600;
 
 export const DOM_ELEMENT_TYPES = {
     div: 'div',

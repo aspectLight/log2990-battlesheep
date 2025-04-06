@@ -1,9 +1,27 @@
-<div class="game-actions">
-    <button class="end-turn-button" (click)="endTurn()" [disabled]="!isMyTurn()" [title]="isMyTurn() ? 'Terminer votre tour' : 'Attendez votre tour'">
-        Terminer le tour
-    </button>
+<div class="game-actions-container">
+    <div class="turn-status" [class.my-turn]="isMyTurn()">
+        <div class="status-indicator">
+            <i class="material-icons">{{ isMyTurn() ? 'play_circle_filled' : 'hourglass_empty' }}</i>
+            <span class="status-text">{{ isMyTurn() ? 'Votre tour' : 'En attente' }}</span>
+        </div>
+    </div>
 
-    <button class="abandon-button" (click)="abandonGame()">Abandonner la partie</button>
+    <div class="game-actions">
+        <button
+            class="end-turn-button"
+            (click)="endTurn()"
+            [disabled]="!isMyTurn()"
+            [title]="isMyTurn() ? 'Terminer votre tour' : 'Attendez votre tour'"
+        >
+            <i class="material-icons">skip_next</i>
+            <span class="button-text">Terminer le tour</span>
+        </button>
+
+        <button class="abandon-button" (click)="abandonGame()">
+            <i class="material-icons">exit_to_app</i>
+            <span class="button-text">Abandonner</span>
+        </button>
+    </div>
 </div>
 
 <app-notification-dialog></app-notification-dialog>

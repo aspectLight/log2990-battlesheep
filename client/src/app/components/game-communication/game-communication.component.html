@@ -1,14 +1,14 @@
 <div class="game-communication-container">
     <div class="tabs">
         <button class="tab" [class.active]="isActiveTab(tabs.Chat)" (click)="setActiveTab(tabs.Chat)">
-            <i class="fa fa-comments"></i>
+            <i class="material-icons">chat</i>
             <span class="tab-label">Chat</span>
             @if (unreadChatMessages() > 0) {
             <span class="notification-badge">{{ unreadChatMessages() }}</span>
             }
         </button>
         <button class="tab" [class.active]="isActiveTab(tabs.Journal)" (click)="setActiveTab(tabs.Journal)">
-            <i class="fa fa-book"></i>
+            <i class="material-icons">history</i>
             <span class="tab-label">Journal</span>
             @if (unreadJournalEntries() > 0) {
             <span class="notification-badge">{{ unreadJournalEntries() }}</span>
@@ -17,14 +17,11 @@
     </div>
 
     <div class="tab-content">
-        @if (isActiveTab(tabs.Chat)) {
-        <div class="tab-pane">
+        <div class="tab-pane" [style.display]="isActiveTab(tabs.Chat) ? 'block' : 'none'">
             <app-chat-room></app-chat-room>
         </div>
-        } @if (isActiveTab(tabs.Journal)) {
-        <div class="tab-pane">
+        <div class="tab-pane" [style.display]="isActiveTab(tabs.Journal) ? 'block' : 'none'">
             <app-game-journal></app-game-journal>
         </div>
-        }
     </div>
 </div>

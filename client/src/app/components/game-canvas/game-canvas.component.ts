@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, Injector, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { TileInfoComponent } from '@app/components/tile-info/tile-info.component';
+import { CANVAS_DIMENSION_PX } from '@app/constants/canvas-core.constants';
 import { KeyboardKey, PlayerMovementState } from '@app/enums/game.enum';
 import { CanvasLayers } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
@@ -27,6 +28,8 @@ export class GameCanvasComponent implements AfterViewInit {
     @ViewChild('pathCanvas') private readonly pathCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('avatarCanvas') private readonly avatarCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
+
+    readonly canvasDimension = CANVAS_DIMENSION_PX;
 
     readonly gameRenderer = inject(GameCanvasRendererService);
     readonly gameCanvasController = inject(GameCanvasControllerService);

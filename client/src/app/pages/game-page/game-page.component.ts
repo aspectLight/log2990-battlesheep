@@ -11,6 +11,7 @@ import { GamePlayerPanelComponent } from '@app/components/game-player-panel/game
 import { GamePlayersListComponent } from '@app/components/game-players-list/game-players-list.component';
 import { GameTimerComponent } from '@app/components/game-timer/game-timer.component';
 import { GameplayActionsComponent } from '@app/components/gameplay-actions/gameplay-actions.component';
+import { InventoryComponent } from '@app/components/inventory/inventory.component';
 import { NextPlayerNotificationComponent } from '@app/components/next-player-notification/next-player-notification.component';
 import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
@@ -40,7 +41,7 @@ import { Subject, takeUntil } from 'rxjs';
         GamePlayerPanelComponent,
         GameActionsComponent,
         NextPlayerNotificationComponent,
-        // InventoryComponent,
+        InventoryComponent,
         NotificationDialogComponent,
         DebugModeIndicatorComponent,
         GameplayActionsComponent,

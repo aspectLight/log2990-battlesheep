@@ -1,9 +1,12 @@
 <div class="journal-container">
     <div class="journal-header">
-        <h2>Journal de jeu</h2>
+        <h2>
+            <i class="material-icons">history</i>
+            Journal de jeu
+        </h2>
         <button class="filter-button" (click)="toggleMyMessages()" [class.active]="showOnlyMyMessages()">
-            <i class="fa fa-filter"></i>
-            {{ showOnlyMyMessages() ? 'Tous les messages' : 'Mes messages' }}
+            <i class="material-icons">{{ showOnlyMyMessages() ? 'filter_list_off' : 'filter_list' }}</i>
+            <span>{{ showOnlyMyMessages() ? 'Tous les messages' : 'Mes messages' }}</span>
         </button>
     </div>
     <div class="journal-entries" #journalEntries>

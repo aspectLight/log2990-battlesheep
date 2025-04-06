@@ -1,6 +1,10 @@
 <div class="players-list">
-    <h2>Joueurs</h2>
-    <div class="players-content">
+    <div class="players-header">
+        <i class="material-icons">people</i>
+        <span>Joueurs</span>
+    </div>
+
+    <div class="players-content" #playersContent>
         @for (player of players(); track player.id) {
         <app-game-player-display
             [player]="player"
@@ -10,6 +14,7 @@
         />
         } @empty {
         <div class="no-players">
+            <i class="material-icons">person_off</i>
             <p>Aucun joueur dans la partie</p>
         </div>
         }

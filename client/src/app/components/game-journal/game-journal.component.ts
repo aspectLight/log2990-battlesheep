@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewChecked, AfterViewInit, Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { JOURNAL_ENTRY_CLASS_MAP, JOURNAL_ENTRY_ICON_MAP } from '@app/constants/journal-ui.constants';
 import { JournalEventType } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/journal.interface';
@@ -12,7 +13,7 @@ import { takeUntil } from 'rxjs/operators';
     selector: 'app-game-journal',
     templateUrl: './game-journal.component.html',
     styleUrls: ['./game-journal.component.scss'],
-    imports: [CommonModule],
+    imports: [CommonModule, MatIconModule],
 })
 export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
     @ViewChild('journalEntries') private readonly entriesContainer: ElementRef;
@@ -35,14 +36,21 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
     private readonly gameJournalService = inject(GameJournalService);
     private readonly socketClient = inject(SocketClientService);
     private shouldAutoScroll = true;
+    private userHasScrolledUp = false;
     private mutationObserver: MutationObserver;
+    private isInitialLoad = true;
 
     ngOnInit(): void {
         this.gameJournalService
             .getEntries()
             .pipe(takeUntil(this.destroy$))
             .subscribe((entries) => {
+                const hadEntries = this.entries().length > 0;
                 this.entries.set(entries);
+
+                if (!hadEntries || (!this.userHasScrolledUp && this.shouldAutoScroll)) {
+                    setTimeout(() => this.scrollToBottom(), 0);
+                }
             });
     }
 
@@ -50,12 +58,15 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
         this.scrollToBottom();
         this.setupScrollListener();
         this.observeContentChanges();
+        this.checkForOverflow();
+        this.isInitialLoad = false;
     }
 
     ngAfterViewChecked(): void {
-        if (this.shouldAutoScroll) {
+        if ((this.shouldAutoScroll && !this.userHasScrolledUp) || this.isInitialLoad) {
             this.scrollToBottom();
         }
+        this.checkForOverflow();
     }
 
     ngOnDestroy(): void {
@@ -69,9 +80,11 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
 
     toggleMyMessages(): void {
         this.showOnlyMyMessages.update((value) => !value);
+
         setTimeout(() => {
-            this.shouldAutoScroll = true;
-            this.scrollToBottom();
+            if (!this.userHasScrolledUp) {
+                this.scrollToBottom();
+            }
         });
     }
 
@@ -98,8 +111,17 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
         if (this.entriesContainer) {
             this.entriesContainer.nativeElement.addEventListener('scroll', () => {
                 const element = this.entriesContainer.nativeElement;
-                const isAtBottom = element.scrollHeight - element.scrollTop - element.clientHeight <= 1;
+                const distanceFromBottom = element.scrollHeight - element.scrollTop - element.clientHeight;
+
+                const isAtBottom = distanceFromBottom <= 1;
+
                 this.shouldAutoScroll = isAtBottom;
+
+                if (!isAtBottom) {
+                    this.userHasScrolledUp = true;
+                } else {
+                    this.userHasScrolledUp = false;
+                }
             });
         }
     }
@@ -107,7 +129,7 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
     private observeContentChanges(): void {
         if (this.entriesContainer) {
             this.mutationObserver = new MutationObserver(() => {
-                if (this.shouldAutoScroll) {
+                if (this.shouldAutoScroll && !this.userHasScrolledUp) {
                     this.scrollToBottom();
                 }
             });
@@ -129,5 +151,18 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
         const currentPlayerName = this.gameJournalService.getPlayerNameById(this.socketClient.getSocketId() ?? '');
 
         return entry.message.includes(currentPlayerName);
+    }
+
+    private checkForOverflow(): void {
+        if (this.entriesContainer) {
+            const element = this.entriesContainer.nativeElement;
+            const isOverflowing = element.scrollHeight > element.clientHeight;
+
+            if (isOverflowing) {
+                element.classList.add('overflowing');
+            } else {
+                element.classList.remove('overflowing');
+            }
+        }
     }
 }

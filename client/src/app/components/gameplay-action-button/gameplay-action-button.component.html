@@ -12,11 +12,14 @@
 >
     <div class="action-content">
         <div class="action-icon">
-            <span class="icon-text">{{ getActionIcon() }}</span>
+            <i class="material-icons">{{ getActionIcon() }}</i>
         </div>
         <div class="action-details">
             <span class="action-label">{{ getActionLabel() }}</span>
-            <span class="position-badge">[{{ action().targetPosition.row }}, {{ action().targetPosition.col }}]</span>
+            <div class="action-position">
+                <i class="material-icons position-icon">place</i>
+                <span class="position-badge">[{{ action().targetPosition.row }}, {{ action().targetPosition.col }}]</span>
+            </div>
         </div>
     </div>
 </button>

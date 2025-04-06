@@ -1,4 +1,4 @@
-<div class="player-item" [class.active]="isCurrentPlayer()" [class.admin]="isAdmin()" [class.my-player]="isMyPlayer()">
+<div class="player-item" [class.active]="isCurrentPlayer()" [class.admin]="isAdmin()" [class.my-player]="isMyPlayer()" [class.threat]="isThreat()">
     <div class="player-info">
         <div class="player-name" [class.inactive-name]="player().hasAbandoned">
             {{ player().name }}
@@ -8,6 +8,8 @@
             <span class="current-turn-icon" title="Tour en cours">🎮</span>
             } @if (isMyPlayer()) {
             <span class="my-player-icon" title="Mon joueur">👤</span>
+            } @if (isThreat()) {
+            <span class="threat-icon" title="Menace">☠️</span>
             }
         </div>
     </div>

@@ -1,4 +1,4 @@
-<div class="canvas-container" role="application" aria-label="Canvas de jeu">
+<div class="canvas-container" role="application" aria-label="Canvas de jeu" [style.width.px]="canvasDimension" [style.height.px]="canvasDimension">
     <canvas #tilesCanvas class="canvas-layer" id="tiles-layer" tabindex="-1"></canvas>
     <canvas #itemsCanvas class="canvas-layer" id="items-layer" tabindex="-1"></canvas>
     <canvas #highlightCanvas class="canvas-layer" id="highlight-layer" tabindex="-1"></canvas>

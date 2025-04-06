@@ -1,170 +1,218 @@
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$label-color: #555555;
+$value-color: #222222;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+$accent-color: #4a90e2;
+$icon-color: #4caf50;
+$my-message-color: #e8f4fc;
+$other-message-color: #f0f0f0;
+
 .chat-container {
     display: flex;
     flex-direction: column;
-    width: 300px;
-    height: 400px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    background-color: #f9f9f9;
+    background-color: $panel-bg-color;
     font-family: 'Roboto', sans-serif;
-}
+    position: relative;
+    border-radius: $border-radius;
+    border: 1px solid $border-color;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.15s ease;
+    will-change: opacity;
 
-.chat-header {
-    padding: 10px;
-    background-color: #4a4a9c;
-    color: white;
-    text-align: center;
-    border-bottom: 1px solid #ddd;
-
-    h2 {
-        margin: 0;
-        font-size: 18px;
-    }
-
-    .chat-status {
-        font-size: 12px;
-        opacity: 0.8;
+    &:hover {
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
     }
 }
 
 .chat-messages {
-    flex: 1;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 50px; /* Match input container height */
     overflow-y: auto;
-    padding: 10px;
+    padding: $spacing-medium;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background-color: #f0f0f0;
+    gap: $spacing-medium;
+    background-color: $panel-bg-color;
+
+    /* Only show scrollbar when needed */
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    /* Only show scrollbar when hovering AND content overflows */
+    &:hover::-webkit-scrollbar {
+        display: none;
+    }
+
+    &:hover.overflowing::-webkit-scrollbar {
+        display: block;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: rgba(0, 0, 0, 0.2);
+        border-radius: 3px;
+    }
+
+    /* Firefox scrollbar */
+    scrollbar-width: none;
+    &.overflowing {
+        scrollbar-width: thin;
+    }
+    &.overflowing:hover {
+        scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    }
 }
 
 .message {
     max-width: 80%;
-    padding: 8px 12px;
-    border-radius: 12px;
-    animation: fadeIn 0.3s ease;
+    padding: $spacing-medium;
+    border-radius: $border-radius;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 
     .message-header {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 4px;
-        font-size: 12px;
+        margin-bottom: $spacing-small;
+        font-size: 0.8rem;
 
         .sender {
             font-weight: bold;
+            color: $accent-color;
         }
 
         .timestamp {
-            color: #888;
+            color: $label-color;
+            font-size: 0.75rem;
         }
     }
 
     .message-content {
         word-break: break-word;
+        font-size: 0.85rem;
+        color: $value-color;
     }
 }
 
 .my-message {
     align-self: flex-end;
-    background-color: #dcf8c6;
+    background-color: $my-message-color;
     border-bottom-right-radius: 4px;
 }
 
 .other-message {
     align-self: flex-start;
-    background-color: white;
+    background-color: $other-message-color;
     border-bottom-left-radius: 4px;
 }
 
 .input-container {
-    position: relative;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
     display: flex;
-    gap: 12px;
-    padding: 16px;
+    gap: $spacing-medium;
+    padding: $spacing-medium;
     align-items: center;
-    background-color: white;
-    border-top: 1px solid #ddd;
+    background-color: rgba(0, 0, 0, 0.02);
+    border-top: 1px solid $border-color;
+    height: 50px;
+    z-index: 5;
+}
 
-    input {
-        flex: 1;
-        min-width: 0;
-        padding: 8px 70px 8px 16px;
-        border-radius: 20px;
-        border: 1px solid #ccc;
-        outline: none;
+.input-wrapper {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
 
-        &:focus {
-            border-color: #007bff;
-        }
+.input-container input {
+    width: 100%;
+    padding: $spacing-medium 55px $spacing-medium $spacing-large;
+    border-radius: 20px;
+    border: 1px solid $border-color;
+    outline: none;
+    font-size: 0.9rem;
+
+    &:focus {
+        border-color: $accent-color;
+        box-shadow: 0 0 0 2px rgba($accent-color, 0.15);
+    }
+}
+
+.input-container button {
+    flex-shrink: 0;
+    padding: $spacing-medium $spacing-large;
+    border-radius: 20px;
+    border: none;
+    background-color: $accent-color;
+    color: white;
+    cursor: pointer;
+    min-width: 60px;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    transition: background-color 0.15s ease;
+
+    &:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        background-color: $label-color;
     }
 
-    button {
-        flex-shrink: 0;
-        padding: 8px 16px;
-        border-radius: 20px;
-        border: none;
-        background-color: #007bff;
-        color: white;
-        cursor: pointer;
-        min-width: 80px;
-        white-space: nowrap;
-        margin-left: auto;
-
-        &:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            background-color: #6c757d;
-        }
-
-        &:hover:not(:disabled) {
-            background-color: #0056b3;
-        }
+    &:hover:not(:disabled) {
+        background-color: darken($accent-color, 10%);
     }
 }
 
 .character-count {
     position: absolute;
-    right: 110px;
+    right: $spacing-large;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 12px;
-    color: #666;
+    font-size: 0.75rem;
+    color: $label-color;
     pointer-events: none;
+    z-index: 10;
 
     &.near-limit {
-        color: #ff4444;
-    }
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+        color: #dc3545;
     }
 }
 
 .error-message {
     width: 100%;
     color: #e74c3c;
-    font-size: 12px;
-    margin-top: 5px;
+    font-size: 0.75rem;
+    margin-top: $spacing-small;
     font-weight: bold;
-    padding: 4px 0;
+    padding: $spacing-small 0;
     text-align: left;
 }
 
 .user-info {
-    font-size: 12px;
-    margin-top: 4px;
-    color: white;
+    font-size: 0.75rem;
+    margin-top: $spacing-small;
+    color: $label-color;
 }
 
 .character-name {
     font-weight: bold;
-    color: #ffeb3b;
+    color: $accent-color;
 }

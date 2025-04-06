@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
 import { GAME_ACTION_NOTIFICATIONS } from '@app/constants/notification.constants';
@@ -12,7 +13,7 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
     selector: 'app-game-actions',
-    imports: [CommonModule, NotificationDialogComponent],
+    imports: [CommonModule, NotificationDialogComponent, MatIconModule],
     templateUrl: './game-actions.component.html',
     styleUrls: ['./game-actions.component.scss'],
 })

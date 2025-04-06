@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, Signal, computed, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { TIME_FORMAT } from '@app/constants/game-state.constants';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 
 @Component({
     selector: 'app-game-timer',
-    imports: [CommonModule],
+    imports: [CommonModule, MatIconModule],
     templateUrl: './game-timer.component.html',
     styleUrls: ['./game-timer.component.scss'],
 })

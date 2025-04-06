@@ -16,7 +16,7 @@ describe('GameplayActionsComponent', () => {
             targetPosition: { row: 1, col: 2 },
         },
         {
-            type: GameplayActionType.OpenDoor,
+            type: GameplayActionType.ToggleDoor,
             targetPosition: { row: 3, col: 4 },
         },
     ];
@@ -45,12 +45,13 @@ describe('GameplayActionsComponent', () => {
     it('should call performAction with correct parameters when onActionClick is called', () => {
         // Arrange
         const mockAction = mockActions[0];
+        const mockParams = { type: mockAction.type, targetPosition: mockAction.targetPosition };
 
         // Act
         component.onActionClick(mockAction);
 
         // Assert
-        expect(mockGameplayActionService.performAction).toHaveBeenCalledWith(mockAction.type, mockAction.targetPosition);
+        expect(mockGameplayActionService.performAction).toHaveBeenCalledWith(mockParams);
     });
 
     it('should correctly filter attack actions', () => {
