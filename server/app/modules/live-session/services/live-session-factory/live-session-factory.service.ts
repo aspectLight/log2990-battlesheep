@@ -132,6 +132,14 @@ export class LiveSessionFactory {
             return participants[0].id;
         }
 
+        // Count non-abandoned players
+        const activePlayerCount = participants.filter(p => !p.hasAbandoned).length;
+        
+        // If there's only one active player (the current one), return null
+        if (activePlayerCount <= 1) {
+            return null;
+        }
+
         for (let i = 1; i <= participants.length; i++) {
             const nextIndex = (currentPlayerIndex + i) % participants.length;
             const nextPlayer = participants[nextIndex];

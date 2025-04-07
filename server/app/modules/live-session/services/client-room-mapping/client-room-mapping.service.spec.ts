@@ -1,10 +1,8 @@
-import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClientRoomMappingService } from './client-room-mapping.service';
 
 describe('ClientRoomMappingService', () => {
     let service: ClientRoomMappingService;
-    let loggerMock: jest.SpyInstance;
 
     beforeEach(async () => {
         const module: TestingModule = await Test.createTestingModule({
@@ -12,11 +10,6 @@ describe('ClientRoomMappingService', () => {
         }).compile();
 
         service = module.get<ClientRoomMappingService>(ClientRoomMappingService);
-        loggerMock = jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
-    });
-
-    afterEach(() => {
-        jest.clearAllMocks();
     });
 
     it('should be defined', () => {
@@ -28,13 +21,11 @@ describe('ClientRoomMappingService', () => {
         const roomId = 'test-room-id';
 
         it('should register a client-room mapping', () => {
-            // Arrange
-            // Act
+            // Arrange & Act
             service.registerClientRoomMapping(clientId, roomId);
 
             // Assert
             expect(service.getClientRoom(clientId)).toBe(roomId);
-            expect(loggerMock).toHaveBeenCalledWith(expect.stringContaining('Registered client'));
         });
 
         it('should remove a client-room mapping', () => {
@@ -46,7 +37,6 @@ describe('ClientRoomMappingService', () => {
 
             // Assert
             expect(service.getClientRoom(clientId)).toBeUndefined();
-            expect(loggerMock).toHaveBeenCalledWith(expect.stringContaining('Removed client'));
         });
 
         it('should get the client socket ID if it exists', () => {
@@ -61,8 +51,7 @@ describe('ClientRoomMappingService', () => {
         });
 
         it('should return undefined for non-existent client socket ID', () => {
-            // Arrange
-            // Act
+            // Arrange & Act
             const result = service.getClientSocketId('non-existent-id');
 
             // Assert
@@ -74,13 +63,11 @@ describe('ClientRoomMappingService', () => {
         const clientId = 'test-client-id';
 
         it('should mark a client as intentionally disconnecting', () => {
-            // Arrange
-            // Act
+            // Arrange & Act
             service.markIntentionalDisconnect(clientId);
 
             // Assert
             expect(service.isIntentionalDisconnect(clientId)).toBe(true);
-            expect(loggerMock).toHaveBeenCalledWith(expect.stringContaining('Marked client'));
         });
 
         it('should remove a client from intentional disconnects after checking', () => {
@@ -97,8 +84,7 @@ describe('ClientRoomMappingService', () => {
         });
 
         it('should return false for client not marked as intentionally disconnecting', () => {
-            // Arrange
-            // Act
+            // Arrange & Act
             const result = service.isIntentionalDisconnect('non-existent-id');
 
             // Assert

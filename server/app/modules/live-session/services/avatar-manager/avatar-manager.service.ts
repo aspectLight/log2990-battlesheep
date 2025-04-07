@@ -8,7 +8,7 @@ export class AvatarManagerService {
     getAvailableAvatars(roomId: string): Avatar[] {
         const usedAvatars = this.usedAvatarsMap.get(roomId) || new Set<Avatar>();
 
-        const allAvatars = Object.values(Avatar).filter((value) => typeof value === 'number') as Avatar[];
+        const allAvatars = Object.values(Avatar);
 
         return allAvatars.filter((avatar) => !usedAvatars.has(avatar));
     }
