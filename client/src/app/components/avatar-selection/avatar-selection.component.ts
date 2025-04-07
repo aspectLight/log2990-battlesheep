@@ -19,6 +19,9 @@ export class AvatarSelectionComponent {
     readonly avatarDisplayNames = AVATAR_DISPLAY_NAMES;
     readonly avatarLore = AVATAR_LORE;
 
+    readonly showLore = signal(false);
+    readonly isLoreExpanded = signal(false);
+
     readonly currentIndex = computed(() => this.currentIndexSignal());
     readonly currentAvatarType = computed(() => this.avatars[this.currentIndex()] as Avatar);
     readonly currentAvatarImage = computed(() => AVATAR_IMAGES_PATHS[this.currentAvatarType()]);
@@ -29,36 +32,43 @@ export class AvatarSelectionComponent {
     readonly isCurrentAvatarSelected = computed(() => this.selectedAvatar() !== null && this.currentAvatarType() === this.selectedAvatar());
     readonly hasSelectedAvatar = computed(() => this.selectedAvatar() !== null);
 
-    readonly showLore = signal(false);
-    readonly isLoreExpanded = signal(false);
-
     private readonly currentIndexSignal: WritableSignal<number> = signal(0);
     private readonly lobbyFacade = inject(LobbyFacadeService);
 
     constructor(
         private readonly characterBuilderService: CharacterBuilderService,
-        readonly avatarAvailability: AvatarAvailabilityService,
+        private readonly avatarAvailability: AvatarAvailabilityService,
     ) {
         this.initializeSelectedAvatar();
     }
 
+    readonly isAvatarAvailable = (avatar: Avatar) => this.avatarAvailability.isAvatarAvailable(avatar);
+
     moveForward(): void {
-        if (this.isDisabled()) return;
+        if (this.isDisabled()) {
+            return;
+        }
         this.moveToIndex(this.getNextIndex());
     }
 
     moveBackward(): void {
-        if (this.isDisabled()) return;
+        if (this.isDisabled()) {
+            return;
+        }
         this.moveToIndex(this.getPreviousIndex());
     }
 
     selectCurrentAvatar(): void {
-        if (this.isDisabled() || !this.isCurrentAvatarAvailable() || this.isCurrentAvatarSelected()) return;
+        if (this.isDisabled() || !this.isCurrentAvatarAvailable() || this.isCurrentAvatarSelected()) {
+            return;
+        }
         this.selectAvatar(this.currentAvatarType());
     }
 
     selectDot(index: number): void {
-        if (this.isDisabled()) return;
+        if (this.isDisabled()) {
+            return;
+        }
         this.moveToIndex(index);
     }
 
@@ -78,6 +88,10 @@ export class AvatarSelectionComponent {
         this.isLoreExpanded.update((value) => !value);
     }
 
+    canSelectCurrentAvatar(): boolean {
+        return !this.isDisabled() && this.isCurrentAvatarAvailable() && !this.isCurrentAvatarSelected();
+    }
+
     private initializeSelectedAvatar(): void {
         const currentAvatar = this.selectedAvatar();
         if (currentAvatar) {
@@ -93,20 +107,26 @@ export class AvatarSelectionComponent {
     }
 
     private selectAvatar(avatar: Avatar): void {
-        if (this.avatarAvailability.isAvatarAvailable(avatar)) {
-            this.characterBuilderService.updateAvatar(avatar);
-
-            const roomId = this.lobbyFacade.roomId();
-            if (roomId) {
-                this.avatarAvailability.claimAvatar(roomId, avatar).then((success) => {
-                    if (!success) {
-                        this.findAndSelectNextAvailableAvatar();
-                    }
-                });
-            }
-        } else {
+        if (!this.avatarAvailability.isAvatarAvailable(avatar)) {
             this.findAndSelectNextAvailableAvatar();
+            return;
         }
+
+        this.characterBuilderService.updateAvatar(avatar);
+        this.attemptClaimAvatar(avatar);
+    }
+
+    private attemptClaimAvatar(avatar: Avatar): void {
+        const roomId = this.lobbyFacade.roomId();
+        if (!roomId) {
+            return;
+        }
+
+        this.avatarAvailability.claimAvatar(roomId, avatar).then((success) => {
+            if (!success) {
+                this.findAndSelectNextAvailableAvatar();
+            }
+        });
     }
 
     private findAndSelectNextAvailableAvatar(): void {

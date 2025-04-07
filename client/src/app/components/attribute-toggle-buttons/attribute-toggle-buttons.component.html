@@ -9,6 +9,7 @@
                 [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
                 (click)="toggleVitalityAttribute(attribute.Health)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
+                aria-label="Sélectionner l'attribut de santé"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--health">
                     <i class="material-icons attribute-card__icon">favorite</i>
@@ -31,6 +32,7 @@
                 [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
                 (click)="toggleVitalityAttribute(attribute.Speed)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
+                aria-label="Sélectionner l'attribut de vitesse"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--speed">
                     <i class="material-icons attribute-card__icon">bolt</i>
@@ -61,6 +63,7 @@
                 [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
                 (click)="toggleCombatAttribute(attribute.Attack)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
+                aria-label="Sélectionner l'attribut d'attaque"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--attack">
                     <i class="material-icons attribute-card__icon">gavel</i>
@@ -89,6 +92,7 @@
                 [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
                 (click)="toggleCombatAttribute(attribute.Defense)"
                 [disabled]="characterBuilderService.isCharacterLocked()"
+                aria-label="Sélectionner l'attribut de défense"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--defense">
                     <i class="material-icons attribute-card__icon">shield</i>

@@ -14,22 +14,23 @@ import { Attribute } from '@common/enums/attribute.enum';
 })
 export class AttributeToggleButtonsComponent {
     readonly attribute = Attribute;
-    readonly characterBuilderService = inject(CharacterBuilderService);
     readonly diceType = DiceTypeOverview;
-
-    readonly selectedVitalityAttributeSignal: WritableSignal<Attribute | null> = signal(null);
-    readonly selectedCombatAttributeSignal: WritableSignal<Attribute | null> = signal(null);
+    readonly characterBuilderService = inject(CharacterBuilderService);
 
     readonly selectedVitalityAttribute = computed(() => this.selectedVitalityAttributeSignal());
     readonly selectedCombatAttribute = computed(() => this.selectedCombatAttributeSignal());
+
+    private readonly selectedVitalityAttributeSignal: WritableSignal<Attribute | null> = signal(null);
+    private readonly selectedCombatAttributeSignal: WritableSignal<Attribute | null> = signal(null);
 
     constructor() {
         this.initializeAttributes();
     }
 
     toggleVitalityAttribute(attribute: Attribute): void {
-        if (this.characterBuilderService.isCharacterLocked()) return;
-        if (!VITALITY_ATTRIBUTES.includes(attribute)) return;
+        if (this.characterBuilderService.isCharacterLocked() || !VITALITY_ATTRIBUTES.includes(attribute)) {
+            return;
+        }
 
         const currentSelected = this.selectedVitalityAttributeSignal();
 
@@ -41,22 +42,17 @@ export class AttributeToggleButtonsComponent {
     }
 
     toggleCombatAttribute(attribute: Attribute): void {
-        if (this.characterBuilderService.isCharacterLocked()) return;
-        if (!COMBAT_ATTRIBUTES.includes(attribute)) return;
+        if (this.characterBuilderService.isCharacterLocked() || !COMBAT_ATTRIBUTES.includes(attribute)) {
+            return;
+        }
 
         const currentSelected = this.selectedCombatAttributeSignal();
 
         if (currentSelected === attribute) {
-            this.selectedCombatAttributeSignal.set(null);
-            this.characterBuilderService.setAttributeModifier(null);
+            this.deselectCombatAttribute();
         } else {
-            this.selectedCombatAttributeSignal.set(attribute);
-            this.characterBuilderService.setAttributeModifier(attribute);
+            this.selectCombatAttribute(attribute);
         }
-    }
-
-    isAttributeSelected(attribute: Attribute): boolean {
-        return attribute === this.selectedVitalityAttribute() || attribute === this.selectedCombatAttribute();
     }
 
     private initializeAttributes(): void {
@@ -84,5 +80,15 @@ export class AttributeToggleButtonsComponent {
         this.selectedVitalityAttributeSignal.set(newAttribute);
         this.characterBuilderService.updateAttribute(newAttribute, this.characterBuilderService.attributes()[newAttribute] + ATTRIBUTE_BONUS);
         this.characterBuilderService.setVitalityAttributeSelected(true);
+    }
+
+    private deselectCombatAttribute(): void {
+        this.selectedCombatAttributeSignal.set(null);
+        this.characterBuilderService.setAttributeModifier(null);
+    }
+
+    private selectCombatAttribute(attribute: Attribute): void {
+        this.selectedCombatAttributeSignal.set(attribute);
+        this.characterBuilderService.setAttributeModifier(attribute);
     }
 }
