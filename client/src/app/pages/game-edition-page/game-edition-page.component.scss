@@ -1,0 +1,258 @@
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+$accent-color: #4a90e2;
+$success-color: #0084ff;
+
+// Button Colors
+$red-primary: #d32f2f;
+$red-dark: #b71c1c;
+$green-primary: #388e3c;
+$green-dark: #1b5e20;
+$blue-primary: #1976d2;
+$blue-dark: #0d47a1;
+
+// Main grid layout
+.game-edition-page {
+    display: grid;
+    grid-template-columns: minmax(300px, 1.5fr) 2fr minmax(300px, 1.5fr);
+    grid-template-rows: 1fr;
+    grid-template-areas: 'left-panel canvas right-panel';
+    gap: 10px;
+    height: 100vh;
+    width: 100vw;
+    padding: 10px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+}
+
+// Left panel containing metadata form, tile picker, and draggable items
+.left-panel {
+    grid-area: left-panel;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 10px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+// Left panel components
+app-editor-metadata-form {
+    height: 35%;
+    min-height: 0;
+    max-height: 35%;
+    overflow: hidden;
+}
+
+app-editor-tile-picker {
+    height: 25%;
+    min-height: 0;
+    max-height: 25%;
+    overflow: hidden;
+}
+
+app-draggable-item-list {
+    height: 40%;
+    min-height: 0;
+    max-height: 40%;
+    overflow: hidden;
+}
+
+// Canvas area
+app-edition-canvas {
+    grid-area: canvas;
+    justify-self: center;
+    align-self: center;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+// Right panel containing controls
+.right-panel {
+    grid-area: right-panel;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 10px;
+    overflow: hidden;
+}
+
+// Actions container (controls and validation)
+.actions-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow: auto;
+}
+
+// Action panels (controls and validation)
+.action-panel {
+    background-color: $panel-bg-color;
+    border-radius: $border-radius;
+    border: 1px solid $border-color;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+
+    &.validation-panel {
+        .panel-header {
+            i.material-icons {
+                color: $success-color;
+            }
+        }
+    }
+}
+
+// Panel headers
+.panel-header {
+    padding: $spacing-medium;
+    background-color: $panel-bg-color;
+    color: $title-color;
+    border-bottom: 1px solid $border-color;
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+
+    i.material-icons {
+        margin-right: $spacing-small;
+        color: $accent-color;
+        font-size: 1.1rem;
+    }
+}
+
+// Button container
+.button-container {
+    display: flex;
+    align-items: center;
+    gap: $spacing-large;
+    padding: $spacing-large;
+}
+
+// Validation container
+.validation-container {
+    padding: $spacing-large;
+}
+
+// Button styling
+.action-button {
+    display: flex;
+    align-items: center;
+    gap: $spacing-medium;
+    border: none;
+    border-radius: $border-radius;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: $spacing-medium $spacing-large;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+    .material-icons {
+        font-size: 18px;
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(1px);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+}
+
+// Back button styling
+.back-button {
+    background-color: $blue-primary;
+    color: white;
+    box-shadow: 0 2px 4px rgba($blue-primary, 0.3);
+
+    &:hover {
+        background-color: $blue-dark;
+        box-shadow: 0 4px 8px rgba($blue-primary, 0.4);
+        transform: translateY(-1px);
+    }
+
+    &:focus {
+        box-shadow: 0 0 0 2px rgba($blue-primary, 0.5);
+    }
+}
+
+// Reset button styling
+.reset-button {
+    background-color: $red-primary;
+    color: white;
+    box-shadow: 0 2px 4px rgba($red-primary, 0.3);
+
+    &:hover {
+        background-color: $red-dark;
+        box-shadow: 0 4px 8px rgba($red-primary, 0.4);
+        transform: translateY(-1px);
+    }
+
+    &:focus {
+        box-shadow: 0 0 0 2px rgba($red-primary, 0.5);
+    }
+}
+
+// Save button styling
+.save-button {
+    background-color: $green-primary;
+    color: white;
+    box-shadow: 0 2px 4px rgba($green-primary, 0.3);
+
+    &:hover:not(:disabled) {
+        background-color: $green-dark;
+        box-shadow: 0 4px 8px rgba($green-primary, 0.4);
+        transform: translateY(-1px);
+    }
+
+    &:focus {
+        box-shadow: 0 0 0 2px rgba($green-primary, 0.5);
+    }
+
+    &:disabled {
+        background-color: #a0a0a0;
+        color: #e0e0e0;
+        cursor: not-allowed;
+        box-shadow: none;
+        opacity: 0.7;
+
+        &:hover {
+            transform: none;
+            box-shadow: none;
+        }
+    }
+}
+
+// Ensure no scrollbars on the root body/html
+body,
+html {
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+// Responsive adjustments for smaller screens
+@media (max-width: 768px) {
+    .game-edition-page {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            'left-panel'
+            'canvas'
+            'right-panel';
+        height: auto;
+        overflow: auto;
+    }
+}

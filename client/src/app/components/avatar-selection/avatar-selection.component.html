@@ -14,7 +14,7 @@
 
     <div class="avatar-selection">
         <button class="avatar-selection__button avatar-selection__button--back" (click)="moveBackward()" [disabled]="isDisabled()">
-            <span>Revenir</span>
+            <span>←</span>
         </button>
 
         @if(currentAvatarImage()) {
@@ -36,7 +36,13 @@
                 class="avatar-selection__image"
                 [src]="currentAvatarImage()"
                 [alt]="currentAvatarType()"
-                [title]="getAvatarName(currentAvatarType())"
+                [title]="
+                    isCurrentAvatarAvailable() && !isCurrentAvatarSelected() && !isDisabled()
+                        ? 'Cliquer pour sélectionner ' + getAvatarName(currentAvatarType())
+                        : getAvatarName(currentAvatarType())
+                "
+                (click)="selectCurrentAvatar()"
+                [style.cursor]="!isDisabled() && isCurrentAvatarAvailable() && !isCurrentAvatarSelected() ? 'pointer' : 'default'"
             />
 
             @if(showLore()) {
@@ -52,10 +58,10 @@
                 <div class="avatar-selection__lock-message">
                     @if(currentAvatarOwner()) {
                     <span
-                        >Déjà sélectionné par <strong>{{ currentAvatarOwner()?.name }}</strong></span
+                        >Déjà pris par <strong>{{ currentAvatarOwner()?.name }}</strong></span
                     >
                     } @else {
-                    <span>Déjà sélectionné par un autre joueur</span>
+                    <span>Déjà pris</span>
                     }
                 </div>
             </div>
@@ -79,7 +85,7 @@
         }
 
         <button class="avatar-selection__button avatar-selection__button--next" (click)="moveForward()" [disabled]="isDisabled()">
-            <span>Suivant</span>
+            <span>→</span>
         </button>
     </div>
 </div>

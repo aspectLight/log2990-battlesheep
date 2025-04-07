@@ -146,6 +146,7 @@ export class EditionBoardService implements OnDestroy {
         if (!removed) return null;
 
         await this.addItemToBoard({
+            id: currentItem.id,
             type: currentItem.type,
             position: targetPosition,
         });

@@ -10,6 +10,7 @@ import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject, takeUntil } from 'rxjs';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable({
     providedIn: 'root',
@@ -212,6 +213,7 @@ export class GameBoardService implements OnDestroy {
 
     private createItemObject(element: BoardElement, position: Position): CanvasItem {
         return {
+            id: uuidv4(),
             type: element.itemType as ItemType,
             position: { ...position },
         };

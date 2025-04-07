@@ -21,8 +21,9 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
     readonly nameMaxLength = GAME_METADATA.name.maxLength;
     readonly descriptionMaxLength = GAME_METADATA.description.maxLength;
 
-    readonly nameLength = computed(() => this.form?.get(GAME_EDITOR_FORM_CONTROLS.name)?.value?.length || 0);
-    readonly descriptionLength = computed(() => this.form?.get(GAME_EDITOR_FORM_CONTROLS.description)?.value?.length || 0);
+    // Character count signals
+    readonly nameFieldLength = signal<number>(0);
+    readonly descriptionFieldLength = signal<number>(0);
 
     private readonly destroy$ = new Subject<void>();
 
@@ -38,12 +39,22 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
         if (!this.hasError()) {
             this.setupFormSubscriptions();
             this.setupMetadataSubscription();
+            this.updateCharacterCounts();
         }
     }
 
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
+    }
+
+    // Public methods to access the character counts for the template
+    nameLength(): number {
+        return this.nameFieldLength();
+    }
+
+    descriptionLength(): number {
+        return this.descriptionFieldLength();
     }
 
     private initializeForm(): void {
@@ -91,9 +102,15 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
             return;
         }
 
-        nameControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => this.metadataService.updateName(value));
+        nameControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => {
+            this.metadataService.updateName(value);
+            this.nameFieldLength.set(value.length);
+        });
 
-        descriptionControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => this.metadataService.updateDescription(value));
+        descriptionControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => {
+            this.metadataService.updateDescription(value);
+            this.descriptionFieldLength.set(value.length);
+        });
     }
 
     private setupMetadataSubscription(): void {
@@ -102,6 +119,15 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe((metadata) => {
                 this.form.patchValue(metadata, { emitEvent: false });
+                this.updateCharacterCounts();
             });
+    }
+
+    private updateCharacterCounts(): void {
+        const nameValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.name)?.value || '';
+        const descriptionValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.description)?.value || '';
+
+        this.nameFieldLength.set(nameValue.length);
+        this.descriptionFieldLength.set(descriptionValue.length);
     }
 }

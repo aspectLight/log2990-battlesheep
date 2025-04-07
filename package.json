@@ -10,6 +10,10 @@
     "start": "concurrently \"npm run start:client\" \"npm run start:server\""
   },
   "devDependencies": {
+    "@types/uuid": "^10.0.0",
     "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "uuid": "^11.1.0"
   }
 }

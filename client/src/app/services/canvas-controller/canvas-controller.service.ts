@@ -97,9 +97,8 @@ export class CanvasControllerService {
 
         const item = this.boardStateService.findItemAtPosition(position);
         if (item) {
-            const itemIndex = this.findItemIndex(position);
-            this.dragState.selectedItem = { type: item.type, position };
-            this.dragState.itemIndex = itemIndex;
+            this.dragState.selectedItem = { ...item };
+            this.dragState.itemId = item.id;
             return;
         }
 
@@ -128,12 +127,12 @@ export class CanvasControllerService {
     }
 
     private async handleItemDrag(position: Position): Promise<void> {
-        if (!this.dragState.isMouseDown || !this.dragState.selectedItem || this.dragState.itemIndex === undefined) {
+        if (!this.dragState.isMouseDown || !this.dragState.selectedItem || !this.dragState.itemId) {
             return;
         }
 
         const items = this.boardStateService.items();
-        const currentItem = items[this.dragState.itemIndex];
+        const currentItem = items.find((item) => item.id === this.dragState.itemId);
 
         if (!currentItem) {
             this.resetDragState();
@@ -146,11 +145,6 @@ export class CanvasControllerService {
         if (newPosition) {
             this.dragState.selectedItem.position = newPosition;
         }
-    }
-
-    private findItemIndex(position: Position): number {
-        const items = this.boardStateService.items();
-        return items.findIndex((item) => item.position.row === position.row && item.position.col === position.col);
     }
 
     private async handleTilePlacement(position: Position): Promise<void> {
@@ -202,7 +196,7 @@ export class CanvasControllerService {
             lastPosition: null,
             selectedItem: null,
             button: null,
-            itemIndex: undefined,
+            itemId: undefined,
         };
     }
 

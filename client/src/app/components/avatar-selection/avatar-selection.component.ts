@@ -53,7 +53,7 @@ export class AvatarSelectionComponent {
     }
 
     selectCurrentAvatar(): void {
-        if (this.isDisabled() || !this.isCurrentAvatarAvailable()) return;
+        if (this.isDisabled() || !this.isCurrentAvatarAvailable() || this.isCurrentAvatarSelected()) return;
         this.selectAvatar(this.currentAvatarType());
     }
 

@@ -1,8 +1,11 @@
 $canvas-z-index-base: 1;
 $loading-spinner-size: 50px;
 $loading-spinner-border-size: 5px;
-$loading-spinner-color: #3498db;
-$loading-bg-color: rgba(0, 0, 0, 0.5);
+$accent-color: #4a90e2;
+$loading-bg-color: rgba(0, 0, 0, 0.75);
+$border-radius: 8px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
 
 .canvas-container {
     position: relative;
@@ -21,6 +24,9 @@ $loading-bg-color: rgba(0, 0, 0, 0.5);
     left: 0;
     width: 100%;
     height: 100%;
+    /* Browser-specific rendering properties for pixelated effect */
+    -ms-interpolation-mode: nearest-neighbor;
+    image-rendering: -webkit-optimize-contrast;
     image-rendering: pixelated;
     background-color: transparent !important;
     transform: translateZ(0);
@@ -76,21 +82,29 @@ $loading-bg-color: rgba(0, 0, 0, 0.5);
     justify-content: center;
     align-items: center;
     z-index: 1000;
+    animation: fadeIn 0.3s ease-in-out;
 }
 
 .loading-spinner {
     width: $loading-spinner-size;
     height: $loading-spinner-size;
-    border: $loading-spinner-border-size solid #f3f3f3;
-    border-top: $loading-spinner-border-size solid $loading-spinner-color;
+    border: $loading-spinner-border-size solid rgba(255, 255, 255, 0.2);
+    border-top: $loading-spinner-border-size solid $accent-color;
     border-radius: 50%;
-    animation: spin 2s linear infinite;
-    margin-bottom: 10px;
+    animation: spin 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+    margin-bottom: $spacing-medium;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .loading-text {
     color: white;
-    font-size: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    padding: $spacing-medium $spacing-large;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: $border-radius;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 @keyframes spin {
@@ -99,5 +113,14 @@ $loading-bg-color: rgba(0, 0, 0, 0.5);
     }
     100% {
         transform: rotate(360deg);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
     }
 }

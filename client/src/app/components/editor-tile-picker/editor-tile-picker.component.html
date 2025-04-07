@@ -1,17 +1,25 @@
-<div class="tile-picker">
-    @for (tile of availableTiles; track $index) {
-    <button
-        type="button"
-        class="tile-button"
-        [class.selected]="isSelected(tile)"
-        (click)="onSelectTile(tile)"
-        [title]="titles[tile]"
-        [attr.aria-label]="labels[tile]"
-    >
-        <div class="tile-image-container">
-            <img [src]="getTileImagePath(tile)" [alt]="labels[tile]" class="tile-image" width="48" height="48" />
+<div class="draggable-items-container">
+    <div class="items-header">
+        <i class="material-icons">grid_view</i>
+        Tile Selection
+    </div>
+    <div class="draggable-items-list">
+        @for (tile of availableTiles; track $index) {
+        <div class="item-wrapper">
+            <button
+                type="button"
+                class="tile-item"
+                [class.selected]="isSelected(tile)"
+                (click)="onSelectTile(tile)"
+                [title]="titles[tile]"
+                [attr.aria-label]="labels[tile]"
+            >
+                <div class="tile-image-container">
+                    <img [src]="getTileImagePath(tile)" [alt]="labels[tile]" class="tile-image" />
+                </div>
+                <span class="visually-hidden">{{ labels[tile] }}</span>
+            </button>
         </div>
-        <span class="visually-hidden">{{ labels[tile] }}</span>
-    </button>
-    }
+        }
+    </div>
 </div>

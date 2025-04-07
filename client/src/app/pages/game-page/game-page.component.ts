@@ -22,6 +22,7 @@ import { NotificationContextType } from '@app/enums/notification.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
+import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { NotificationService } from '@app/services/notification/notification.service';
@@ -63,6 +64,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
     private readonly destroy$ = new Subject<void>();
     private readonly chatPlayerContext = inject(ChatPlayerContextService);
     private readonly chatService = inject(ChatRoomService);
+    private readonly gameJournalService = inject(GameJournalService);
     private myId: string | null = null;
 
     @HostListener('window:beforeunload', ['$event'])
@@ -82,6 +84,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
         this.destroy$.next();
         this.destroy$.complete();
         this.gameCleanupService.cleanupGameState();
+        this.gameJournalService.clear();
     }
 
     private checkForRefresh(): void {
@@ -96,6 +99,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
     private redirectToHomeOnRefresh(): void {
         this.gameCleanupService.cleanupGameState();
         this.chatService.clearMessages();
+        this.gameJournalService.clear();
         this.notificationNavigationService.showWarningAndNavigate(GAME_DISCONNECTED_MESSAGES.title, GAME_DISCONNECTED_MESSAGES.message, ROUTES.home);
     }
 
@@ -134,6 +138,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
         });
 
         this.gameCleanupService.cleanupGameState();
+        this.gameJournalService.clear();
 
         setTimeout(() => {
             this.router.navigate([ROUTES.home]);

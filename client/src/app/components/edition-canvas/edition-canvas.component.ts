@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
-import { TOOLTIP_DELAY } from '@app/constants/canvas-core.constants';
+import { CANVAS_DIMENSION_PX, TOOLTIP_DELAY } from '@app/constants/canvas-core.constants';
 import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
 import { CanvasEvent, TooltipInfo } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
@@ -19,6 +19,7 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
     @ViewChild('itemsCanvas') private readonly itemsCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
+    readonly canvasDimension = CANVAS_DIMENSION_PX;
     readonly editionRenderer = inject(EditionCanvasRendererService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.editionRenderer.isReady());

@@ -1,5 +1,6 @@
 import { inject, Injectable, Signal } from '@angular/core';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { v4 as uuidv4 } from 'uuid';
 
 import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
 import { BoardConfig, ContainerConfig, ContainerItem, GameEditionConfig, Position } from '@app/interfaces/game.interface';
@@ -60,6 +61,7 @@ export class BoardContainerMediator {
         if (this.boardStateService.findItemAtPosition(targetPosition)) return;
 
         await this.boardService.addItemToBoard({
+            id: uuidv4(),
             type,
             position: targetPosition,
         });
@@ -156,6 +158,7 @@ export class BoardContainerMediator {
         if (!removed) return;
 
         await this.boardService.addItemToBoard({
+            id: item.id,
             type: item.type,
             position: to,
         });

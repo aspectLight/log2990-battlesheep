@@ -21,6 +21,7 @@ export interface TerrainTile {
 }
 
 export interface WorldObject {
+    id: string;
     position: GridCoordinate;
     type: string;
 }
@@ -71,7 +72,6 @@ export interface BoardState {
 }
 
 export interface BoardValidationState {
-    flagRequirement: boolean;
     spawnPointRequirements: boolean;
     minimumItemsRequirements: boolean;
     doorRequirements: boolean;

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { v4 as uuidv4 } from 'uuid';
 
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
 import { BoardConfig, Position } from '@app/interfaces/game.interface';
@@ -39,6 +40,7 @@ export class GameInitMapper {
 
     private mapObjectsToItems(objects: WorldObjectDto[]): CanvasItem[] {
         return objects.map((obj: WorldObjectDto) => ({
+            id: uuidv4(),
             type: obj.type,
             position: this.mapGridCoordinateToPosition(obj.position),
         }));

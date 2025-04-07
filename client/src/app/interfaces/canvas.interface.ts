@@ -50,6 +50,7 @@ export interface CanvasTile {
 }
 
 export interface CanvasItem {
+    id: string;
     position: Position;
     type: ItemType;
 }
@@ -71,7 +72,7 @@ export interface DragState {
     lastPosition: Position | null;
     selectedItem: CanvasItem | null;
     button: MouseButton | null;
-    itemIndex?: number;
+    itemId?: string;
 }
 
 export interface CellDimensions {

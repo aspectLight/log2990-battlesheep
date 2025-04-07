@@ -133,9 +133,29 @@ export class GameCanvasComponent implements AfterViewInit {
             interactionCanvas: this.interactionCanvasRef.nativeElement,
         };
 
+        this.configurePixelatedRendering(canvasLayers);
         this.gameRenderer.initializeCanvasLayers(canvasLayers).then(() => {
             this.isInitializedSignal.set(true);
             this.highlightMediator.initialize();
+        });
+    }
+
+    private configurePixelatedRendering(canvasLayers: CanvasLayers): void {
+        Object.values(canvasLayers).forEach((canvas) => {
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.imageSmoothingEnabled = false;
+
+                const customCtx = ctx as CanvasRenderingContext2D & {
+                    mozImageSmoothingEnabled?: boolean;
+                    webkitImageSmoothingEnabled?: boolean;
+                    msImageSmoothingEnabled?: boolean;
+                };
+
+                if ('mozImageSmoothingEnabled' in customCtx) customCtx.mozImageSmoothingEnabled = false;
+                if ('webkitImageSmoothingEnabled' in customCtx) customCtx.webkitImageSmoothingEnabled = false;
+                if ('msImageSmoothingEnabled' in customCtx) customCtx.msImageSmoothingEnabled = false;
+            }
         });
     }
 

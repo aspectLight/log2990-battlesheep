@@ -144,6 +144,26 @@ export const GAME_ADMIN_NOTIFICATIONS = {
         cancelText: 'Annuler',
         contextType: NotificationContextType.Admin,
     },
+    confirmReset: {
+        type: NotificationType.Warning,
+        title: 'Réinitialiser le jeu',
+        message: 'Êtes-vous sûr de vouloir réinitialiser le jeu ? Toutes les modifications non enregistrées seront perdues.',
+        dismissable: true,
+        confirmable: true,
+        confirmText: 'Réinitialiser',
+        cancelText: 'Annuler',
+        contextType: NotificationContextType.Game,
+    },
+    confirmNavigateBack: {
+        type: NotificationType.Warning,
+        title: 'Quitter la page',
+        message: 'Êtes-vous sûr de vouloir quitter cette page? Les modifications non sauvegardées seront perdues.',
+        dismissable: true,
+        confirmable: true,
+        confirmText: 'Quitter',
+        cancelText: 'Annuler',
+        contextType: NotificationContextType.Game,
+    },
 } as const;
 
 export const NOTIFICATION_TIMEOUT_MS = 5000;

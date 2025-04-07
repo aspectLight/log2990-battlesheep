@@ -4,9 +4,6 @@ import { ElementInfo } from '@app/interfaces/element-info.interface';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
-/**
- * Display text templates for game elements
- */
 export const DESCRIPTION_TEMPLATES = {
     playerStats: (combatsWon: number, actionsPerRound: number): string =>
         `Combat gagnés: ${combatsWon || 0}\nActions par tour: ${actionsPerRound || 1}`,
@@ -17,9 +14,6 @@ export const DESCRIPTION_TEMPLATES = {
         state === DoorState.Closed ? '\nÉtat: Fermé - Ne peut pas être traversée' : '\nÉtat: Ouvert - Peut être traversée',
 };
 
-/**
- * Detailed information about tile types
- */
 export const TILE_INFO: Record<TileType, ElementInfo> = {
     [TileType.Grass]: {
         name: 'Herbe',
@@ -48,9 +42,6 @@ export const TILE_INFO: Record<TileType, ElementInfo> = {
     },
 };
 
-/**
- * Detailed information about item types
- */
 export const ITEM_INFO: Record<ItemType, ElementInfo> = {
     [ItemType.Potion]: {
         name: ITEM_LABELS[ItemType.Potion],

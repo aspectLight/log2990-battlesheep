@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DRAG_DATA_CONFIG } from '@app/constants/canvas-core.constants';
-import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
+import { ITEM_DESCRIPTIONS, ITEM_LABELS } from '@app/constants/game-board-editor.constants';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
 import { ContainerItem } from '@app/interfaces/game.interface';
 import { ItemType } from '@common/enums/item.enum';
@@ -184,4 +184,121 @@ describe('DraggableItemComponent', () => {
         expect(img.attributes['src']).toBe(ITEM_IMAGES_PATHS[ItemType.Trap]);
         expect(img.attributes['alt']).toBe(ITEM_LABELS[ItemType.Trap]);
     });
+
+    it('should set tooltipPosition when mouse enters', () => {
+        const mouseEvent = new MouseEvent('mouseenter', {
+            clientX: 100,
+            clientY: 200,
+        });
+
+        const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
+        draggableElement.triggerEventHandler('mouseenter', mouseEvent);
+
+        expect(component.tooltipPosition()).toEqual({ x: 100, y: 200 });
+    });
+
+    it('should update tooltipPosition on mousemove when tooltip is visible', fakeAsync(() => {
+        // First show the tooltip
+        const mouseEnterEvent = new MouseEvent('mouseenter', {
+            clientX: 100,
+            clientY: 200,
+        });
+
+        const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
+        draggableElement.triggerEventHandler('mouseenter', mouseEnterEvent);
+
+        // Fast-forward time to show tooltip
+        tick(component['tooltipDelay']);
+        fixture.detectChanges();
+
+        expect(component.showTooltip()).toBeTrue();
+
+        // Now move the mouse
+        const mouseMoveEvent = new MouseEvent('mousemove', {
+            clientX: 150,
+            clientY: 250,
+        });
+
+        draggableElement.triggerEventHandler('mousemove', mouseMoveEvent);
+        fixture.detectChanges();
+
+        expect(component.tooltipPosition()).toEqual({ x: 150, y: 250 });
+    }));
+
+    it('should show tooltip after delay on mouseenter', fakeAsync(() => {
+        const mouseEvent = new MouseEvent('mouseenter', {
+            clientX: 100,
+            clientY: 200,
+        });
+
+        const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
+        draggableElement.triggerEventHandler('mouseenter', mouseEvent);
+
+        expect(component.showTooltip()).toBeFalse();
+
+        tick(component['tooltipDelay']);
+        fixture.detectChanges();
+
+        expect(component.showTooltip()).toBeTrue();
+    }));
+
+    it('should hide tooltip on mouseleave', fakeAsync(() => {
+        // First show the tooltip
+        const mouseEnterEvent = new MouseEvent('mouseenter', {
+            clientX: 100,
+            clientY: 200,
+        });
+
+        const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
+        draggableElement.triggerEventHandler('mouseenter', mouseEnterEvent);
+
+        tick(component['tooltipDelay']);
+        fixture.detectChanges();
+
+        expect(component.showTooltip()).toBeTrue();
+
+        // Now leave
+        draggableElement.triggerEventHandler('mouseleave', new MouseEvent('mouseleave'));
+        fixture.detectChanges();
+
+        expect(component.showTooltip()).toBeFalse();
+    }));
+
+    it('should position tooltip correctly in DOM when visible', fakeAsync(() => {
+        const mouseEvent = new MouseEvent('mouseenter', {
+            clientX: 100,
+            clientY: 200,
+        });
+
+        const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
+        draggableElement.triggerEventHandler('mouseenter', mouseEvent);
+
+        tick(component['tooltipDelay']);
+        fixture.detectChanges();
+
+        const tooltip = fixture.debugElement.query(By.css('.item-tooltip'));
+        expect(tooltip).toBeTruthy();
+        expect(tooltip.styles.left).toBe('100px');
+        expect(tooltip.styles.top).toBe('200px');
+    }));
+
+    it('should display correct content in tooltip', fakeAsync(() => {
+        const mouseEvent = new MouseEvent('mouseenter', {
+            clientX: 100,
+            clientY: 200,
+        });
+
+        const draggableElement = fixture.debugElement.query(By.css('.draggable-item'));
+        draggableElement.triggerEventHandler('mouseenter', mouseEvent);
+
+        tick(component['tooltipDelay']);
+        fixture.detectChanges();
+
+        const tooltip = fixture.debugElement.query(By.css('.item-tooltip'));
+        const titleElement = tooltip.query(By.css('.tooltip-title'));
+        const descriptionElement = tooltip.query(By.css('.tooltip-description'));
+
+        expect(titleElement.nativeElement.textContent).toBe(ITEM_LABELS[ItemType.Potion]);
+        expect(descriptionElement.nativeElement.textContent).toBe(ITEM_DESCRIPTIONS[ItemType.Potion]);
+    }));
 });

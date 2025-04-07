@@ -7,11 +7,62 @@ import { EditionBoardService } from '@app/services/edition-board/edition-board.s
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { combineLatest } from 'rxjs';
 
+export interface ValidationItem {
+    name: string;
+    isValid: boolean;
+    message: string;
+    icon: string;
+}
+
+export const VALIDATION_ITEMS_CONFIG = {
+    spawnPoints: {
+        name: 'Points de réapparition',
+        icon: 'pin_drop',
+        getMessage: () => VALIDATION_MESSAGES.spawnPointRequirements,
+    },
+    minimumItems: {
+        name: "Nombre minimum d'objets",
+        icon: 'inventory_2',
+        getMessage: () => VALIDATION_MESSAGES.minimumItemsRequirements,
+    },
+    doors: {
+        name: 'Portes',
+        icon: 'door_front',
+        getMessage: () => VALIDATION_MESSAGES.doorRequirements,
+    },
+    surface: {
+        name: 'Surface',
+        icon: 'grid_on',
+        getMessage: () => VALIDATION_MESSAGES.surfaceRequirements,
+    },
+    accessibility: {
+        name: 'Accessibilité',
+        icon: 'accessibility',
+        getMessage: () => VALIDATION_MESSAGES.accessibility,
+    },
+    gameName: {
+        name: 'Nom du jeu',
+        icon: 'title',
+        getMessage: (errors: string[]) => errors.join(', '),
+    },
+    gameDescription: {
+        name: 'Description du jeu',
+        icon: 'description',
+        getMessage: (errors: string[]) => errors.join(', '),
+    },
+    boardInit: {
+        name: 'Initialisation du plateau',
+        icon: 'error_outline',
+        getMessage: () => VALIDATION_MESSAGES.boardNotInitialized,
+    },
+};
+
 @Injectable({
     providedIn: 'root',
 })
 export class GameValidationService {
     private readonly currentValidationSignal: WritableSignal<ValidationResult | null>;
+    private readonly currentValidationItemsSignal: WritableSignal<ValidationItem[]>;
     private readonly boardService = inject(EditionBoardService);
     private readonly metadataService = inject(GameMetadataService);
     private readonly destroyRef = inject(DestroyRef);
@@ -19,10 +70,15 @@ export class GameValidationService {
 
     constructor() {
         this.currentValidationSignal = signal<ValidationResult | null>(null);
+        this.currentValidationItemsSignal = signal<ValidationItem[]>([]);
     }
 
     get currentValidation(): Signal<ValidationResult | null> {
         return this.currentValidationSignal.asReadonly();
+    }
+
+    get validationItems(): Signal<ValidationItem[]> {
+        return this.currentValidationItemsSignal.asReadonly();
     }
 
     setValidation(validation: ValidationResult): void {
@@ -48,6 +104,7 @@ export class GameValidationService {
             .subscribe(({ isValid, validation }) => {
                 const errors = this.collectAllErrors(validationState, isValid, validation);
                 this.updateValidationState(errors);
+                this.updateValidationItems(validationState, validation);
             });
     }
 
@@ -68,19 +125,12 @@ export class GameValidationService {
 
     private collectBoardErrors(validationState: BoardValidationState): string[] {
         const errors: string[] = [];
-        this.validateFlagRequirement(validationState, errors);
         this.validateSpawnPoints(validationState, errors);
         this.validateMinimumItems(validationState, errors);
         this.validateDoors(validationState, errors);
         this.validateSurface(validationState, errors);
         this.validateAccessibility(validationState, errors);
         return errors;
-    }
-
-    private validateFlagRequirement(validationState: BoardValidationState, errors: string[]): void {
-        if (!validationState.flagRequirement) {
-            errors.push(VALIDATION_MESSAGES.flagRequirement);
-        }
     }
 
     private validateSpawnPoints(validationState: BoardValidationState, errors: string[]): void {
@@ -129,6 +179,15 @@ export class GameValidationService {
             isValid: false,
             errors: [VALIDATION_MESSAGES.boardNotInitialized],
         });
+
+        this.currentValidationItemsSignal.set([
+            {
+                name: VALIDATION_ITEMS_CONFIG.boardInit.name,
+                isValid: false,
+                message: VALIDATION_ITEMS_CONFIG.boardInit.getMessage(),
+                icon: VALIDATION_ITEMS_CONFIG.boardInit.icon,
+            },
+        ]);
     }
 
     private updateValidationState(errors: string[]): void {
@@ -136,5 +195,56 @@ export class GameValidationService {
             isValid: errors.length === 0,
             errors,
         });
+    }
+
+    private updateValidationItems(validationState: BoardValidationState, metadataValidation: GameMetadataValidation): void {
+        const items: ValidationItem[] = [
+            {
+                name: VALIDATION_ITEMS_CONFIG.spawnPoints.name,
+                isValid: validationState.spawnPointRequirements,
+                message: VALIDATION_ITEMS_CONFIG.spawnPoints.getMessage(),
+                icon: VALIDATION_ITEMS_CONFIG.spawnPoints.icon,
+            },
+            {
+                name: VALIDATION_ITEMS_CONFIG.minimumItems.name,
+                isValid: validationState.minimumItemsRequirements,
+                message: VALIDATION_ITEMS_CONFIG.minimumItems.getMessage(),
+                icon: VALIDATION_ITEMS_CONFIG.minimumItems.icon,
+            },
+            {
+                name: VALIDATION_ITEMS_CONFIG.doors.name,
+                isValid: validationState.doorRequirements,
+                message: VALIDATION_ITEMS_CONFIG.doors.getMessage(),
+                icon: VALIDATION_ITEMS_CONFIG.doors.icon,
+            },
+            {
+                name: VALIDATION_ITEMS_CONFIG.surface.name,
+                isValid: validationState.surfaceRequirements,
+                message: VALIDATION_ITEMS_CONFIG.surface.getMessage(),
+                icon: VALIDATION_ITEMS_CONFIG.surface.icon,
+            },
+            {
+                name: VALIDATION_ITEMS_CONFIG.accessibility.name,
+                isValid: validationState.accessibility,
+                message: VALIDATION_ITEMS_CONFIG.accessibility.getMessage(),
+                icon: VALIDATION_ITEMS_CONFIG.accessibility.icon,
+            },
+            {
+                name: VALIDATION_ITEMS_CONFIG.gameName.name,
+                isValid: metadataValidation.name.valid,
+                message: metadataValidation.name.valid ? '' : VALIDATION_ITEMS_CONFIG.gameName.getMessage(metadataValidation.name.errors),
+                icon: VALIDATION_ITEMS_CONFIG.gameName.icon,
+            },
+            {
+                name: VALIDATION_ITEMS_CONFIG.gameDescription.name,
+                isValid: metadataValidation.description.valid,
+                message: metadataValidation.description.valid
+                    ? ''
+                    : VALIDATION_ITEMS_CONFIG.gameDescription.getMessage(metadataValidation.description.errors),
+                icon: VALIDATION_ITEMS_CONFIG.gameDescription.icon,
+            },
+        ];
+
+        this.currentValidationItemsSignal.set(items);
     }
 }

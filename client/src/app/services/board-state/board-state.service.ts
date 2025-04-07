@@ -7,6 +7,7 @@ import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable({
     providedIn: 'root',
@@ -206,6 +207,7 @@ export class BoardStateService implements OnDestroy {
         }
 
         return configItems.map((item: CanvasItem) => ({
+            id: item.id || uuidv4(),
             type: item.type,
             position: { ...item.position },
         }));

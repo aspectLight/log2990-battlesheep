@@ -31,10 +31,9 @@ $hover-shadow-color: rgba(37, 99, 235, 0.2);
     }
 
     .item-tooltip {
-        position: absolute;
-        bottom: 100%;
-        left: 50%;
-        transform: translateX(-50%);
+        position: fixed;
+        transform: translate(-50%, -100%);
+        margin-top: -10px;
         background-color: rgba(0, 0, 0, 0.8);
         color: white;
         padding: 8px 12px;
@@ -42,7 +41,7 @@ $hover-shadow-color: rgba(37, 99, 235, 0.2);
         min-width: 180px;
         max-width: 250px;
         pointer-events: none;
-        z-index: 100;
+        z-index: 1000;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 
         &::after {

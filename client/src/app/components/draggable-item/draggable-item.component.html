@@ -8,7 +8,7 @@
     (mouseenter)="showItemTooltip()"
     (mouseleave)="hideItemTooltip()"
 >
-    <img [src]="itemImageUrl()" [alt]="itemLabel()" loading="lazy" />
+    <img [src]="itemImageUrl()" [alt]="itemLabel()" />
 
     @if (showTooltip()) {
     <div class="item-tooltip">

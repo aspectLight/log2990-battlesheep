@@ -43,10 +43,10 @@ export const GAME_METADATA = {
         maxLength: GAME_METADATA_LIMITS.name.maxLength,
         minLength: GAME_METADATA_LIMITS.name.minLength,
         validation: {
-            minLengthError: `Le nom doit comporter au moins ${GAME_METADATA_LIMITS.name.minLength} caractères`,
-            maxLengthError: `Le nom ne peut pas dépasser ${GAME_METADATA_LIMITS.name.maxLength} caractères`,
-            invalidCharsError: 'Le nom ne peut contenir que des lettres, des chiffres, des espaces et des tirets',
-            whitespaceError: "Le nom ne peut pas être constitué uniquement d'espaces",
+            minLengthError: `Nom: minimum ${GAME_METADATA_LIMITS.name.minLength} caractères`,
+            maxLengthError: `Nom: maximum ${GAME_METADATA_LIMITS.name.maxLength} caractères`,
+            invalidCharsError: 'Nom: caractères autorisés (lettres, chiffres, espaces, tirets)',
+            whitespaceError: 'Nom: ne peut contenir que des espaces',
         },
         pattern: /^[a-zA-Z0-9\s-]+$/,
     },
@@ -54,9 +54,9 @@ export const GAME_METADATA = {
         maxLength: GAME_METADATA_LIMITS.description.maxLength,
         minLength: GAME_METADATA_LIMITS.description.minLength,
         validation: {
-            minLengthError: `La description doit comporter au moins ${GAME_METADATA_LIMITS.description.minLength} caractères`,
-            maxLengthError: `La description ne peut pas dépasser ${GAME_METADATA_LIMITS.description.maxLength} caractères`,
-            whitespaceError: "La description ne peut pas être constituée uniquement d'espaces",
+            minLengthError: `Description: minimum ${GAME_METADATA_LIMITS.description.minLength} caractères`,
+            maxLengthError: `Description: maximum ${GAME_METADATA_LIMITS.description.maxLength} caractères`,
+            whitespaceError: 'Description: ne peut contenir que des espaces',
         },
     },
 } as const;

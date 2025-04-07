@@ -1,22 +1,17 @@
-@if (validationService.currentValidation(); as validationResult) { @if (validationResult.isValid || validationResult.errors.length > 0) {
-<div class="validation-messages" [class.success]="validationResult.isValid">
-    @if (validationResult.isValid) {
-    <div class="success-message">
-        <span class="icon">✓</span>
-        Validations réussies
-    </div>
-    } @else {
-    <div class="error-list">
-        <div class="error-header">
-            <span class="icon">⚠</span>
-            Corrections requises:
+<div class="validation-summary">
+    <div class="validation-items">
+        @for (item of validationService.validationItems(); track item) {
+        <div class="validation-item" [class.valid]="item.isValid" [title]="item.message">
+            <i class="material-icons item-icon">{{ item.icon }}</i>
+            <i class="material-icons status-icon">{{ item.isValid ? 'check_circle' : 'cancel' }}</i>
+            <span>{{ item.name }}</span>
         </div>
-        <ul>
-            @for (error of validationResult.errors; track error) {
-            <li>{{ error }}</li>
-            }
-        </ul>
+        }
     </div>
-    }
+
+    @if (validationService.validationItems().length > 0) { @if (validationService.currentValidation()?.isValid) {
+    <div class="success-message">Toutes les validations ont réussi</div>
+    } @else {
+    <div class="validation-helper">Complétez tous les éléments ci-dessus pour continuer</div>
+    } }
 </div>
-} }

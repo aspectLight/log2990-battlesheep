@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EditionCanvasComponent } from '@app//components/edition-canvas/edition-canvas.component';
 import { EditorMetadataFormComponent } from '@app//components/editor-metadata-form/editor-metadata-form.component';
@@ -7,14 +7,16 @@ import { EditorTilePickerComponent } from '@app//components/editor-tile-picker/e
 import { EditorValidationComponent } from '@app//components/editor-validation/editor-validation.component';
 import { DraggableItemListComponent } from '@app/components/draggable-item-list/draggable-item-list.component';
 import { STATE_PARAMS } from '@app/constants/game-state.constants';
+import { GAME_ADMIN_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameEditionPageMode } from '@app/enums/game.enum';
 import { EditionPageInitializerService } from '@app/services/edition-page-initializer/edition-page-initializer.service';
 import { GameCreationService } from '@app/services/game-creation/game-creation.service';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
+import { GameValidationService } from '@app/services/game-validation/game-validation.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 import { GameMode } from '@common/enums/game-mode.enum';
-
 import { GameSize } from '@common/enums/game-size.enum';
 import { catchError, EMPTY, Observable, of, tap } from 'rxjs';
 
@@ -32,10 +34,17 @@ import { catchError, EMPTY, Observable, of, tap } from 'rxjs';
     styleUrls: ['./game-edition-page.component.scss'],
 })
 export class GameEditionPageComponent implements OnInit, OnDestroy {
+    protected readonly isGameValid = computed(() => {
+        const validation = this.validationService.currentValidation();
+        return validation?.isValid ?? false;
+    });
+
     private readonly gameCreationService = inject(GameCreationService);
     private readonly editionPageInitializerService = inject(EditionPageInitializerService);
     private readonly gameManagerService = inject(GameManagerService);
     private readonly gameMetadataService = inject(GameMetadataService);
+    private readonly validationService = inject(GameValidationService);
+    private readonly notificationService = inject(NotificationService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
 
@@ -57,13 +66,15 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
     }
 
     async onResetGame(): Promise<void> {
-        if (!this.pageMode) {
-            this.pageMode = history.state.pageMode as GameEditionPageMode;
-        }
+        this.notificationService.showConfirmation(GAME_ADMIN_NOTIFICATIONS.confirmReset, async () => {
+            if (!this.pageMode) {
+                this.pageMode = history.state.pageMode as GameEditionPageMode;
+            }
 
-        if (this.pageMode) {
-            await this.initializeGame(this.pageMode);
-        }
+            if (this.pageMode) {
+                await this.initializeGame(this.pageMode);
+            }
+        });
     }
 
     saveGame(): void {
@@ -74,6 +85,16 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
                 catchError(() => EMPTY),
             )
             .subscribe();
+    }
+
+    onNavigateBack(): void {
+        this.notificationService.showConfirmation(GAME_ADMIN_NOTIFICATIONS.confirmNavigateBack, () => {
+            if (this.pageMode === GameEditionPageMode.Creating) {
+                this.router.navigate([ROUTES.admin.setupGame]);
+            } else {
+                this.router.navigate([ROUTES.admin.games]);
+            }
+        });
     }
 
     private async initializeGame(pageMode: GameEditionPageMode): Promise<void> {
