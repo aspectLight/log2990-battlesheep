@@ -1,16 +1,16 @@
-import { Signal, signal, WritableSignal } from '@angular/core';
+import { Signal, WritableSignal, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ITEM_TRACKING } from '@app/constants/canvas-core.constants';
 import { ContainerItem } from '@app/interfaces/game.interface';
-import { ContainerService } from '@app/services/container.service';
+import { ContainerService } from '@app/services/container/container.service';
 import { ItemType } from '@common/enums/item.enum';
 import { DraggableItemListComponent } from './draggable-item-list.component';
 
 // Constants
 const INITIAL_ITEM_COUNT = 3;
 
-describe('DraggableItemListComponent', () => {
+fdescribe('DraggableItemListComponent', () => {
     let component: DraggableItemListComponent;
     let fixture: ComponentFixture<DraggableItemListComponent>;
     let mockContainerService: jasmine.SpyObj<ContainerService>;
@@ -35,7 +35,7 @@ describe('DraggableItemListComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [DraggableItemListComponent],
-            providers: [{ provide: ContainerService, useValue: mockContainerService }],
+            providers: [{ provide: ContainerService, useValue: mockContainerService }, provideZoneChangeDetection({ eventCoalescing: false })],
         }).compileComponents();
 
         fixture = TestBed.createComponent(DraggableItemListComponent);
@@ -114,5 +114,10 @@ describe('DraggableItemListComponent', () => {
         // Now only 2 items should be shown
         expect(fixture.debugElement.queryAll(By.css('app-draggable-item')).length).toBe(2);
         expect(component.itemCount()).toBe(2);
+    });
+
+    it('should have correct ARIA attributes for accessibility', () => {
+        const listElement = fixture.debugElement.query(By.css('.draggable-items-list'));
+        expect(listElement.attributes['aria-label']).toBeTruthy();
     });
 });

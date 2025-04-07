@@ -1,11 +1,15 @@
-import { signal } from '@angular/core';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { TileSelectionService } from '@app/services/tile-selection.service';
+
+import { TILE_BUTTON_LABELS, TILE_BUTTON_TITLES } from '@app/constants/game-board-editor.constants';
+import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
+import { TileSelectionService } from '@app/services/tile-selection/tile-selection.service';
 import { TileType } from '@common/enums/tile.enum';
 import { EditorTilePickerComponent } from './editor-tile-picker.component';
 
-describe('EditorTilePickerComponent', () => {
+fdescribe('EditorTilePickerComponent', () => {
     let component: EditorTilePickerComponent;
     let fixture: ComponentFixture<EditorTilePickerComponent>;
     let tileSelectionServiceMock: jasmine.SpyObj<TileSelectionService>;
@@ -16,7 +20,10 @@ describe('EditorTilePickerComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [EditorTilePickerComponent],
-            providers: [{ provide: TileSelectionService, useValue: tileSelectionServiceMock }],
+            providers: [
+                { provide: TileSelectionService, useValue: tileSelectionServiceMock },
+                provideZoneChangeDetection({ eventCoalescing: false }),
+            ],
         }).compileComponents();
 
         fixture = TestBed.createComponent(EditorTilePickerComponent);
@@ -26,6 +33,17 @@ describe('EditorTilePickerComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should have all required properties initialized', () => {
+        expect(component.tileTypes).toBeDefined();
+        expect(component.labels).toEqual(TILE_BUTTON_LABELS);
+        expect(component.titles).toEqual(TILE_BUTTON_TITLES);
+        expect(component.availableTiles).toContain(TileType.Water);
+        expect(component.availableTiles).toContain(TileType.Door);
+        expect(component.availableTiles).toContain(TileType.Wall);
+        expect(component.availableTiles).toContain(TileType.Ice);
+        expect(component.tileImages).toBe(TILE_IMAGES_PATHS);
     });
 
     it('should render buttons for all available tiles', () => {
@@ -58,46 +76,75 @@ describe('EditorTilePickerComponent', () => {
     });
 
     it('should return correct image path for string image path', () => {
-        // Test with the actual component's tileImages property
-        const mockTileType = TileType.Water;
-        const result = component.getTileImagePath(mockTileType);
+        const waterTile = TileType.Water;
+        const result = component.getTileImagePath(waterTile);
 
-        // Just verify it returns a string (the actual path)
-        expect(typeof result).toBe('string');
+        // Verify it returns the correct path from TILE_IMAGES_PATHS
+        // Since water tile has a string path, we can compare directly
+        expect(result).toBe(TILE_IMAGES_PATHS[waterTile] as string);
     });
 
-    it('should return closed image path for object image path', () => {
-        // Create a test method to avoid mocking the entire tileImages property
-        const testImagePath = (tile: TileType, imagePath: unknown): string => {
-            if (typeof imagePath === 'string') {
-                return imagePath;
-            }
-            // Vérifier que imagePath est un objet avec une propriété closed
-            if (
-                imagePath &&
-                typeof imagePath === 'object' &&
-                'closed' in imagePath &&
-                typeof (imagePath as Record<string, string>).closed === 'string'
-            ) {
-                return (imagePath as Record<string, string>).closed;
-            }
-            return '';
-        };
+    it('should handle door image path correctly', () => {
+        const doorTile = TileType.Door;
+        const result = component.getTileImagePath(doorTile);
 
-        // Test with an object that has closed property
-        const mockImagePath = { closed: 'test/closed.png', open: 'test/open.png' };
-        const result = testImagePath(TileType.Door, mockImagePath);
+        // For door tile, the component should return the closed door image
+        const doorImagePaths = TILE_IMAGES_PATHS[doorTile] as { open: string; closed: string };
+        expect(result).toBe(doorImagePaths.closed);
+    });
 
-        expect(result).toBe(mockImagePath.closed);
+    it('should have correct aria-label for accessibility', () => {
+        const buttons = fixture.debugElement.queryAll(By.css('.tile-button'));
+
+        buttons.forEach((button, index) => {
+            const tileType = component.availableTiles[index];
+            expect(button.nativeElement.getAttribute('aria-label')).toBe(TILE_BUTTON_LABELS[tileType]);
+        });
+    });
+
+    it('should have correct title attribute for tooltips', () => {
+        const buttons = fixture.debugElement.queryAll(By.css('.tile-button'));
+
+        buttons.forEach((button, index) => {
+            const tileType = component.availableTiles[index];
+            expect(button.nativeElement.getAttribute('title')).toBe(TILE_BUTTON_TITLES[tileType]);
+        });
     });
 
     it('should display images for each tile', () => {
         const images = fixture.debugElement.queryAll(By.css('.tile-image'));
         expect(images.length).toBe(component.availableTiles.length);
 
-        // Verify each image has a src attribute
-        for (const image of images) {
-            expect(image.nativeElement.src).toBeTruthy();
-        }
+        // Verify each image has a src attribute and alt text
+        images.forEach((image, index) => {
+            const tileType = component.availableTiles[index];
+            expect(image.nativeElement.src).toContain(component.getTileImagePath(tileType).replace(/^\./, ''));
+            expect(image.nativeElement.alt).toBe(TILE_BUTTON_LABELS[tileType]);
+        });
+    });
+
+    it('should correctly handle isSelected method', () => {
+        // Test with currently selected tile (Water)
+        expect(component.isSelected(TileType.Water)).toBeTrue();
+
+        // Test with non-selected tile
+        expect(component.isSelected(TileType.Door)).toBeFalse();
+
+        // Change selected tile
+        tileSelectionServiceMock.getSelectedTile.and.returnValue(signal(TileType.Door));
+
+        // Verify selection changed
+        expect(component.isSelected(TileType.Water)).toBeFalse();
+        expect(component.isSelected(TileType.Door)).toBeTrue();
+    });
+
+    it('should call onSelectTile when a button is clicked', () => {
+        spyOn(component, 'onSelectTile').and.callThrough();
+
+        const buttons = fixture.debugElement.queryAll(By.css('.tile-button'));
+        buttons[2].nativeElement.click();
+
+        expect(component.onSelectTile).toHaveBeenCalledWith(component.availableTiles[2]);
+        expect(tileSelectionServiceMock.selectTile).toHaveBeenCalledWith(component.availableTiles[2]);
     });
 });

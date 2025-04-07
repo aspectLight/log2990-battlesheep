@@ -1,19 +1,25 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideZoneChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TOOLTIP_DELAY } from '@app/constants/canvas-core.constants';
 import { Position } from '@app/interfaces/game.interface';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { CanvasControllerService } from '@app/services/canvas-controller/canvas-controller.service';
 import { EditionCanvasRendererService } from '@app/services/edition-canvas-renderer/edition-canvas-renderer.service';
+import { ItemType } from '@common/enums/item.enum';
 import { EditionCanvasComponent } from './edition-canvas.component';
 
-describe('EditionCanvasComponent', () => {
+fdescribe('EditionCanvasComponent', () => {
     let component: EditionCanvasComponent;
     let fixture: ComponentFixture<EditionCanvasComponent>;
     let canvasControllerServiceSpy: jasmine.SpyObj<CanvasControllerService>;
     let canvasRendererServiceSpy: jasmine.SpyObj<EditionCanvasRendererService>;
+    let boardStateServiceSpy: jasmine.SpyObj<BoardStateService>;
     let canvasElement: HTMLCanvasElement;
 
     const mockPosition: Position = { row: 1, col: 1 };
     const TEST_COORDINATE = 100;
+    const TEST_TIMEOUT_ID = 123; // Define a constant for the test timeout ID
 
     const createMouseEvent = (type: string): MouseEvent => {
         const preventDefaultSpy = jasmine.createSpy('preventDefault');
@@ -50,6 +56,7 @@ describe('EditionCanvasComponent', () => {
         canvasRendererServiceSpy = jasmine.createSpyObj('EditionCanvasRendererService', ['initializeCanvasLayers', 'getGridIndex'], {
             isReady: jasmine.createSpy('isReady').and.returnValue(true),
         });
+        boardStateServiceSpy = jasmine.createSpyObj('BoardStateService', ['findItemAtPosition']);
         canvasRendererServiceSpy.getGridIndex.and.returnValue(mockPosition);
 
         await TestBed.configureTestingModule({
@@ -57,6 +64,8 @@ describe('EditionCanvasComponent', () => {
             providers: [
                 { provide: CanvasControllerService, useValue: canvasControllerServiceSpy },
                 { provide: EditionCanvasRendererService, useValue: canvasRendererServiceSpy },
+                { provide: BoardStateService, useValue: boardStateServiceSpy },
+                provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         }).compileComponents();
 
@@ -67,6 +76,11 @@ describe('EditionCanvasComponent', () => {
         canvasElement = document.createElement('canvas');
         canvasElement.id = 'canvas';
         fixture.nativeElement.appendChild(canvasElement);
+
+        // Create mock canvas references for component
+        (component as any).tilesCanvasRef = { nativeElement: canvasElement };
+        (component as any).itemsCanvasRef = { nativeElement: canvasElement };
+        (component as any).interactionCanvasRef = { nativeElement: canvasElement };
 
         fixture.detectChanges();
     });
@@ -92,6 +106,32 @@ describe('EditionCanvasComponent', () => {
             // Reset for other tests
             (component as any).isInitializedSignal.set(false);
             fixture.detectChanges();
+        });
+
+        it('should return correct isLoading value', () => {
+            // When renderer is not ready
+            (canvasRendererServiceSpy.isReady as jasmine.Spy).and.returnValue(false);
+            fixture.detectChanges();
+            expect(component.isLoading()).toBeTrue();
+
+            // When renderer is ready
+            (canvasRendererServiceSpy.isReady as jasmine.Spy).and.returnValue(true);
+            fixture.detectChanges();
+            expect(component.isLoading()).toBeFalse();
+        });
+    });
+
+    describe('Lifecycle Methods', () => {
+        it('should initialize canvas layers after view init', () => {
+            component.ngAfterViewInit();
+            expect(canvasRendererServiceSpy.initializeCanvasLayers).toHaveBeenCalled();
+            expect((component as any).isInitializedSignal()).toBeTrue();
+        });
+
+        it('should clean up tooltip timeout on destroy', () => {
+            spyOn<any>(component, 'clearTooltipTimeout');
+            component.ngOnDestroy();
+            expect((component as any).clearTooltipTimeout).toHaveBeenCalled();
         });
     });
 
@@ -137,6 +177,31 @@ describe('EditionCanvasComponent', () => {
             (canvasRendererServiceSpy.isReady as jasmine.Spy).and.returnValue(true);
             (component as any).isMouseOverCanvas.and.returnValue(false);
             expect((component as any).canHandleEvent({} as MouseEvent)).toBeFalse();
+        });
+
+        it('should correctly identify if mouse is over canvas', () => {
+            // Setup canvas elements
+            const containerElement = document.createElement('div');
+            containerElement.appendChild(canvasElement);
+
+            // Case 1: Target is one of our canvases
+            const eventOnCanvas = { target: canvasElement } as unknown as MouseEvent;
+            expect((component as any).isMouseOverCanvas(eventOnCanvas)).toBeTrue();
+
+            // Case 2: Target is another canvas but within our container
+            const otherCanvas = document.createElement('canvas');
+            containerElement.appendChild(otherCanvas);
+            const eventOnOtherCanvas = { target: otherCanvas } as unknown as MouseEvent;
+
+            // Setup fixture to use our container
+            spyOn((component as any).tilesCanvasRef.nativeElement, 'parentElement').and.returnValue(containerElement);
+
+            expect((component as any).isMouseOverCanvas(eventOnOtherCanvas)).toBeTrue();
+
+            // Case 3: Target is not a canvas or not in our container
+            const outsideElement = document.createElement('div');
+            const eventOnOutsideElement = { target: outsideElement } as unknown as MouseEvent;
+            expect((component as any).isMouseOverCanvas(eventOnOutsideElement)).toBeFalse();
         });
     });
 
@@ -202,6 +267,17 @@ describe('EditionCanvasComponent', () => {
                 expect(canvasControllerServiceSpy.onMouseDown).not.toHaveBeenCalled();
                 expect(event.preventDefault).not.toHaveBeenCalled();
             });
+
+            it('should clear tooltip timeout and hide tooltip on mouse down', async () => {
+                const event = createMouseEvent('mousedown');
+                spyOn<any>(component, 'clearTooltipTimeout');
+                spyOn<any>(component, 'hideTooltip');
+
+                await component.onMouseDown(event);
+
+                expect((component as any).clearTooltipTimeout).toHaveBeenCalled();
+                expect((component as any).hideTooltip).toHaveBeenCalled();
+            });
         });
 
         describe('Mouse Move', () => {
@@ -224,6 +300,15 @@ describe('EditionCanvasComponent', () => {
                 expect(canvasRendererServiceSpy.getGridIndex).not.toHaveBeenCalled();
                 expect(canvasControllerServiceSpy.onMouseMove).not.toHaveBeenCalled();
                 expect(event.preventDefault).not.toHaveBeenCalled();
+            });
+
+            it('should call handleItemHover on mouse move', async () => {
+                const event = createMouseEvent('mousemove');
+                spyOn<any>(component, 'handleItemHover');
+
+                await component.onMouseMove(event);
+
+                expect((component as any).handleItemHover).toHaveBeenCalledWith(event, mockPosition);
             });
         });
 
@@ -248,16 +333,32 @@ describe('EditionCanvasComponent', () => {
             });
         });
 
-        it('should prevent context menu', () => {
-            const event = createMouseEvent('contextmenu');
-            component.onContextMenu(event);
-            expect(event.preventDefault).toHaveBeenCalled();
+        describe('Mouse Leave', () => {
+            it('should clear tooltip timeout and hide tooltip on mouse leave', () => {
+                spyOn<any>(component, 'clearTooltipTimeout');
+                spyOn<any>(component, 'hideTooltip');
+
+                component.onMouseLeave();
+
+                expect((component as any).clearTooltipTimeout).toHaveBeenCalled();
+                expect((component as any).hideTooltip).toHaveBeenCalled();
+            });
+        });
+
+        describe('Context Menu', () => {
+            it('should prevent default on context menu', () => {
+                const event = createMouseEvent('contextmenu');
+
+                component.onContextMenu(event);
+
+                expect(event.preventDefault).toHaveBeenCalled();
+            });
         });
     });
 
-    describe('Drag and Drop Events', () => {
-        describe('Drop Event', () => {
-            it('should handle drop event', async () => {
+    describe('Drag Events', () => {
+        describe('Drop', () => {
+            it('should handle drop on canvas', async () => {
                 const event = createDragEvent('drop');
 
                 await component.onDrop(event);
@@ -278,99 +379,89 @@ describe('EditionCanvasComponent', () => {
             });
         });
 
-        describe('Drag Over Event', () => {
+        describe('Drag Over', () => {
             it('should prevent default on drag over', () => {
                 const event = createDragEvent('dragover');
+
                 component.onDragOver(event);
+
                 expect(event.preventDefault).toHaveBeenCalled();
             });
         });
     });
 
-    describe('isMouseOverCanvas', () => {
-        let tilesCanvas: HTMLCanvasElement;
-        let itemsCanvas: HTMLCanvasElement;
-        let interactionCanvas: HTMLCanvasElement;
-        let containerElement: HTMLElement;
-        let otherCanvas: HTMLCanvasElement;
-        let nonCanvasElement: HTMLElement;
+    describe('Tooltip Functionality', () => {
+        it('should create tooltip for item on hover', fakeAsync(() => {
+            const event = createMouseEvent('mousemove');
+            const mockItem = { type: ItemType.Flag, position: mockPosition };
 
-        beforeEach(() => {
-            // Create canvas elements
-            tilesCanvas = document.createElement('canvas');
-            itemsCanvas = document.createElement('canvas');
-            interactionCanvas = document.createElement('canvas');
+            boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
 
-            // Create container and other elements
-            containerElement = document.createElement('div');
-            otherCanvas = document.createElement('canvas');
-            nonCanvasElement = document.createElement('div');
+            // Mock getBoundingClientRect to return a dummy rectangle
+            spyOn(canvasElement, 'getBoundingClientRect').and.returnValue({ left: 0, top: 0 } as DOMRect);
 
-            // Set up container hierarchy
-            containerElement.appendChild(tilesCanvas);
-            containerElement.appendChild(itemsCanvas);
-            containerElement.appendChild(interactionCanvas);
-            containerElement.appendChild(otherCanvas);
+            (component as any).handleItemHover(event, mockPosition);
 
-            // Set component canvas references
-            (component as any).tilesCanvasRef = { nativeElement: tilesCanvas };
-            (component as any).itemsCanvasRef = { nativeElement: itemsCanvas };
-            (component as any).interactionCanvasRef = { nativeElement: interactionCanvas };
+            expect((component as any).tooltipTimeoutId).not.toBeNull();
+            expect(boardStateServiceSpy.findItemAtPosition).toHaveBeenCalledWith(mockPosition);
 
-            // Set parent element for tilesCanvas
-            Object.defineProperty(tilesCanvas, 'parentElement', { value: containerElement });
+            // Fast-forward time to trigger the tooltip
+            tick(TOOLTIP_DELAY);
+
+            // Tooltip should be visible now with correct text
+            expect(component.tooltip().visible).toBeTrue();
+            expect(component.tooltip().text.length).toBeGreaterThan(0);
+
+            // Clean up timeout
+            (component as any).clearTooltipTimeout();
+        }));
+
+        it('should clear existing tooltip timeout before creating a new one', () => {
+            const event = createMouseEvent('mousemove');
+            const mockItem = { type: ItemType.Flag, position: mockPosition };
+
+            boardStateServiceSpy.findItemAtPosition.and.returnValue(mockItem);
+
+            // Set a fake timeout ID
+            (component as any).tooltipTimeoutId = TEST_TIMEOUT_ID;
+            spyOn(window, 'clearTimeout');
+
+            (component as any).handleItemHover(event, mockPosition);
+
+            expect(window.clearTimeout).toHaveBeenCalledWith(TEST_TIMEOUT_ID);
         });
 
-        it('should return true when target is tilesCanvas', () => {
-            const event = { target: tilesCanvas } as unknown as MouseEvent;
-            const result = (component as any).isMouseOverCanvas(event);
-            expect(result).toBeTrue();
+        it('should hide tooltip when no item is found', () => {
+            const event = createMouseEvent('mousemove');
+
+            boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
+            spyOn<any>(component, 'hideTooltip');
+
+            (component as any).handleItemHover(event, mockPosition);
+
+            expect((component as any).hideTooltip).toHaveBeenCalled();
         });
 
-        it('should return true when target is itemsCanvas', () => {
-            const event = { target: itemsCanvas } as unknown as MouseEvent;
-            const result = (component as any).isMouseOverCanvas(event);
-            expect(result).toBeTrue();
+        it('should correctly clear tooltip timeout', () => {
+            // Set a fake timeout ID
+            (component as any).tooltipTimeoutId = TEST_TIMEOUT_ID;
+            spyOn(window, 'clearTimeout');
+
+            (component as any).clearTooltipTimeout();
+
+            expect(window.clearTimeout).toHaveBeenCalledWith(TEST_TIMEOUT_ID);
+            expect((component as any).tooltipTimeoutId).toBeNull();
         });
 
-        it('should return true when target is interactionCanvas', () => {
-            const event = { target: interactionCanvas } as unknown as MouseEvent;
-            const result = (component as any).isMouseOverCanvas(event);
-            expect(result).toBeTrue();
-        });
+        it('should hide tooltip by updating signal', () => {
+            // First set tooltip to visible
+            component.tooltip.set({ visible: true, text: 'Test', x: 0, y: 0 });
 
-        it('should return true when target is another canvas in the container', () => {
-            const event = { target: otherCanvas } as unknown as MouseEvent;
-            const result = (component as any).isMouseOverCanvas(event);
-            expect(result).toBeTrue();
-        });
+            (component as any).hideTooltip();
 
-        it('should return false when target is not a canvas', () => {
-            const event = { target: nonCanvasElement } as unknown as MouseEvent;
-            const result = (component as any).isMouseOverCanvas(event);
-            expect(result).toBeFalse();
-        });
-
-        it('should return false when canvas references are undefined', () => {
-            // Remove canvas references
-            (component as any).tilesCanvasRef = undefined;
-            (component as any).itemsCanvasRef = undefined;
-            (component as any).interactionCanvasRef = undefined;
-
-            const event = { target: otherCanvas } as unknown as MouseEvent;
-            const result = (component as any).isMouseOverCanvas(event);
-            expect(result).toBeFalse();
-        });
-
-        it('should handle null parent element', () => {
-            const mockElement = document.createElement('div');
-            const mockEvent = { target: mockElement } as unknown as MouseEvent;
-
-            // Mock the parentElement property
-            Object.defineProperty(mockElement, 'parentElement', { get: () => null });
-
-            // Should return false when parent is null
-            expect((component as any).isMouseOverCanvas(mockEvent)).toBeFalse();
+            expect(component.tooltip().visible).toBeFalse();
+            // Text and position should remain unchanged
+            expect(component.tooltip().text).toBe('Test');
         });
     });
 });

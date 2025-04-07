@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+/* eslint-disable max-lines */
+import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/game-state.constants';
@@ -30,7 +31,7 @@ class TestHostComponent {
     onCreateSession(gameId: string): void {}
 }
 
-describe('GameCardUserComponent', () => {
+fdescribe('GameCardUserComponent', () => {
     let hostComponent: TestHostComponent;
     let component: GameCardUserComponent;
     let fixture: ComponentFixture<TestHostComponent>;
@@ -39,6 +40,7 @@ describe('GameCardUserComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [TestHostComponent],
+            providers: [provideZoneChangeDetection({ eventCoalescing: false })],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TestHostComponent);

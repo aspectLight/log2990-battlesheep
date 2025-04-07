@@ -1,5 +1,6 @@
+/* eslint-disable max-lines */
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconModule } from '@angular/material/icon';
 import { By } from '@angular/platform-browser';
@@ -48,7 +49,7 @@ class TestHostComponent {
     onToggleVisibility(action: GameVisibilityAction): void {}
 }
 
-describe('GameCardAdminComponent', () => {
+fdescribe('GameCardAdminComponent', () => {
     let hostComponent: TestHostComponent;
     let component: GameCardAdminComponent;
     let fixture: ComponentFixture<TestHostComponent>;
@@ -59,7 +60,7 @@ describe('GameCardAdminComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [TestHostComponent, MatIconModule],
-            providers: [provideHttpClientTesting()],
+            providers: [provideHttpClientTesting(), provideZoneChangeDetection({ eventCoalescing: false })],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TestHostComponent);

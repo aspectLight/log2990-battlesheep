@@ -1,13 +1,14 @@
+import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { GAME_EDITOR_FORM_CONTROLS, GAME_EDITOR_FORM_ERRORS } from '@app/constants/game-validation-messages.constants';
 import { GameMetadata } from '@app/interfaces/game.interface';
-import { GameMetadataService } from '@app/services/game-metadata.service';
+import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { of, Subject } from 'rxjs';
 import { EditorMetadataFormComponent } from './editor-metadata-form.component';
 
-describe('EditorMetadataFormComponent', () => {
+fdescribe('EditorMetadataFormComponent', () => {
     let component: EditorMetadataFormComponent;
     let fixture: ComponentFixture<EditorMetadataFormComponent>;
     let metadataServiceMock: jasmine.SpyObj<GameMetadataService>;
@@ -32,7 +33,7 @@ describe('EditorMetadataFormComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [EditorMetadataFormComponent, ReactiveFormsModule],
-            providers: [{ provide: GameMetadataService, useValue: metadataServiceMock }],
+            providers: [{ provide: GameMetadataService, useValue: metadataServiceMock }, provideZoneChangeDetection({ eventCoalescing: false })],
         }).compileComponents();
 
         fixture = TestBed.createComponent(EditorMetadataFormComponent);

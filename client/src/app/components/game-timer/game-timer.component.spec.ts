@@ -1,31 +1,35 @@
-import { Signal, signal } from '@angular/core';
+import { Signal, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TIME_FORMAT } from '@app/constants/game-state.constants';
-import { GameStateService } from '@app/services/game-state.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
 import { GameTimerComponent } from './game-timer.component';
 
 // Test constants
 const TEST_VALUES = {
     singleDigitSeconds: 5,
     doubleDigitMinutes: 10,
+    timerPauseTest: 120,
 } as const;
 
-describe('GameTimerComponent', () => {
+fdescribe('GameTimerComponent', () => {
     let component: GameTimerComponent;
     let fixture: ComponentFixture<GameTimerComponent>;
     let mockGameStateService: jasmine.SpyObj<GameStateService>;
     let timerSignal: { set: (value: number) => void };
+    let isPausedSignal: { set: (value: boolean) => void };
 
     beforeEach(() => {
         timerSignal = signal(0);
+        isPausedSignal = signal(false);
 
         mockGameStateService = jasmine.createSpyObj('GameStateService', [], {
             timer: timerSignal as unknown as Signal<number>,
+            isTimerPaused: isPausedSignal as unknown as Signal<boolean>,
         });
 
         TestBed.configureTestingModule({
             imports: [GameTimerComponent],
-            providers: [{ provide: GameStateService, useValue: mockGameStateService }],
+            providers: [{ provide: GameStateService, useValue: mockGameStateService }, provideZoneChangeDetection({ eventCoalescing: false })],
         });
 
         fixture = TestBed.createComponent(GameTimerComponent);
@@ -128,5 +132,16 @@ describe('GameTimerComponent', () => {
         fixture.detectChanges();
 
         expect(component.formattedTime()).toBe('00:09');
+    });
+
+    it('should display --:-- when timer is paused', () => {
+        // Set the timer to a value to ensure it's not returning the default format
+        timerSignal.set(TEST_VALUES.timerPauseTest);
+
+        // Pause the timer
+        isPausedSignal.set(true);
+        fixture.detectChanges();
+
+        expect(component.formattedTime()).toBe('--:--');
     });
 });

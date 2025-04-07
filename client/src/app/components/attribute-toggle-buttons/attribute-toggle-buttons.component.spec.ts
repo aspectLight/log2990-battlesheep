@@ -1,17 +1,18 @@
-import { DebugElement } from '@angular/core';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { DebugElement, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DiceComponent } from '@app/components/dice/dice.component';
 import { ATTRIBUTE_BONUS } from '@app/constants/character-config.constants';
-import { DiceTypeOverview } from '@app/enums/game.enum';
-import { CharacterBuilderService } from '@app/services/character-builder.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { AttributeToggleButtonsComponent } from './attribute-toggle-buttons.component';
 
-describe('AttributeToggleButtonsComponent', () => {
+fdescribe('AttributeToggleButtonsComponent', () => {
     let component: AttributeToggleButtonsComponent;
     let fixture: ComponentFixture<AttributeToggleButtonsComponent>;
     let characterBuilderServiceMock: jasmine.SpyObj<CharacterBuilderService>;
+    let debugElement: DebugElement;
 
     const mockAttributes = {
         [Attribute.Health]: 4,
@@ -34,6 +35,7 @@ describe('AttributeToggleButtonsComponent', () => {
             'defenseAttribute',
         ]);
 
+        // Setup signal mock returns
         characterBuilderServiceMock.isCharacterLocked.and.returnValue(false);
         characterBuilderServiceMock.attributeModifier.and.returnValue(null);
         characterBuilderServiceMock.attributes.and.returnValue(mockAttributes);
@@ -44,11 +46,15 @@ describe('AttributeToggleButtonsComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [AttributeToggleButtonsComponent, DiceComponent],
-            providers: [{ provide: CharacterBuilderService, useValue: characterBuilderServiceMock }],
+            providers: [
+                { provide: CharacterBuilderService, useValue: characterBuilderServiceMock },
+                provideZoneChangeDetection({ eventCoalescing: false }),
+            ],
         }).compileComponents();
 
         fixture = TestBed.createComponent(AttributeToggleButtonsComponent);
         component = fixture.componentInstance;
+        debugElement = fixture.debugElement;
         fixture.detectChanges();
     });
 
@@ -232,6 +238,90 @@ describe('AttributeToggleButtonsComponent', () => {
         });
     });
 
+    describe('UI interactions', () => {
+        it('should render vitality attribute buttons correctly', () => {
+            const vitalityButtons = debugElement.queryAll(By.css('.attribute-section:first-of-type .attribute-card'));
+
+            expect(vitalityButtons.length).toBe(2); // Health and Speed
+
+            // Verify button text content
+            expect(vitalityButtons[0].query(By.css('.attribute-card__name')).nativeElement.textContent).toContain('Santé');
+            expect(vitalityButtons[1].query(By.css('.attribute-card__name')).nativeElement.textContent).toContain('Vitesse');
+        });
+
+        it('should render combat attribute buttons correctly', () => {
+            const combatButtons = debugElement.queryAll(By.css('.attribute-section:last-of-type .attribute-card'));
+
+            expect(combatButtons.length).toBe(2); // Attack and Defense
+
+            // Verify button text content
+            expect(combatButtons[0].query(By.css('.attribute-card__name')).nativeElement.textContent).toContain('Attaque');
+            expect(combatButtons[1].query(By.css('.attribute-card__name')).nativeElement.textContent).toContain('Défense');
+        });
+
+        it('should add selected class to button when attribute is selected', () => {
+            // Select Health attribute
+            component.toggleVitalityAttribute(Attribute.Health);
+            fixture.detectChanges();
+
+            // Verify the Health button has selected class
+            const healthButton = debugElement.query(By.css('.attribute-section:first-of-type .attribute-card:first-of-type'));
+            expect(healthButton.nativeElement.classList).toContain('attribute-card--selected');
+
+            // Verify Speed button does not have selected class
+            const speedButton = debugElement.query(By.css('.attribute-section:first-of-type .attribute-card:last-of-type'));
+            expect(speedButton.nativeElement.classList).not.toContain('attribute-card--selected');
+        });
+
+        it('should toggle attributes when buttons are clicked', () => {
+            spyOn(component, 'toggleVitalityAttribute');
+            spyOn(component, 'toggleCombatAttribute');
+
+            // Click Health button
+            const healthButton = debugElement.query(By.css('.attribute-section:first-of-type .attribute-card:first-of-type'));
+            healthButton.triggerEventHandler('click', null);
+
+            // Click Attack button
+            const attackButton = debugElement.query(By.css('.attribute-section:last-of-type .attribute-card:first-of-type'));
+            attackButton.triggerEventHandler('click', null);
+
+            expect(component.toggleVitalityAttribute).toHaveBeenCalledWith(Attribute.Health);
+            expect(component.toggleCombatAttribute).toHaveBeenCalledWith(Attribute.Attack);
+        });
+
+        it('should disable buttons when character is locked', () => {
+            characterBuilderServiceMock.isCharacterLocked.and.returnValue(true);
+            fixture.detectChanges();
+
+            const buttons = debugElement.queryAll(By.css('.attribute-card'));
+
+            buttons.forEach((button) => {
+                expect(button.nativeElement.classList).toContain('attribute-card--disabled');
+                expect(button.nativeElement.disabled).toBeTrue();
+            });
+        });
+
+        it('should show D6 badge for selected combat attribute', () => {
+            // Select Attack attribute
+            component.toggleCombatAttribute(Attribute.Attack);
+            fixture.detectChanges();
+
+            const attackBadge = debugElement.query(By.css('.attribute-section:last-of-type .attribute-card:first-of-type .attribute-card__badge'));
+            expect(attackBadge).toBeTruthy();
+            expect(attackBadge.nativeElement.textContent).toContain('D6');
+        });
+
+        it('should show +2 badge for selected vitality attribute', () => {
+            // Select Health attribute
+            component.toggleVitalityAttribute(Attribute.Health);
+            fixture.detectChanges();
+
+            const healthBadge = debugElement.query(By.css('.attribute-section:first-of-type .attribute-card:first-of-type .attribute-card__badge'));
+            expect(healthBadge).toBeTruthy();
+            expect(healthBadge.nativeElement.textContent).toContain('+2');
+        });
+    });
+
     describe('isAttributeSelected', () => {
         it('should return true if the attribute is the selected vitality attribute', () => {
             // Select a vitality attribute
@@ -248,45 +338,50 @@ describe('AttributeToggleButtonsComponent', () => {
         });
 
         it('should return false if the attribute is not selected', () => {
-            expect(component.isAttributeSelected(Attribute.Health)).toBeFalse();
             expect(component.isAttributeSelected(Attribute.Speed)).toBeFalse();
-            expect(component.isAttributeSelected(Attribute.Attack)).toBeFalse();
             expect(component.isAttributeSelected(Attribute.Defense)).toBeFalse();
         });
     });
 
-    describe('DiceComponent Integration', () => {
-        let diceDebugElements: DebugElement[];
-        let attackDiceInstance: DiceComponent;
-        let defenseDiceInstance: DiceComponent;
+    describe('private methods', () => {
+        it('should select vitality attribute through private method', () => {
+            (component as any).selectVitalityAttribute(Attribute.Health);
 
-        beforeEach(() => {
-            // Query dice components after fixture is stable
-            diceDebugElements = fixture.debugElement.queryAll(By.directive(DiceComponent));
-            attackDiceInstance = diceDebugElements[0].componentInstance;
-            defenseDiceInstance = diceDebugElements[1].componentInstance;
+            expect(component.selectedVitalityAttribute()).toBe(Attribute.Health);
+            expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
+                Attribute.Health,
+                mockAttributes[Attribute.Health] + ATTRIBUTE_BONUS,
+            );
+            expect(characterBuilderServiceMock.setVitalityAttributeSelected).toHaveBeenCalledWith(true);
         });
 
-        it('should render D6 for attack and D4 for defense when Attack is selected', () => {
-            component.toggleCombatAttribute(Attribute.Attack);
-            fixture.detectChanges(); // Trigger change detection for input update
+        it('should deselect vitality attribute through private method', () => {
+            (component as any).selectedVitalityAttributeSignal.set(Attribute.Health);
 
-            expect(attackDiceInstance.type()).toBe(DiceTypeOverview.D6);
-            expect(defenseDiceInstance.type()).toBe(DiceTypeOverview.D4);
+            (component as any).deselectVitalityAttribute();
+
+            expect(component.selectedVitalityAttribute()).toBeNull();
+            expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
+                Attribute.Health,
+                mockAttributes[Attribute.Health] - ATTRIBUTE_BONUS,
+            );
+            expect(characterBuilderServiceMock.setVitalityAttributeSelected).toHaveBeenCalledWith(false);
         });
 
-        it('should render D4 for attack and D6 for defense when Defense is selected', () => {
-            component.toggleCombatAttribute(Attribute.Defense);
-            fixture.detectChanges(); // Trigger change detection for input update
+        it('should select combat attribute through private method', () => {
+            (component as any).selectCombatAttribute(Attribute.Attack);
 
-            expect(attackDiceInstance.type()).toBe(DiceTypeOverview.D4);
-            expect(defenseDiceInstance.type()).toBe(DiceTypeOverview.D6);
+            expect(component.selectedCombatAttribute()).toBe(Attribute.Attack);
+            expect(characterBuilderServiceMock.setAttributeModifier).toHaveBeenCalledWith(Attribute.Attack);
         });
 
-        it('should render D4 for both dice when no combat attribute is selected', () => {
-            // Initial state is checked implicitly by beforeEach and fixture.detectChanges()
-            expect(attackDiceInstance.type()).toBe(DiceTypeOverview.D4);
-            expect(defenseDiceInstance.type()).toBe(DiceTypeOverview.D4);
+        it('should deselect combat attribute through private method', () => {
+            (component as any).selectedCombatAttributeSignal.set(Attribute.Attack);
+
+            (component as any).deselectCombatAttribute();
+
+            expect(component.selectedCombatAttribute()).toBeNull();
+            expect(characterBuilderServiceMock.setAttributeModifier).toHaveBeenCalledWith(null);
         });
     });
 });

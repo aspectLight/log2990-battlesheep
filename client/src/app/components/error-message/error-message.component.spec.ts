@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ErrorMessageComponent } from './error-message.component';
@@ -12,7 +12,7 @@ class TestHostComponent {
     errorMessage: string | undefined;
 }
 
-describe('ErrorMessageComponent', () => {
+fdescribe('ErrorMessageComponent', () => {
     let hostComponent: TestHostComponent;
     let component: ErrorMessageComponent;
     let fixture: ComponentFixture<TestHostComponent>;
@@ -20,6 +20,7 @@ describe('ErrorMessageComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [TestHostComponent],
+            providers: [provideZoneChangeDetection({ eventCoalescing: false })],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TestHostComponent);

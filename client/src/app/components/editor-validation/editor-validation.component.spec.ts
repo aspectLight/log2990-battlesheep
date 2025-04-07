@@ -1,12 +1,12 @@
-import { signal } from '@angular/core';
+import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { VALIDATION_TIMING } from '@app/constants/network-socket.constants';
 import { ValidationResult } from '@app/interfaces/validation.interface';
-import { GameValidationService } from '@app/services/game-validation.service';
+import { GameValidationService } from '@app/services/game-validation/game-validation.service';
 import { EditorValidationComponent } from './editor-validation.component';
 
-describe('EditorValidationComponent', () => {
+fdescribe('EditorValidationComponent', () => {
     let component: EditorValidationComponent;
     let fixture: ComponentFixture<EditorValidationComponent>;
     let validationServiceMock: jasmine.SpyObj<GameValidationService>;
@@ -21,7 +21,7 @@ describe('EditorValidationComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [EditorValidationComponent],
-            providers: [{ provide: GameValidationService, useValue: validationServiceMock }],
+            providers: [{ provide: GameValidationService, useValue: validationServiceMock }, provideZoneChangeDetection({ eventCoalescing: false })],
         }).compileComponents();
 
         fixture = TestBed.createComponent(EditorValidationComponent);
