@@ -2,6 +2,7 @@ import { DEFAULT_MAX_LISTENERS } from '@app/modules/live-session/constants/event
 import { BaseEventPayload } from '@app/modules/live-session/events/event-models';
 import { EventPayloadMap } from '@app/modules/live-session/events/event-payloads';
 import { GameEventType } from '@app/modules/live-session/events/event-types';
+import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { EventEmitter } from 'events';
 import { Subject, Subscription } from 'rxjs';
@@ -34,7 +35,7 @@ export class EventBusService implements OnModuleDestroy {
         this.eventSubject.next(event);
     }
 
-    on<E extends GameEventType>(eventType: E, handler: (event: EventPayloadMap[E]) => void, subscriptionKey?: string): { unsubscribe: () => void } {
+    on<E extends GameEventType>(eventType: E, handler: (event: EventPayloadMap[E]) => void, subscriptionKey?: string): EventSubscription {
         const subscription = this.eventSubject
             .pipe(filter((event): event is EventPayloadMap[E] & BaseEventPayload => event.type === eventType))
             .subscribe(handler);

@@ -97,7 +97,7 @@ describe('SessionTransitionService', () => {
             combatsWon: 0,
             hasAbandoned: false,
             actionsPerRound: 2,
-        }
+        },
     ];
 
     // Create a mock WorldMap with required properties
@@ -128,9 +128,6 @@ describe('SessionTransitionService', () => {
         participants: mockParticipants,
         worldMap: mockWorldMap,
     };
-
-    // Mock implementations to use in tests
-    const mockEndGame = jest.fn();
 
     beforeEach(async () => {
         mockServer = {
@@ -207,9 +204,9 @@ describe('SessionTransitionService', () => {
         });
 
         it('should return false if not enough complete players', async () => {
-            const incompletePlayersLobby = { 
-                ...mockLobby, 
-                players: [mockPlayer1] 
+            const incompletePlayersLobby = {
+                ...mockLobby,
+                players: [mockPlayer1],
             };
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(incompletePlayersLobby);
 

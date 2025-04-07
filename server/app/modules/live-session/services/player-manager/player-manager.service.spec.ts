@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-magic-numbers */
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
@@ -12,7 +14,6 @@ import { PlayerManager } from './player-manager.service';
 describe('PlayerManager', () => {
     let service: PlayerManager;
     let orchestratorMock: jest.Mocked<LiveSessionOrchestrator>;
-    let loggerMock: jest.SpyInstance;
 
     // Mock session data
     const mockChannelId = 'test-channel-id';
@@ -104,7 +105,6 @@ describe('PlayerManager', () => {
         service = module.get<PlayerManager>(PlayerManager);
 
         // Mock logger to avoid console output during tests
-        loggerMock = jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
     });
 
@@ -131,10 +131,10 @@ describe('PlayerManager', () => {
                 updateFn(session);
                 return false;
             });
-            
+
             // Execute
             const result = service.updateAttributes(mockChannelId, mockPlayerId, { [Attribute.Health]: -10 });
-            
+
             // Verify
             expect(result).toBe(false);
             expect(orchestratorMock.updateSession).toHaveBeenCalledWith(mockChannelId, expect.any(Function));
@@ -446,7 +446,7 @@ describe('PlayerManager', () => {
                 const player = createMockPlayer(mockPlayerId);
                 player.actionsPerRound = 0;
                 session.participants = [player, createMockPlayer(mockHostId)];
-                
+
                 updateFn(session);
 
                 // Verify the value is still 0
@@ -556,43 +556,31 @@ describe('PlayerManager', () => {
             const mockSession = createMockSession();
             orchestratorMock.getSession.mockReturnValue(mockSession);
             orchestratorMock.updateSession.mockReturnValue(true);
-            
+
             // Test getPlayer
             const player = service.getPlayer(mockChannelId, mockPlayerId);
             expect(player).not.toBeNull();
-            
+
             // Test updateAttributes
-            const attributeUpdateResult = service.updateAttributes(
-                mockChannelId, 
-                mockPlayerId, 
-                { [Attribute.Health]: -10 }
-            );
+            const attributeUpdateResult = service.updateAttributes(mockChannelId, mockPlayerId, { [Attribute.Health]: -10 });
             expect(attributeUpdateResult).toBe(true);
-            
+
             // Test updateMovementPoints
-            const movementUpdateResult = service.updateMovementPoints(
-                mockChannelId,
-                mockPlayerId,
-                4
-            );
+            const movementUpdateResult = service.updateMovementPoints(mockChannelId, mockPlayerId, 4);
             expect(movementUpdateResult).toBe(true);
-            
+
             // Test updatePosition
-            const positionUpdateResult = service.updatePosition(
-                mockChannelId,
-                mockPlayerId,
-                { row: 8, col: 8 }
-            );
+            const positionUpdateResult = service.updatePosition(mockChannelId, mockPlayerId, { row: 8, col: 8 });
             expect(positionUpdateResult).toBe(true);
-            
+
             // Test incrementCombatsWon
             const combatsWonResult = service.incrementCombatsWon(mockChannelId, mockPlayerId);
             expect(combatsWonResult).toBe(true);
-            
+
             // Test decrementActionsPerRound
             const decrementResult = service.decrementActionsPerRound(mockChannelId, mockPlayerId);
             expect(decrementResult).toBe(true);
-            
+
             // Test updateActionsPerRound
             const actionsUpdateResult = service.updateActionsPerRound(mockChannelId, mockPlayerId, 3);
             expect(actionsUpdateResult).toBe(true);

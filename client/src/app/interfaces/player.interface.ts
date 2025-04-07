@@ -3,25 +3,36 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GridCoordinate, Position } from './game.interface';
 
-export interface Player {
+export interface BaseParticipant {
     id: string;
     name: string;
+}
+
+export interface AvatarParticipant extends BaseParticipant {
     avatar: Avatar;
-    spawnPoint: Position;
-    attributeModifier: Attribute;
+}
+
+export interface AttributeParticipant extends BaseParticipant {
     attributes: Record<Attribute, number>;
+}
+
+export interface PositionParticipant extends BaseParticipant {
+    position: Position | GridCoordinate;
+}
+
+export interface CompleteParticipant extends AvatarParticipant, AttributeParticipant {
+    attributeModifier: Attribute;
+}
+
+export interface Player extends CompleteParticipant, PositionParticipant {
+    spawnPoint: Position;
     maxAttributes: Record<Attribute, number>;
     combatsWon: number;
     hasAbandoned: boolean;
-    position: Position;
     actionsPerRound: number;
 }
 
-export interface SessionParticipant {
-    id: string;
-    name: string;
-    position: GridCoordinate;
-    attributes: Record<Attribute, number>;
+export interface SessionParticipant extends AttributeParticipant, PositionParticipant {
     hasAbandoned: boolean;
 }
 
@@ -29,12 +40,9 @@ export interface BasicLobbyParticipant {
     readonly id: string;
 }
 
-export interface CompleteLobbyParticipant extends BasicLobbyParticipant {
-    readonly name: string;
-    readonly avatar: Avatar;
-    readonly attributeModifier: Attribute;
-    readonly attributes: Record<Attribute, number>;
-}
+export interface CompleteLobbyParticipant extends CompleteParticipant {}
+
+export interface SimplePlayer extends AvatarParticipant, PositionParticipant {}
 
 export interface CharacterCreationParams {
     readonly playerId: string;
@@ -42,13 +50,6 @@ export interface CharacterCreationParams {
     readonly avatar: Avatar | null;
     readonly attributeModifier: Attribute;
     readonly attributes: Record<Attribute, number>;
-}
-
-export interface SimplePlayer {
-    readonly id: string;
-    readonly name: string;
-    position: Position;
-    readonly avatar: Avatar;
 }
 
 export interface CharacterSessionBuilder {

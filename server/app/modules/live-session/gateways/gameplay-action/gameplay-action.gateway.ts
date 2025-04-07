@@ -8,14 +8,14 @@ import { GridCoordinate } from '@app/modules/live-session/models/coordinates.mod
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
-import { CombatLifecycleService } from '@app/modules/live-session/services/combat/combat-lifecycle.service';
+import { CombatLifecycleService } from '@app/modules/live-session/services/combat-lifecycle/combat-lifecycle.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { GameplayActionTrackerService } from '@app/modules/live-session/services/gameplay-action-tracker/gameplay-action-tracker.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { safeAsync, tryCatchSync } from '@app/modules/live-session/utils/async-utils';
 
-import { CombatOrchestratorService } from '@app/modules/live-session/services/combat/combat-orchestrator.service';
+import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { CombatSocketEvent } from '@common/dtos/combat-event.dto';
 import { GameplayActionSocketEvent, GameplayActionType, PerformActionRequestDto, RequestAvailableActionsDto } from '@common/dtos/gameplay-action.dto';
 import { PlayerSocketEvent } from '@common/dtos/player-event.dto';

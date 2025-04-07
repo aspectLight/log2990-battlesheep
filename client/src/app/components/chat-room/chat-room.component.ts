@@ -10,7 +10,6 @@ import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
     imports: [CommonModule, FormsModule, ChatMessageComponent, MatIconModule],
     templateUrl: './chat-room.component.html',
     styleUrls: ['./chat-room.component.scss'],
-    standalone: true,
 })
 export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDestroy {
     @ViewChild('chatMessages') private readonly messagesContainer: ElementRef;

@@ -280,6 +280,33 @@ $icon-color: #4caf50;
     }
 }
 
+.item-pickup-entry {
+    background-color: #e3f2fd;
+    border-left: 3px solid #0d6efd;
+
+    .entry-icon-wrapper i {
+        color: #0d6efd;
+    }
+}
+
+.inventory-full-entry {
+    background-color: #fff3cd;
+    border-left: 3px solid #ffc107;
+
+    .entry-icon-wrapper i {
+        color: #ffc107;
+    }
+}
+
+.item-swapped-entry {
+    background-color: #d1e7dd;
+    border-left: 3px solid #198754;
+
+    .entry-icon-wrapper i {
+        color: #198754;
+    }
+}
+
 @keyframes fadeIn {
     from {
         opacity: 0;

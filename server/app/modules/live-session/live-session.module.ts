@@ -28,16 +28,17 @@ import { WorldGridGateway } from './gateways/world-grid/world-grid.gateway';
 import { AccessCodeService } from './services/access-code/access-code.service';
 import { AvatarManagerService } from './services/avatar-manager/avatar-manager.service';
 import { ClientRoomMappingService } from './services/client-room-mapping/client-room-mapping.service';
-import { CombatActionService } from './services/combat/combat-action.service';
-import { CombatCalculationService } from './services/combat/combat-calculation.service';
-import { CombatEventListenerService } from './services/combat/combat-event-listener.service';
-import { CombatFactory } from './services/combat/combat-factory.service';
-import { CombatLifecycleService } from './services/combat/combat-lifecycle.service';
-import { CombatManager } from './services/combat/combat-manager.service';
-import { CombatOrchestratorService } from './services/combat/combat-orchestrator.service';
-import { CombatTimerService } from './services/combat/combat-timer.service';
-import { CombatTurnService } from './services/combat/combat-turn.service';
-import { PlayerRespawnService } from './services/combat/player-respawn.service';
+import { CombatActionService } from './services/combat-action/combat-action.service';
+import { CombatTurnService } from './services/combat-turn/combat-turn.service';
+
+import { PlayerItemPickupGateway } from './gateways/player-item-pickup/player-item-pickup.gateway';
+import { CombatCalculationService } from './services/combat-calculation/combat-calculation.service';
+import { CombatEventListenerService } from './services/combat-event-listener/combat-event-listener.service';
+import { CombatFactory } from './services/combat-factory/combat-factory.service';
+import { CombatLifecycleService } from './services/combat-lifecycle/combat-lifecycle.service';
+import { CombatManager } from './services/combat-manager/combat-manager.service';
+import { CombatOrchestratorService } from './services/combat-orchestrator/combat-orchestrator.service';
+import { CombatTimerService } from './services/combat-timer/combat-timer.service';
 import { DoorActionService } from './services/door-action/door-action.service';
 import { EventBusService } from './services/event-bus/event-bus.service';
 import { GameStateManager } from './services/game-state-manager/game-state-manager.service';
@@ -53,9 +54,12 @@ import { PathAnalyzerService } from './services/path-analyzer/path-analyzer.serv
 import { PathFindingAlgorithmService } from './services/path-finding-algorithm/path-finding-algorithm.service';
 import { PlayerAbandonmentService } from './services/player-abandonment/player-abandonment.service';
 import { PlayerDtoMapperService } from './services/player-dto-mapper/player-dto-mapper.service';
+import { PlayerInventoryDropService } from './services/player-inventory-drop/player-inventory-drop.service';
+import { PlayerItemPickupService } from './services/player-inventory-pickup/player-inventory-pickup.service';
 import { PlayerManager } from './services/player-manager/player-manager.service';
 import { PlayerMovementCoreService } from './services/player-movement-core/player-movement-core.service';
 import { PlayerMovementFacadeService } from './services/player-movement-facade/player-movement-facade.service';
+import { PlayerRespawnService } from './services/player-respawn/player-respawn.service';
 import { PlayerWaitingService } from './services/player-waiting/player-waiting.service';
 import { SessionFactoryService } from './services/session-factory/session-factory.service';
 import { SessionRegistryService } from './services/session-registry/session-registry.service';
@@ -86,7 +90,14 @@ const ORCHESTRATION_SERVICES = [
 
 const LOBBY_SERVICES = [LobbyManagementService, PlayerWaitingService, WaitingRoomService];
 
-const PLAYER_SERVICES = [AvatarManagerService, NameManagerService, PlayerManager, PlayerAbandonmentService];
+const PLAYER_SERVICES = [
+    AvatarManagerService,
+    NameManagerService,
+    PlayerManager,
+    PlayerAbandonmentService,
+    PlayerItemPickupService,
+    PlayerInventoryDropService,
+];
 
 const MOVEMENT_SERVICES = [
     GridPositionService,
@@ -123,7 +134,14 @@ const ROOM_GATEWAYS = [
     ChatRoomGateway,
 ];
 
-const PLAYER_GATEWAYS = [PlayerAbandonmentGateway, PlayerAttributeGateway, PlayerDisconnectGateway, PlayerPositionGateway, PlayerTurnGateway];
+const PLAYER_GATEWAYS = [
+    PlayerAbandonmentGateway,
+    PlayerAttributeGateway,
+    PlayerDisconnectGateway,
+    PlayerPositionGateway,
+    PlayerTurnGateway,
+    PlayerItemPickupGateway,
+];
 
 const GAME_GATEWAYS = [
     GameEndGateway,

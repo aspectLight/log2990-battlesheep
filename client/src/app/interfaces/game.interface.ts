@@ -3,26 +3,26 @@ import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Observable } from 'rxjs';
-import { CanvasItem, CanvasTile } from './canvas.interface';
+import { BasePositioned, CanvasItem, CanvasTile, IdentifiableObject } from './canvas.interface';
+import { BaseInfo } from './element-info.interface';
 import { SessionParticipant } from './player.interface';
+import { FieldValidation } from './validation.interface';
 
-export interface Position {
+export interface BaseCoordinate {
     row: number;
     col: number;
 }
-export interface GridCoordinate {
-    row: number;
-    col: number;
-}
+
+export interface Position extends BaseCoordinate {}
+
+export interface GridCoordinate extends BaseCoordinate {}
 
 export interface TerrainTile {
     type: TileType;
     doorState?: DoorState;
 }
 
-export interface WorldObject {
-    id: string;
-    position: GridCoordinate;
+export interface WorldObject extends IdentifiableObject, BasePositioned {
     type: string;
 }
 
@@ -86,20 +86,11 @@ export interface GameEditionConfig {
     items?: CanvasItem[];
 }
 
-export interface GameMetadata {
-    name: string;
-    description: string;
-}
+export interface GameMetadata extends BaseInfo {}
 
 export interface GameMetadataValidation {
-    name: {
-        valid: boolean;
-        errors: string[];
-    };
-    description: {
-        valid: boolean;
-        errors: string[];
-    };
+    name: FieldValidation;
+    description: FieldValidation;
 }
 
 export interface GameDisplay {

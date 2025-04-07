@@ -32,6 +32,7 @@ export class ItemRendererService {
 
         try {
             const imageUrl = ITEM_IMAGES_PATHS[item.type];
+
             if (!imageUrl) {
                 throw new Error(`No image found for item type: ${item.type}`);
             }

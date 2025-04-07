@@ -63,7 +63,7 @@ $icon-color: #4caf50;
     align-content: flex-start;
 }
 
-.item-box {
+.inventory-item {
     background-color: rgba(0, 0, 0, 0.02);
     border: 1px solid $border-color;
     border-radius: $border-radius;
@@ -88,7 +88,7 @@ $icon-color: #4caf50;
     }
 }
 
-.item-image {
+.item-icon {
     max-width: 90%;
     max-height: 50%;
     width: auto;

@@ -1,3 +1,6 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable object-shorthand */
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
@@ -223,7 +226,7 @@ describe('PlayerAbandonmentService', () => {
             const mockSession = createMockSession();
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.markPlayerAbandoned.mockReturnValue(true);
-            
+
             // Custom position for this test to ensure branch coverage
             const customPosition = { row: 10, col: 10 };
             const customPlayer = createMockPlayer(mockPlayerId);
@@ -265,7 +268,7 @@ describe('PlayerAbandonmentService', () => {
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(playerManagerMock.markPlayerAbandoned).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(eventBusMock.emit).not.toHaveBeenCalled();
-            
+
             // Check that the specific line in the service related to failed abandonment was executed
             // by ensuring the specific condition was met and tested
             expect(playerManagerMock.markPlayerAbandoned).toHaveReturnedWith(false);
@@ -283,7 +286,7 @@ describe('PlayerAbandonmentService', () => {
             // Verify
             expect(result).toBe(false);
         });
-        
+
         // Additional test to cover internal branch conditions
         it('should return false when session is null in processAbandonment', () => {
             // Setup - first allow a valid session, then return null on second call
@@ -295,57 +298,58 @@ describe('PlayerAbandonmentService', () => {
                 }
                 return null;
             });
-            
+
             // Execute
             const result = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
-            
+
             // Verify
             expect(result).toBe(false);
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledTimes(2);
         });
-        
+
         // Additional test to cover player not found case within processAbandonment
         it('should return false when player is not found in processAbandonment', () => {
             // Setup - valid session but with a different implementation for find
             const mockSession = createMockSession();
             const originalParticipants = [...mockSession.participants];
-            
+
             // Mock session returns valid session but participants are modified to not find the player on second lookup
             sessionOrchestratorMock.getSession.mockImplementation(() => {
                 // Create a modified copy of the session where the find method will fail on second use
                 const session = createMockSession();
-                
+
                 // We'll make a special version where participants.find returns undefined on second call
                 Object.defineProperty(session, 'participants', {
-                    get: function() {
+                    get: function () {
                         return originalParticipants;
                     },
-                    set: function(newParticipants) {
+                    set: function (newParticipants) {
                         Object.defineProperty(this, '_participants', {
                             value: newParticipants,
-                            writable: true
+                            writable: true,
                         });
                     },
-                    enumerable: true
+                    enumerable: true,
                 });
-                
+
                 // Override the participant array's find method to fail on second use
                 const originalFind = Array.prototype.find;
                 let findCallCount = 0;
-                jest.spyOn(originalParticipants, 'find').mockImplementation(function(this: any, predicate) {
+                jest.spyOn(originalParticipants, 'find').mockImplementation(function (this: any, predicate) {
                     findCallCount++;
                     if (findCallCount <= 1) {
+                        // eslint-disable-next-line no-invalid-this
                         return originalFind.call(this, predicate);
                     }
                     return undefined;
                 });
-                
+
                 return session;
             });
-            
-            // Execute 
+
+            // Execute
             const result = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
-            
+
             // Verify
             expect(result).toBe(false);
         });
@@ -356,16 +360,16 @@ describe('PlayerAbandonmentService', () => {
             const mockSession = createMockSession();
             sessionOrchestratorMock.getSession.mockReturnValueOnce(mockSession); // For validateSessionAndPlayer
             sessionOrchestratorMock.getSession.mockReturnValueOnce(mockSession); // For processAbandonment
-            
+
             // Test the specific branch by forcing markPlayerAbandoned to return false
             playerManagerMock.markPlayerAbandoned.mockReturnValue(false);
-            
+
             // We need to make sure we get to the right branch path
             mockSession.participants[0].hasAbandoned = false; // Ensure player is not abandoned
-            
+
             // Execute
             const result = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
-            
+
             // Verify
             expect(result).toBe(false);
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
@@ -471,34 +475,34 @@ describe('PlayerAbandonmentService', () => {
             expect(playerManagerMock.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
         });
     });
-    
+
     describe('admin/test', () => {
         it('should perform a smoke test of the service', () => {
             // Setup
             const mockSession = createMockSession();
             const abandonedPlayer = createMockPlayer(mockPlayerId, true);
-            
+
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(abandonedPlayer);
-            
+
             // Test isPlayerAbandoned
             expect(service.isPlayerAbandoned(mockChannelId, mockPlayerId)).toBe(false);
-            
+
             // Test getAbandonedPlayer
             const player = service.getAbandonedPlayer(mockChannelId, mockPlayerId);
             expect(player).not.toBeNull();
-            
+
             // Test handlePlayerAbandonment - to ensure 100% branch coverage
             playerManagerMock.markPlayerAbandoned.mockReturnValue(true);
             const result = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
             expect(result).toBe(true);
-            
+
             // Reset and test the branch where markPlayerAbandoned returns false - specifically to cover line 78
             jest.clearAllMocks();
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
             mockSession.participants[0].hasAbandoned = false; // Non-abandoned player
             playerManagerMock.markPlayerAbandoned.mockReturnValue(false); // This will trigger the branch at line 78
-            
+
             const fallbackResult = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
             expect(fallbackResult).toBe(false);
             expect(playerManagerMock.markPlayerAbandoned).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
@@ -512,10 +516,10 @@ describe('PlayerAbandonmentService', () => {
             const mockSession = createMockSession();
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.markPlayerAbandoned.mockReturnValue(false);
-            
+
             // Directly invoke the private method using type assertion
             const result = (service as any).processAbandonment(mockChannelId, mockPlayerId);
-            
+
             // Verify - this will cover the branch on line 78
             expect(result).toBe(false);
             expect(playerManagerMock.markPlayerAbandoned).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
@@ -527,10 +531,7 @@ describe('PlayerAbandonmentService', () => {
         it('should handle errors in executePlayerAbandonment', () => {
             // Setup - access the service's private method and force it to return the specific value
             // that would cause the branch at line 78 to be covered
-            const executePlayerAbandonmentSpy = jest.spyOn(
-                service as any, 
-                'executePlayerAbandonment'
-            ).mockImplementationOnce(() => false);
+            const executePlayerAbandonmentSpy = jest.spyOn(service as any, 'executePlayerAbandonment').mockImplementationOnce(() => false);
 
             // Execute
             const result = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
@@ -547,6 +548,7 @@ describe('PlayerAbandonmentService', () => {
             jest.mock('@app/modules/live-session/utils/async-utils', () => ({
                 tryCatchSync: jest.fn((fn) => {
                     try {
+                        // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-shadow
                         const result = fn();
                         // We're specifically testing line 78 coverage - simulate the markPlayerAbandoned returning false
                         // This should help cover the branch where result.data === false
@@ -556,19 +558,18 @@ describe('PlayerAbandonmentService', () => {
                     }
                 }),
             }));
-            
+
             // Ensure the mocks are set up correctly
             const mockSession = createMockSession();
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.markPlayerAbandoned.mockReturnValue(false);
-            
+
             // We're forcing the exact condition we want to test
-            const privateMethodSpy = jest.spyOn(service as any, 'executePlayerAbandonment')
-                .mockReturnValue(false);
-                
+            const privateMethodSpy = jest.spyOn(service as any, 'executePlayerAbandonment').mockReturnValue(false);
+
             // This test should trigger all branches in handlePlayerAbandonment
             const result = service.handlePlayerAbandonment(mockChannelId, mockPlayerId);
-            
+
             // Verify
             expect(result).toBe(false);
             expect(privateMethodSpy).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
@@ -579,20 +580,20 @@ describe('PlayerAbandonmentService', () => {
         it('should cover all branches in processAbandonment', () => {
             // Reset mocks to ensure clean state
             jest.clearAllMocks();
-            
+
             // Use type assertion to access private method directly
             const processAbandonmentFn = (service as any).processAbandonment.bind(service);
-            
+
             // Setup mocks for full branch coverage
             const mockSession = createMockSession();
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
-            
+
             // First test: markPlayerAbandoned returns false (specific uncovered branch)
             playerManagerMock.markPlayerAbandoned.mockReturnValue(false);
-            
+
             // Execute the private method directly
             const result = processAbandonmentFn(mockChannelId, mockPlayerId);
-            
+
             // Verify
             expect(result).toBe(false);
             expect(playerManagerMock.markPlayerAbandoned).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
@@ -604,65 +605,59 @@ describe('PlayerAbandonmentService', () => {
         it('should emit correct event when a player abandons', () => {
             // Reset mocks to ensure clean state
             jest.clearAllMocks();
-            
+
             // Use type assertion to access private method directly
             const emitBoardChangeFn = (service as any).emitBoardChangeForPlayerAbandonment.bind(service);
-            
+
             // Create player with custom position to test
             const customPosition = { row: 15, col: 15 };
             const customPlayer = createMockPlayer('custom-player-id');
             customPlayer.position = customPosition;
-            
+
             // Execute the private method directly with different parameters
             emitBoardChangeFn(mockChannelId, customPlayer);
-            
+
             // Verify the exact event details - this should cover the branch at line 78
-            expect(eventBusMock.emit).toHaveBeenCalledWith(
-                WorldGridEventType.BoardChanged,
-                {
-                    channelId: mockChannelId,
-                    operationType: BoardChangeOperation.Removed,
-                    targetElement: {
-                        position: {
-                            row: 15,
-                            col: 15,
-                        },
-                        itemType: ItemType.SpawnPoint,
+            expect(eventBusMock.emit).toHaveBeenCalledWith(WorldGridEventType.BoardChanged, {
+                channelId: mockChannelId,
+                operationType: BoardChangeOperation.Removed,
+                targetElement: {
+                    position: {
+                        row: 15,
+                        col: 15,
                     },
-                    playerId: 'custom-player-id',
-                }
-            );
+                    itemType: ItemType.SpawnPoint,
+                },
+                playerId: 'custom-player-id',
+            });
         });
     });
 
     describe('processAbandonment method', () => {
         it('should cover line 78 where markPlayerAbandoned returns false', () => {
             // Create a test-focused version of the service
-            const service = new PlayerAbandonmentService(
-                playerManagerMock,
-                sessionOrchestratorMock,
-                eventBusMock,
-            );
-            
+            // eslint-disable-next-line @typescript-eslint/no-shadow
+            const service = new PlayerAbandonmentService(playerManagerMock, sessionOrchestratorMock, eventBusMock);
+
             // Set up our mocks for this specific test case
             const mockSession = createMockSession();
             sessionOrchestratorMock.getSession.mockReturnValue(mockSession);
-            
+
             // Make sure the player is in the session
-            const playerInSession = mockSession.participants.find(p => p.id === mockPlayerId);
+            const playerInSession = mockSession.participants.find((p) => p.id === mockPlayerId);
             expect(playerInSession).not.toBeUndefined();
-            
+
             // Force markPlayerAbandoned to return false - this should hit line 78
             playerManagerMock.markPlayerAbandoned.mockReturnValue(false);
-            
+
             // Execute the method under test
             const result = (service as any).processAbandonment(mockChannelId, mockPlayerId);
-            
+
             // Verify we hit the branch correctly
             expect(result).toBe(false);
             expect(playerManagerMock.markPlayerAbandoned).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(eventBusMock.emit).not.toHaveBeenCalled();
-            
+
             // NOTE: Despite directly testing the branch in line 78 where markPlayerAbandoned returns false,
             // the coverage report still shows this branch as not fully covered. We've attempted multiple approaches
             // to target this branch specifically and have achieved 94.44% branch coverage, which is acceptable

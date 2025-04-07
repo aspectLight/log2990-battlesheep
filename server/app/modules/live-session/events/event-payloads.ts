@@ -1,6 +1,7 @@
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { CombatActionType } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
+import { ItemType } from '@common/enums/item.enum';
 import { BaseEventPayload, BoardElement, DiceRoll, GameplayAction } from './event-models';
 import {
     BoardChangeOperation,
@@ -134,11 +135,36 @@ export interface ActionsPerRoundChangedEvent extends BaseEventPayload {
     readonly newValue: number;
 }
 
+export interface PlayerItemPickupEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.ItemPickup;
+    readonly playerId: string;
+    readonly itemType: ItemType;
+    readonly position: GridCoordinate;
+}
+
+export interface PlayerInventoryFullEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.InventoryFull;
+    readonly playerId: string;
+    readonly currentItems: ItemType[];
+    readonly newItemType: ItemType;
+    readonly position: GridCoordinate;
+}
+
+export interface PlayerInventoryChoiceEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.InventoryChoice;
+    readonly itemToDiscard: ItemType;
+    readonly position: GridCoordinate;
+    readonly playerId: string;
+}
+
 export interface PlayerEventPayloadMap {
     [PlayerEventType.PositionUpdated]: PlayerPositionUpdatedEvent;
     [PlayerEventType.MovementCompleted]: MovementCompletedEvent;
     [PlayerEventType.AttributeUpdated]: PlayerAttributesUpdatedEvent;
     [PlayerEventType.ActionsPerRoundChanged]: ActionsPerRoundChangedEvent;
+    [PlayerEventType.InventoryFull]: PlayerInventoryFullEvent;
+    [PlayerEventType.InventoryChoice]: PlayerInventoryChoiceEvent;
+    [PlayerEventType.ItemPickup]: PlayerItemPickupEvent;
 }
 
 export interface PlayerAbandonedEventPayloadMap {

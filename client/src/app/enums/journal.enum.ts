@@ -12,6 +12,9 @@ export enum JournalEventType {
     Attack = 'attack',
     AttackResult = 'attack_result',
     EvasionAttempt = 'evasion_attempt',
+    ItemPickup = 'item_pickup',
+    InventoryFull = 'inventory_full',
+    ItemSwapped = 'item_swapped',
 }
 
 export enum CombatRole {

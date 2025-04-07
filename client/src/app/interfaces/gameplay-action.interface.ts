@@ -1,26 +1,22 @@
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
+import { GridCoordinate as GameGridCoordinate } from './game.interface';
 
-export interface GridCoordinate {
-    readonly row: number;
-    readonly col: number;
-}
+export interface GridCoordinate extends GameGridCoordinate {}
 
-export interface GameplayAction {
+export interface BaseGameplayAction {
     readonly type: GameplayActionType;
     readonly targetPosition: GridCoordinate;
 }
 
-export interface ActionParameters {
-    readonly type: GameplayActionType;
-    readonly targetPosition: GridCoordinate;
+export interface GameplayAction extends BaseGameplayAction {}
+
+export interface ActionParameters extends BaseGameplayAction {
     readonly playerId?: string;
     readonly channelId?: string;
 }
 
-export interface PerformActionRequest {
+export interface PerformActionRequest extends BaseGameplayAction {
     readonly actionId: string;
     readonly playerId: string;
     readonly channelId: string;
-    readonly targetPosition: GridCoordinate;
-    readonly actionType: GameplayActionType;
 }

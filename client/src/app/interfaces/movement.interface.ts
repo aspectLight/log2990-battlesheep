@@ -20,10 +20,14 @@ export interface BfsData {
     queue: [GridCoordinate, number][];
 }
 
-export interface PathCost {
+export interface BasePath {
     path: GridCoordinate[];
     cost: number;
 }
+
+export interface PathCost extends BasePath {}
+
+export interface PathResult extends BasePath {}
 
 export interface MovementCalculationParams {
     mapContext: WorldMapContext;
@@ -83,11 +87,6 @@ export interface TeleportValidationParams {
     destination: GridCoordinate;
     terrainContext: TerrainContext;
     otherPlayers?: SessionParticipant[];
-}
-
-export interface PathResult {
-    path: GridCoordinate[];
-    cost: number;
 }
 
 export interface QueueItem {

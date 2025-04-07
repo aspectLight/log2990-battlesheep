@@ -1,0 +1,56 @@
+@if (isVisible) {
+<div class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h2>Votre inventaire est plein</h2>
+        </div>
+
+        <div class="modal-content">
+            <div class="modal-message">
+                <p>
+                    Vous avez trouvé un nouvel objet : <strong>{{ getItemName(newItemType!) }}</strong>
+                </p>
+                <div class="new-item">
+                    <img [src]="getItemIcon(newItemType!)" [alt]="getItemName(newItemType!)" class="item-icon new-item-icon" />
+                    <span class="item-name">{{ getItemName(newItemType!) }}</span>
+                </div>
+                <p>Choisissez un objet à laisser tomber:</p>
+            </div>
+
+            @if (autoSelectionMade) {
+            <div class="auto-selection-notification">
+                <p class="auto-selection-message">
+                    Votre tour est terminé ! L'objet <strong>{{ getItemName(autoSelectionMade) }}</strong> a été automatiquement abandonné.
+                </p>
+            </div>
+            }
+
+            <div class="item-grid">
+                @for (itemType of currentItems; track itemType) {
+                <button
+                    class="inventory-item"
+                    [class.selected]="isItemSelected(itemType)"
+                    [class.auto-selected]="autoSelectionMade === itemType"
+                    (click)="!autoSelectionMade && selectItem(itemType)"
+                    [disabled]="autoSelectionMade !== null"
+                    type="button"
+                >
+                    <img [src]="getItemIcon(itemType)" [alt]="getItemName(itemType)" class="item-icon" />
+                    <span class="item-name">{{ getItemName(itemType) }}</span>
+                    @if (isItemSelected(itemType)) {
+                    <div class="selected-indicator">
+                        <mat-icon>check_circle</mat-icon>
+                    </div>
+                    }
+                </button>
+                }
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="reject-button" [disabled]="autoSelectionMade !== null" (click)="rejectNewItem()">Rejeter l'objet</button>
+            <button class="confirm-button" [disabled]="!selectedItem || autoSelectionMade !== null" (click)="confirmChoice()">Confirmer</button>
+        </div>
+    </div>
+</div>
+}

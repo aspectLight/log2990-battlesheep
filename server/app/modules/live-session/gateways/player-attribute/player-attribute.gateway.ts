@@ -7,6 +7,7 @@ import { GameTurnEventType, PlayerEventType } from '@app/modules/live-session/ev
 import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
 import { AttributeUpdateContext, AttributeUpdateMap } from '@app/modules/live-session/interfaces/player-attribute.interface';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { PlayerAttributeUpdatedEventDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -24,6 +25,7 @@ export class PlayerAttributeGateway implements OnModuleInit, OnModuleDestroy {
     constructor(
         private readonly eventBus: EventBusService,
         private readonly playerManager: PlayerManager,
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
     ) {}
 
     onModuleInit(): void {
@@ -68,6 +70,11 @@ export class PlayerAttributeGateway implements OnModuleInit, OnModuleDestroy {
     }
 
     private handleCurrentPlayerChangedEvent(event: CurrentPlayerChangedEvent): void {
+        this.resetCurrentPlayerAttributes(event);
+        this.resetAllPlayersSpeed(event.channelId);
+    }
+
+    private resetCurrentPlayerAttributes(event: CurrentPlayerChangedEvent): void {
         const player = this.playerManager.getPlayer(event.channelId, event.playerId);
         if (!player) return;
 
@@ -79,6 +86,35 @@ export class PlayerAttributeGateway implements OnModuleInit, OnModuleDestroy {
             playerId: event.playerId,
             updates,
         });
+    }
+
+    private resetAllPlayersSpeed(channelId: string): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return;
+
+        for (const participant of session.participants) {
+            if (participant.hasAbandoned) continue;
+
+            const player = this.playerManager.getPlayer(channelId, participant.id);
+            if (!player) continue;
+
+            const speedDifference = player.maxAttributes[Attribute.Speed] - player.attributes[Attribute.Speed];
+            if (speedDifference <= 0) continue;
+
+            const speedUpdate: Partial<Record<Attribute, number>> = {
+                [Attribute.Speed]: speedDifference,
+            };
+
+            const updated = this.playerManager.updateAttributes(channelId, participant.id, speedUpdate);
+            if (!updated) continue;
+
+            this.broadcastAttributeUpdate({
+                channelId,
+                playerId: participant.id,
+                attributeType: Attribute.Speed,
+                newValue: player.maxAttributes[Attribute.Speed],
+            });
+        }
     }
 
     private calculateAttributeUpdates(player: {

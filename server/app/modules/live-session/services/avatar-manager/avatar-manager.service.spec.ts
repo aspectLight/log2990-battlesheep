@@ -110,14 +110,14 @@ describe('AvatarManagerService', () => {
 
         it('should handle releasing an unclaimed avatar', () => {
             service.releaseAvatar(TEST_ROOM_ID, TEST_AVATAR);
-            
+
             // Verify the service doesn't throw an error
             expect(service.isAvatarAvailable(TEST_ROOM_ID, TEST_AVATAR)).toBe(true);
         });
 
         it('should handle releasing an avatar from a non-existent room', () => {
             service.releaseAvatar('non-existent-room', TEST_AVATAR);
-            
+
             // Verify the service doesn't throw an error
             expect(service.isAvatarAvailable('non-existent-room', TEST_AVATAR)).toBe(true);
         });
@@ -125,7 +125,7 @@ describe('AvatarManagerService', () => {
         it('should remove the room entry when releasing the last avatar', () => {
             service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
             service.releaseAvatar(TEST_ROOM_ID, TEST_AVATAR);
-            
+
             // Claim again to verify the room was removed and recreated
             const result = service.claimAvatar(TEST_ROOM_ID, TEST_AVATAR);
             expect(result).toBe(true);

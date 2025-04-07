@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { WorldMap } from '@app/modules/live-session/models/world-map.model';
@@ -68,7 +69,7 @@ describe('LiveSessionOrchestrator', () => {
         it('should add a session successfully', () => {
             // Arrange
             const mockSession = createMockSession();
-            
+
             // Act
             const result = service.addSession(mockSession);
 
@@ -208,12 +209,13 @@ describe('LiveSessionOrchestrator', () => {
             // Arrange
             const mockSession = createMockSession();
             service.addSession(mockSession);
-            
+
             jest.spyOn(service as any, 'executeUpdateSession').mockImplementation(() => {
                 throw new Error(TEST_ERROR_MESSAGE);
             });
 
             // Act
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const result = service.updateSession(mockSession.roomId, () => {});
 
             // Assert
@@ -284,7 +286,7 @@ describe('LiveSessionOrchestrator', () => {
         it('should return empty object when no sessions exist', () => {
             // Act
             const allSessions = service.getAllSessions();
-            
+
             // Assert
             expect(Object.keys(allSessions).length).toBe(0);
         });
@@ -318,6 +320,7 @@ describe('LiveSessionOrchestrator', () => {
             const count = service.getSessionCount();
 
             // Assert
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(count).toBe(3);
         });
 
@@ -333,7 +336,7 @@ describe('LiveSessionOrchestrator', () => {
             // Arrange
             service.addSession(createMockSession('room1'));
             service.addSession(createMockSession('room2'));
-            
+
             // Act & Assert
             expect(service.getSessionCount()).toBe(2);
 
@@ -392,7 +395,7 @@ describe('LiveSessionOrchestrator', () => {
 
             // Act
             const result = service.isPlayerInSession(mockSession.roomId, TEST_PLAYER_ID);
-            
+
             // Assert
             expect(result).toBe(true);
         });
@@ -403,24 +406,24 @@ describe('LiveSessionOrchestrator', () => {
         it('should perform basic session operations', () => {
             // Arrange
             const mockSession = createMockSession();
-            
+
             // Act - Add session
             const addResult = service.addSession(mockSession);
-            
+
             // Assert
             expect(addResult).toBe(true);
             expect(service.hasSession(mockSession.roomId)).toBe(true);
             expect(service.getSessionCount()).toBe(1);
-            
+
             // Act - Get session
             const retrievedSession = service.getSession(mockSession.roomId);
-            
+
             // Assert
             expect(retrievedSession).toBe(mockSession);
-            
+
             // Act - Remove session
             const removeResult = service.removeSession(mockSession.roomId);
-            
+
             // Assert
             expect(removeResult).toBe(true);
             expect(service.hasSession(mockSession.roomId)).toBe(false);

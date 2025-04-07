@@ -2,10 +2,28 @@ import { MouseButton } from '@app/enums/game.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Position } from './game.interface';
+import { BaseTooltip } from './tooltip.interface';
 
-export interface LineParameters {
+export interface IdentifiableObject {
+    id: string;
+}
+
+export interface BaseXYCoordinate {
+    x: number;
+    y: number;
+}
+
+export interface BaseDeltaCoordinate {
     dx: number;
     dy: number;
+}
+
+export interface BaseClientCoordinate {
+    clientX: number;
+    clientY: number;
+}
+
+export interface LineParameters extends BaseDeltaCoordinate {
     distance: number;
     dotCount: number;
 }
@@ -15,11 +33,8 @@ export interface InfoDisplay {
     timeoutId: number;
 }
 
-export interface TooltipInfo {
-    visible: boolean;
+export interface TooltipInfo extends BaseTooltip, BaseXYCoordinate {
     text: string;
-    x: number;
-    y: number;
 }
 
 export interface PathRendererConfig {
@@ -43,21 +58,20 @@ export interface TileValueMap {
     readonly [TileType.Wall]: number;
 }
 
-export interface CanvasTile {
-    type: TileType;
+export interface BasePositioned {
     position: Position;
+}
+
+export interface CanvasTile extends BasePositioned {
+    type: TileType;
     doorState?: DoorState;
 }
 
-export interface CanvasItem {
-    id: string;
-    position: Position;
+export interface CanvasItem extends IdentifiableObject, BasePositioned {
     type: ItemType;
 }
 
-export interface CanvasEvent {
-    clientX: number;
-    clientY: number;
+export interface CanvasEvent extends BaseClientCoordinate {
     target: EventTarget | null;
     preventDefault: () => void;
 }
@@ -75,22 +89,25 @@ export interface DragState {
     itemId?: string;
 }
 
-export interface CellDimensions {
-    readonly x: number;
-    readonly y: number;
+export interface BaseDimensions {
+    width: number;
+    height: number;
+}
+
+export interface CellDimensions extends BaseXYCoordinate {
     readonly width: number;
     readonly height: number;
 }
 
-export interface CanvasCoordinate {
-    x: number;
-    y: number;
-}
+export interface CanvasCoordinate extends BaseXYCoordinate {}
 
-export interface CanvasContainerConfig {
-    position: string;
+export interface BaseStringDimensions {
     width: string;
     height: string;
+}
+
+export interface CanvasContainerConfig extends BaseStringDimensions {
+    position: string;
 }
 
 export interface CanvasLayers {

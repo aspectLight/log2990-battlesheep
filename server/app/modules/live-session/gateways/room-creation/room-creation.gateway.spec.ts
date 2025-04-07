@@ -63,21 +63,21 @@ describe('RoomCreationGateway', () => {
     };
 
     const mockPlayerDtos: WaitingRoomPlayerDto[] = [
-        { 
-            id: 'player-1', 
-            name: 'Player One', 
-            avatar: Avatar.BluePawn, 
+        {
+            id: 'player-1',
+            name: 'Player One',
+            avatar: Avatar.BluePawn,
             attributeModifier: Attribute.Attack,
             attributes: {
                 [Attribute.Health]: 10,
                 [Attribute.Speed]: 10,
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 10,
-            }
+            },
         },
-        { 
-            id: 'player-2', 
-            name: 'Player Two', 
+        {
+            id: 'player-2',
+            name: 'Player Two',
             avatar: Avatar.RedPawn,
             attributeModifier: Attribute.Defense,
             attributes: {
@@ -85,26 +85,26 @@ describe('RoomCreationGateway', () => {
                 [Attribute.Speed]: 10,
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 10,
-            }
+            },
         },
     ];
 
     const mockParticipantDtos: CompleteLobbyParticipantDto[] = [
-        { 
-            playerId: 'player-1', 
-            name: 'Player One', 
-            avatar: Avatar.BluePawn, 
+        {
+            playerId: 'player-1',
+            name: 'Player One',
+            avatar: Avatar.BluePawn,
             attributeModifier: Attribute.Attack,
             attributes: {
                 [Attribute.Health]: 10,
                 [Attribute.Speed]: 10,
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 10,
-            }
+            },
         },
-        { 
-            playerId: 'player-2', 
-            name: 'Player Two', 
+        {
+            playerId: 'player-2',
+            name: 'Player Two',
             avatar: Avatar.RedPawn,
             attributeModifier: Attribute.Defense,
             attributes: {
@@ -112,7 +112,7 @@ describe('RoomCreationGateway', () => {
                 [Attribute.Speed]: 10,
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 10,
-            }
+            },
         },
     ];
 
@@ -175,10 +175,10 @@ describe('RoomCreationGateway', () => {
             jest.spyOn(waitingRoomService, 'createLobby').mockResolvedValue(mockLobby);
             jest.spyOn(playerDtoMapper, 'mapPlayersToDto').mockReturnValue(mockPlayerDtos);
             jest.spyOn(playerDtoMapper, 'mapPlayerDtosToParticipants').mockReturnValue(mockParticipantDtos);
-            
+
             // Act
             const result: RoomCreatedResponseDto = await gateway.handleCreateSession(mockClient, mockCreateRoomRequest);
-            
+
             // Assert
             expect(result).toEqual({ roomId: mockLobby.channelId });
             expect(waitingRoomService.createLobby).toHaveBeenCalledWith({
@@ -203,10 +203,10 @@ describe('RoomCreationGateway', () => {
         it('should return empty room ID if lobby creation fails', async () => {
             // Arrange
             jest.spyOn(waitingRoomService, 'createLobby').mockResolvedValue(null);
-            
+
             // Act
             const result: RoomCreatedResponseDto = await gateway.handleCreateSession(mockClient, mockCreateRoomRequest);
-            
+
             // Assert
             expect(result).toEqual({ roomId: '' });
             expect(mockClient.join).not.toHaveBeenCalled();
@@ -219,10 +219,10 @@ describe('RoomCreationGateway', () => {
     describe('handleVerifyAccessCode', () => {
         it('should return success response if access code is valid and room has capacity', () => {
             // Arrange
-            const mockValidLobby = { 
-                ...mockLobby, 
+            const mockValidLobby = {
+                ...mockLobby,
                 players: [
-                    { 
+                    {
                         id: 'player-1',
                         name: 'Player 1',
                         avatar: Avatar.BluePawn,
@@ -232,15 +232,15 @@ describe('RoomCreationGateway', () => {
                             [Attribute.Speed]: 10,
                             [Attribute.Attack]: 10,
                             [Attribute.Defense]: 10,
-                        }
-                    } as CompleteLobbyParticipant
-                ] 
+                        },
+                    } as CompleteLobbyParticipant,
+                ],
             };
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockValidLobby);
-            
+
             // Act
             const result: VerifyAccessCodeResponseDto = gateway.handleVerifyAccessCode(mockClient, mockVerifyAccessCodeRequest);
-            
+
             // Assert
             expect(result.isValid).toBe(true);
             expect(result.roomId).toBe(mockValidLobby.channelId);
@@ -253,10 +253,10 @@ describe('RoomCreationGateway', () => {
         it('should return error if room is not found', () => {
             // Arrange
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(null);
-            
+
             // Act
             const result: VerifyAccessCodeResponseDto = gateway.handleVerifyAccessCode(mockClient, mockVerifyAccessCodeRequest);
-            
+
             // Assert
             expect(result.isValid).toBe(false);
             expect(result.reason).toBe(RoomFailureReason.RoomNotFound);
@@ -264,11 +264,11 @@ describe('RoomCreationGateway', () => {
 
         it('should return error response with RoomLocked reason if room is locked', () => {
             // Arrange
-            const mockLockedLobby = { 
-                ...mockLobby, 
-                isLocked: true, 
+            const mockLockedLobby = {
+                ...mockLobby,
+                isLocked: true,
                 players: [
-                    { 
+                    {
                         id: 'player-1',
                         name: 'Player 1',
                         avatar: Avatar.BluePawn,
@@ -278,15 +278,15 @@ describe('RoomCreationGateway', () => {
                             [Attribute.Speed]: 10,
                             [Attribute.Attack]: 10,
                             [Attribute.Defense]: 10,
-                        }
-                    } as CompleteLobbyParticipant
-                ] 
+                        },
+                    } as CompleteLobbyParticipant,
+                ],
             };
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLockedLobby);
-            
+
             // Act
             const result: VerifyAccessCodeResponseDto = gateway.handleVerifyAccessCode(mockClient, mockVerifyAccessCodeRequest);
-            
+
             // Assert
             expect(result.isValid).toBe(false);
             expect(result.reason).toBe(RoomFailureReason.RoomLocked);
@@ -295,7 +295,7 @@ describe('RoomCreationGateway', () => {
         it('should return error response with RoomFull reason if room is full but not locked', () => {
             // Arrange
             const mockCompletePlayers: CompleteLobbyParticipant[] = [
-                { 
+                {
                     id: 'player-1',
                     name: 'Player 1',
                     avatar: Avatar.BluePawn,
@@ -305,9 +305,9 @@ describe('RoomCreationGateway', () => {
                         [Attribute.Speed]: 10,
                         [Attribute.Attack]: 10,
                         [Attribute.Defense]: 10,
-                    }
+                    },
                 },
-                { 
+                {
                     id: 'player-2',
                     name: 'Player 2',
                     avatar: Avatar.RedPawn,
@@ -317,9 +317,9 @@ describe('RoomCreationGateway', () => {
                         [Attribute.Speed]: 10,
                         [Attribute.Attack]: 10,
                         [Attribute.Defense]: 10,
-                    }
+                    },
                 },
-                { 
+                {
                     id: 'player-3',
                     name: 'Player 3',
                     avatar: Avatar.BlueWarrior,
@@ -329,9 +329,9 @@ describe('RoomCreationGateway', () => {
                         [Attribute.Speed]: 10,
                         [Attribute.Attack]: 10,
                         [Attribute.Defense]: 10,
-                    }
+                    },
                 },
-                { 
+                {
                     id: 'player-4',
                     name: 'Player 4',
                     avatar: Avatar.YellowWarrior,
@@ -341,20 +341,20 @@ describe('RoomCreationGateway', () => {
                         [Attribute.Speed]: 10,
                         [Attribute.Attack]: 10,
                         [Attribute.Defense]: 10,
-                    }
-                }
+                    },
+                },
             ];
-            
-            const mockFullLobby = { 
-                ...mockLobby, 
+
+            const mockFullLobby = {
+                ...mockLobby,
                 players: mockCompletePlayers,
-                maxPlayers: 4
+                maxPlayers: 4,
             };
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockFullLobby);
-            
+
             // Act
             const result: VerifyAccessCodeResponseDto = gateway.handleVerifyAccessCode(mockClient, mockVerifyAccessCodeRequest);
-            
+
             // Assert
             expect(result.isValid).toBe(false);
             expect(result.reason).toBe(RoomFailureReason.RoomFull);
@@ -366,7 +366,7 @@ describe('RoomCreationGateway', () => {
         it('should correctly build room info and create success response', () => {
             // Arrange
             const mockCompletePlayers: CompleteLobbyParticipant[] = [
-                { 
+                {
                     id: 'player-1',
                     name: 'Player 1',
                     avatar: Avatar.BluePawn,
@@ -376,9 +376,9 @@ describe('RoomCreationGateway', () => {
                         [Attribute.Speed]: 10,
                         [Attribute.Attack]: 10,
                         [Attribute.Defense]: 10,
-                    }
+                    },
                 },
-                { 
+                {
                     id: 'player-2',
                     name: 'Player 2',
                     avatar: Avatar.RedPawn,
@@ -388,24 +388,22 @@ describe('RoomCreationGateway', () => {
                         [Attribute.Speed]: 10,
                         [Attribute.Attack]: 10,
                         [Attribute.Defense]: 10,
-                    }
-                }
+                    },
+                },
             ];
-            
-            const mockPendingPlayers: LobbyParticipant[] = [
-                { id: 'player-3' }
-            ];
-            
+
+            const mockPendingPlayers: LobbyParticipant[] = [{ id: 'player-3' }];
+
             const mockLobbyWithPlayers = {
                 ...mockLobby,
-                players: [...mockCompletePlayers, ...mockPendingPlayers]
+                players: [...mockCompletePlayers, ...mockPendingPlayers],
             };
-            
+
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobbyWithPlayers);
-            
+
             // Act
             const result = gateway.handleVerifyAccessCode(mockClient, mockVerifyAccessCodeRequest);
-            
+
             // Assert
             expect(result.isValid).toBe(true);
             expect(result.playerCount).toBe(2); // Based on complete players
@@ -413,4 +411,5 @@ describe('RoomCreationGateway', () => {
             expect(result.maxPlayers).toBe(mockLobby.maxPlayers);
         });
     });
-}); 
+    // eslint-disable-next-line max-lines
+});

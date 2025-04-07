@@ -1,22 +1,55 @@
-import { MovementCompletedEvent, PlayerAttributesUpdatedEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+import {
+    MovementCompletedEvent,
+    PlayerAttributesUpdatedEvent,
+    PlayerInventoryFullEvent,
+    PlayerItemPickupEvent,
+    PlayerPositionUpdatedEvent,
+} from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { MovementStepExecutionParams, PathStepCosts } from '@app/modules/live-session/interfaces/movement.interface';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
-export class MovementAnimationService {
+export class MovementAnimationService implements OnModuleInit {
     private readonly movementDelayMs = 150;
     private readonly playerMoveTimers = new Map<string, NodeJS.Timeout>();
     private readonly playerPathCostsMap = new Map<string, PathStepCosts>();
+    private readonly subscriberId = 'movement-animation-service';
 
     constructor(
         private readonly playerManager: PlayerManager,
         private readonly eventBus: EventBusService,
     ) {}
+
+    onModuleInit(): void {
+        this.setupEventListeners();
+    }
+
+    isPlayerMoving(channelId: string, playerId: string): boolean {
+        const timerKey = `${channelId}-${playerId}`;
+        const hasTimer = this.playerMoveTimers.has(timerKey);
+        const hasPathCosts = this.playerPathCostsMap.has(timerKey);
+
+        if (hasTimer !== hasPathCosts) {
+            if (!hasTimer && hasPathCosts) {
+                this.playerPathCostsMap.delete(timerKey);
+            } else if (hasTimer && !hasPathCosts) {
+                const timer = this.playerMoveTimers.get(timerKey);
+                if (timer) {
+                    clearTimeout(timer);
+                }
+                this.playerMoveTimers.delete(timerKey);
+            }
+
+            return false;
+        }
+
+        return hasTimer;
+    }
 
     cancelExistingMovement(channelId: string, playerId: string): void {
         const timerKey = `${channelId}-${playerId}`;
@@ -25,7 +58,6 @@ export class MovementAnimationService {
         if (existingTimer) {
             clearTimeout(existingTimer);
             this.playerMoveTimers.delete(timerKey);
-
             this.playerPathCostsMap.delete(timerKey);
         }
     }
@@ -83,6 +115,37 @@ export class MovementAnimationService {
         this.playerManager.updateMovementPoints(channelId, playerId, newSpeed);
     }
 
+    private setupEventListeners(): void {
+        this.eventBus.on(
+            PlayerEventType.ItemPickup,
+            (event: PlayerItemPickupEvent) => {
+                this.handleItemPickup(event);
+            },
+            this.subscriberId,
+        );
+
+        this.eventBus.on(
+            PlayerEventType.InventoryFull,
+            (event: PlayerInventoryFullEvent) => {
+                this.handleItemPickup(event);
+            },
+            this.subscriberId,
+        );
+    }
+
+    private handleItemPickup(event: PlayerItemPickupEvent | PlayerInventoryFullEvent): void {
+        const { channelId, playerId } = event;
+
+        if (this.isPlayerMoving(channelId, playerId)) {
+            this.cancelExistingMovement(channelId, playerId);
+
+            const player = this.playerManager.getPlayer(channelId, playerId);
+            if (player) {
+                this.emitMovementCompleted(channelId, playerId, player.position);
+            }
+        }
+    }
+
     private processMovementStep(channelId: string, playerId: string, currentIndex: number, currentSpeed: number): void {
         const timerKey = `${channelId}-${playerId}`;
         const pathData = this.playerPathCostsMap.get(timerKey);
@@ -115,6 +178,8 @@ export class MovementAnimationService {
 
         const updated = this.playerManager.updatePosition(channelId, playerId, nextPosition);
         if (!updated) {
+            this.playerMoveTimers.delete(timerKey);
+            this.playerPathCostsMap.delete(timerKey);
             return;
         }
 
@@ -128,6 +193,7 @@ export class MovementAnimationService {
             this.emitMovementCompleted(channelId, playerId, nextPosition);
 
             this.playerPathCostsMap.delete(timerKey);
+            this.playerMoveTimers.delete(timerKey);
             return;
         }
 

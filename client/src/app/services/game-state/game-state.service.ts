@@ -94,7 +94,7 @@ export class GameStateService {
             .onGameInitialized()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((data) => {
-                if (data.success && data.liveSession) {
+                if (data.liveSession) {
                     this.adminId.set(data.liveSession.hostId);
                     this.sessionId.set(data.sessionId);
                     this.gameSize.set(data.liveSession.config.size);

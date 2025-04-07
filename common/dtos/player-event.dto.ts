@@ -2,6 +2,7 @@ import { PositionDto } from '@common/dtos/position.dto';
 
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
+import { ItemType } from '@common/enums/item.enum';
 
 export enum PlayerSocketEvent {
     Abandon = 'player:action:abandon',
@@ -12,6 +13,9 @@ export enum PlayerSocketEvent {
     MovementComplete = 'player:movement:complete',
     AttributeUpdated = 'player:attribute:updated',
     ActionsPerRoundChanged = 'player:actions:perRoundChanged',
+    ItemPickup = 'player:item:pickup',
+    InventoryFull = 'player:inventory:full',
+    InventoryChoice = 'player:inventory:choice',
 }
 
 export enum PositionUpdateType {
@@ -79,6 +83,42 @@ export interface PlayerActionsPerRoundUpdatedEventDto {
     readonly newValue: number;
 }
 
+export interface PlayerItemPickupEventDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly itemType: ItemType;
+    readonly position: GridCoordinateDto;
+}
+
+export interface PlayerInventoryFullEventDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly currentItems: ItemType[];
+    readonly newItemType: ItemType;
+    readonly position: GridCoordinateDto;
+}
+
+export interface InventoryChoiceResponseDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly itemToDiscard: ItemType;
+    readonly position: GridCoordinateDto;
+}
+
+export interface PlayerInventoryChoiceRequestDto {
+    readonly channelId: string;
+    readonly itemToDiscard: ItemType;
+    readonly position: GridCoordinateDto;
+    readonly playerId: string;
+}
+
+export interface PlayerInventoryChoiceResponseDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly updatedItems: ItemType[];
+    readonly success: boolean;
+}
+
 export type PlayerSocketEventMap = {
     [PlayerSocketEvent.Abandon]: PlayerAbandonmentRequestDto;
     [PlayerSocketEvent.EndTurn]: PlayerEndTurnRequestDto;
@@ -88,4 +128,7 @@ export type PlayerSocketEventMap = {
     [PlayerSocketEvent.MovementComplete]: MovementCompletionDto;
     [PlayerSocketEvent.AttributeUpdated]: PlayerAttributeUpdatedEventDto;
     [PlayerSocketEvent.ActionsPerRoundChanged]: PlayerActionsPerRoundUpdatedEventDto;
+    [PlayerSocketEvent.ItemPickup]: PlayerItemPickupEventDto;
+    [PlayerSocketEvent.InventoryFull]: PlayerInventoryFullEventDto;
+    [PlayerSocketEvent.InventoryChoice]: PlayerInventoryChoiceRequestDto;
 };

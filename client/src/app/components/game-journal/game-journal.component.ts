@@ -142,9 +142,16 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
     }
 
     private isRelevantToCurrentPlayer(entry: JournalEntry): boolean {
-        const isGlobalNotification = [JournalEventType.GameEnd, JournalEventType.DebugModeOn, JournalEventType.DebugModeOff].includes(entry.type);
+        const globalNotificationTypes = [
+            JournalEventType.GameEnd,
+            JournalEventType.DebugModeOn,
+            JournalEventType.DebugModeOff,
+            JournalEventType.ItemPickup,
+            JournalEventType.InventoryFull,
+            JournalEventType.ItemSwapped,
+        ];
 
-        if (isGlobalNotification) {
+        if (globalNotificationTypes.includes(entry.type)) {
             return true;
         }
 

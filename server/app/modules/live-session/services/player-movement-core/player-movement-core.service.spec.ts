@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-magic-numbers */
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
@@ -20,7 +22,6 @@ describe('PlayerMovementCoreService', () => {
     let playerManagerMock: jest.Mocked<PlayerManager>;
     let movementCalculatorMock: jest.Mocked<MovementCalculatorService>;
     let pathAnalyzerMock: jest.Mocked<PathAnalyzerService>;
-    let loggerMock: jest.SpyInstance;
 
     // Mock data
     const mockChannelId = 'test-channel-id';
@@ -68,8 +69,10 @@ describe('PlayerMovementCoreService', () => {
     const createMockTerrain = (): TerrainTile[][] => {
         // Create a 10x10 grid of grass tiles
         const terrain: TerrainTile[][] = [];
+        // eslint-disable-next-line @typescript-eslint/no-magic-numbers
         for (let row = 0; row < 10; row++) {
             terrain[row] = [];
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             for (let col = 0; col < 10; col++) {
                 terrain[row][col] = {
                     position: { row, col },
@@ -141,7 +144,6 @@ describe('PlayerMovementCoreService', () => {
         service = module.get<PlayerMovementCoreService>(PlayerMovementCoreService);
 
         // Mock logger to avoid console output during tests
-        loggerMock = jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
     });
 
@@ -184,14 +186,16 @@ describe('PlayerMovementCoreService', () => {
             // Verify
             expect(result).toEqual(expectedMoves);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalledWith(expect.objectContaining({
-                mapContext: expect.any(Object),
-                startPosition: mockPosition,
-                movementOptions: expect.objectContaining({
-                    maxPoints: MOVEMENT_POINTS,
-                    avoidPlayers: expect.any(Array),
+            expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    mapContext: expect.any(Object),
+                    startPosition: mockPosition,
+                    movementOptions: expect.objectContaining({
+                        maxPoints: MOVEMENT_POINTS,
+                        avoidPlayers: expect.any(Array),
+                    }),
                 }),
-            }));
+            );
         });
     });
 
@@ -264,11 +268,13 @@ describe('PlayerMovementCoreService', () => {
             expect(result).toBe(false);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(playerManagerMock.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
-            expect(pathAnalyzerMock.isValidTeleportDestination).toHaveBeenCalledWith(expect.objectContaining({
-                destination: mockDestination,
-                terrainContext: expect.any(Object),
-                otherPlayers: expect.any(Array),
-            }));
+            expect(pathAnalyzerMock.isValidTeleportDestination).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    destination: mockDestination,
+                    terrainContext: expect.any(Object),
+                    otherPlayers: expect.any(Array),
+                }),
+            );
         });
 
         it('should return false if updatePosition fails', () => {
@@ -345,7 +351,7 @@ describe('PlayerMovementCoreService', () => {
             const mockSession = createMockSession();
             const mockPlayer = createMockPlayer(mockPlayerId);
             const possibleMoves: GridCoordinate[] = [{ row: 5, col: 6 }];
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
             movementCalculatorMock.calculatePossibleMoves.mockReturnValue(possibleMoves);
@@ -359,10 +365,12 @@ describe('PlayerMovementCoreService', () => {
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(playerManagerMock.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalled();
-            expect(pathAnalyzerMock.isValidDestination).toHaveBeenCalledWith(expect.objectContaining({
-                destination: mockDestination,
-                validDestinations: possibleMoves,
-            }));
+            expect(pathAnalyzerMock.isValidDestination).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    destination: mockDestination,
+                    validDestinations: possibleMoves,
+                }),
+            );
         });
 
         it('should return invalid result if path is invalid', () => {
@@ -371,7 +379,7 @@ describe('PlayerMovementCoreService', () => {
             const mockPlayer = createMockPlayer(mockPlayerId);
             const possibleMoves: GridCoordinate[] = [mockDestination];
             const pathResult = { path: mockPath, cost: 3 };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
             movementCalculatorMock.calculatePossibleMoves.mockReturnValue(possibleMoves);
@@ -388,15 +396,19 @@ describe('PlayerMovementCoreService', () => {
             expect(playerManagerMock.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalled();
             expect(pathAnalyzerMock.isValidDestination).toHaveBeenCalled();
-            expect(movementCalculatorMock.findPath).toHaveBeenCalledWith(expect.objectContaining({
-                start: mockPosition,
-                end: mockDestination,
-            }));
-            expect(pathAnalyzerMock.isPathValid).toHaveBeenCalledWith(expect.objectContaining({
-                path: mockPath,
-                availablePoints: MOVEMENT_POINTS,
-                pathCost: 3,
-            }));
+            expect(movementCalculatorMock.findPath).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    start: mockPosition,
+                    end: mockDestination,
+                }),
+            );
+            expect(pathAnalyzerMock.isPathValid).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    path: mockPath,
+                    availablePoints: MOVEMENT_POINTS,
+                    pathCost: 3,
+                }),
+            );
         });
 
         it('should return valid result with path details if path is valid', () => {
@@ -405,7 +417,7 @@ describe('PlayerMovementCoreService', () => {
             const mockPlayer = createMockPlayer(mockPlayerId);
             const possibleMoves: GridCoordinate[] = [mockDestination];
             const pathResult = { path: mockPath, cost: 3 };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
             movementCalculatorMock.calculatePossibleMoves.mockReturnValue(possibleMoves);
@@ -437,7 +449,7 @@ describe('PlayerMovementCoreService', () => {
             const mockPlayer = createMockPlayer(mockPlayerId);
             const possibleMoves: GridCoordinate[] = [mockDestination];
             const pathResult = { path: [], cost: 0 };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
             movementCalculatorMock.calculatePossibleMoves.mockReturnValue(possibleMoves);
@@ -509,14 +521,16 @@ describe('PlayerMovementCoreService', () => {
 
             // Verify
             expect(result).toEqual(expectedMoves);
-            expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalledWith(expect.objectContaining({
-                mapContext: expect.any(Object),
-                startPosition: mockPosition,
-                movementOptions: expect.objectContaining({
-                    maxPoints: MOVEMENT_POINTS,
-                    avoidPlayers: expect.any(Array),
+            expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    mapContext: expect.any(Object),
+                    startPosition: mockPosition,
+                    movementOptions: expect.objectContaining({
+                        maxPoints: MOVEMENT_POINTS,
+                        avoidPlayers: expect.any(Array),
+                    }),
                 }),
-            }));
+            );
         });
     });
 
@@ -527,7 +541,7 @@ describe('PlayerMovementCoreService', () => {
             const mockPlayer = createMockPlayer(mockPlayerId);
             const possibleMoves: GridCoordinate[] = [mockDestination];
             const pathResult = { path: mockPath, cost: 3 };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
             playerManagerMock.updatePosition.mockReturnValue(true);
@@ -541,26 +555,26 @@ describe('PlayerMovementCoreService', () => {
             // Test calculatePossibleMovesForPlayer
             const moves = service.calculatePossibleMovesForPlayer(mockChannelId, mockPlayerId);
             expect(moves).toEqual(possibleMoves);
-            
+
             // Test updatePlayerPosition
             const posResult = service.updatePlayerPosition(mockChannelId, mockPlayerId, mockDestination);
             expect(posResult).toBe(true);
-            
+
             // Test teleportPlayer
             const teleportResult = service.teleportPlayer(mockChannelId, mockPlayerId, mockDestination);
             expect(teleportResult).toBe(true);
-            
+
             // Test validateAndCalculateMovementPath
             const pathValidationResult = service.validateAndCalculateMovementPath(mockChannelId, mockPlayerId, mockDestination);
             expect(pathValidationResult.valid).toBe(true);
-            
+
             // Test updateMovementPoints
             const pointsResult = service.updateMovementPoints(mockChannelId, mockPlayerId, 3);
             expect(pointsResult).toBe(true);
-            
+
             // Test calculatePossibleMoves
             const sessionMoves = service.calculatePossibleMoves(mockSession, mockPlayerId);
             expect(sessionMoves).toEqual(possibleMoves);
         });
     });
-}); 
+});

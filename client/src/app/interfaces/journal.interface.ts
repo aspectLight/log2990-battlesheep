@@ -1,63 +1,65 @@
 import { CombatAbandonmentRole, CombatEvasionRole, CombatVictoryRole, JournalEventType } from '@app/enums/journal.enum';
+import { MessageHandler, ObserverMessageHandler, PlayerToStringFn } from '@app/types/journal.type';
 import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
+import { BaseMessageInfo } from './chat.interface';
 
-export interface JournalEntry {
-    timestamp: Date;
+export interface JournalEntry extends BaseMessageInfo {
     type: JournalEventType;
     message: string;
 }
 
-export interface DiceRolls {
-    attackerRoll: number;
-    defenderRoll: number;
+export interface BaseCombatRoll {
+    attackBase: number;
+    defenseBase: number;
+    attackSides: number;
+    defenseSides: number;
+}
+
+export interface BaseRollResult extends BaseCombatRoll {
+    attackRoll: number;
+    defenseRoll: number;
+}
+
+export interface DiceRollsBase {
     attackerBase: number;
     defenderBase: number;
-    attackerTotal: number;
-    defenderTotal: number;
     attackerSides: number;
     defenderSides: number;
+    attackerRoll: number;
+    defenderRoll: number;
 }
 
-export interface CombatMessageParams {
-    attackRoll: number;
-    defenseRoll: number;
-    attackBase: number;
-    defenseBase: number;
-    attackSides: number;
-    defenseSides: number;
+export interface DiceRolls extends DiceRollsBase {
+    attackerTotal: number;
+    defenderTotal: number;
 }
 
-export interface AttackDetails {
-    attackBase: number;
-    attackRoll: number;
-    attackSides: number;
-    defenseBase: number;
-    defenseRoll: number;
-    defenseSides: number;
+export interface CombatMessageParams extends BaseRollResult {}
+
+export interface AttackDetails extends BaseRollResult {
     isSuccess: boolean;
 }
-
 export interface VictoryMessageHandlers {
     [CombatVictoryRole.Winner]: string;
-    [CombatVictoryRole.Loser]: (winnerId: string) => string;
-    [CombatVictoryRole.Observer]: (attackerId: string, defenderId: string, winnerId: string) => string;
+    [CombatVictoryRole.Loser]: PlayerToStringFn;
+    [CombatVictoryRole.Observer]: ObserverMessageHandler;
 }
 
 export interface EvasionMessageHandlers {
-    [CombatEvasionRole.Evader]: (otherPlayerId: string) => string;
-    [CombatEvasionRole.Attacker]: (evaderId: string) => string;
-    [CombatEvasionRole.Observer]: (attackerId: string, defenderId: string, evaderId: string) => string;
+    [CombatEvasionRole.Evader]: PlayerToStringFn;
+    [CombatEvasionRole.Attacker]: PlayerToStringFn;
+    [CombatEvasionRole.Observer]: ObserverMessageHandler;
 }
 
 export interface AbandonmentMessageHandlers {
-    [CombatAbandonmentRole.Abandoned]: (loserId: string) => string;
-    [CombatAbandonmentRole.Abandoner]: (winnerId: string) => string;
-    [CombatAbandonmentRole.Observer]: (attackerId: string, defenderId: string, loserId: string) => string;
+    [CombatAbandonmentRole.Abandoned]: PlayerToStringFn;
+    [CombatAbandonmentRole.Abandoner]: PlayerToStringFn;
+    [CombatAbandonmentRole.Observer]: ObserverMessageHandler;
 }
 
 export interface CombatEndMessageHandlers {
-    [CombatEndReasonType.PlayerVictory]: () => string;
-    [CombatEndReasonType.PlayerEvasion]: () => string;
-    [CombatEndReasonType.PlayerAbandonment]: () => string;
-    default: () => string;
+    [CombatEndReasonType.PlayerVictory]: MessageHandler;
+    [CombatEndReasonType.PlayerEvasion]: MessageHandler;
+    [CombatEndReasonType.PlayerAbandonment]: MessageHandler;
+    default: MessageHandler;
 }

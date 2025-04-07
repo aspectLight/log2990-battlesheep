@@ -114,12 +114,12 @@ export class PlayerMovementCoreService {
         };
 
         const pathResult = this.movementCalculator.findPath(pathParams);
-        
+
         // Return invalid result if path is empty
         if (!pathResult.path || pathResult.path.length === 0) {
             return { valid: false };
         }
-        
+
         const availableMovementPoints = player.attributes[Attribute.Speed];
 
         const pathValidationParams: PathValidationParams = {

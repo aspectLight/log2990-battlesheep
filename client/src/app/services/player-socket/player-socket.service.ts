@@ -5,6 +5,7 @@ import { takeUntil } from 'rxjs/operators';
 import { Position } from '@app/interfaces/game.interface';
 
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import {
     MovementCompletionDto,
     PlayerAbandonmentEventDto,
@@ -14,11 +15,16 @@ import {
     PlayerAttributeUpdatedEventDto,
     PlayerEndTurnRequestDto,
     PlayerEndTurnResponseDto,
+    PlayerInventoryChoiceRequestDto,
+    PlayerInventoryChoiceResponseDto,
+    PlayerInventoryFullEventDto,
+    PlayerItemPickupEventDto,
     PlayerMovementRequestDto,
     PlayerMovementResponseDto,
     PlayerPositionEventDto,
     PlayerSocketEvent,
 } from '@common/dtos/player-event.dto';
+import { ItemType } from '@common/enums/item.enum';
 
 @Injectable({
     providedIn: 'root',
@@ -67,6 +73,26 @@ export class PlayerSocketService implements OnDestroy {
         );
     }
 
+    makeInventoryChoice(
+        channelId: string,
+        playerId: string,
+        itemToDiscard: ItemType,
+        position: GridCoordinateDto,
+    ): Observable<PlayerInventoryChoiceResponseDto> {
+        const payload: PlayerInventoryChoiceRequestDto = {
+            channelId,
+            playerId,
+            itemToDiscard,
+            position,
+        };
+
+        return this.socketClient.sendObservable<
+            typeof PlayerSocketEvent.InventoryChoice,
+            PlayerInventoryChoiceRequestDto,
+            PlayerInventoryChoiceResponseDto
+        >(PlayerSocketEvent.InventoryChoice, payload, this.destroy$);
+    }
+
     onPlayerAbandonmentUpdated(): Observable<PlayerAbandonmentEventDto> {
         return new Observable<PlayerAbandonmentEventDto>((observer) => {
             this.socketClient.on(PlayerSocketEvent.AbandonmentUpdated, (data: PlayerAbandonmentEventDto) => {
@@ -102,6 +128,22 @@ export class PlayerSocketService implements OnDestroy {
     onActionsPerRoundChanged(): Observable<PlayerActionsPerRoundUpdatedEventDto> {
         return new Observable<PlayerActionsPerRoundUpdatedEventDto>((observer) => {
             this.socketClient.on(PlayerSocketEvent.ActionsPerRoundChanged, (data: PlayerActionsPerRoundUpdatedEventDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onItemPickup(): Observable<PlayerItemPickupEventDto> {
+        return new Observable<PlayerItemPickupEventDto>((observer) => {
+            this.socketClient.on(PlayerSocketEvent.ItemPickup, (data: PlayerItemPickupEventDto) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
+    onInventoryFull(): Observable<PlayerInventoryFullEventDto> {
+        return new Observable<PlayerInventoryFullEventDto>((observer) => {
+            this.socketClient.on(PlayerSocketEvent.InventoryFull, (data: PlayerInventoryFullEventDto) => {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));

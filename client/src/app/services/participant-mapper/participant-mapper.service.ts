@@ -26,7 +26,7 @@ export class ParticipantMapperService {
         const validParticipants = this.filterValidParticipants(dtos);
 
         return validParticipants.map((dto) => {
-            const participantId = dto.playerId || socketId;
+            const participantId = dto.playerId || dto.id || socketId;
 
             return this.mapToParticipant(dto, participantId);
         });

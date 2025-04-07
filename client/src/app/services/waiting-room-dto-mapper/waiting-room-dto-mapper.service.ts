@@ -13,6 +13,7 @@ export class WaitingRoomDtoMapperService {
         return players
             .filter((player) => !!player)
             .map((player) => ({
+                id: player.id,
                 name: player.name,
                 avatar: player.avatar,
                 attributeModifier: player.attributeModifier,
@@ -26,6 +27,7 @@ export class WaitingRoomDtoMapperService {
         }
 
         return event.participants.map((participant) => ({
+            id: participant.playerId,
             playerId: participant.playerId,
             name: participant.name,
             avatar: participant.avatar,

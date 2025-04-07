@@ -25,3 +25,9 @@ export type AbandonmentMessageHandlersFn = (getPlayerName: GetPlayerNameFn) => A
 export type DoorStateHandlersFn = (getPlayerName: GetPlayerNameFn, playerId?: string) => Record<string, Record<string, string>>;
 
 export type DebugModeHandlersType = Record<string, Record<string, string>>;
+
+export type PlayerToStringFn = (playerId: string) => string;
+
+export type ObserverMessageHandler = (attackerId: string, defenderId: string, targetId: string) => string;
+
+export type MessageHandler = () => string;

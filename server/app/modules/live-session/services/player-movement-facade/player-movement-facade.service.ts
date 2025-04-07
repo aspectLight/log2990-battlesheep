@@ -7,19 +7,38 @@ import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live
 import { MovementAnimationService } from '@app/modules/live-session/services/movement-animation/movement-animation.service';
 import { PlayerMovementCoreService } from '@app/modules/live-session/services/player-movement-core/player-movement-core.service';
 import { tryCatchSync } from '@app/modules/live-session/utils/async-utils';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PlayerMovementFacadeService {
-    constructor(
-        private readonly movementCore: PlayerMovementCoreService,
-        private readonly movementAnimation: MovementAnimationService,
-        private readonly eventBus: EventBusService,
-        private readonly sessionOrchestrator: LiveSessionOrchestrator,
-        private readonly gridPosition: GridPositionService,
-    ) {}
+    @Inject(PlayerMovementCoreService)
+    private readonly movementCore: PlayerMovementCoreService;
+
+    @Inject(MovementAnimationService)
+    private readonly movementAnimation: MovementAnimationService;
+
+    @Inject(EventBusService)
+    private readonly eventBus: EventBusService;
+
+    @Inject(GridPositionService)
+    private readonly gridPosition: GridPositionService;
+
+    @Inject(LiveSessionOrchestrator)
+    private readonly sessionOrchestrator: LiveSessionOrchestrator;
 
     movePlayer(channelId: string, playerId: string, destination: GridCoordinate): boolean {
+        if (this.movementAnimation.isPlayerMoving(channelId, playerId)) {
+            this.movementAnimation.cancelExistingMovement(channelId, playerId);
+
+            const session = this.sessionOrchestrator.getSession(channelId);
+            if (session) {
+                const player = session.participants.find((p) => p.id === playerId);
+                if (player) {
+                    this.emitMovementCompletedEvent(channelId, playerId, player.position);
+                }
+            }
+        }
+
         const result = tryCatchSync(() => this.executeMovePlayer(channelId, playerId, destination));
 
         if (result.error) {
@@ -30,8 +49,6 @@ export class PlayerMovementFacadeService {
     }
 
     private executeMovePlayer(channelId: string, playerId: string, destination: GridCoordinate): boolean {
-        this.movementAnimation.cancelExistingMovement(channelId, playerId);
-
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
             return false;

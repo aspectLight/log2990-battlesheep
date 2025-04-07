@@ -59,7 +59,7 @@ export class GameplayActionService {
             playerId,
             channelId,
             targetPosition,
-            actionType: type,
+            type,
         };
     }
 

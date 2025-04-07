@@ -1,5 +1,6 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { UNKNOWN_PLAYER_NAME } from '@app/constants/chat.constants';
+import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
 import { JOURNAL_MESSAGES } from '@app/constants/journal-messages.constants';
 import { JournalEventType } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/journal.interface';
@@ -8,12 +9,15 @@ import { GamePlayerService } from '@app/services/game-player/game-player.service
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { JournalMessageHandlersService } from '@app/services/journal-message-handler/journal-message-handlers.service';
+import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { EventPayloadMap } from '@common/dtos';
 import { WorldGridEvent } from '@common/dtos/board-event.dto';
 import { CombatAction, CombatSocketEvent } from '@common/dtos/combat-event.dto';
 import { GameSocketEvent } from '@common/dtos/game-event.dto';
+import { PlayerInventoryChoiceRequestDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
 import { WaitingRoomEvent } from '@common/dtos/room-event.dto';
+import { ItemType } from '@common/enums/item.enum';
 import { DoorState } from '@common/enums/tile.enum';
 import { BehaviorSubject, Observable } from 'rxjs';
 
@@ -29,6 +33,7 @@ export class GameJournalService implements OnDestroy {
     private readonly gameState = inject(GameStateService);
     private readonly messageHandlers = inject(JournalMessageHandlersService);
     private readonly gameStateSocket = inject(GameStateSocketService);
+    private readonly playerSocketService = inject(PlayerSocketService);
 
     constructor() {
         this.setupSocketListeners();
@@ -45,6 +50,7 @@ export class GameJournalService implements OnDestroy {
     addEntry(type: JournalEventType, message: string): void {
         const currentEntries = this.entries.value;
         const newEntry: JournalEntry = {
+            id: crypto.randomUUID(),
             timestamp: new Date(),
             type,
             message,
@@ -91,6 +97,8 @@ export class GameJournalService implements OnDestroy {
         this.setupDebugModeChangedListener();
         this.setupPlayerLeftListener();
         this.setupPlayerKickedListener();
+        this.setupItemPickupListener();
+        this.setupInventoryFullListener();
     }
 
     private setupGameEndedListener(): void {
@@ -186,6 +194,39 @@ export class GameJournalService implements OnDestroy {
         this.socketClient.on(WaitingRoomEvent.PlayerKickedNotification, (data: EventPayloadMap[typeof WaitingRoomEvent.PlayerKickedNotification]) => {
             this.addEntry(JournalEventType.PlayerQuit, JOURNAL_MESSAGES.player.kicked(this.getPlayerNameById(data.playerId)));
         });
+    }
+
+    private setupItemPickupListener(): void {
+        this.playerSocketService.onItemPickup().subscribe((event) => {
+            const isCurrentPlayer = event.playerId === this.getMyPlayerIdOrDefault();
+            const itemName = this.getItemDisplayName(event.itemType);
+
+            if (isCurrentPlayer) {
+                this.addEntry(JournalEventType.ItemPickup, JOURNAL_MESSAGES.items.youPickedUp(itemName));
+            } else {
+                const playerName = this.getPlayerNameById(event.playerId);
+                this.addEntry(JournalEventType.ItemPickup, JOURNAL_MESSAGES.items.playerPickedUp(playerName, itemName));
+            }
+        });
+    }
+
+    private setupInventoryFullListener(): void {
+        this.socketClient.on(PlayerSocketEvent.InventoryFull, (data: EventPayloadMap[typeof PlayerSocketEvent.InventoryFull]) => {
+            if (data.playerId === this.getMyPlayerIdOrDefault()) {
+                const itemName = this.getItemDisplayName(data.newItemType);
+                this.addEntry(JournalEventType.InventoryFull, JOURNAL_MESSAGES.items.inventoryFull(itemName));
+            }
+        });
+
+        this.socketClient.on(PlayerSocketEvent.InventoryChoice, (data: PlayerInventoryChoiceRequestDto) => {
+            if (data.playerId === this.getMyPlayerIdOrDefault()) {
+                this.addEntry(JournalEventType.ItemSwapped, JOURNAL_MESSAGES.items.itemSwapped);
+            }
+        });
+    }
+
+    private getItemDisplayName(itemType: ItemType): string {
+        return ITEM_LABELS[itemType].toLowerCase();
     }
 
     private isPlayerInvolvedInCombat(attackerId: string, defenderId: string): boolean {

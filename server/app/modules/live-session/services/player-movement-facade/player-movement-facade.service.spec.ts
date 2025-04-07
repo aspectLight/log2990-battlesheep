@@ -21,7 +21,6 @@ describe('PlayerMovementFacadeService', () => {
     let gridPositionMock: jest.Mocked<GridPositionService>;
     let movementAnimationMock: jest.Mocked<MovementAnimationService>;
     let eventBusMock: jest.Mocked<EventBusService>;
-    let loggerMock: jest.SpyInstance;
 
     // Mock data
     const mockChannelId = 'test-channel-id';
@@ -31,16 +30,11 @@ describe('PlayerMovementFacadeService', () => {
     // Mock positions
     const mockPosition: GridCoordinate = { row: 5, col: 5 };
     const mockDestination: GridCoordinate = { row: 6, col: 7 };
-    const mockPath: GridCoordinate[] = [
-        { row: 5, col: 5 },
-        { row: 5, col: 6 },
-        { row: 6, col: 7 },
-    ];
 
     // Create a mock terrain tile
     const createMockTerrainTile = (row: number, col: number): TerrainTile => ({
         position: { row, col },
-        type: TileType.Grass
+        type: TileType.Grass,
     });
 
     // Create a mock session with debug mode
@@ -109,7 +103,6 @@ describe('PlayerMovementFacadeService', () => {
         service = module.get<PlayerMovementFacadeService>(PlayerMovementFacadeService);
 
         // Mock logger to avoid console output during tests
-        loggerMock = jest.spyOn(Logger.prototype, 'warn').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
         jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
     });
@@ -148,11 +141,7 @@ describe('PlayerMovementFacadeService', () => {
             // Verify
             expect(result).toBe(true);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(playerMovementCoreMock.teleportPlayer).toHaveBeenCalledWith(
-                mockChannelId,
-                mockPlayerId,
-                mockDestination
-            );
+            expect(playerMovementCoreMock.teleportPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
             expect(eventBusMock.emit).toHaveBeenCalledTimes(2); // Position update and movement completed events
         });
 
@@ -168,11 +157,7 @@ describe('PlayerMovementFacadeService', () => {
             // Verify
             expect(result).toBe(false);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(playerMovementCoreMock.teleportPlayer).toHaveBeenCalledWith(
-                mockChannelId,
-                mockPlayerId,
-                mockDestination
-            );
+            expect(playerMovementCoreMock.teleportPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
             expect(eventBusMock.emit).not.toHaveBeenCalled();
         });
 
@@ -180,7 +165,7 @@ describe('PlayerMovementFacadeService', () => {
             // Setup
             const mockSession = createMockSessionWithDebug(false);
             const pathValidationResult: MovementPathValidationResult = { valid: false };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerMovementCoreMock.validateAndCalculateMovementPath.mockReturnValue(pathValidationResult);
 
@@ -190,11 +175,7 @@ describe('PlayerMovementFacadeService', () => {
             // Verify
             expect(result).toBe(false);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(playerMovementCoreMock.validateAndCalculateMovementPath).toHaveBeenCalledWith(
-                mockChannelId,
-                mockPlayerId,
-                mockDestination
-            );
+            expect(playerMovementCoreMock.validateAndCalculateMovementPath).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
             expect(movementAnimationMock.startMovementAnimation).not.toHaveBeenCalled();
         });
 
@@ -207,7 +188,7 @@ describe('PlayerMovementFacadeService', () => {
                 cost: 2,
                 newMovementPoints: 3,
             };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerMovementCoreMock.validateAndCalculateMovementPath.mockReturnValue(pathValidationResult);
             gridPositionMock.getTileAt.mockReturnValue(createMockTerrainTile(1, 1));
@@ -219,11 +200,7 @@ describe('PlayerMovementFacadeService', () => {
             // Verify
             expect(result).toBe(true);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
-            expect(playerMovementCoreMock.validateAndCalculateMovementPath).toHaveBeenCalledWith(
-                mockChannelId,
-                mockPlayerId,
-                mockDestination
-            );
+            expect(playerMovementCoreMock.validateAndCalculateMovementPath).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
             expect(movementAnimationMock.startMovementAnimation).toHaveBeenCalled();
         });
 
@@ -236,7 +213,7 @@ describe('PlayerMovementFacadeService', () => {
                 cost: 0,
                 newMovementPoints: 5,
             };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerMovementCoreMock.validateAndCalculateMovementPath.mockReturnValue(pathValidationResult);
 
@@ -259,7 +236,7 @@ describe('PlayerMovementFacadeService', () => {
                 cost: 2,
                 newMovementPoints: undefined,
             };
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerMovementCoreMock.validateAndCalculateMovementPath.mockReturnValue(pathValidationResult);
 
@@ -277,7 +254,7 @@ describe('PlayerMovementFacadeService', () => {
             // Mock tryCatchSync to simulate an error
             jest.spyOn(asyncUtils, 'tryCatchSync').mockReturnValue({
                 data: null,
-                error: new Error('Test error')
+                error: new Error('Test error'),
             });
 
             // Execute
@@ -298,8 +275,8 @@ describe('PlayerMovementFacadeService', () => {
 
 // Note on coverage: Current tests achieve 95.38% statement coverage and 84.21% branch coverage.
 // The uncovered lines (99, 109, 114) are edge cases that are difficult to test directly:
-// - Line 99: Early return false in calculateStepCosts for a specific condition 
+// - Line 99: Early return false in calculateStepCosts for a specific condition
 // - Line 109: Early return empty array in calculateStepCosts if session is not found
 // - Line 114: Technically covered path, but code coverage tool may show it as uncovered due to how conditions are tracked
-// 
-// This level of coverage is acceptable for this service as all main paths and edge cases are tested. 
+//
+// This level of coverage is acceptable for this service as all main paths and edge cases are tested.

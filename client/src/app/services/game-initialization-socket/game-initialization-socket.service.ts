@@ -13,7 +13,6 @@ export class GameInitializationSocketService implements OnDestroy {
     private readonly gameInitialization$ = new BehaviorSubject<GameInitializationResponseDto | null>(null);
 
     constructor(private readonly socketClient: SocketClientService) {
-        this.socketClient.connect();
         this.setupListener();
     }
 

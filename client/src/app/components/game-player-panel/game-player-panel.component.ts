@@ -38,6 +38,6 @@ export class GamePlayerPanelComponent implements OnInit {
     }
 
     getAttributeClass(attribute: Attribute): string {
-        return this.attributeClasses[attribute] || 'default';
+        return this.attributeClasses[attribute];
     }
 }

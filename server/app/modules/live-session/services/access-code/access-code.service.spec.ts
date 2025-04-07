@@ -7,7 +7,6 @@ describe('AccessCodeService', () => {
 
     const MOCK_RANDOM_VALUE = 0.5;
     const MOCK_TIMESTAMP = 1234567890;
-    const MAX_ATTEMPTS = 10;
 
     const RANDOM_VALUE_1 = 0.1;
     const RANDOM_VALUE_2 = 0.2;
@@ -55,16 +54,16 @@ describe('AccessCodeService', () => {
         it('should use timestamp fallback after max attempts', () => {
             // Mock Date.now to return a predictable value
             jest.spyOn(Date, 'now').mockReturnValue(MOCK_TIMESTAMP);
-            
+
             // Create a spy on isCodeInUse that always returns true
             const spy = jest.spyOn(service, 'isCodeInUse').mockImplementation(() => true);
-            
+
             // When we call generateUniqueCode, it will try multiple times and then use timestamp fallback
             const code = service.generateUniqueCode();
 
             // Verify the timestamp was used to generate the code
             expect(code).toBe('7890');
-            
+
             // Reset the mock
             spy.mockRestore();
         });

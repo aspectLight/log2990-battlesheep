@@ -7,9 +7,9 @@
     <div class="inventory-content">
         <div class="inventory-items">
             @if (items.length > 0) { @for (item of items; track item.type) {
-            <div class="item-box">
-                <img [src]="item.imagePath" [alt]="item.name" class="item-image" />
-                <div class="item-name">{{ item.name }}</div>
+            <div class="inventory-item">
+                <img [src]="getItemIcon(item.type)" [alt]="getItemName(item.type)" class="item-icon" />
+                <span class="item-name">{{ getItemName(item.type) }}</span>
             </div>
             } } @else {
             <div class="empty-inventory">
@@ -19,4 +19,6 @@
             }
         </div>
     </div>
+
+    <app-inventory-choice-modal></app-inventory-choice-modal>
 </div>

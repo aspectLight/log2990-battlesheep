@@ -27,6 +27,9 @@ export enum PlayerEventType {
     MovementCompleted = 'PLAYER_MOVEMENT_COMPLETED',
     AttributeUpdated = 'PLAYER_ATTRIBUTE_UPDATED',
     ActionsPerRoundChanged = 'PLAYER_ACTIONS_PER_ROUND_CHANGED',
+    InventoryFull = 'PLAYER_INVENTORY_FULL',
+    InventoryChoice = 'PLAYER_INVENTORY_CHOICE',
+    ItemPickup = 'PLAYER_ITEM_PICKUP',
 }
 
 export enum PlayerAbandonmentType {

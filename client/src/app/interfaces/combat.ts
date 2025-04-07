@@ -1,7 +1,7 @@
-import { CommentaryCategory, CommentaryMessageType } from '@app/enums/combat-commentary.enum';
 import { CombatAction } from '@app/enums/combat.enum';
 import { CombatActionType } from '@common/dtos/combat-event.dto';
 import { Avatar } from '@common/enums/avatar.enum';
+import { BaseCommentaryMessage } from './combat-commentary.interface';
 
 export interface CombatState {
     channelId: string;
@@ -30,10 +30,4 @@ export interface ActionResult {
     actionType: CombatActionType;
 }
 
-export interface CommentaryMessage {
-    id: number;
-    type: CommentaryMessageType;
-    category: CommentaryCategory;
-    text: string;
-    timestamp: Date;
-}
+export interface CommentaryMessage extends BaseCommentaryMessage {}

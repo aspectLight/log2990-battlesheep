@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { getProjection } from '@app/module-utils/mongo.utils';
 import { GAME_SIZE_TO_MAX_PLAYERS } from '@app/modules/game/constants/game-size-capacity.constants';
 import { Game, GameDocument } from '@app/modules/game/models/game.schema';
@@ -11,15 +13,9 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DeleteResult, Model, Query, Types } from 'mongoose';
-
-// Mock type for mongoose query
-type MockType<T> = {
-  [P in keyof T]?: jest.Mock;
-};
-
 // Mock type for specific queries
 type MockQuery = Partial<Query<any, any>> & {
-  lean: jest.Mock;
+    lean: jest.Mock;
 };
 
 describe('GameService', () => {
@@ -105,7 +101,7 @@ describe('GameService', () => {
     describe('createGame', () => {
         it('should create a new game', async () => {
             // Arrange
-            jest.spyOn(gameModel, 'create').mockImplementationOnce(() => Promise.resolve([mockGame] as any));
+            jest.spyOn(gameModel, 'create').mockImplementationOnce(async () => Promise.resolve([mockGame] as any));
 
             // Act
             await service.createGame(mockCreateGameDto);
@@ -362,13 +358,13 @@ describe('GameService', () => {
             const mockQueryResult1: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce({ visibility: true }),
             };
-            
+
             jest.spyOn(gameModel, 'findById').mockReturnValueOnce(mockQueryResult1 as any);
-            
+
             const mockUpdateResult1: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce({ visibility: false }),
             };
-            
+
             jest.spyOn(gameModel, 'findByIdAndUpdate').mockReturnValueOnce(mockUpdateResult1 as any);
             // Act
             const result1 = await service.toggleVisibility(mockGameId, true);
@@ -380,21 +376,21 @@ describe('GameService', () => {
                 { new: true, projection: getProjection('visibilityDto') },
             );
             expect(result1).toEqual({ visibility: false });
-            
+
             // Reset mocks for the second scenario
             jest.clearAllMocks();
-            
+
             // Arrange - Toggle from false to true
             const mockQueryResult2: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce({ visibility: false }),
             };
-            
+
             jest.spyOn(gameModel, 'findById').mockReturnValueOnce(mockQueryResult2 as any);
-            
+
             const mockUpdateResult2: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce({ visibility: true }),
             };
-            
+
             jest.spyOn(gameModel, 'findByIdAndUpdate').mockReturnValueOnce(mockUpdateResult2 as any);
             // Act
             const result2 = await service.toggleVisibility(mockGameId, false);
@@ -407,31 +403,31 @@ describe('GameService', () => {
             const mockQueryResult: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce(null),
             };
-            
+
             jest.spyOn(gameModel, 'findById').mockReturnValueOnce(mockQueryResult as any);
             // Act & Assert
             await expect(service.getGameVisibility(mockGameId)).rejects.toThrow(NotFoundException);
-            
+
             // Reset mocks for the next scenario
             jest.clearAllMocks();
-            
+
             // Arrange - Toggle with incorrect current visibility
             const mockQueryResult2: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce({ visibility: true }),
             };
-            
+
             jest.spyOn(gameModel, 'findById').mockReturnValueOnce(mockQueryResult2 as any);
             // Act & Assert
             await expect(service.toggleVisibility(mockGameId, false)).rejects.toThrow(ConflictException);
-            
+
             // Reset mocks for game not found in toggleVisibility
             jest.clearAllMocks();
-            
+
             // Arrange - Game not found in toggleVisibility
             const mockQueryResult3: MockQuery = {
                 lean: jest.fn().mockReturnValueOnce(null),
             };
-            
+
             jest.spyOn(gameModel, 'findById').mockReturnValueOnce(mockQueryResult3 as any);
             // Act & Assert - This should cover line 78 in game.service.ts
             await expect(service.toggleVisibility(mockGameId, true)).rejects.toThrow(NotFoundException);

@@ -1,7 +1,6 @@
 import { MAX_NAME_SUGGESTION_ATTEMPTS } from '@app/modules/live-session/constants/name-manager.constants';
-import { Logger } from '@nestjs/common';
+import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { Test, TestingModule } from '@nestjs/testing';
-import { SessionRegistryService } from '../session-registry/session-registry.service';
 import { NameManagerService } from './name-manager.service';
 
 // Mock the SessionRegistryService
@@ -10,31 +9,22 @@ jest.mock('../session-registry/session-registry.service');
 describe('NameManagerService', () => {
     let service: NameManagerService;
     let sessionRegistryService: jest.Mocked<SessionRegistryService>;
-    let loggerSpy: jest.SpyInstance;
-    let warnSpy: jest.SpyInstance;
 
     const mockSessionId = 'session123';
     const mockPlayerName = 'TestPlayer';
 
     beforeEach(async () => {
         jest.clearAllMocks();
-        
+
         const module: TestingModule = await Test.createTestingModule({
-            providers: [
-                NameManagerService,
-                SessionRegistryService,
-            ],
+            providers: [NameManagerService, SessionRegistryService],
         }).compile();
 
         service = module.get<NameManagerService>(NameManagerService);
         sessionRegistryService = module.get(SessionRegistryService) as jest.Mocked<SessionRegistryService>;
-        
+
         // Default mock implementation - make sessionExists return true by default
         sessionRegistryService.sessionExists.mockReturnValue(true);
-
-        // Spy on the logger
-        loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-        warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     });
 
     afterEach(() => {
@@ -223,7 +213,7 @@ describe('NameManagerService', () => {
             expect(service.isNameAvailable(mockSessionId, mockPlayerName)).toBe(true);
 
             // Test reserving a name
-            expect(service.reserveName(mockSessionId, mockPlayerName)).toBe(true); 
+            expect(service.reserveName(mockSessionId, mockPlayerName)).toBe(true);
             expect(service.isNameAvailable(mockSessionId, mockPlayerName)).toBe(false);
 
             // Test reserving a name that's already taken

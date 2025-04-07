@@ -47,7 +47,7 @@ export class GameplayActionMapperService {
             actionId: request.actionId,
             channelId: request.channelId,
             targetPosition: this.mapPositionToDto(request.targetPosition),
-            actionType: request.actionType,
+            actionType: request.type,
         };
     }
 
@@ -63,7 +63,7 @@ export class GameplayActionMapperService {
             playerId,
             channelId,
             targetPosition,
-            actionType,
+            type: actionType,
         };
     }
 }

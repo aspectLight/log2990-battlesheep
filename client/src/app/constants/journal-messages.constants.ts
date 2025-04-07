@@ -151,6 +151,12 @@ export const JOURNAL_MESSAGES = {
         left: (playerName: string) => `${playerName} a quitté le jeu`,
         kicked: (playerName: string) => `${playerName} a été expulsé du jeu par l'admin`,
     },
+    items: {
+        youPickedUp: (itemName: string) => `Vous avez ramassé un(e) ${itemName}`,
+        playerPickedUp: (playerName: string, itemName: string) => `${playerName} a ramassé un(e) ${itemName}`,
+        inventoryFull: (itemName: string) => `Votre inventaire est plein. Choisissez un objet à jeter ou refusez le(a) ${itemName}`,
+        itemSwapped: 'Vous avez échangé un objet dans votre inventaire',
+    },
 };
 
 export const COMBAT_END_MESSAGE_HANDLERS = {

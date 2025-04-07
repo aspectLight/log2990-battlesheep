@@ -1,11 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
-export class ImageService {
+export class ImageService implements OnModuleInit {
     private readonly uploadDir: string;
     private readonly logger = new Logger(ImageService.name);
     private readonly imageRoute = '/uploads/images';
@@ -14,7 +14,10 @@ export class ImageService {
     constructor(private readonly configService: ConfigService) {
         const baseDir = path.resolve(process.cwd());
         this.uploadDir = path.join(baseDir, 'uploads', 'images');
-        this.ensureUploadDirectory();
+    }
+
+    async onModuleInit(): Promise<void> {
+        await this.ensureUploadDirectory();
     }
 
     async saveImage(base64Image: string, existingImageId?: string): Promise<string> {
@@ -42,16 +45,15 @@ export class ImageService {
 
         try {
             const filepath = path.join(this.uploadDir, imageId);
-
-            if (fs.existsSync(filepath)) {
-                await fs.promises.unlink(filepath);
-                this.logger.log(`Image deleted successfully: ${imageId}`);
-            } else {
-                this.logger.warn(`Image file not found for deletion: ${imageId}`);
-            }
+            await fs.promises.unlink(filepath);
+            this.logger.log(`Image deleted successfully: ${imageId}`);
         } catch (error: unknown) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-            this.logger.error(`Failed to delete image: ${errorMessage}`);
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+                this.logger.warn(`Image file not found for deletion: ${imageId}`);
+            } else {
+                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+                this.logger.error(`Failed to delete image: ${errorMessage}`);
+            }
         }
     }
 
@@ -61,17 +63,25 @@ export class ImageService {
         return `${serverUrl}${this.imageRoute}/${imageId}`;
     }
 
-    private ensureUploadDirectory(): void {
+    private async ensureUploadDirectory(): Promise<void> {
         try {
-            if (!fs.existsSync(this.uploadDir)) {
-                fs.mkdirSync(this.uploadDir, { recursive: true });
-                this.logger.log(`Created upload directory: ${this.uploadDir}`);
-            }
+            await fs.promises.access(this.uploadDir);
             this.logger.log(`Using upload directory: ${this.uploadDir}`);
         } catch (error: unknown) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-            this.logger.error(`Failed to create upload directory: ${errorMessage}`);
-            throw error;
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+                try {
+                    await fs.promises.mkdir(this.uploadDir, { recursive: true });
+                    this.logger.log(`Created upload directory: ${this.uploadDir}`);
+                } catch (mkdirError: unknown) {
+                    const errorMessage = mkdirError instanceof Error ? mkdirError.message : 'Unknown error occurred';
+                    this.logger.error(`Failed to create upload directory: ${errorMessage}`);
+                    throw mkdirError;
+                }
+            } else {
+                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+                this.logger.error(`Failed to access upload directory: ${errorMessage}`);
+                throw error;
+            }
         }
     }
 

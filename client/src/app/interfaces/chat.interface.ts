@@ -1,21 +1,21 @@
-export interface ChatMessage {
-    readonly id: string;
+export interface BaseMessageInfo {
+    id: string;
+    timestamp: Date;
+}
+
+export interface BaseContentMessage extends BaseMessageInfo {
+    content: string;
+}
+
+export interface ChatMessage extends BaseContentMessage {
     readonly sender: string;
-    readonly content: string;
-    readonly timestamp: Date;
     readonly isFromCurrentUser?: boolean;
 }
 
-export interface DisplayChatMessage {
-    id: string;
-    content: string;
-    timestamp: Date;
+export interface DisplayChatMessage extends BaseContentMessage {
     senderId: string;
 }
 
-export interface SystemMessage {
-    id: string;
-    content: string;
-    timestamp: Date;
+export interface SystemMessage extends BaseContentMessage {
     isSystem: boolean;
 }

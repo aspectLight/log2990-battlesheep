@@ -14,6 +14,9 @@ export const JOURNAL_ENTRY_ICON_MAP: Record<JournalEventType, string> = {
     [JournalEventType.Attack]: 'fa fa-gavel',
     [JournalEventType.AttackResult]: 'fa fa-bolt',
     [JournalEventType.EvasionAttempt]: 'fa fa-shield',
+    [JournalEventType.ItemPickup]: 'fa fa-hand-rock-o',
+    [JournalEventType.InventoryFull]: 'fa fa-suitcase',
+    [JournalEventType.ItemSwapped]: 'fa fa-exchange',
 };
 
 export const JOURNAL_ENTRY_CLASS_MAP: Record<JournalEventType, string> = {
@@ -30,4 +33,7 @@ export const JOURNAL_ENTRY_CLASS_MAP: Record<JournalEventType, string> = {
     [JournalEventType.Attack]: 'attack-entry',
     [JournalEventType.AttackResult]: 'attack-result-entry',
     [JournalEventType.EvasionAttempt]: 'evasion-attempt-entry',
+    [JournalEventType.ItemPickup]: 'item-pickup-entry',
+    [JournalEventType.InventoryFull]: 'inventory-full-entry',
+    [JournalEventType.ItemSwapped]: 'item-swapped-entry',
 };

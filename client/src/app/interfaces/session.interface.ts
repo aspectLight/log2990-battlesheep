@@ -5,7 +5,7 @@ import { WaitingRoomError } from '@app/enums/session.enum';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { CompleteLobbyParticipant } from './player.interface';
+import { CompleteLobbyParticipant, CompleteParticipant } from './player.interface';
 
 export interface LobbyCreationParams {
     readonly gameTemplateId: string;
@@ -17,10 +17,13 @@ export interface AccessCodeConfig {
     readonly pattern: RegExp;
 }
 
-export interface NotificationMessage {
+export interface BaseNotification {
     type: NotificationType;
     title: string;
     message: string;
+}
+
+export interface NotificationMessage extends BaseNotification {
     dismissable?: boolean;
     modal?: boolean;
     confirmable?: boolean;
@@ -76,12 +79,8 @@ export interface RoomCreationParams {
     readonly gameId: string;
 }
 
-export interface ParticipantDto {
-    readonly playerId: string;
-    readonly name: string;
-    readonly avatar: Avatar;
-    readonly attributeModifier: Attribute;
-    readonly attributes: Record<Attribute, number>;
+export interface ParticipantDto extends CompleteParticipant {
+    playerId?: string;
 }
 
 export interface LobbyState {

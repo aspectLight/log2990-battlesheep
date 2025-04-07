@@ -132,10 +132,8 @@ export class LiveSessionFactory {
             return participants[0].id;
         }
 
-        // Count non-abandoned players
-        const activePlayerCount = participants.filter(p => !p.hasAbandoned).length;
-        
-        // If there's only one active player (the current one), return null
+        const activePlayerCount = participants.filter((p) => !p.hasAbandoned).length;
+
         if (activePlayerCount <= 1) {
             return null;
         }
@@ -201,6 +199,7 @@ export class LiveSessionFactory {
             combatsWon: GAME_SESSION_CONSTANTS.initialCombatsWon,
             hasAbandoned: false,
             actionsPerRound: 1,
+            inventory: [],
         };
     }
 }
