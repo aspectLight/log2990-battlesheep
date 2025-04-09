@@ -11,9 +11,8 @@ import { GameStateService } from '@app/services/game-state/game-state.service';
     styleUrls: ['./game-timer.component.scss'],
 })
 export class GameTimerComponent {
-    readonly gameState = inject(GameStateService);
-    readonly timer: Signal<number> = this.gameState.timer;
-    readonly isTimerPaused = this.gameState.isTimerPaused;
+    readonly timer: Signal<number> = computed(() => this.gameState.timer());
+    readonly isTimerPaused = computed(() => this.gameState.isTimerPaused());
 
     readonly formattedTime: Signal<string> = computed(() => {
         if (this.isTimerPaused()) {
@@ -31,4 +30,6 @@ export class GameTimerComponent {
 
         return `${formattedMinutes}:${formattedSeconds}`;
     });
+
+    private readonly gameState = inject(GameStateService);
 }

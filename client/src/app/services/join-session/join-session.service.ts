@@ -3,16 +3,21 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { GAME_ACCESS_CODE_CONFIG, SESSION_JOIN_ERROR_MESSAGES } from '@app/constants/game-session.constants';
 import { CONNECTION_ERROR_MESSAGES, SERVER_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
-import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/network-socket.constants';
-import { ConnectionState, RoomEventType } from '@app/enums/connection.enum';
+import { RoomEventType } from '@app/enums/session.enum';
 import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.enum';
-import { ConnectionStatus, JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session.interface';
+import { JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session/form.interface';
+import { ConnectionStatusService } from '@app/services/connection-status/connection-status.service';
 import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
-import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { BehaviorSubject, catchError, map, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
+
+export interface JoinRoomResponse {
+    isJoined: boolean;
+    hostId?: string;
+    reason?: string;
+}
 
 @Injectable({
     providedIn: 'root',
@@ -30,19 +35,14 @@ export class JoinSessionService implements OnDestroy {
         }),
     });
 
-    readonly connectionStatus$ = new BehaviorSubject<ConnectionStatus>({
-        state: ConnectionState.Connecting,
-    });
-
     readonly error$: Observable<string | null>;
 
     private readonly waitingRoomService = inject(WaitingRoomSocketService);
-    private readonly socketClient = inject(SocketClientService);
+    private readonly connectionService = inject(ConnectionStatusService);
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
     private readonly state = new BehaviorSubject<JoinGameState>({ error: null });
     private readonly destroy$ = new Subject<void>();
-    private socketConnectionTimeout: number | null = null;
 
     constructor() {
         this.error$ = this.state.pipe(
@@ -54,16 +54,18 @@ export class JoinSessionService implements OnDestroy {
         this.initializeRoomEventsHandling();
     }
 
+    get connectionStatus$() {
+        return this.connectionService.connectionStatus$;
+    }
+
     verifyAndJoinRoom(accessCode: string): Observable<boolean> {
         return this.verifyAccessCode(accessCode, true, true).pipe(map((response) => response.success && response.joinedRoom));
     }
 
     ngOnDestroy(): void {
-        this.clearSocketConnectionTimeout();
         this.destroy$.next();
         this.destroy$.complete();
         this.state.complete();
-        this.connectionStatus$.complete();
     }
 
     clearErrorMessage(): void {
@@ -76,8 +78,7 @@ export class JoinSessionService implements OnDestroy {
     }
 
     reconnectToSocketServer(): void {
-        this.connectionStatus$.next({ state: ConnectionState.Connecting });
-        this.initializeSocketConnection();
+        this.connectionService.reconnectToSocketServer();
     }
 
     private initializeFormValidation(): void {
@@ -141,48 +142,6 @@ export class JoinSessionService implements OnDestroy {
         );
     }
 
-    private initializeSocketConnection(): void {
-        this.clearSocketConnectionTimeout();
-
-        try {
-            if (this.socketClient.isSocketAlive()) {
-                this.connectionStatus$.next({ state: ConnectionState.Connected });
-                return;
-            }
-
-            this.connectionStatus$.next({ state: ConnectionState.Connecting });
-            this.socketClient.connect();
-
-            this.socketConnectionTimeout = window.setTimeout(() => this.checkSocketConnectionStatus(), SOCKET_CONNECTION_TIMEOUTS.connectionAttempt);
-        } catch (error) {
-            this.handleSocketConnectionFailure();
-        }
-    }
-
-    private checkSocketConnectionStatus(): void {
-        if (this.socketClient.isSocketAlive()) {
-            this.connectionStatus$.next({ state: ConnectionState.Connected });
-        } else {
-            this.handleSocketConnectionFailure();
-        }
-    }
-
-    private clearSocketConnectionTimeout(): void {
-        if (this.socketConnectionTimeout !== null) {
-            window.clearTimeout(this.socketConnectionTimeout);
-            this.socketConnectionTimeout = null;
-        }
-    }
-
-    private handleSocketConnectionFailure(): void {
-        const errorMessage = CONNECTION_ERROR_MESSAGES.connectionFailure;
-        this.setErrorMessage(errorMessage);
-        this.connectionStatus$.next({
-            state: ConnectionState.Disconnected,
-            errorMessage,
-        });
-    }
-
     private getAccessCodeValidationError(): string | null {
         const control = this.joinForm.get(JoinFormControl.AccessCode);
         if (!control?.errors || !control.touched) return null;
@@ -231,7 +190,7 @@ export class JoinSessionService implements OnDestroy {
     }
 
     private attemptAutoJoin(verifiedCode: string): Observable<JoinGameResponse> {
-        const socketId = this.socketClient.getSocketId();
+        const socketId = this.connectionService.getSocketId();
         if (!socketId) {
             this.setErrorMessage(CONNECTION_ERROR_MESSAGES.connectionFailure);
             return of({ success: false, accessCode: verifiedCode, joinedRoom: false });
@@ -243,11 +202,7 @@ export class JoinSessionService implements OnDestroy {
         );
     }
 
-    private handleJoinResponse(
-        joinResponse: { isJoined: boolean; hostId?: string; reason?: string },
-        verifiedCode: string,
-        socketId: string,
-    ): JoinGameResponse {
+    private handleJoinResponse(joinResponse: JoinRoomResponse, verifiedCode: string, socketId: string): JoinGameResponse {
         if (joinResponse.isJoined) {
             this.initializeRoomState(verifiedCode, socketId, joinResponse.hostId ?? '');
             return { success: true, accessCode: verifiedCode, joinedRoom: true };

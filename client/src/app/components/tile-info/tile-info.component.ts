@@ -1,18 +1,25 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, HostListener, Injector, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AVATAR_DISPLAY_NAMES } from '@app/constants/character-config.constants';
 import { DESCRIPTION_TEMPLATES, ITEM_INFO, TILE_INFO } from '@app/constants/element-descriptions.constants';
-import { DEFAULT_TOOLTIP_POSITION, TOOLTIP_DISPLAY_DURATION, TOOLTIP_MARGIN } from '@app/constants/tooltip.constants';
+import { TOOLTIP_DISPLAY_DURATION, TOOLTIP_MARGIN } from '@app/constants/tooltip.constants';
 import { TooltipPositionKey } from '@app/enums/tooltip.enum';
-import { InfoTooltipData } from '@app/interfaces/element-info.interface';
-import { Position } from '@app/interfaces/game.interface';
-import { TooltipPosition } from '@app/interfaces/tooltip.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { InfoTooltipData } from '@app/interfaces/ui/info-display.interface';
+
+import { TooltipPosition } from '@app/interfaces/ui/tooltip.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
-import { GameStateService } from '@app/services/game-state/game-state.service';
 import { SelectedTileService } from '@app/services/selected-tile/selected-tile.service';
 import { TileType } from '@common/enums/tile.enum';
+
+const FIXED_TOP_RIGHT_POSITION: TooltipPosition = {
+    [TooltipPositionKey.Top]: `${TOOLTIP_MARGIN}px`,
+    [TooltipPositionKey.Right]: `${TOOLTIP_MARGIN}px`,
+    [TooltipPositionKey.Bottom]: 'auto',
+    [TooltipPositionKey.Left]: 'auto',
+};
 
 @Component({
     selector: 'app-tile-info',
@@ -21,32 +28,20 @@ import { TileType } from '@common/enums/tile.enum';
     styleUrl: './tile-info.component.scss',
 })
 export class TileInfoComponent implements OnInit, OnDestroy {
-    readonly selectedTileService = inject(SelectedTileService);
-    readonly boardStateService = inject(BoardStateService);
-    readonly gameStateService = inject(GameStateService);
-    readonly gamePlayerService = inject(GamePlayerService);
     readonly destroyRef = inject(DestroyRef);
     readonly injector = inject(Injector);
-
     readonly tooltipData = signal<InfoTooltipData>({
         visible: false,
         title: '',
         description: '',
         position: null,
     });
+    readonly tooltipPosition = signal<TooltipPosition>(FIXED_TOP_RIGHT_POSITION);
 
-    readonly tooltipPosition = signal<TooltipPosition>({ ...DEFAULT_TOOLTIP_POSITION });
-
+    private readonly selectedTileService = inject(SelectedTileService);
+    private readonly boardStateService = inject(BoardStateService);
+    private readonly gamePlayerService = inject(GamePlayerService);
     private tooltipTimeoutId: number | null = null;
-    private mousePosition = { x: 0, y: 0 };
-
-    @HostListener('document:mousemove', ['$event'])
-    onMouseMove(event: MouseEvent): void {
-        this.mousePosition = { x: event.clientX, y: event.clientY };
-        if (this.tooltipData().visible) {
-            this.updateTooltipPosition();
-        }
-    }
 
     ngOnInit(): void {
         this.subscribeToSelectedPosition();
@@ -62,37 +57,10 @@ export class TileInfoComponent implements OnInit, OnDestroy {
             .subscribe((position) => {
                 if (position) {
                     this.showInfoForPosition(position);
-                    this.updateTooltipPosition();
                 } else {
                     this.hideTooltip();
                 }
             });
-    }
-
-    private updateTooltipPosition(): void {
-        const windowWidth = window.innerWidth;
-        const windowHeight = window.innerHeight;
-
-        const position: TooltipPosition = {
-            [TooltipPositionKey.Top]: 'auto',
-            [TooltipPositionKey.Bottom]: 'auto',
-            [TooltipPositionKey.Left]: 'auto',
-            [TooltipPositionKey.Right]: 'auto',
-        };
-
-        if (this.mousePosition.x > windowWidth / 2) {
-            position[TooltipPositionKey.Left] = `${TOOLTIP_MARGIN}px`;
-        } else {
-            position[TooltipPositionKey.Right] = `${TOOLTIP_MARGIN}px`;
-        }
-
-        if (this.mousePosition.y > windowHeight / 2) {
-            position[TooltipPositionKey.Top] = `${TOOLTIP_MARGIN}px`;
-        } else {
-            position[TooltipPositionKey.Bottom] = `${TOOLTIP_MARGIN}px`;
-        }
-
-        this.tooltipPosition.set(position);
     }
 
     private showInfoForPosition(position: Position): void {

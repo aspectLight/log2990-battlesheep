@@ -4,19 +4,19 @@
         <div class="title">{{ cardTitle() }}</div>
         <div class="metadata">
             <div class="metadata-badge size-badge">
-                <span class="material-icons">grid_on</span>
+                <span class="material-icons" aria-hidden="true">grid_on</span>
                 Taille: {{ cardSize() }}
                 <div class="metadata-tooltip">{{ sizeTooltip() }}</div>
             </div>
             <div class="metadata-badge mode-badge">
-                <span class="material-icons">videogame_asset</span>
+                <span class="material-icons" aria-hidden="true">videogame_asset</span>
                 Mode: {{ cardMode() }}
                 <div class="metadata-tooltip">{{ modeTooltip() }}</div>
             </div>
         </div>
         <p class="description">{{ cardDescription() }}</p>
         <div class="date">
-            <span class="material-icons">calendar_today</span>
+            <span class="material-icons" aria-hidden="true">calendar_today</span>
             {{ cardDate() | date: 'dd MMM yyyy, HH:mm' }}
         </div>
     </div>

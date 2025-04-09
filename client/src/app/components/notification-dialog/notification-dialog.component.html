@@ -1,62 +1,42 @@
-@if (notificationService.notification(); as notification) {
+@if (notification(); as notificationData) {
 <dialog
     class="notification-overlay"
-    [class.modal]="notification.modal"
-    [class.confirmable]="notification.confirmable"
-    (click)="notification.dismissable && !notification.confirmable ? dismissNotification() : null"
-    (keydown)="notification.dismissable && !notification.confirmable && $event.key === 'Escape' ? dismissNotification() : null"
+    [class.modal]="notificationData.modal"
+    [class.confirmable]="notificationData.confirmable"
+    (click)="handleOverlayClick(notificationData)"
+    (keydown)="handleOverlayKeydown($event, notificationData)"
     aria-labelledby="notification-title"
     [attr.open]="true"
 >
     <app-confetti [active]="isVictoryNotification()"></app-confetti>
     <div
         class="notification-container"
-        [class]="'notification-type-' + notification.type"
-        [class.notification-context-combat]="notification.contextType === notificationContextType.Combat"
-        [class.notification-context-room]="notification.contextType === notificationContextType.Room"
-        [class.notification-context-character]="notification.contextType === notificationContextType.Character"
-        [class.notification-context-admin]="notification.contextType === notificationContextType.Admin"
-        [class.notification-context-game]="notification.contextType === notificationContextType.Game"
-        [class.notification-context-victory]="notification.contextType === notificationContextType.Victory"
-        [class.notification-context-defeat]="notification.contextType === notificationContextType.Defeat"
-        [class.notification-confirmation]="notification.confirmable"
+        [class]="'notification-type-' + notificationData.type"
+        [class.notification-confirmation]="notificationData.confirmable"
+        [ngClass]="getContextClass(notificationData.contextType)"
         (click)="$event.stopPropagation()"
         (keydown)="$event.stopPropagation()"
     >
         <div class="notification-header">
-            @if (notification.confirmable) {
-            <div class="confirmation-icon">❓</div>
-            } @else if (notification.contextType === notificationContextType.Victory) {
-            <div class="trophy-icon">🏆</div>
-            } @else if (notification.contextType === notificationContextType.Defeat) {
-            <div class="defeat-icon">💀</div>
-            } @else if (notification.contextType === notificationContextType.Combat) {
-            <div class="combat-icon">⚔️</div>
-            } @else if (notification.contextType === notificationContextType.Room) {
-            <div class="room-icon">🚪</div>
-            } @else if (notification.contextType === notificationContextType.Character) {
-            <div class="character-icon">👤</div>
-            } @else if (notification.contextType === notificationContextType.Admin) {
-            <div class="admin-icon">🛡️</div>
-            } @else if (notification.contextType === notificationContextType.Game) {
-            <div class="game-icon">🎮</div>
-            }
-            <h3 id="notification-title">{{ notification.title }}</h3>
+            @if(getHeaderIcon(notificationData); as icon) { @if(icon) {
+            <div class="icon">{{ icon }}</div>
+            } }
+            <h3 id="notification-title">{{ notificationData.title }}</h3>
         </div>
         <div class="notification-body">
-            <p id="notification-content">{{ notification.message }}</p>
+            <p id="notification-content">{{ notificationData.message }}</p>
         </div>
         <div class="notification-footer">
-            @if (notification.confirmable) {
+            @if (notificationData.confirmable) {
             <div class="confirmation-buttons">
                 <button class="confirm-button" (click)="confirmAction()">
-                    {{ notification.confirmText || 'Confirmer' }}
+                    {{ notificationData.confirmText || 'Confirmer' }}
                 </button>
                 <button class="cancel-button" (click)="cancelAction()">
-                    {{ notification.cancelText || 'Annuler' }}
+                    {{ notificationData.cancelText || 'Annuler' }}
                 </button>
             </div>
-            } @else if (notification.dismissable) {
+            } @else if (notificationData.dismissable) {
             <button class="dismiss-button" (click)="dismissNotification()">Fermer</button>
             }
         </div>

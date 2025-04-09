@@ -2,8 +2,8 @@ import { Injectable, effect, inject } from '@angular/core';
 
 import { HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
-import { CanvasItem } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 

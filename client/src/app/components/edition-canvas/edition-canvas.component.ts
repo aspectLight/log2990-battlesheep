@@ -1,8 +1,8 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, TOOLTIP_DELAY } from '@app/constants/canvas-core.constants';
 import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
-import { CanvasEvent, TooltipInfo } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { BaseXYCoordinate, CanvasEvent, Position } from '@app/interfaces/core/coordinate.interface';
+import { TooltipInfo } from '@app/interfaces/ui/info-display.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { CanvasControllerService } from '@app/services/canvas-controller/canvas-controller.service';
 import { EditionCanvasRendererService } from '@app/services/edition-canvas-renderer/edition-canvas-renderer.service';
@@ -20,11 +20,11 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
     readonly canvasDimension = CANVAS_DIMENSION_PX;
-    readonly editionRenderer = inject(EditionCanvasRendererService);
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.editionRenderer.isReady());
     readonly tooltip = signal<TooltipInfo>({ visible: false, text: '', x: 0, y: 0 });
 
+    private readonly editionRenderer = inject(EditionCanvasRendererService);
     private readonly canvasControllerService = inject(CanvasControllerService);
     private readonly boardStateService = inject(BoardStateService);
     private readonly isInitializedSignal = signal<boolean>(false);
@@ -94,29 +94,38 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
 
     private handleItemHover(event: MouseEvent, position: Position): void {
         const item = this.boardStateService.findItemAtPosition(position);
-
         this.clearTooltipTimeout();
 
         if (item) {
-            const itemName = ITEM_LABELS[item.type as ItemType] || item.type;
-
-            const canvasRect = this.interactionCanvasRef.nativeElement.getBoundingClientRect();
-            const tooltipOffsetX = 10;
-            const tooltipOffsetY = 10;
-
-            const tooltipData = {
-                visible: true,
-                text: itemName,
-                x: event.clientX - canvasRect.left + tooltipOffsetX,
-                y: event.clientY - canvasRect.top - tooltipOffsetY,
-            };
-
-            this.tooltipTimeoutId = window.setTimeout(() => {
-                this.tooltip.set(tooltipData);
-            }, TOOLTIP_DELAY);
+            const tooltipPosition = this.calculateTooltipPosition(event);
+            this.scheduleTooltipDisplay(item.type as ItemType, tooltipPosition);
         } else {
             this.hideTooltip();
         }
+    }
+
+    private calculateTooltipPosition(event: MouseEvent): BaseXYCoordinate {
+        const canvasRect = this.interactionCanvasRef.nativeElement.getBoundingClientRect();
+        const tooltipOffsetX = 10;
+        const tooltipOffsetY = 10;
+        return {
+            x: event.clientX - canvasRect.left + tooltipOffsetX,
+            y: event.clientY - canvasRect.top - tooltipOffsetY,
+        };
+    }
+
+    private scheduleTooltipDisplay(itemType: ItemType, position: BaseXYCoordinate): void {
+        const itemName = ITEM_LABELS[itemType] || itemType;
+        const tooltipData = {
+            visible: true,
+            text: itemName,
+            x: position.x,
+            y: position.y,
+        };
+
+        this.tooltipTimeoutId = window.setTimeout(() => {
+            this.tooltip.set(tooltipData);
+        }, TOOLTIP_DELAY);
     }
 
     private clearTooltipTimeout(): void {
@@ -132,6 +141,13 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
 
     private initializeCanvasLayers(): void {
         if (!this.hasCanvasReferences()) return;
+
+        this.tilesCanvasRef.nativeElement.width = CANVAS_DIMENSION_PX;
+        this.tilesCanvasRef.nativeElement.height = CANVAS_DIMENSION_PX;
+        this.itemsCanvasRef.nativeElement.width = CANVAS_DIMENSION_PX;
+        this.itemsCanvasRef.nativeElement.height = CANVAS_DIMENSION_PX;
+        this.interactionCanvasRef.nativeElement.width = CANVAS_DIMENSION_PX;
+        this.interactionCanvasRef.nativeElement.height = CANVAS_DIMENSION_PX;
 
         this.editionRenderer.initializeCanvasLayers({
             tilesCanvas: this.tilesCanvasRef.nativeElement,
@@ -157,12 +173,15 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
     private isMouseOverCanvas(event: CanvasEvent): boolean {
         const target = event.target as HTMLElement;
 
-        const isTargetOurCanvas =
-            target === this.tilesCanvasRef?.nativeElement ||
-            target === this.itemsCanvasRef?.nativeElement ||
-            target === this.interactionCanvasRef?.nativeElement;
+        const componentCanvases = [
+            this.tilesCanvasRef?.nativeElement,
+            this.itemsCanvasRef?.nativeElement,
+            this.interactionCanvasRef?.nativeElement,
+        ].filter(Boolean);
 
-        if (isTargetOurCanvas) return true;
+        if (componentCanvases.some((canvas) => target === canvas)) {
+            return true;
+        }
 
         const containerElement = this.tilesCanvasRef?.nativeElement.parentElement;
         const isOtherCanvasInContainer = target instanceof HTMLCanvasElement && (containerElement?.contains(target) ?? false);

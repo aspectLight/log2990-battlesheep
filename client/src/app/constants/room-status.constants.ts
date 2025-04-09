@@ -1,4 +1,4 @@
-import { RoomStatusType } from '@app/enums/room-status.enum';
+import { RoomStatusType } from '@app/enums/session.enum';
 
 export const ROOM_STATUS_MESSAGES: Record<RoomStatusType, string> = {
     [RoomStatusType.Locked]: "Cette session a été verrouillée par l'hôte et n'accepte plus de nouveaux joueurs.",

@@ -10,8 +10,9 @@ import { RoomStatusNotificationComponent } from '@app/components/room-status-not
 import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
 import { CHARACTER_CREATION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { NotificationType, UserRole } from '@app/enums/connection.enum';
-import { NavigationRequest } from '@app/interfaces/player.interface';
+import { NotificationType } from '@app/enums/notification.enum';
+import { UserRole } from '@app/enums/session.enum';
+import { NavigationRequest } from '@app/interfaces/player/player-state.interface';
 import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection/game-selection.service';

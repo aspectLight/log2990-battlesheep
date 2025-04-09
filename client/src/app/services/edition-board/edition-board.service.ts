@@ -1,6 +1,9 @@
 import { Injectable, OnDestroy, computed, inject } from '@angular/core';
-import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { BoardValidationState, Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardValidationState } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
+
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { BoardVerifierService } from '@app/services/board-verifier/board-verifier.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
@@ -77,33 +80,8 @@ export class EditionBoardService implements OnDestroy {
     }
 
     async changeTileAt(position: Position, newBackgroundType: TileType): Promise<boolean> {
-        const currentState = this.boardState.getStateSnapshot();
-
-        const newTiles = currentState.tiles.map((row: CanvasTile[], r: number) =>
-            r === position.row
-                ? row.map((tile: CanvasTile, c: number) => {
-                      if (c === position.col) {
-                          const newTile = { ...tile, type: newBackgroundType };
-
-                          if (newBackgroundType === TileType.Door) {
-                              newTile.doorState = DoorState.Closed;
-                          } else if (tile.type === TileType.Door) {
-                              delete newTile.doorState;
-                          }
-
-                          return newTile;
-                      }
-                      return tile;
-                  })
-                : row,
-        );
-
-        const newState = {
-            ...currentState,
-            tiles: newTiles,
-        };
-        this.boardState.state.set(newState);
-        await this.boardState.markTileDirty(position);
+        const newTiles = this.createUpdatedTiles(position, newBackgroundType);
+        await this.updateBoardState(newTiles, position);
         return this.isValid();
     }
 
@@ -201,6 +179,43 @@ export class EditionBoardService implements OnDestroy {
 
     ngOnDestroy(): void {
         this.resetBoard();
+    }
+
+    private createUpdatedTiles(position: Position, newBackgroundType: TileType): CanvasTile[][] {
+        const currentState = this.boardState.getStateSnapshot();
+
+        return currentState.tiles.map((rowTiles: CanvasTile[], rowIndex: number) =>
+            rowIndex === position.row
+                ? rowTiles.map((tile: CanvasTile, columnIndex: number) => {
+                      if (columnIndex === position.col) {
+                          return this.createUpdatedTile(tile, newBackgroundType);
+                      }
+                      return tile;
+                  })
+                : rowTiles,
+        );
+    }
+
+    private createUpdatedTile(originalTile: CanvasTile, newBackgroundType: TileType): CanvasTile {
+        const newTile = { ...originalTile, type: newBackgroundType };
+
+        if (newBackgroundType === TileType.Door) {
+            newTile.doorState = DoorState.Closed;
+        } else if (originalTile.type === TileType.Door) {
+            delete newTile.doorState;
+        }
+
+        return newTile;
+    }
+
+    private async updateBoardState(newTiles: CanvasTile[][], position: Position): Promise<void> {
+        const currentState = this.boardState.getStateSnapshot();
+        const newState = {
+            ...currentState,
+            tiles: newTiles,
+        };
+        this.boardState.state.set(newState);
+        await this.boardState.markTileDirty(position);
     }
 
     private resetBoard(): void {

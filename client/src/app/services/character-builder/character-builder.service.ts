@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { BASE_ATTRIBUTE_POINTS, CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
-import { AttributeMap, CharacterCreationParams, CharacterSessionBuilder } from '@app/interfaces/player.interface';
+import { CHARACTER_ERROR_MESSAGES } from '@app/constants/character-errors.constants';
+import { AttributeMap, CharacterCreationParams, CharacterSessionBuilder } from '@app/interfaces/player/character.interface';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -42,11 +43,11 @@ export class CharacterBuilderService {
     getCharacterCreationParams(playerId: string): CharacterCreationParams {
         const character = this.getCurrentCharacter();
         if (!character) {
-            throw new Error('Character data is missing');
+            throw new Error(CHARACTER_ERROR_MESSAGES.missingData);
         }
 
         if (!this.isAvatarAvailable()) {
-            throw new Error('The selected avatar is already in use by another player');
+            throw new Error(CHARACTER_ERROR_MESSAGES.avatarAlreadyInUse);
         }
 
         return {

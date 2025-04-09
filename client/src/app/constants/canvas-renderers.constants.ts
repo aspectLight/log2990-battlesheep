@@ -1,4 +1,5 @@
-import { PathRendererConfig, TileValueMap } from '@app/interfaces/canvas.interface';
+import { TileValueMap } from '@app/interfaces/game/terrain.interface';
+import { PathRendererConfig } from '@app/interfaces/ui/canvas.interface';
 import { TileType } from '@common/enums/tile.enum';
 
 export const PATH_RENDERER_CONFIG: PathRendererConfig = {

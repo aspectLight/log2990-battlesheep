@@ -2,8 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { Position } from '@app/interfaces/game.interface';
-
+import { Position } from '@app/interfaces/core/coordinate.interface';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import {

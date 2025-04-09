@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { CharacterCreationParams } from '@app/interfaces/player.interface';
-import { LobbyCreationParams } from '@app/interfaces/session.interface';
+import { CharacterCreationParams } from '@app/interfaces/player/character.interface';
+import { LobbyCreationParams } from '@app/interfaces/session/lobby.interface';
 
 import { CharacterSessionMapperService } from '@app/services/character-session-mapper/character-session-mapper.service';
 import { LobbyErrorHandlerService } from '@app/services/lobby-error-handler/lobby-error-handler.service';

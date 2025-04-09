@@ -51,7 +51,7 @@
                                 </div>
                                 <div class="evasion-info">
                                     <span class="stat-icon">🏃</span>
-                                    <span>{{ getEvasionAttemptsLeft() }} évasions restantes</span>
+                                    <span>{{ evasionAttemptsLeft() }} évasions restantes</span>
                                 </div>
                             </div>
                         </div>
@@ -108,23 +108,17 @@
                             [disabled]="!canEvade() || !canPerformAction()"
                             [class.unavailable]="!isPlayerTurn()"
                             (click)="onEvade()"
-                            [attr.aria-label]="'S\'évader, ' + getEvasionAttemptsLeft() + ' tentatives restantes'"
+                            [attr.aria-label]="'S\'évader, ' + evasionAttemptsLeft() + ' tentatives restantes'"
                         >
                             <span class="btn-icon">🏃</span>
-                            <span class="btn-text">S'évader ({{ getEvasionAttemptsLeft() }})</span>
+                            <span class="btn-text">S'évader ({{ evasionAttemptsLeft() }})</span>
                         </button>
                     </fieldset>
                 </div>
             </div>
-
-            <div class="commentary-section">
-                <h3 class="commentary-title">Commentaires</h3>
-                <app-combat-commentary></app-combat-commentary>
-            </div>
         </div>
     </div>
 </div>
-
 <div class="health-vignette" [style.opacity]="vignetteOpacity()" aria-hidden="true"></div>
 } @if(showDamageFlash()) {
 <div class="damage-flash-overlay" aria-hidden="true"></div>

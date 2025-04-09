@@ -1,14 +1,26 @@
 <div class="game-communication-container">
-    <div class="tabs">
-        <button class="tab" [class.active]="isActiveTab(tabs.Chat)" (click)="setActiveTab(tabs.Chat)">
-            <i class="material-icons">chat</i>
-            <span class="tab-label">Chat</span>
+    <div class="tabs" role="tablist">
+        <button
+            class="tab"
+            role="tab"
+            [class.active]="isActiveTab(tabs.Chat)"
+            [attr.aria-selected]="isActiveTab(tabs.Chat)"
+            (click)="setActiveTab(tabs.Chat)"
+        >
+            <i class="material-icons" aria-hidden="true">chat</i>
+            <span class="tab-label">Clavardage</span>
             @if (unreadChatMessages() > 0) {
             <span class="notification-badge">{{ unreadChatMessages() }}</span>
             }
         </button>
-        <button class="tab" [class.active]="isActiveTab(tabs.Journal)" (click)="setActiveTab(tabs.Journal)">
-            <i class="material-icons">history</i>
+        <button
+            class="tab"
+            role="tab"
+            [class.active]="isActiveTab(tabs.Journal)"
+            [attr.aria-selected]="isActiveTab(tabs.Journal)"
+            (click)="setActiveTab(tabs.Journal)"
+        >
+            <i class="material-icons" aria-hidden="true">history</i>
             <span class="tab-label">Journal</span>
             @if (unreadJournalEntries() > 0) {
             <span class="notification-badge">{{ unreadJournalEntries() }}</span>
@@ -17,11 +29,14 @@
     </div>
 
     <div class="tab-content">
-        <div class="tab-pane" [style.display]="isActiveTab(tabs.Chat) ? 'block' : 'none'">
+        @if (isActiveTab(tabs.Chat)) {
+        <div class="tab-pane" role="tabpanel">
             <app-chat-room></app-chat-room>
         </div>
-        <div class="tab-pane" [style.display]="isActiveTab(tabs.Journal) ? 'block' : 'none'">
+        } @if (isActiveTab(tabs.Journal)) {
+        <div class="tab-pane" role="tabpanel">
             <app-game-journal></app-game-journal>
         </div>
+        }
     </div>
 </div>

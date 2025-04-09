@@ -1,6 +1,7 @@
 import { DestroyRef, effect, inject, Injectable, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Position, WorldMapData } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { WorldMapData } from '@app/interfaces/game/game-state.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
@@ -200,49 +201,74 @@ export class PossibleMovesHighlightService {
     }
 
     private calculateAndUpdatePositions(): void {
-        if (!this.boardState.isInitialized()) {
+        if (this.shouldSkipCalculation()) {
+            return;
+        }
+
+        if (this.isDebugModeEnabled) {
+            this.clearRenderingForDebugMode();
+        }
+
+        const worldMapData = this.collectWorldMapData();
+        if (!worldMapData) {
             this.clearAllRendering();
             return;
         }
 
-        if (!this.gameState.isMyTurn()) {
-            if (!this.isDebugModeEnabled) {
-                this.clearAllRendering();
-            }
-            if (!this.isDebugModeEnabled) {
-                return;
-            }
+        this.calculateAndSetValidPositions(worldMapData);
+    }
+
+    private shouldSkipCalculation(): boolean {
+        if (!this.boardState.isInitialized()) {
+            this.clearAllRendering();
+            return true;
         }
 
-        if (this.isDebugModeEnabled) {
-            this.highlightRenderer.clear();
-            this.hoverPathService.clearAllPaths();
+        if (!this.gameState.isMyTurn() && !this.isDebugModeEnabled) {
+            this.clearAllRendering();
+            return true;
         }
 
+        return false;
+    }
+
+    private clearRenderingForDebugMode(): void {
+        this.highlightRenderer.clear();
+        this.hoverPathService.clearAllPaths();
+    }
+
+    private collectWorldMapData(): WorldMapData | null {
         const myPlayerId = this.gameState.myPlayerId();
         const terrain = this.boardState.tiles();
         const objects = this.boardState.items();
         const participants = this.gamePlayerService.players();
 
         if (!myPlayerId || !terrain || !objects || !participants) {
-            this.clearAllRendering();
-            return;
+            return null;
         }
 
-        const worldMapData: WorldMapData = {
+        return {
             terrain,
             objects,
             participants,
         };
+    }
+
+    private calculateAndSetValidPositions(worldMapData: WorldMapData): void {
+        const myPlayerId = this.gameState.myPlayerId();
+        if (!myPlayerId) return;
 
         const possibleMovesCoords = this.playerMovementService.calculatePossibleMovesForPlayer(worldMapData, myPlayerId);
-
         const positions: Position[] = possibleMovesCoords.map((coord) => ({
             row: coord.row,
             col: coord.col,
         }));
 
-        const uniquePositions = positions.filter((pos, index, self) => index === self.findIndex((p) => p.row === pos.row && p.col === pos.col));
+        const uniquePositions = this.filterUniquePositions(positions);
         this.positions.set(uniquePositions);
+    }
+
+    private filterUniquePositions(positions: Position[]): Position[] {
+        return positions.filter((pos, index, self) => index === self.findIndex((p) => p.row === pos.row && p.col === pos.col));
     }
 }

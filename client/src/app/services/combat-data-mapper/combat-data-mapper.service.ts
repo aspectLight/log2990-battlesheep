@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DEFAULT_DICE_SIDES } from '@app/constants/journal-messages.constants';
-import { DiceRolls } from '@app/interfaces/journal.interface';
+import { DiceRolls } from '@app/interfaces/combat/dice.interface';
 import { CombatActionCompletedEventDto } from '@common/dtos/combat-event.dto';
 
 @Injectable({

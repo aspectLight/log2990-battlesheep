@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { CHAT_ROOM_TIME_FORMAT_OPTIONS, CHAT_ROOM_TIME_LOCALE } from '@app/constants/chat.constants';
 import { isRegularMessage } from '@app/guards/chat.guard';
-import { DisplayChatMessage } from '@app/interfaces/chat.interface';
+import { DisplayChatMessage } from '@app/interfaces/communication/chat.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { MessageType } from '@app/types/chat.type';
 

@@ -1,5 +1,5 @@
 @if (showNotification() && nextPlayer()) {
-<div class="next-player-notification">
+<output class="next-player-notification">
     <div class="notification-content">
         <div class="next-player-avatar">
             <img [src]="getAvatarPath(nextPlayer())" [alt]="nextPlayer()?.name + ' avatar'" class="avatar-image" />
@@ -9,5 +9,5 @@
             <div class="player-name">{{ nextPlayer()?.name || '' }}</div>
         </div>
     </div>
-</div>
+</output>
 }

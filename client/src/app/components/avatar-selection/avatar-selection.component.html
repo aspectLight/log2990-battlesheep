@@ -5,7 +5,7 @@
             class="avatar-dot"
             [class.avatar-dot--current]="currentIndex() === i"
             [class.avatar-dot--selected]="selectedAvatar() === avatar"
-            [class.avatar-dot--unavailable]="!isAvatarAvailable(avatar) && selectedAvatar() !== avatar"
+            [class.avatar-dot--unavailable]="isDotUnavailable(avatar)"
             (click)="selectDot(i)"
             title="{{ getAvatarName(avatar) }}"
         ></button>
@@ -36,14 +36,10 @@
                 class="avatar-selection__image"
                 [src]="currentAvatarImage()"
                 [alt]="currentAvatarType()"
-                [title]="
-                    isCurrentAvatarAvailable() && !isCurrentAvatarSelected() && !isDisabled()
-                        ? 'Cliquer pour sélectionner ' + getAvatarName(currentAvatarType())
-                        : getAvatarName(currentAvatarType())
-                "
+                [title]="currentAvatarTooltip()"
                 (click)="selectCurrentAvatar()"
                 (keydown.enter)="selectCurrentAvatar()"
-                [style.cursor]="!isDisabled() && isCurrentAvatarAvailable() && !isCurrentAvatarSelected() ? 'pointer' : 'default'"
+                [style.cursor]="currentAvatarCursorStyle()"
             />
 
             @if(showLore()) {
@@ -74,11 +70,7 @@
                 </div>
             </div>
             } @else {
-            <button
-                class="avatar-selection__select-button"
-                (click)="selectCurrentAvatar()"
-                [disabled]="isDisabled() || !isCurrentAvatarAvailable() || isCurrentAvatarSelected()"
-            >
+            <button class="avatar-selection__select-button" (click)="selectCurrentAvatar()" [disabled]="!canSelectCurrentAvatar()">
                 Sélectionner
             </button>
             }

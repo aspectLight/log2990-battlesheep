@@ -1,5 +1,7 @@
 import { CombatRole } from '@app/enums/journal.enum';
-import { AbandonmentMessageHandlers, DiceRolls, EvasionMessageHandlers, VictoryMessageHandlers } from '@app/interfaces/journal.interface';
+import { DiceRolls } from '@app/interfaces/combat/dice.interface';
+import { AbandonmentMessageHandlers, EvasionMessageHandlers, VictoryMessageHandlers } from '@app/interfaces/communication/message-handlers.interface';
+
 import { CombatAction } from '@common/dtos/combat-event.dto';
 
 export type GetPlayerNameFn = (id: string) => string;

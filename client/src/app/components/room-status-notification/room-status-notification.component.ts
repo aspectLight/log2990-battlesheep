@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { NOTIFICATION_TIMEOUT_MS } from '@app/constants/notification.constants';
 import { ROOM_STATUS_MESSAGES, ROOM_STATUS_TITLES } from '@app/constants/room-status.constants';
-import { RoomStatusType } from '@app/enums/room-status.enum';
+import { RoomStatusType } from '@app/enums/session.enum';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { Subject, takeUntil } from 'rxjs';
@@ -18,6 +18,7 @@ export class RoomStatusNotificationComponent implements OnDestroy {
     readonly statusType = signal<RoomStatusType | null>(null);
     readonly statusMessages = ROOM_STATUS_MESSAGES;
     readonly statusTitles = ROOM_STATUS_TITLES;
+    readonly roomStatusTypeEnum = RoomStatusType;
 
     private readonly destroy$ = new Subject<void>();
     private readonly waitingRoomSocket = inject(WaitingRoomSocketService);

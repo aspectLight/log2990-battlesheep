@@ -2,9 +2,10 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GAME_EDITOR_FORM_CONTROLS, GAME_EDITOR_FORM_ERRORS, GAME_METADATA } from '@app/constants/game-validation-messages.constants';
-import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game.interface';
+import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { Observable, Subject, takeUntil } from 'rxjs';
+import { map, startWith } from 'rxjs/operators';
 
 @Component({
     selector: 'app-editor-metadata-form',
@@ -21,9 +22,11 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
     readonly nameMaxLength = GAME_METADATA.name.maxLength;
     readonly descriptionMaxLength = GAME_METADATA.description.maxLength;
 
-    // Character count signals
-    readonly nameFieldLength = signal<number>(0);
-    readonly descriptionFieldLength = signal<number>(0);
+    readonly nameLength = signal<number>(0);
+    readonly descriptionLength = signal<number>(0);
+
+    isNameInvalid$: Observable<boolean>;
+    isDescriptionInvalid$: Observable<boolean>;
 
     private readonly destroy$ = new Subject<void>();
 
@@ -41,20 +44,23 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
             this.setupMetadataSubscription();
             this.updateCharacterCounts();
         }
+
+        this.isNameInvalid$ = this.validation$.pipe(
+            map((v) => v.name?.valid === false),
+            startWith(false),
+            takeUntil(this.destroy$),
+        );
+
+        this.isDescriptionInvalid$ = this.validation$.pipe(
+            map((v) => v.description?.valid === false),
+            startWith(false),
+            takeUntil(this.destroy$),
+        );
     }
 
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
-    }
-
-    // Public methods to access the character counts for the template
-    nameLength(): number {
-        return this.nameFieldLength();
-    }
-
-    descriptionLength(): number {
-        return this.descriptionFieldLength();
     }
 
     private initializeForm(): void {
@@ -104,12 +110,12 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
 
         nameControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => {
             this.metadataService.updateName(value);
-            this.nameFieldLength.set(value.length);
+            this.nameLength.set(value.length);
         });
 
         descriptionControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => {
             this.metadataService.updateDescription(value);
-            this.descriptionFieldLength.set(value.length);
+            this.descriptionLength.set(value.length);
         });
     }
 
@@ -127,7 +133,7 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
         const nameValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.name)?.value || '';
         const descriptionValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.description)?.value || '';
 
-        this.nameFieldLength.set(nameValue.length);
-        this.descriptionFieldLength.set(descriptionValue.length);
+        this.nameLength.set(nameValue.length);
+        this.descriptionLength.set(descriptionValue.length);
     }
 }

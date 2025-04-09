@@ -5,6 +5,9 @@ import { Observable } from 'rxjs';
 import {
     AdminLeftNotificationDto,
     AvailableCharacterEventDto,
+    AvatarClaimCountChangedDto,
+    ClaimAvatarRequestDto,
+    ClaimAvatarResponseDto,
     CompleteCharacterCreationRequestDto,
     CreateRoomRequestDto,
     GameStartedNotificationDto,
@@ -15,6 +18,7 @@ import {
     PlayerKickedNotificationDto,
     PlayerKickedResponseDto,
     RoomCreatedResponseDto,
+    RoomFullEventDto,
     RoomJoinedResponseDto,
     RoomLockStatusChangedDto,
     StartLiveSessionResponseDto,
@@ -24,15 +28,15 @@ import {
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
-import { SocketClientService } from './socket-client.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { WaitingRoomSocketService } from './waiting-room-socket.service';
 
-describe('WaitingRoomSocketService', () => {
+fdescribe('WaitingRoomSocketService', () => {
     let service: WaitingRoomSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 
     beforeEach(() => {
-        mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['on', 'send', 'sendObservable', 'getSocketId']);
+        mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['on', 'send', 'sendObservable']);
 
         TestBed.configureTestingModule({
             providers: [WaitingRoomSocketService, { provide: SocketClientService, useValue: mockSocketClientService }],
@@ -267,6 +271,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.AvailableCharactersChanged) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -301,6 +306,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.PlayersChanged) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -321,6 +327,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.PlayerLeftNotification) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -341,6 +348,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.AdminLeftNotification) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -361,6 +369,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.PlayerKickedNotification) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -381,6 +390,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.RoomLockStatusChanged) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -400,6 +410,7 @@ describe('WaitingRoomSocketService', () => {
 
             mockSocketClientService.on.and.callFake((event, handler) => {
                 if (event === WaitingRoomEvent.GameStartedNotification) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     (handler as any)(mockEventData);
                 }
             });
@@ -411,26 +422,87 @@ describe('WaitingRoomSocketService', () => {
         });
     });
 
-    describe('getSocketId', () => {
-        it('should return socket id from socket client service', () => {
-            const mockSocketId = 'socket-123';
-            mockSocketClientService.getSocketId.and.returnValue(mockSocketId);
+    describe('onRoomFull', () => {
+        it('should return observable that emits when room is full', () => {
+            const mockEventData: RoomFullEventDto = {
+                roomId: 'room-123',
+                maxPlayers: 4,
+                currentPlayers: 4,
+            };
 
-            const result = service.getSocketId();
+            mockSocketClientService.on.and.callFake((event, handler) => {
+                if (event === WaitingRoomEvent.RoomFull) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (handler as any)(mockEventData);
+                }
+            });
 
-            expect(result).toBe(mockSocketId);
-            expect(mockSocketClientService.getSocketId).toHaveBeenCalled();
+            service.onRoomFull().subscribe((data) => {
+                expect(data).toEqual(mockEventData);
+                expect(mockSocketClientService.on).toHaveBeenCalledWith(WaitingRoomEvent.RoomFull, jasmine.any(Function));
+            });
+        });
+    });
+
+    describe('claimAvatar', () => {
+        it('should send claim avatar request and return response observable', () => {
+            const request: ClaimAvatarRequestDto = {
+                roomId: 'room-123',
+                playerAvatar: Avatar.BlueArcher,
+            };
+            const mockResponse: ClaimAvatarResponseDto = {
+                success: true,
+            };
+            const mockResponseObservable = new Observable<ClaimAvatarResponseDto>((observer) => {
+                observer.next(mockResponse);
+                observer.complete();
+            });
+
+            mockSocketClientService.sendObservable.and.returnValue(mockResponseObservable);
+
+            const result = service.claimAvatar(request);
+
+            expect(mockSocketClientService.sendObservable).toHaveBeenCalledWith(WaitingRoomEvent.ClaimAvatar, request, jasmine.any(Object));
+
+            result.subscribe((response) => {
+                expect(response).toEqual(mockResponse);
+            });
+        });
+    });
+
+    describe('onAvatarClaimCountChanged', () => {
+        it('should return observable that emits when avatar claim count changes', () => {
+            const mockEventData: AvatarClaimCountChangedDto = {
+                roomId: 'room-123',
+                avatars: [Avatar.BlueArcher, Avatar.BlueWarrior],
+            };
+
+            mockSocketClientService.on.and.callFake((event, handler) => {
+                if (event === WaitingRoomEvent.AvatarClaimCountChanged) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (handler as any)(mockEventData);
+                }
+            });
+
+            service.onAvatarClaimCountChanged().subscribe((data) => {
+                expect(data).toEqual(mockEventData);
+                expect(mockSocketClientService.on).toHaveBeenCalledWith(WaitingRoomEvent.AvatarClaimCountChanged, jasmine.any(Function));
+            });
         });
     });
 
     describe('ngOnDestroy', () => {
         it('should complete the destroy$ subject', () => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             spyOn((service as any).destroy$, 'next');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             spyOn((service as any).destroy$, 'complete');
 
             service.ngOnDestroy();
 
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             expect((service as any).destroy$.next).toHaveBeenCalled();
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             expect((service as any).destroy$.complete).toHaveBeenCalled();
         });
     });

@@ -15,13 +15,18 @@ import { Attribute } from '@common/enums/attribute.enum';
 export class AttributeToggleButtonsComponent {
     readonly attribute = Attribute;
     readonly diceType = DiceTypeOverview;
-    readonly characterBuilderService = inject(CharacterBuilderService);
 
     readonly selectedVitalityAttribute = computed(() => this.selectedVitalityAttributeSignal());
     readonly selectedCombatAttribute = computed(() => this.selectedCombatAttributeSignal());
+    readonly isCharacterLocked = computed(() => this.characterBuilderService.isCharacterLocked());
+    readonly healthAttribute = computed(() => this.characterBuilderService.healthAttribute());
+    readonly speedAttribute = computed(() => this.characterBuilderService.speedAttribute());
+    readonly attackAttribute = computed(() => this.characterBuilderService.attackAttribute());
+    readonly defenseAttribute = computed(() => this.characterBuilderService.defenseAttribute());
 
-    private readonly selectedVitalityAttributeSignal: WritableSignal<Attribute | null> = signal(null);
-    private readonly selectedCombatAttributeSignal: WritableSignal<Attribute | null> = signal(null);
+    private readonly characterBuilderService = inject(CharacterBuilderService);
+    private readonly selectedVitalityAttributeSignal: WritableSignal<Attribute | null> = signal(Attribute.Health);
+    private readonly selectedCombatAttributeSignal: WritableSignal<Attribute | null> = signal(Attribute.Attack);
 
     constructor() {
         this.initializeAttributes();
@@ -59,7 +64,12 @@ export class AttributeToggleButtonsComponent {
         const currentModifier = this.characterBuilderService.attributeModifier();
         if (currentModifier !== null && COMBAT_ATTRIBUTES.includes(currentModifier)) {
             this.selectedCombatAttributeSignal.set(currentModifier);
-            this.characterBuilderService.setAttributeModifier(currentModifier);
+        } else {
+            this.selectCombatAttribute(Attribute.Attack);
+        }
+
+        if (!this.characterBuilderService.isVitalityAttributeSelected()) {
+            this.selectVitalityAttribute(Attribute.Health, null);
         }
     }
 

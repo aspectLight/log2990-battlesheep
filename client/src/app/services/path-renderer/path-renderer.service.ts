@@ -3,8 +3,9 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { DEFAULT_PATH_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { PATH_RENDERER_CONFIG } from '@app/constants/canvas-renderers.constants';
 import { Direction } from '@app/enums/canvas.enum';
-import { CanvasCoordinate, LineParameters, PathRendererConfig } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { CanvasCoordinate, LineParameters, Position } from '@app/interfaces/core/coordinate.interface';
+import { PathRendererConfig } from '@app/interfaces/ui/canvas.interface';
+
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { PathRenderOptions } from '@app/types/canvas.type';

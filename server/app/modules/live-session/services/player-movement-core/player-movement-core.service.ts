@@ -27,19 +27,6 @@ export class PlayerMovementCoreService {
         private readonly pathAnalyzer: PathAnalyzerService,
     ) {}
 
-    calculatePossibleMovesForPlayer(channelId: string, playerId: string): GridCoordinate[] {
-        const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session) {
-            return [];
-        }
-
-        return this.calculatePossibleMoves(session, playerId);
-    }
-
-    updatePlayerPosition(channelId: string, playerId: string, position: GridCoordinate): boolean {
-        return this.playerManager.updatePosition(channelId, playerId, position);
-    }
-
     teleportPlayer(channelId: string, playerId: string, destination: GridCoordinate): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
@@ -115,7 +102,6 @@ export class PlayerMovementCoreService {
 
         const pathResult = this.movementCalculator.findPath(pathParams);
 
-        // Return invalid result if path is empty
         if (!pathResult.path || pathResult.path.length === 0) {
             return { valid: false };
         }

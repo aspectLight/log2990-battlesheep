@@ -1,93 +1,97 @@
-<div class="gameplay-actions-container">
-    @if (isPlayerMoving()) {
+<div class="gameplay-actions-container" [class.your-turn]="actionPanelState() === actionPanelStateEnum.ActionsAvailable">
+    @switch (actionPanelState()) { @case (actionPanelStateEnum.PlayerMoving) {
     <div class="actions-header">
         <div class="status-badge player-moving-badge">
-            <i class="material-icons">directions_run</i>
-            <span>Déplacement en cours</span>
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].title }}</span>
         </div>
     </div>
     <div class="actions-content">
         <div class="status-message player-moving-message">
-            <i class="material-icons">info</i>
-            <p>Les actions sont indisponibles pendant un déplacement</p>
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].message }}</p>
         </div>
     </div>
-    } @else if (!isMyTurn()) {
+    } @case (actionPanelStateEnum.NotYourTurn) {
     <div class="actions-header">
         <div class="status-badge not-your-turn-badge">
-            <i class="material-icons">hourglass_empty</i>
-            <span>Ce n'est pas votre tour</span>
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.NotYourTurn].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.NotYourTurn].title }}</span>
         </div>
     </div>
     <div class="actions-content">
         <div class="status-message not-your-turn-message">
-            <i class="material-icons">info</i>
-            <p>Vous pourrez effectuer des actions lorsque ce sera votre tour</p>
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.NotYourTurn].message }}</p>
         </div>
     </div>
-    } @else if (actionsRemaining() === 0) {
+    } @case (actionPanelStateEnum.NoActionsRemaining) {
     <div class="actions-header">
         <div class="status-badge no-actions-badge">
-            <i class="material-icons">block</i>
-            <span>0 actions restantes</span>
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.NoActionsRemaining].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.NoActionsRemaining].title }}</span>
         </div>
     </div>
     <div class="actions-content">
         <div class="status-message actions-exhausted-message">
-            <i class="material-icons">info</i>
-            <p>Vous avez utilisé toutes vos actions pour ce tour</p>
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.NoActionsRemaining].message }}</p>
         </div>
     </div>
-    } @else {
+    } @case (actionPanelStateEnum.ActionsAvailable) {
     <div class="actions-header">
         <div class="status-badge actions-badge">
-            <i class="material-icons">check_circle</i>
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.ActionsAvailable].icon }}</i>
             <span>{{ actionsRemaining() }} actions restantes</span>
         </div>
     </div>
     <div class="actions-content">
-        @if (gameplayActionService.hasAvailableActions()) { @if (attackActions().length > 0) {
-        <div class="action-group">
-            <div class="group-title">
-                <i class="material-icons group-icon attack-icon">gavel</i>
-                <h4>Joueurs à proximité</h4>
+        @if (hasAvailableActions()) {
+        <div class="action-groups-container">
+            @if (attackActions().length > 0) {
+            <div class="action-group">
+                <div class="group-title">
+                    <i class="material-icons group-icon attack-icon" aria-hidden="true">gavel</i>
+                    <h4>Joueurs à proximité</h4>
+                </div>
+                <div class="action-list">
+                    @for (action of attackActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
+                    <app-gameplay-action-button
+                        [action]="action"
+                        [disabled]="isActionDisabled()"
+                        [disabledReason]="getDisabledReason()"
+                        (actionClick)="onActionClick($event)"
+                    >
+                    </app-gameplay-action-button>
+                    }
+                </div>
             </div>
-            <div class="action-list">
-                @for (action of attackActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
-                <app-gameplay-action-button
-                    [action]="action"
-                    [disabled]="isActionDisabled()"
-                    [disabledReason]="getDisabledReason()"
-                    (actionClick)="onActionClick($event)"
-                >
-                </app-gameplay-action-button>
-                }
+            } @if (doorActions().length > 0) {
+            <div class="action-group">
+                <div class="group-title">
+                    <i class="material-icons group-icon door-icon" aria-hidden="true">meeting_room</i>
+                    <h4>Portes</h4>
+                </div>
+                <div class="action-list">
+                    @for (action of doorActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
+                    <app-gameplay-action-button
+                        [action]="action"
+                        [disabled]="isActionDisabled()"
+                        [disabledReason]="getDisabledReason()"
+                        (actionClick)="onActionClick($event)"
+                    >
+                    </app-gameplay-action-button>
+                    }
+                </div>
             </div>
+            }
         </div>
-        } @if (doorActions().length > 0) {
-        <div class="action-group">
-            <div class="group-title">
-                <i class="material-icons group-icon door-icon">meeting_room</i>
-                <h4>Portes</h4>
-            </div>
-            <div class="action-list">
-                @for (action of doorActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
-                <app-gameplay-action-button
-                    [action]="action"
-                    [disabled]="isActionDisabled()"
-                    [disabledReason]="getDisabledReason()"
-                    (actionClick)="onActionClick($event)"
-                >
-                </app-gameplay-action-button>
-                }
-            </div>
-        </div>
-        } } @else {
+        } @else {
         <div class="status-message no-actions-message">
-            <i class="material-icons">search</i>
+            <i class="material-icons" aria-hidden="true">search</i>
             <p>Aucune action disponible pour le moment</p>
         </div>
         }
     </div>
-    }
+    } }
 </div>

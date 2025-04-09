@@ -74,6 +74,7 @@ export class GameController {
     }
 
     @Delete(':id')
+    @HttpCode(HttpStatus.OK)
     @ApiOperation(gameDocumentation.deleteGame)
     @ApiResponse(gameDocumentation.deleteGame.responses.success)
     @ApiResponse(gameDocumentation.deleteGame.responses.notFound)
@@ -85,6 +86,7 @@ export class GameController {
     }
 
     @Patch(':id')
+    @HttpCode(HttpStatus.OK)
     @ApiOperation(gameDocumentation.updateGame)
     @ApiBody(gameDocumentation.updateGame.body)
     @ApiResponse(gameDocumentation.updateGame.responses.success)

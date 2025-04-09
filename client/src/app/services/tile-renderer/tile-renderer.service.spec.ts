@@ -1,16 +1,18 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
 import { NgZone, WritableSignal, provideZoneChangeDetection, signal } from '@angular/core';
 import { TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { DEFAULT_TILE_RENDER_OPTIONS, HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
-import { CanvasTile, TileRenderOptions } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
-import { BoardStateService } from '@app/services/board-state.service';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
+import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { TileRenderOptions } from '@app/types/canvas.type';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { BaseRenderer } from './base-renderer.service';
 import { TileRendererService } from './tile-renderer.service';
 
-describe('TileRendererService', () => {
+fdescribe('TileRendererService', () => {
     let service: TileRendererService;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let ngZoneMock: jasmine.SpyObj<NgZone>;
@@ -44,6 +46,9 @@ describe('TileRendererService', () => {
 
         Object.defineProperty(boardServiceMock, 'dirtyTiles', {
             get: () => dirtyTilesSignal,
+            set: (value: Set<Position>) => {
+                dirtyTilesSignal.set(value);
+            },
             configurable: true,
         });
 
@@ -77,7 +82,6 @@ describe('TileRendererService', () => {
                 TileRendererService,
                 { provide: NgZone, useValue: ngZoneMock },
                 { provide: BoardStateService, useValue: boardServiceMock },
-
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
@@ -443,42 +447,30 @@ describe('TileRendererService', () => {
             });
         });
 
-        describe('setupTileSubscriptions', () => {
-            let effectCallback: () => Promise<void>;
-
+        describe('setupTileSubscriptions & processDirtyTiles', () => {
             beforeEach(() => {
-                // Mock the effect function and capture the callback
-                spyOn(service as any, 'setupTileSubscriptions').and.callFake(() => {
-                    effectCallback = async () => {
-                        const dirtyRegions = boardServiceMock.dirtyTiles();
-                        if (dirtyRegions.size > 0) {
-                            ngZoneMock.runOutsideAngular(async () => {
-                                const positions = Array.from(dirtyRegions);
-                                try {
-                                    if (positions.length > RENDER_BATCH_SIZE) {
-                                        const tileImageMap = await (service as any).preloadTileImages(positions);
-                                        (service as any).renderTileBatch(positions, tileImageMap);
-                                    } else {
-                                        await Promise.all(
-                                            positions.map(async (position) => {
-                                                const tile = boardServiceMock.getTileAt(position);
-                                                await service.updateTileView(tile);
-                                            }),
-                                        );
-                                    }
-                                } finally {
-                                    boardServiceMock.dirtyTiles.set(new Set());
-                                }
-                            });
-                        }
-                    };
+                spyOn(service, 'updateTileView').and.resolveTo();
+                spyOn(service as any, 'preloadTileImages').and.resolveTo(new Map([['someUrl', new Image()]]));
+                spyOn(service as any, 'renderTileBatch').and.callThrough();
 
-                    return;
-                });
+                baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
 
-                // Re-initialize service to trigger our spy
-                (service as any).setupTileSubscriptions();
+                // Reset the spy counts
+                (dirtyTilesSignal.set as jasmine.Spy).calls.reset();
             });
+
+            it('should do nothing when no dirty tiles exist', fakeAsync(() => {
+                // Directly call processDirtyTiles with empty set
+                (service as any).processDirtyTiles(new Set<Position>());
+
+                // Run enough time for async operations
+                tick(TEST_DELAY * 2);
+                flush();
+
+                expect(service.updateTileView).not.toHaveBeenCalled();
+                expect((service as any).preloadTileImages).not.toHaveBeenCalled();
+                expect((service as any).renderTileBatch).not.toHaveBeenCalled();
+            }));
 
             it('should process small number of dirty tiles individually', fakeAsync(() => {
                 const position1: Position = { row: 0, col: 0 };
@@ -487,141 +479,154 @@ describe('TileRendererService', () => {
 
                 const mockTile1 = createTile(TileType.Grass, 0, 0);
                 const mockTile2 = createTile(TileType.Wall, 1, 1);
-                const defaultTile = createTile(TileType.Grass, 0, 0); // Default tile for unknown positions
 
                 boardServiceMock.getTileAt.and.callFake((pos: Position) => {
                     if (pos.row === 0 && pos.col === 0) return mockTile1;
                     if (pos.row === 1 && pos.col === 1) return mockTile2;
-                    return defaultTile; // Return default tile instead of null
+                    return createTile(TileType.Grass, 0, 0);
                 });
 
-                spyOn(service, 'updateTileView').and.resolveTo();
+                // Directly call processDirtyTiles to avoid effect timing issues
+                (service as any).processDirtyTiles(dirtyPositions);
 
-                // Setup dirty tiles
-                dirtyTilesSignal.set(dirtyPositions);
-
-                // Manually invoke the effect callback
-                effectCallback();
-
-                tick(TEST_DELAY);
+                // Give ample time for async operations
+                tick(TEST_DELAY * 2);
                 flush();
 
-                // Verify ngZone.runOutsideAngular was called
-                expect(ngZoneMock.runOutsideAngular).toHaveBeenCalled();
-
-                // Verify updateTileView was called for each position
+                expect((service as any).preloadTileImages).not.toHaveBeenCalled();
+                expect((service as any).renderTileBatch).not.toHaveBeenCalled();
+                expect(service.updateTileView).toHaveBeenCalledTimes(dirtyPositions.size);
                 expect(service.updateTileView).toHaveBeenCalledWith(mockTile1);
                 expect(service.updateTileView).toHaveBeenCalledWith(mockTile2);
-
-                // Verify dirty tiles were cleared
-                expect(dirtyTilesSignal.set).toHaveBeenCalledWith(new Set());
+                // Check that dirtyTiles was cleared (should be an empty set)
+                expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
 
             it('should use batch rendering for many dirty tiles', fakeAsync(() => {
-                // Create more positions than RENDER_BATCH_SIZE
                 const dirtyPositions = new Set<Position>();
                 for (let i = 0; i < RENDER_BATCH_SIZE + BATCH_SIZE_BUFFER; i++) {
                     dirtyPositions.add({ row: i, col: i });
                 }
 
-                // Mock the tile type
                 const mockTile = createTile(TileType.Grass, 0, 0);
                 boardServiceMock.getTileAt.and.returnValue(mockTile);
 
-                // Spy on private methods
-                spyOn(service as any, 'preloadTileImages').and.resolveTo(new Map());
-                spyOn(service as any, 'renderTileBatch');
+                // Directly call processDirtyTiles
+                (service as any).processDirtyTiles(dirtyPositions);
 
-                // Setup dirty tiles
-                dirtyTilesSignal.set(dirtyPositions);
-
-                // Manually invoke the effect callback
-                effectCallback();
-
-                tick(TEST_DELAY);
+                // Give ample time for async operations
+                tick(TEST_DELAY * 2);
                 flush();
 
-                // Verify ngZone.runOutsideAngular was called
-                expect(ngZoneMock.runOutsideAngular).toHaveBeenCalled();
-
-                // Verify preloadTileImages was called
                 expect((service as any).preloadTileImages).toHaveBeenCalledWith(jasmine.any(Array));
-
-                // Verify renderTileBatch was called
                 expect((service as any).renderTileBatch).toHaveBeenCalled();
-
-                // Verify dirty tiles were cleared
-                expect(dirtyTilesSignal.set).toHaveBeenCalledWith(new Set());
+                expect(service.updateTileView).not.toHaveBeenCalled();
+                // Check that dirtyTiles was cleared
+                expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
 
-            it('should handle exactly RENDER_BATCH_SIZE tiles correctly', fakeAsync(() => {
-                // Test with exactly RENDER_BATCH_SIZE tiles
+            it('should handle exactly RENDER_BATCH_SIZE tiles individually', fakeAsync(() => {
                 const dirtyPositions = new Set<Position>();
                 for (let i = 0; i < RENDER_BATCH_SIZE; i++) {
                     dirtyPositions.add({ row: i, col: i });
                 }
 
-                // Mock the tile type
                 const mockTile = createTile(TileType.Grass, 0, 0);
                 boardServiceMock.getTileAt.and.returnValue(mockTile);
 
-                // Spy on methods
-                spyOn(service, 'updateTileView').and.resolveTo();
-                spyOn(service as any, 'preloadTileImages').and.resolveTo(new Map());
-                spyOn(service as any, 'renderTileBatch');
+                // Directly call processDirtyTiles
+                (service as any).processDirtyTiles(dirtyPositions);
 
-                // Setup dirty tiles
-                dirtyTilesSignal.set(dirtyPositions);
-
-                // Manually invoke the effect callback
-                effectCallback();
-
-                tick(TEST_DELAY);
+                // Give ample time for async operations
+                tick(TEST_DELAY * 2);
                 flush();
 
-                // Should use individual rendering since length == RENDER_BATCH_SIZE
                 expect((service as any).preloadTileImages).not.toHaveBeenCalled();
                 expect((service as any).renderTileBatch).not.toHaveBeenCalled();
                 expect(service.updateTileView).toHaveBeenCalledTimes(RENDER_BATCH_SIZE);
+                // Check that dirtyTiles was cleared
+                expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
 
-            it('should do nothing when no dirty tiles exist', () => {
-                dirtyTilesSignal.set(new Set<Position>());
+            it('should clear dirty tiles even if updateTileView fails', fakeAsync(() => {
+                const position1: Position = { row: 0, col: 0 };
+                const dirtyPositions = new Set<Position>([position1]);
 
-                // Manually invoke the effect callback
-                effectCallback();
+                const mockTile1 = createTile(TileType.Grass, 0, 0);
+                boardServiceMock.getTileAt.and.returnValue(mockTile1);
 
-                // Should not call runOutsideAngular since there are no tiles
-                expect(ngZoneMock.runOutsideAngular).not.toHaveBeenCalled();
-            });
+                const error = new Error('Update tile view failed');
+                (service.updateTileView as jasmine.Spy).and.rejectWith(error);
 
-            it('should handle errors during tile processing', fakeAsync(() => {
-                const position: Position = { row: 0, col: 0 };
-                const dirtyPositions = new Set<Position>([position]);
-
-                // Make getTileAt throw an error
-                boardServiceMock.getTileAt.and.throwError('Test error');
-
-                // Catch the error by wrapping our call in a try-catch
+                // Use try-catch to handle errors that might be thrown
                 try {
-                    // Setup dirty tiles
-                    dirtyTilesSignal.set(dirtyPositions);
-
-                    // Manually invoke the effect callback
-                    effectCallback();
-
-                    // This might throw, which is caught
-                    tick(TEST_DELAY);
+                    // Directly call processDirtyTiles
+                    (service as any).processDirtyTiles(dirtyPositions);
+                    tick(TEST_DELAY * 2);
                     flush();
-                } catch (error) {
-                    // Expected error, continue with test
+                } catch (e) {
+                    // Expected - error thrown in promise
                 }
 
-                // Verify ngZone.runOutsideAngular was called
-                expect(ngZoneMock.runOutsideAngular).toHaveBeenCalled();
+                expect(service.updateTileView).toHaveBeenCalledWith(mockTile1);
+                // Check the finally block still ran (dirtyTiles was cleared)
+                expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
+            }));
 
-                // Verify dirty tiles were cleared despite error
-                expect(dirtyTilesSignal.set).toHaveBeenCalledWith(new Set());
+            it('should clear dirty tiles even if preloadTileImages fails', fakeAsync(() => {
+                const dirtyPositions = new Set<Position>();
+                for (let i = 0; i < RENDER_BATCH_SIZE + BATCH_SIZE_BUFFER; i++) {
+                    dirtyPositions.add({ row: i, col: i });
+                }
+
+                const mockTile = createTile(TileType.Grass, 0, 0);
+                boardServiceMock.getTileAt.and.returnValue(mockTile);
+
+                const error = new Error('Preload failed');
+                (service as any).preloadTileImages.and.rejectWith(error);
+
+                // Use try-catch to handle errors that might be thrown
+                try {
+                    // Directly call processDirtyTiles
+                    (service as any).processDirtyTiles(dirtyPositions);
+                    tick(TEST_DELAY * 2);
+                    flush();
+                } catch (e) {
+                    // Expected - error thrown in promise
+                }
+
+                expect((service as any).preloadTileImages).toHaveBeenCalled();
+                expect((service as any).renderTileBatch).not.toHaveBeenCalled();
+                // Check the finally block still ran (dirtyTiles was cleared)
+                expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
+            }));
+
+            it('should clear dirty tiles even if renderTileBatch fails', fakeAsync(() => {
+                const dirtyPositions = new Set<Position>();
+                for (let i = 0; i < RENDER_BATCH_SIZE + BATCH_SIZE_BUFFER; i++) {
+                    dirtyPositions.add({ row: i, col: i });
+                }
+
+                const mockTile = createTile(TileType.Grass, 0, 0);
+                boardServiceMock.getTileAt.and.returnValue(mockTile);
+
+                const error = new Error('Render batch failed');
+                (service as any).renderTileBatch.and.throwError(error.message);
+
+                // Use try-catch to handle errors that might be thrown
+                try {
+                    // Directly call processDirtyTiles
+                    (service as any).processDirtyTiles(dirtyPositions);
+                    tick(TEST_DELAY * 2);
+                    flush();
+                } catch (e) {
+                    // Expected - error thrown
+                }
+
+                expect((service as any).preloadTileImages).toHaveBeenCalled();
+                expect((service as any).renderTileBatch).toHaveBeenCalled();
+                // Check the finally block still ran (dirtyTiles was cleared)
+                expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
         });
 

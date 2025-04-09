@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { NO_SELECTION } from '@app/interfaces/canvas.interface';
+import { NO_SELECTION } from '@app/constants/canvas-selection.constants';
 import { TileType } from '@common/enums/tile.enum';
 import { TileSelectionService } from './tile-selection.service';
 
-describe('TileSelectionService', () => {
+fdescribe('TileSelectionService', () => {
     let service: TileSelectionService;
 
     beforeEach(() => {

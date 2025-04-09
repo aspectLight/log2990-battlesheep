@@ -84,9 +84,17 @@ export class PathAnalyzerService {
             otherPlayers,
         };
 
-        const isValid = this.isValidPositionForPath(positionParams);
+        if (!this.isValidPositionForPath(positionParams)) {
+            return false;
+        }
 
-        return isValid;
+        const objectMap = this.createObjectMap(terrainContext.objects);
+        const positionKey = this.getPositionKey(destination);
+        if (objectMap.has(positionKey)) {
+            return false;
+        }
+
+        return true;
     }
 
     isValidDestination(params: DestinationValidationParams): boolean {

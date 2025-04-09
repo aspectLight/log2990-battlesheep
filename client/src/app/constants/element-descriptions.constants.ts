@@ -1,6 +1,6 @@
 import { TILE_EFFECT_DESCRIPTIONS } from '@app/constants/canvas-renderers.constants';
 import { ITEM_DESCRIPTIONS, ITEM_LABELS } from '@app/constants/game-board-editor.constants';
-import { ElementInfo } from '@app/interfaces/element-info.interface';
+import { ElementInfo } from '@app/interfaces/ui/info-display.interface';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 

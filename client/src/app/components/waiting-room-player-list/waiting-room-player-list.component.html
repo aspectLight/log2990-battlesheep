@@ -6,16 +6,18 @@
         <p>En attente de joueurs...</p>
     </div>
     } @else {
-    <div class="player-grid">
+    <ul class="player-grid">
         @for (player of players(); track player.id) {
-        <app-waiting-room-player-card
-            [playerData]="player"
-            [hostId]="hostId() ?? ''"
-            [isMe]="isMe(player)"
-            [isAdmin]="isHost()"
-            (removePlayer)="handleRemovePlayer(player.id)"
-        />
+        <li>
+            <app-waiting-room-player-card
+                [playerData]="player"
+                [hostId]="hostId() ?? ''"
+                [isMe]="isMe(player)"
+                [isAdmin]="isHost()"
+                (removePlayer)="handleRemovePlayer(player.id)"
+            />
+        </li>
         }
-    </div>
+    </ul>
     }
 </div>

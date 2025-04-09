@@ -1,15 +1,16 @@
 import { Injectable } from '@angular/core';
-import { GridCoordinate, TerrainTile } from '@app/interfaces/game.interface';
+import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
+import { TerrainTile } from '@app/interfaces/game/terrain.interface';
+import { PathCost } from '@app/interfaces/movement/path.interface';
 import {
     BfsData,
     CandidatePositionParams,
     MovementCalculationParams,
     MovementCalculatorPositionValidationParams,
-    PathCost,
     PathFindParams,
     WorldMapContext,
-} from '@app/interfaces/movement.interface';
-import { SessionParticipant } from '@app/interfaces/player.interface';
+} from '@app/interfaces/movement/pathfinding.interface';
+import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { PathAnalyzerService } from '@app/services/path-analyzer/path-analyzer.service';
 import { PathFindingAlgorithmService } from '@app/services/path-finding-algorithm/path-finding-algorithm.service';
 

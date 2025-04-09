@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Position } from '@app/interfaces/game.interface';
-import { Player } from '@app/interfaces/player.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { SessionParticipantDto } from '@common/dtos/game-event.dto';
 import { PlayerPositionEventDto } from '@common/dtos/player-event.dto';
 

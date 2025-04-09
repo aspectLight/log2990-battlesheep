@@ -1,15 +1,17 @@
 <div class="validation-summary">
     <div class="validation-items">
-        @for (item of validationService.validationItems(); track item) {
+        @for (item of validationItems(); track item) {
         <div class="validation-item" [class.valid]="item.isValid" [title]="item.message">
-            <i class="material-icons item-icon">{{ item.icon }}</i>
-            <i class="material-icons status-icon">{{ item.isValid ? 'check_circle' : 'cancel' }}</i>
+            <i class="material-icons item-icon" aria-hidden="true">{{ item.icon }}</i>
+            <i class="material-icons status-icon" [attr.aria-label]="item.isValid ? 'Valide' : 'Invalide'">{{
+                item.isValid ? 'check_circle' : 'cancel'
+            }}</i>
             <span>{{ item.name }}</span>
         </div>
         }
     </div>
 
-    @if (validationService.validationItems().length > 0) { @if (validationService.currentValidation()?.isValid) {
+    @if (validationItems().length > 0) { @if (currentValidation()?.isValid) {
     <div class="success-message">Toutes les validations ont réussi</div>
     } @else {
     <div class="validation-helper">Complétez tous les éléments ci-dessus pour continuer</div>

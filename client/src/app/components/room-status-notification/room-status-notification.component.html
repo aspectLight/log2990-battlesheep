@@ -1,12 +1,12 @@
 @if (isVisible()) {
-<div class="room-status-notification-container">
+<output class="room-status-notification-container">
     <div class="room-status-notification" [ngClass]="statusType()">
         <div class="room-status-notification-content">
             <div class="room-status-notification-icon">
-                @if (statusType() === 'locked') {
-                <i class="material-icons">lock</i>
-                } @else if (statusType() === 'full') {
-                <i class="material-icons">people</i>
+                @if (statusType() === roomStatusTypeEnum.Locked) {
+                <i class="material-icons" aria-hidden="true">lock</i>
+                } @else if (statusType() === roomStatusTypeEnum.Full) {
+                <i class="material-icons" aria-hidden="true">people</i>
                 }
             </div>
             <div class="room-status-notification-message">
@@ -16,5 +16,5 @@
         </div>
         <button class="room-status-notification-close" (click)="dismissNotification()" aria-label="Fermer">×</button>
     </div>
-</div>
+</output>
 }

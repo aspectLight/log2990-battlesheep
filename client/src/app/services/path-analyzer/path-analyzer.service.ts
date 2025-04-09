@@ -1,13 +1,10 @@
 import { Injectable } from '@angular/core';
-import { GridCoordinate, TerrainTile, WorldObject } from '@app/interfaces/game.interface';
-import {
-    DestinationValidationParams,
-    PathValidationParams,
-    PositionValidationParams,
-    TeleportValidationParams,
-} from '@app/interfaces/movement.interface';
-import { SessionParticipant } from '@app/interfaces/player.interface';
-
+import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
+import { WorldObject } from '@app/interfaces/game/game-state.interface';
+import { TerrainTile } from '@app/interfaces/game/terrain.interface';
+import { DestinationValidationParams, PathValidationParams } from '@app/interfaces/movement/path.interface';
+import { PositionValidationParams, TeleportValidationParams } from '@app/interfaces/movement/pathfinding.interface';
+import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
 @Injectable({

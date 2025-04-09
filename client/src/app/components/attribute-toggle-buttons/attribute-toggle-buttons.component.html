@@ -6,16 +6,16 @@
             <button
                 class="attribute-card"
                 [class.attribute-card--selected]="selectedVitalityAttribute() === attribute.Health"
-                [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
+                [class.attribute-card--disabled]="isCharacterLocked()"
                 (click)="toggleVitalityAttribute(attribute.Health)"
-                [disabled]="characterBuilderService.isCharacterLocked()"
+                [disabled]="isCharacterLocked()"
                 aria-label="Sélectionner l'attribut de santé"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--health">
                     <i class="material-icons attribute-card__icon">favorite</i>
                 </div>
                 <div class="attribute-card__name">Santé</div>
-                <div class="attribute-card__value">{{ characterBuilderService.healthAttribute() }}</div>
+                <div class="attribute-card__value">{{ healthAttribute() }}</div>
                 @if (selectedVitalityAttribute() === attribute.Health) {
                 <div class="attribute-card__badge">+2</div>
                 }
@@ -29,16 +29,16 @@
             <button
                 class="attribute-card"
                 [class.attribute-card--selected]="selectedVitalityAttribute() === attribute.Speed"
-                [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
+                [class.attribute-card--disabled]="isCharacterLocked()"
                 (click)="toggleVitalityAttribute(attribute.Speed)"
-                [disabled]="characterBuilderService.isCharacterLocked()"
+                [disabled]="isCharacterLocked()"
                 aria-label="Sélectionner l'attribut de vitesse"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--speed">
                     <i class="material-icons attribute-card__icon">bolt</i>
                 </div>
                 <div class="attribute-card__name">Vitesse</div>
-                <div class="attribute-card__value">{{ characterBuilderService.speedAttribute() }}</div>
+                <div class="attribute-card__value">{{ speedAttribute() }}</div>
                 @if (selectedVitalityAttribute() === attribute.Speed) {
                 <div class="attribute-card__badge">+2</div>
                 }
@@ -60,9 +60,9 @@
             <button
                 class="attribute-card attribute-card--combat"
                 [class.attribute-card--selected]="selectedCombatAttribute() === attribute.Attack"
-                [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
+                [class.attribute-card--disabled]="isCharacterLocked()"
                 (click)="toggleCombatAttribute(attribute.Attack)"
-                [disabled]="characterBuilderService.isCharacterLocked()"
+                [disabled]="isCharacterLocked()"
                 aria-label="Sélectionner l'attribut d'attaque"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--attack">
@@ -70,7 +70,7 @@
                 </div>
                 <div class="attribute-card__name">Attaque</div>
                 <div class="attribute-card__value">
-                    {{ characterBuilderService.attackAttribute() }}
+                    {{ attackAttribute() }}
                     <span class="attribute-card__dice-container">
                         <span class="attribute-card__plus">+</span>
                         <app-dice [type]="selectedCombatAttribute() === attribute.Attack ? diceType.D6 : diceType.D4"></app-dice>
@@ -89,9 +89,9 @@
             <button
                 class="attribute-card attribute-card--combat"
                 [class.attribute-card--selected]="selectedCombatAttribute() === attribute.Defense"
-                [class.attribute-card--disabled]="characterBuilderService.isCharacterLocked()"
+                [class.attribute-card--disabled]="isCharacterLocked()"
                 (click)="toggleCombatAttribute(attribute.Defense)"
-                [disabled]="characterBuilderService.isCharacterLocked()"
+                [disabled]="isCharacterLocked()"
                 aria-label="Sélectionner l'attribut de défense"
             >
                 <div class="attribute-card__icon-container attribute-card__icon-container--defense">
@@ -99,7 +99,7 @@
                 </div>
                 <div class="attribute-card__name">Défense</div>
                 <div class="attribute-card__value">
-                    {{ characterBuilderService.defenseAttribute() }}
+                    {{ defenseAttribute() }}
                     <span class="attribute-card__dice-container">
                         <span class="attribute-card__plus">+</span>
                         <app-dice [type]="selectedCombatAttribute() === attribute.Defense ? diceType.D6 : diceType.D4"></app-dice>

@@ -1,7 +1,8 @@
 import { inject, Injectable, Signal } from '@angular/core';
-import { RoomEventType } from '@app/enums/connection.enum';
-import { CharacterCreationParams, CompleteLobbyParticipant } from '@app/interfaces/player.interface';
-import { LobbyCreationParams } from '@app/interfaces/session.interface';
+import { RoomEventType } from '@app/enums/session.enum';
+import { CharacterCreationParams } from '@app/interfaces/player/character.interface';
+import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.interface';
+import { LobbyCreationParams } from '@app/interfaces/session/lobby.interface';
 import { LobbyEventsService } from '@app/services/lobby-events/lobby-events.service';
 import { LobbyOperationsService } from '@app/services/lobby-operations/lobby-operations.service';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';

@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CompleteLobbyParticipant } from '@app/interfaces/player.interface';
-import { ParticipantDto } from '@app/interfaces/session.interface';
+import { CompleteLobbyParticipant, ParticipantDto } from '@app/interfaces/player/participant.interface';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 

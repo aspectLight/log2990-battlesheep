@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
-import { CharacterSessionBuilder, CompleteLobbyParticipant } from '@app/interfaces/player.interface';
-import { LobbyCreationParams } from '@app/interfaces/session.interface';
+import { CharacterSessionBuilder } from '@app/interfaces/player/character.interface';
+import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.interface';
+import { LobbyCreationParams } from '@app/interfaces/session/lobby.interface';
 import { CreateRoomRequestDto } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 

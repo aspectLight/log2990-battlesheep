@@ -3,7 +3,9 @@
     padding: 8px 12px;
     border-radius: 12px;
     animation: fadeIn 0.3s ease;
-    margin-bottom: 8px;
+    margin: 8px 0;
+    color: #333;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 
     .message-header {
         display: flex;
@@ -13,28 +15,44 @@
 
         .sender {
             font-weight: bold;
+            color: #333;
         }
 
         .timestamp {
             color: #888;
+            font-size: 0.75rem;
         }
     }
 
     .message-content {
         word-break: break-word;
+        white-space: pre-wrap;
     }
-}
 
-.my-message {
-    align-self: flex-end;
-    background-color: #dcf8c6;
-    border-bottom-right-radius: 4px;
-}
+    &.my-message {
+        align-self: flex-end;
+        background-color: #0078d4;
+        border-bottom-right-radius: 4px;
+        color: white;
+        margin-left: auto;
 
-.other-message {
-    align-self: flex-start;
-    background-color: white;
-    border-bottom-left-radius: 4px;
+        .sender {
+            color: white;
+        }
+
+        .timestamp {
+            color: rgba(255, 255, 255, 0.8);
+        }
+    }
+
+    &.other-message {
+        align-self: flex-start;
+        background-color: #e0e0e0;
+        border-bottom-left-radius: 4px;
+        color: #333;
+        border: 1px solid #ccc;
+        margin-right: auto;
+    }
 }
 
 .system-message {
@@ -53,46 +71,5 @@
     .timestamp {
         font-size: 0.75rem;
         color: #999;
-    }
-}
-
-.message {
-    margin: 8px 0;
-    padding: 8px 12px;
-    border-radius: 8px;
-    max-width: 80%;
-
-    .message-header {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 4px;
-
-        .sender {
-            font-weight: bold;
-            color: #333;
-        }
-
-        .timestamp {
-            font-size: 0.75rem;
-            color: #999;
-        }
-    }
-
-    .message-content {
-        word-break: break-word;
-    }
-
-    &.my-message {
-        background-color: #e3f2fd;
-        margin-left: auto;
-
-        .sender {
-            color: #1565c0;
-        }
-    }
-
-    &.other-message {
-        background-color: #f5f5f5;
-        margin-right: auto;
     }
 }

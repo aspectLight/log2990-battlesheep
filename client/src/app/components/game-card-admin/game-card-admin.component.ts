@@ -1,13 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, Signal, computed, inject, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ErrorMessageComponent } from '@app//components/error-message/error-message.component';
+import { ErrorMessageComponent } from '@app/components/error-message/error-message.component';
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
 import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/game-state.constants';
 import { VISIBILITY_ICON } from '@app/constants/images.constants';
 import { GAME_ADMIN_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { GameError } from '@app/enums/game.enum';
-import { GameDisplay, GameVisibilityAction } from '@app/interfaces/game.interface';
+import { GameDisplay, GameVisibilityAction } from '@app/interfaces/game/game-state.interface';
 import { NotificationService } from '@app/services/notification/notification.service';
 
 @Component({

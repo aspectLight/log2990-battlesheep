@@ -1,6 +1,5 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CombatCommentaryComponent } from '@app/components/combat-commentary/combat-commentary.component';
 import { DAMAGE_FLASH_DURATION, HIGH_HEALTH_THRESHOLD, LOW_HEALTH_THRESHOLD, MAX_VIGNETTE_OPACITY } from '@app/constants/combat-interface.constants';
 import { PERCENTAGE_MULTIPLIER } from '@app/constants/combat.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -15,77 +14,34 @@ import { Avatar } from '@common/enums/avatar.enum';
     selector: 'app-combat-interface',
     templateUrl: './combat-interface.component.html',
     styleUrls: ['./combat-interface.component.scss'],
-    imports: [CombatCommentaryComponent],
+    imports: [],
 })
 export class CombatInterfaceComponent {
-    readonly inCombat = inject(CombatStateService).inCombat;
-    readonly isPlayerTurn = inject(CombatStateService).isPlayerTurn;
-    readonly attacker = inject(CombatStateService).attacker;
-    readonly defender = inject(CombatStateService).defender;
-    readonly evasionAttemptsLeft = inject(CombatStateService).evasionAttemptsLeft;
-    readonly canEvadeSignal = inject(CombatStateService).canEvadeSignal;
-    readonly turnTimeRemaining = inject(CombatStateService).turnTimeRemaining;
-    readonly turnDuration = inject(CombatStateService).turnDuration;
-    readonly hasPerformedAction = inject(CombatStateService).hasPerformedAction;
-    readonly playerId = inject(CombatStateService).playerId;
     readonly avatarPaths = AVATAR_IMAGES_PATHS;
 
     readonly showDamageFlash = signal(false);
+    readonly inCombat = computed(() => this.combatState.inCombat());
+    readonly isPlayerTurn = computed(() => this.combatState.isPlayerTurn());
+    readonly attacker = computed(() => this.combatState.attacker());
+    readonly defender = computed(() => this.combatState.defender());
+    readonly evasionAttemptsLeft = computed(() => this.combatState.evasionAttemptsLeft());
+    readonly canEvadeSignal = computed(() => this.combatState.canEvadeSignal());
+    readonly turnTimeRemaining = computed(() => this.combatState.turnTimeRemaining());
+    readonly turnDuration = computed(() => this.combatState.turnDuration());
+    readonly hasPerformedAction = computed(() => this.combatState.hasPerformedAction());
+    readonly playerId = computed(() => this.combatState.playerId());
+    readonly hasCombatParticipants = computed(() => this.inCombat() && this.hasValidParticipants());
+    readonly currentPlayer = computed(() => this.determineCurrentPlayer());
+    readonly opponent = computed(() => this.determineOpponent());
+    readonly vignetteOpacity = computed(() => this.calculateVignetteOpacity());
+    private readonly hasValidParticipants = computed(() => this.checkHasValidParticipants());
 
-    readonly hasCombatParticipants = computed(() => this.inCombat() && this.attacker() !== null && this.defender() !== null);
-
-    readonly currentPlayer = computed(() => {
-        if (!this.hasCombatParticipants()) return null;
-
-        const currentPlayerId = this.playerId();
-        const attackerId = this.attacker()?.id;
-        const defenderId = this.defender()?.id;
-
-        if (attackerId === currentPlayerId) {
-            return this.attacker();
-        } else if (defenderId === currentPlayerId) {
-            return this.defender();
-        }
-
-        return this.attacker();
-    });
-
-    readonly opponent = computed(() => {
-        if (!this.hasCombatParticipants()) return null;
-
-        const currentPlayerId = this.playerId();
-        const attackerId = this.attacker()?.id;
-        const defenderId = this.defender()?.id;
-
-        if (attackerId !== currentPlayerId) {
-            return this.attacker();
-        } else if (defenderId !== currentPlayerId) {
-            return this.defender();
-        }
-
-        return this.defender();
-    });
-
-    readonly vignetteOpacity = computed(() => {
-        const player = this.currentPlayer();
-        if (!player) return 0;
-
-        const healthPercentage = player.health / player.maxHealth;
-
-        if (healthPercentage > HIGH_HEALTH_THRESHOLD) return 0;
-
-        if (healthPercentage <= LOW_HEALTH_THRESHOLD) return MAX_VIGNETTE_OPACITY;
-
-        const normalizedHealth = (HIGH_HEALTH_THRESHOLD - healthPercentage) / (HIGH_HEALTH_THRESHOLD - LOW_HEALTH_THRESHOLD);
-        return normalizedHealth * MAX_VIGNETTE_OPACITY;
-    });
-
-    private readonly combatState = inject(CombatStateService);
-    private readonly combatAction = inject(CombatActionService);
-    private readonly combatSocket = inject(CombatSocketService);
-    private readonly destroyRef = inject(DestroyRef);
-
-    constructor() {
+    constructor(
+        private readonly combatState: CombatStateService,
+        private readonly combatAction: CombatActionService,
+        private readonly combatSocket: CombatSocketService,
+        private readonly destroyRef: DestroyRef,
+    ) {
         this.setupDamageListener();
     }
 
@@ -121,20 +77,78 @@ export class CombatInterfaceComponent {
     }
 
     getEvasionAttemptsLeft(): number {
-        return this.evasionAttemptsLeft();
+        const state = this.combatState.combatState();
+        const playerId = this.playerId();
+        if (!state || !playerId) return 0;
+
+        return state.evasionAttemptsLeft[playerId];
+    }
+
+    private checkHasValidParticipants(): boolean {
+        return this.attacker() !== null && this.defender() !== null;
+    }
+
+    private determineCurrentPlayer() {
+        if (!this.hasCombatParticipants()) return null;
+
+        const currentPlayerId = this.playerId();
+        const attackerId = this.attacker()?.id;
+        const defenderId = this.defender()?.id;
+
+        if (attackerId === currentPlayerId) {
+            return this.attacker();
+        } else if (defenderId === currentPlayerId) {
+            return this.defender();
+        }
+
+        return this.attacker();
+    }
+
+    private determineOpponent() {
+        if (!this.hasCombatParticipants()) return null;
+
+        const currentPlayerId = this.playerId();
+        const attackerId = this.attacker()?.id;
+        const defenderId = this.defender()?.id;
+
+        if (attackerId !== currentPlayerId) {
+            return this.attacker();
+        } else if (defenderId !== currentPlayerId) {
+            return this.defender();
+        }
+
+        return this.defender();
+    }
+
+    private calculateVignetteOpacity(): number {
+        const player = this.currentPlayer();
+        if (!player) return 0;
+
+        const healthPercentage = player.health / player.maxHealth;
+
+        if (healthPercentage > HIGH_HEALTH_THRESHOLD) return 0;
+
+        if (healthPercentage <= LOW_HEALTH_THRESHOLD) return MAX_VIGNETTE_OPACITY;
+
+        const normalizedHealth = (HIGH_HEALTH_THRESHOLD - healthPercentage) / (HIGH_HEALTH_THRESHOLD - LOW_HEALTH_THRESHOLD);
+        return normalizedHealth * MAX_VIGNETTE_OPACITY;
     }
 
     private setupDamageListener(): void {
         this.combatSocket
             .onCombatActionCompleted()
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((data: CombatActionCompletedEventDto) => {
-                const currentPlayerId = this.playerId();
-                const isPlayerDefender = data.defenderId === currentPlayerId;
-                if (data.actionTaken === CombatAction.Attack && data.isSuccessful && isPlayerDefender) {
-                    this.triggerDamageFlash();
-                }
-            });
+            .subscribe((data: CombatActionCompletedEventDto) => this.handleCombatActionCompleted(data));
+    }
+
+    private handleCombatActionCompleted(data: CombatActionCompletedEventDto): void {
+        const currentPlayerId = this.playerId();
+        const isPlayerDefender = data.defenderId === currentPlayerId;
+        const isSuccessfulAttack = data.actionTaken === CombatAction.Attack && data.isSuccessful;
+
+        if (isSuccessfulAttack && isPlayerDefender) {
+            this.triggerDamageFlash();
+        }
     }
 
     private triggerDamageFlash(): void {

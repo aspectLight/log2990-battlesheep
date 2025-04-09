@@ -3,7 +3,7 @@ import { Component, OnDestroy, computed, input, signal } from '@angular/core';
 import { DRAG_DATA_CONFIG } from '@app/constants/canvas-core.constants';
 import { ITEM_DESCRIPTIONS, ITEM_LABELS } from '@app/constants/game-board-editor.constants';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
-import { ContainerItem } from '@app/interfaces/game.interface';
+import { ContainerItem } from '@app/interfaces/game/item.interface';
 
 @Component({
     selector: 'app-draggable-item',

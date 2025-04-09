@@ -1,6 +1,6 @@
 <div class="player-panel">
     <div class="panel-header">
-        <i class="material-icons">person</i>
+        <i class="material-icons" aria-hidden="true">person</i>
         <span>Votre Personnage</span>
     </div>
 
@@ -14,7 +14,7 @@
         </div>
 
         <div class="attribute-modifier">
-            <i class="material-icons">auto_fix_high</i>
+            <i class="material-icons" aria-hidden="true">auto_fix_high</i>
             <span class="modifier-label">Attribut spécial:</span>
             <div [ngClass]="'attribute-badge attribute-badge--' + getAttributeClass(player.attributeModifier)">
                 {{ player.attributeModifier }}
@@ -24,7 +24,7 @@
         <div class="stats-grid">
             <div class="stat-item">
                 <div class="stat-icon stat-icon--health">
-                    <i class="material-icons">favorite</i>
+                    <i class="material-icons" aria-hidden="true">favorite</i>
                 </div>
                 <div class="stat-details">
                     <div class="stat-label">Santé</div>
@@ -34,7 +34,7 @@
 
             <div class="stat-item">
                 <div class="stat-icon stat-icon--speed">
-                    <i class="material-icons">bolt</i>
+                    <i class="material-icons" aria-hidden="true">bolt</i>
                 </div>
                 <div class="stat-details">
                     <div class="stat-label">Vitesse</div>
@@ -54,7 +54,7 @@
 
             <div class="stat-item">
                 <div class="stat-icon stat-icon--attack">
-                    <i class="material-icons">gavel</i>
+                    <i class="material-icons" aria-hidden="true">gavel</i>
                 </div>
                 <div class="stat-details">
                     <div class="stat-label">Attaque</div>
@@ -64,7 +64,7 @@
 
             <div class="stat-item">
                 <div class="stat-icon stat-icon--defense">
-                    <i class="material-icons">shield</i>
+                    <i class="material-icons" aria-hidden="true">shield</i>
                 </div>
                 <div class="stat-details">
                     <div class="stat-label">Défense</div>
@@ -75,12 +75,12 @@
 
         <div class="secondary-stats">
             <div class="secondary-stat">
-                <i class="material-icons">sync</i>
+                <i class="material-icons" aria-hidden="true">sync</i>
                 <span class="secondary-label">Actions:</span>
                 <span class="secondary-value">{{ player.actionsPerRound }}</span>
             </div>
             <div class="secondary-stat">
-                <i class="material-icons">military_tech</i>
+                <i class="material-icons" aria-hidden="true">military_tech</i>
                 <span class="secondary-label">Victoires:</span>
                 <span class="secondary-value">0</span>
             </div>
@@ -88,7 +88,7 @@
     </div>
     } @else {
     <div class="player-content loading">
-        <i class="material-icons">hourglass_empty</i>
+        <i class="material-icons" aria-hidden="true">hourglass_empty</i>
         <p>Chargement des informations...</p>
     </div>
     }

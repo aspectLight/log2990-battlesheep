@@ -1,23 +1,27 @@
 <div class="inventory-container">
     <div class="inventory-header">
-        <i class="material-icons">inventory_2</i>
+        <i class="material-icons" aria-hidden="true">inventory_2</i>
         <h2 class="inventory-title">Inventaire</h2>
     </div>
 
     <div class="inventory-content">
+        @if (items.length > 0) {
         <div class="inventory-items">
-            @if (items.length > 0) { @for (item of items; track item.type) {
-            <div class="inventory-item">
-                <img [src]="getItemIcon(item.type)" [alt]="getItemName(item.type)" class="item-icon" />
-                <span class="item-name">{{ getItemName(item.type) }}</span>
-            </div>
-            } } @else {
-            <div class="empty-inventory">
-                <i class="material-icons empty-icon">inventory</i>
-                <p>Aucun objet dans l'inventaire</p>
+            @for (item of items; track item.type) {
+            <div class="inventory-item" [matTooltip]="getItemTooltip(item.type)" matTooltipClass="item-tooltip">
+                <div class="item-content">
+                    <img [src]="getItemIcon(item.type)" [alt]="getItemName(item.type)" class="item-icon" />
+                    <span class="item-name">{{ getItemName(item.type) }}</span>
+                </div>
             </div>
             }
         </div>
+        } @else {
+        <div class="empty-inventory">
+            <i class="material-icons empty-icon" aria-hidden="true">inventory</i>
+            <p>Aucun objet dans l'inventaire</p>
+        </div>
+        }
     </div>
 
     <app-inventory-choice-modal></app-inventory-choice-modal>

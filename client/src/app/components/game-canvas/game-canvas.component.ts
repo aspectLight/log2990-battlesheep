@@ -1,12 +1,11 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, Injector, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { TileInfoComponent } from '@app/components/tile-info/tile-info.component';
-import { CANVAS_DIMENSION_PX } from '@app/constants/canvas-core.constants';
-import { KeyboardKey, PlayerMovementState } from '@app/enums/game.enum';
-import { CanvasLayers } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { GAME_CANVAS_DIMENSION_PX } from '@app/constants/canvas-core.constants';
+import { KeyboardKey, PlayerMovementState } from '@app/enums/gameplay.enum';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasLayers } from '@app/interfaces/ui/canvas.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
-import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer/edge-highlight-renderer.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer/game-canvas-renderer.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
@@ -29,20 +28,18 @@ export class GameCanvasComponent implements AfterViewInit {
     @ViewChild('avatarCanvas') private readonly avatarCanvasRef!: ElementRef<HTMLCanvasElement>;
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
-    readonly canvasDimension = CANVAS_DIMENSION_PX;
-
-    readonly gameRenderer = inject(GameCanvasRendererService);
-    readonly gameCanvasController = inject(GameCanvasControllerService);
-    readonly gameStateService = inject(GameStateService);
-    readonly highlightMediator = inject(PossibleMovesHighlightService);
-    readonly edgeHighlightRenderer = inject(EdgeHighlightRendererService);
-    readonly debugModeService = inject(DebugModeStateService);
-    readonly hoverPathService = inject(HoverPathService);
+    readonly canvasDimension = GAME_CANVAS_DIMENSION_PX;
     readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
     readonly destroyRef = inject(DestroyRef);
     readonly injector = inject(Injector);
 
+    private readonly gameRenderer = inject(GameCanvasRendererService);
+    private readonly gameCanvasController = inject(GameCanvasControllerService);
+    private readonly gameStateService = inject(GameStateService);
+    private readonly highlightMediator = inject(PossibleMovesHighlightService);
+    private readonly debugModeService = inject(DebugModeStateService);
+    private readonly hoverPathService = inject(HoverPathService);
     private readonly isInitializedSignal = signal<boolean>(false);
     private lastHoverPosition: Position | null = null;
 
@@ -57,36 +54,18 @@ export class GameCanvasComponent implements AfterViewInit {
 
     @HostListener('mousemove', ['$event'])
     onMouseMove(event: MouseEvent): void {
-        if (!this.gameStateService.isMyTurn() || this.gameCanvasController.movementState() !== PlayerMovementState.Idle) {
-            if (this.lastHoverPosition) {
-                this.hoverPathService.onHoverEnd();
-                this.lastHoverPosition = null;
-            }
-            return;
-        }
-
-        if (!this.canHandleEvent(event)) {
-            if (this.lastHoverPosition) {
-                this.hoverPathService.onHoverEnd();
-                this.lastHoverPosition = null;
-            }
-            return;
-        }
+        if (!this.shouldProcessHover(event)) return;
 
         const position = this.getGridPosition(event);
 
-        if (!this.lastHoverPosition || this.lastHoverPosition.row !== position.row || this.lastHoverPosition.col !== position.col) {
-            this.lastHoverPosition = position;
-            this.hoverPathService.onHover(position);
+        if (this.hasPositionChanged(position)) {
+            this.updateHoverState(position);
         }
     }
 
     @HostListener('mouseleave')
     onMouseLeave(): void {
-        if (this.lastHoverPosition) {
-            this.hoverPathService.onHoverEnd();
-            this.lastHoverPosition = null;
-        }
+        this.handleHoverEnd();
     }
 
     @HostListener('document:keydown', ['$event'])
@@ -122,6 +101,22 @@ export class GameCanvasComponent implements AfterViewInit {
     }
 
     private initializeCanvasLayers(): void {
+        const canvases = [
+            this.tilesCanvasRef.nativeElement,
+            this.itemsCanvasRef.nativeElement,
+            this.highlightCanvasRef.nativeElement,
+            this.edgeHighlightCanvasRef.nativeElement,
+            this.infoCanvasRef.nativeElement,
+            this.pathCanvasRef.nativeElement,
+            this.avatarCanvasRef.nativeElement,
+            this.interactionCanvasRef.nativeElement,
+        ];
+
+        canvases.forEach((canvas) => {
+            canvas.width = GAME_CANVAS_DIMENSION_PX;
+            canvas.height = GAME_CANVAS_DIMENSION_PX;
+        });
+
         const canvasLayers: CanvasLayers = {
             tilesCanvas: this.tilesCanvasRef.nativeElement,
             itemsCanvas: this.itemsCanvasRef.nativeElement,
@@ -160,16 +155,17 @@ export class GameCanvasComponent implements AfterViewInit {
     }
 
     private hasCanvasReferences(): boolean {
-        return (
-            !!this.tilesCanvasRef &&
-            !!this.itemsCanvasRef &&
-            !!this.highlightCanvasRef &&
-            !!this.edgeHighlightCanvasRef &&
-            !!this.infoCanvasRef &&
-            !!this.pathCanvasRef &&
-            !!this.avatarCanvasRef &&
-            !!this.interactionCanvasRef
-        );
+        const canvasRefs = [
+            this.tilesCanvasRef,
+            this.itemsCanvasRef,
+            this.highlightCanvasRef,
+            this.edgeHighlightCanvasRef,
+            this.infoCanvasRef,
+            this.pathCanvasRef,
+            this.avatarCanvasRef,
+            this.interactionCanvasRef,
+        ];
+        return canvasRefs.every((ref) => !!ref);
     }
 
     private canHandleEvent(event: MouseEvent): boolean {
@@ -181,17 +177,18 @@ export class GameCanvasComponent implements AfterViewInit {
     }
 
     private isMouseOverCanvas(event: MouseEvent): boolean {
-        const isTargetCanvas =
-            this.isEventTargetOnCanvas(event, this.interactionCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.tilesCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.itemsCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.highlightCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.edgeHighlightCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.infoCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.pathCanvasRef) ||
-            this.isEventTargetOnCanvas(event, this.avatarCanvasRef);
+        const canvasRefs = [
+            this.interactionCanvasRef,
+            this.tilesCanvasRef,
+            this.itemsCanvasRef,
+            this.highlightCanvasRef,
+            this.edgeHighlightCanvasRef,
+            this.infoCanvasRef,
+            this.pathCanvasRef,
+            this.avatarCanvasRef,
+        ];
 
-        return isTargetCanvas;
+        return canvasRefs.some((ref) => this.isEventTargetOnCanvas(event, ref));
     }
 
     private isEventTargetOnCanvas(event: MouseEvent, canvasRef: ElementRef<HTMLCanvasElement> | null): boolean {
@@ -200,6 +197,47 @@ export class GameCanvasComponent implements AfterViewInit {
         const canvas = canvasRef.nativeElement;
         const rect = canvas.getBoundingClientRect();
 
-        return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+        const withinX = event.clientX >= rect.left && event.clientX <= rect.right;
+        const withinY = event.clientY >= rect.top && event.clientY <= rect.bottom;
+
+        return withinX && withinY;
+    }
+
+    private handleHoverEnd(): void {
+        if (this.lastHoverPosition) {
+            this.hoverPathService.onHoverEnd();
+            this.lastHoverPosition = null;
+        }
+    }
+
+    private shouldProcessHover(event: MouseEvent): boolean {
+        const isPlayerIdle = this.gameCanvasController.movementState() === PlayerMovementState.Idle;
+        const canInteract = this.gameStateService.isMyTurn() && isPlayerIdle;
+
+        if (!canInteract) {
+            this.handleHoverEnd();
+            return false;
+        }
+
+        if (!this.canHandleEvent(event)) {
+            this.handleHoverEnd();
+            return false;
+        }
+
+        return true;
+    }
+
+    private hasPositionChanged(newPosition: Position): boolean {
+        if (!this.lastHoverPosition) {
+            return true;
+        }
+        const rowChanged = this.lastHoverPosition.row !== newPosition.row;
+        const colChanged = this.lastHoverPosition.col !== newPosition.col;
+        return rowChanged || colChanged;
+    }
+
+    private updateHoverState(newPosition: Position): void {
+        this.lastHoverPosition = newPosition;
+        this.hoverPathService.onHover(newPosition);
     }
 }

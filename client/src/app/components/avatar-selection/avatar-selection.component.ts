@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
+import { Component, WritableSignal, computed, signal } from '@angular/core';
 import { AVATARS, AVATAR_DISPLAY_NAMES, AVATAR_LORE } from '@app/constants/character-config.constants';
+import { AVATAR_SELECTION_UI } from '@app/constants/character-ui.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
@@ -21,9 +22,8 @@ export class AvatarSelectionComponent {
 
     readonly showLore = signal(false);
     readonly isLoreExpanded = signal(false);
-
     readonly currentIndex = computed(() => this.currentIndexSignal());
-    readonly currentAvatarType = computed(() => this.avatars[this.currentIndex()] as Avatar);
+    readonly currentAvatarType = computed(() => this.avatars[this.currentIndex()]);
     readonly currentAvatarImage = computed(() => AVATAR_IMAGES_PATHS[this.currentAvatarType()]);
     readonly selectedAvatar = computed(() => this.characterBuilderService.avatar());
     readonly isDisabled = computed(() => this.characterBuilderService.isCharacterLocked());
@@ -31,11 +31,17 @@ export class AvatarSelectionComponent {
     readonly currentAvatarOwner = computed(() => this.avatarAvailability.getAvatarOwner(this.currentAvatarType()));
     readonly isCurrentAvatarSelected = computed(() => this.selectedAvatar() !== null && this.currentAvatarType() === this.selectedAvatar());
     readonly hasSelectedAvatar = computed(() => this.selectedAvatar() !== null);
+    readonly canSelectCurrentAvatar = computed(() => this.isCurrentAvatarAvailable() && this.isSelectableWhenAvailable());
+    readonly currentAvatarTooltip = computed(() => this.getAvatarTooltip());
+    readonly currentAvatarCursorStyle = computed(() =>
+        this.canSelectCurrentAvatar() ? AVATAR_SELECTION_UI.pointerCursor : AVATAR_SELECTION_UI.defaultCursor,
+    );
 
+    private readonly isSelectableWhenAvailable = computed(() => !this.isDisabled() && !this.isCurrentAvatarSelected());
     private readonly currentIndexSignal: WritableSignal<number> = signal(0);
-    private readonly lobbyFacade = inject(LobbyFacadeService);
 
     constructor(
+        private readonly lobbyFacade: LobbyFacadeService,
         private readonly characterBuilderService: CharacterBuilderService,
         private readonly avatarAvailability: AvatarAvailabilityService,
     ) {
@@ -43,6 +49,8 @@ export class AvatarSelectionComponent {
     }
 
     readonly isAvatarAvailable = (avatar: Avatar) => this.avatarAvailability.isAvatarAvailable(avatar);
+
+    readonly isDotUnavailable = (avatar: Avatar) => !this.isAvatarAvailable(avatar) && this.selectedAvatar() !== avatar;
 
     moveForward(): void {
         if (this.isDisabled()) {
@@ -59,7 +67,7 @@ export class AvatarSelectionComponent {
     }
 
     selectCurrentAvatar(): void {
-        if (this.isDisabled() || !this.isCurrentAvatarAvailable() || this.isCurrentAvatarSelected()) {
+        if (!this.canSelectCurrentAvatar()) {
             return;
         }
         this.selectAvatar(this.currentAvatarType());
@@ -86,10 +94,6 @@ export class AvatarSelectionComponent {
 
     toggleLoreExpansion(): void {
         this.isLoreExpanded.update((value) => !value);
-    }
-
-    canSelectCurrentAvatar(): boolean {
-        return !this.isDisabled() && this.isCurrentAvatarAvailable() && !this.isCurrentAvatarSelected();
     }
 
     private initializeSelectedAvatar(): void {
@@ -150,5 +154,11 @@ export class AvatarSelectionComponent {
 
     private getPreviousIndex(): number {
         return (this.currentIndex() - 1 + this.avatars.length) % this.avatars.length;
+    }
+
+    private getAvatarTooltip(): string {
+        return this.canSelectCurrentAvatar()
+            ? `${AVATAR_SELECTION_UI.tooltipPrefix}${this.getAvatarName(this.currentAvatarType())}`
+            : this.getAvatarName(this.currentAvatarType());
     }
 }

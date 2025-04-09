@@ -1,13 +1,19 @@
 import { CharacterCreationError } from '@app/enums/character.enum';
-import { NotificationType } from '@app/enums/connection.enum';
+import { NotificationType } from '@app/enums/notification.enum';
 import { ValidationErrorType } from '@app/enums/validation.enum';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { CHARACTER_NAME_CONSTRAINTS } from './character-config.constants';
 
 export const CHARACTER_SCREEN_LABELS = {
     pageTitle: 'Création de Personnage',
     noPlayersMessage: 'En attente de joueurs...',
     attributeModifierLabel: 'Modificateur :',
+} as const;
+
+export const AVATAR_SELECTION_UI = {
+    tooltipPrefix: 'Cliquer pour sélectionner ',
+    pointerCursor: 'pointer',
+    defaultCursor: 'default',
 } as const;
 
 export const AVATAR_SELECTION_FEEDBACK = {

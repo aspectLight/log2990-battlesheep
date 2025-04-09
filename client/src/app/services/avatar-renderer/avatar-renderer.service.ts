@@ -2,8 +2,8 @@ import { Injectable, OnDestroy, effect, inject } from '@angular/core';
 
 import { AVATAR_HIGHLIGHT_COLOR, AVATAR_HIGHLIGHT_PADDING, AVATAR_HIGHLIGHT_WIDTH, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
-import { Position } from '@app/interfaces/game.interface';
-import { Player } from '@app/interfaces/player.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';

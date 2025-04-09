@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
 import { GAME_ACTION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { GameAction } from '@app/interfaces/game.interface';
+import { GameAction } from '@app/interfaces/action/world-action.interface';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { NotificationService } from '@app/services/notification/notification.service';
@@ -25,12 +25,12 @@ export class GameActionsComponent {
 
     async abandonGame(): Promise<void> {
         this.notificationService.showConfirmation(GAME_ACTION_NOTIFICATIONS.confirmAbandon, async () => {
-            await this.handleGameAction(this.gamePlayerService.abandonGame.bind(this.gamePlayerService), true);
+            await this.handleGameAction(() => this.gamePlayerService.abandonGame(), true);
         });
     }
 
     async endTurn(): Promise<void> {
-        await this.handleGameAction(this.gamePlayerService.endTurn.bind(this.gamePlayerService));
+        await this.handleGameAction(() => this.gamePlayerService.endTurn());
     }
 
     isMyTurn(): boolean {

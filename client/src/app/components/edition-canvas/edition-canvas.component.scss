@@ -10,12 +10,16 @@ $tooltip-offset-y: 10px;
 .canvas-container {
     position: relative;
     width: 100%;
-    height: 100%;
-    display: block;
+    height: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
     background-color: transparent;
     margin: 0 auto;
     transform: translateZ(0);
     will-change: transform;
+    aspect-ratio: 1/1;
 }
 
 .canvas-layer {
@@ -89,7 +93,7 @@ $tooltip-offset-y: 10px;
     top: 0;
     left: 0;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-    margin-top: -25px; /* Offset to position above cursor */
+    margin-top: -25px;
 }
 
 @keyframes spin {

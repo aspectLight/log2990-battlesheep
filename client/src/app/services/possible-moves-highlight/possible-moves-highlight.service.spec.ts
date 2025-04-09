@@ -1,19 +1,27 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
-import { DestroyRef, Signal, provideZoneChangeDetection } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { PlayerMovementState } from '@app/enums/game.enum';
-import { Position } from '@app/interfaces/game.interface';
+/* eslint-disable @typescript-eslint/no-magic-numbers */
+import { DestroyRef, provideZoneChangeDetection, Signal } from '@angular/core';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { WorldMapData } from '@app/interfaces/game/game-state.interface';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
-import { GameStateSocketService } from '@app/services/game-state-socket.service';
-import { GameStateService } from '@app/services/game-state.service';
-import { PlayerSocketService } from '@app/services/player-socket.service';
+import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
+import { HighlightRendererService } from '@app/services/highlight-renderer/highlight-renderer.service';
+import { HoverPathService } from '@app/services/hover-path/hover-path.service';
+import { PlayerMovementService } from '@app/services/player-movement/player-movement.service';
+import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
+import { WorldGridSocketService } from '@app/services/world-grid-socket/world-grid-socket.service';
+import { BoardUpdatedEventDto } from '@common/dtos/board-event.dto';
 import { CurrentPlayerChangedEventDto, GameInitializationResponseDto } from '@common/dtos/game-event.dto';
-import { MovementCompletionDto } from '@common/dtos/player-event.dto';
-import { GameSize } from '@common/enums/game-size.enum';
+import { MovementCompletionDto, PlayerAttributeUpdatedEventDto, PlayerPositionEventDto } from '@common/dtos/player-event.dto';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { GameInitializationSocketService } from './game-initialization-socket/game-initialization-socket.service';
-import { HighlightRendererService } from './highlight-renderer.service';
 import { PossibleMovesHighlightService } from './possible-moves-highlight.service';
 
 interface MockSignal<T> extends Signal<T> {
@@ -37,28 +45,46 @@ const mockSignal = <T>(initialValue: T): MockSignal<T> => {
         get: () => sub.asObservable(),
     });
 
-    return signalFn as unknown as MockSignal<T>;
+    return signalFn as any as MockSignal<T>;
 };
 
 function setupTestService(serviceInstance: PossibleMovesHighlightService): void {
     const service = serviceInstance as any;
 
+    // Save original methods
     const originalSetupTurnChangeListener = service.setupTurnChangeListener;
-    const originalSetupMovementStateListener = service.setupMovementStateListener;
+    const originalSetupCurrentPlayerChangedListener = service.setupCurrentPlayerChangedListener;
+    const originalSetupMovementCompletionListener = service.setupMovementCompletionListener;
+    const originalSetupPositionUpdatesListener = service.setupPositionUpdatesListener;
+    const originalSetupGameInitializationListener = service.setupGameInitializationListener;
     const originalSetupDebugModeListener = service.setupDebugModeListener;
+    const originalSetupAttributeUpdatesListener = service.setupAttributeUpdatesListener;
+    const originalSetupBoardUpdatesListener = service.setupBoardUpdatesListener;
 
+    // Replace with spies
     service.setupTurnChangeListener = jasmine.createSpy('setupTurnChangeListener');
-    service.setupMovementStateListener = jasmine.createSpy('setupMovementStateListener');
+    service.setupCurrentPlayerChangedListener = jasmine.createSpy('setupCurrentPlayerChangedListener');
+    service.setupMovementCompletionListener = jasmine.createSpy('setupMovementCompletionListener');
+    service.setupPositionUpdatesListener = jasmine.createSpy('setupPositionUpdatesListener');
+    service.setupGameInitializationListener = jasmine.createSpy('setupGameInitializationListener');
     service.setupDebugModeListener = jasmine.createSpy('setupDebugModeListener');
+    service.setupAttributeUpdatesListener = jasmine.createSpy('setupAttributeUpdatesListener');
+    service.setupBoardUpdatesListener = jasmine.createSpy('setupBoardUpdatesListener');
 
     serviceInstance.initialize();
 
+    // Restore original methods
     service.setupTurnChangeListener = originalSetupTurnChangeListener;
-    service.setupMovementStateListener = originalSetupMovementStateListener;
+    service.setupCurrentPlayerChangedListener = originalSetupCurrentPlayerChangedListener;
+    service.setupMovementCompletionListener = originalSetupMovementCompletionListener;
+    service.setupPositionUpdatesListener = originalSetupPositionUpdatesListener;
+    service.setupGameInitializationListener = originalSetupGameInitializationListener;
     service.setupDebugModeListener = originalSetupDebugModeListener;
+    service.setupAttributeUpdatesListener = originalSetupAttributeUpdatesListener;
+    service.setupBoardUpdatesListener = originalSetupBoardUpdatesListener;
 }
 
-describe('PossibleMovesHighlightService', () => {
+fdescribe('PossibleMovesHighlightService', () => {
     let serviceInstance: PossibleMovesHighlightService;
 
     let destroyRefMock: jasmine.SpyObj<DestroyRef>;
@@ -69,40 +95,47 @@ describe('PossibleMovesHighlightService', () => {
     let highlightRendererMock: jasmine.SpyObj<HighlightRendererService>;
     let gameInitSocketMock: jasmine.SpyObj<GameInitializationSocketService>;
     let debugModeServiceMock: any;
+    let boardStateMock: jasmine.SpyObj<BoardStateService>;
+    let hoverPathServiceMock: jasmine.SpyObj<HoverPathService>;
+    let playerMovementServiceMock: jasmine.SpyObj<PlayerMovementService>;
+    let gamePlayerServiceMock: jasmine.SpyObj<GamePlayerService>;
+    let worldGridSocketMock: jasmine.SpyObj<WorldGridSocketService>;
 
     let isMyTurnSignal: MockSignal<boolean>;
-    let movementStateSignal: MockSignal<PlayerMovementState>;
     let debugModeSignal: MockSignal<boolean>;
+    let positionsSignal: MockSignal<Position[]>;
 
     const currentPlayerChangedSubject = new Subject<CurrentPlayerChangedEventDto>();
     const movementCompleteSubject = new Subject<MovementCompletionDto>();
     const gameInitializedSubject = new Subject<GameInitializationResponseDto>();
+    const playerPositionUpdatedSubject = new Subject<PlayerPositionEventDto>();
+    const playerAttributeUpdatedSubject = new Subject<PlayerAttributeUpdatedEventDto>();
+    const boardUpdatedSubject = new Subject<BoardUpdatedEventDto>();
 
     const TEST_POSITION_1: Position = { row: 1, col: 2 };
     const TEST_POSITION_2: Position = { row: 3, col: 4 };
-    const TEST_POSITIONS: Position[] = [TEST_POSITION_1, TEST_POSITION_2];
 
     beforeEach(() => {
         destroyRefMock = jasmine.createSpyObj('DestroyRef', ['onDestroy']);
 
         isMyTurnSignal = mockSignal(false);
-        movementStateSignal = mockSignal(PlayerMovementState.Idle);
         debugModeSignal = mockSignal(false);
+        positionsSignal = mockSignal<Position[]>([]);
 
         gameStateMock = jasmine.createSpyObj('GameStateService', ['myPlayerId', 'isMyTurn']);
         gameStateMock.myPlayerId.and.returnValue('player1');
         gameStateMock.isMyTurn.and.callFake(() => isMyTurnSignal());
         Object.defineProperty(gameStateMock, 'isMyTurn', { get: () => isMyTurnSignal });
 
-        canvasControllerMock = jasmine.createSpyObj('GameCanvasControllerService', ['validatePosition', 'movementState']);
-        canvasControllerMock.movementState.and.callFake(() => movementStateSignal());
-        Object.defineProperty(canvasControllerMock, 'movementState', { get: () => movementStateSignal });
+        canvasControllerMock = jasmine.createSpyObj('GameCanvasControllerService', ['validatePosition']);
 
         debugModeServiceMock = jasmine.createSpyObj('DebugModeStateService', ['getDebugState']);
         Object.defineProperty(debugModeServiceMock, 'isDebugModeEnabled', { get: () => debugModeSignal });
 
-        playerSocketMock = jasmine.createSpyObj('PlayerSocketService', ['onMovementComplete']);
+        playerSocketMock = jasmine.createSpyObj('PlayerSocketService', ['onMovementComplete', 'onPlayerPositionUpdated', 'onPlayerAttributeUpdated']);
         playerSocketMock.onMovementComplete.and.returnValue(movementCompleteSubject.asObservable());
+        playerSocketMock.onPlayerPositionUpdated.and.returnValue(playerPositionUpdatedSubject.asObservable());
+        playerSocketMock.onPlayerAttributeUpdated.and.returnValue(playerAttributeUpdatedSubject.asObservable());
 
         gameStateSocketMock = jasmine.createSpyObj('GameStateSocketService', ['onCurrentPlayerChanged']);
         gameStateSocketMock.onCurrentPlayerChanged.and.returnValue(currentPlayerChangedSubject.asObservable());
@@ -111,6 +144,22 @@ describe('PossibleMovesHighlightService', () => {
 
         gameInitSocketMock = jasmine.createSpyObj('GameInitializationSocketService', ['onGameInitialized']);
         gameInitSocketMock.onGameInitialized.and.returnValue(gameInitializedSubject.asObservable());
+
+        boardStateMock = jasmine.createSpyObj('BoardStateService', ['isInitialized', 'tiles', 'items']);
+        boardStateMock.isInitialized.and.returnValue(true);
+        boardStateMock.tiles.and.returnValue([]);
+        boardStateMock.items.and.returnValue([]);
+
+        hoverPathServiceMock = jasmine.createSpyObj('HoverPathService', ['initialize', 'updateValidPositions', 'clearAllPaths', 'forceClearTurnEnd']);
+
+        playerMovementServiceMock = jasmine.createSpyObj('PlayerMovementService', ['calculatePossibleMovesForPlayer']);
+        playerMovementServiceMock.calculatePossibleMovesForPlayer.and.returnValue([]);
+
+        gamePlayerServiceMock = jasmine.createSpyObj('GamePlayerService', ['players']);
+        gamePlayerServiceMock.players.and.returnValue([]);
+
+        worldGridSocketMock = jasmine.createSpyObj('WorldGridSocketService', ['onBoardUpdated']);
+        worldGridSocketMock.onBoardUpdated.and.returnValue(boardUpdatedSubject.asObservable());
 
         TestBed.configureTestingModule({
             providers: [
@@ -123,11 +172,17 @@ describe('PossibleMovesHighlightService', () => {
                 { provide: HighlightRendererService, useValue: highlightRendererMock },
                 { provide: GameInitializationSocketService, useValue: gameInitSocketMock },
                 { provide: DebugModeStateService, useValue: debugModeServiceMock },
+                { provide: BoardStateService, useValue: boardStateMock },
+                { provide: HoverPathService, useValue: hoverPathServiceMock },
+                { provide: PlayerMovementService, useValue: playerMovementServiceMock },
+                { provide: GamePlayerService, useValue: gamePlayerServiceMock },
+                { provide: WorldGridSocketService, useValue: worldGridSocketMock },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
 
         serviceInstance = TestBed.inject(PossibleMovesHighlightService);
+        (serviceInstance as any).positions = positionsSignal;
 
         setupTestService(serviceInstance);
     });
@@ -144,1034 +199,440 @@ describe('PossibleMovesHighlightService', () => {
 
         it('should call all setup methods', () => {
             spyOn<any>(serviceInstance, 'setupTurnChangeListener');
-            spyOn<any>(serviceInstance, 'setupMovementStateListener');
             spyOn<any>(serviceInstance, 'setupCurrentPlayerChangedListener');
             spyOn<any>(serviceInstance, 'setupMovementCompletionListener');
+            spyOn<any>(serviceInstance, 'setupPositionUpdatesListener');
             spyOn<any>(serviceInstance, 'setupGameInitializationListener');
             spyOn<any>(serviceInstance, 'setupDebugModeListener');
+            spyOn<any>(serviceInstance, 'setupAttributeUpdatesListener');
+            spyOn<any>(serviceInstance, 'setupBoardUpdatesListener');
 
             serviceInstance.initialize();
 
-            expect(serviceInstance['setupTurnChangeListener']).toHaveBeenCalled();
-            expect(serviceInstance['setupMovementStateListener']).toHaveBeenCalled();
-            expect(serviceInstance['setupCurrentPlayerChangedListener']).toHaveBeenCalled();
-            expect(serviceInstance['setupMovementCompletionListener']).toHaveBeenCalled();
-            expect(serviceInstance['setupGameInitializationListener']).toHaveBeenCalled();
-            expect(serviceInstance['setupDebugModeListener']).toHaveBeenCalled();
+            expect((serviceInstance as any).setupTurnChangeListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupCurrentPlayerChangedListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupMovementCompletionListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupPositionUpdatesListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupGameInitializationListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupDebugModeListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupAttributeUpdatesListener).toHaveBeenCalled();
+            expect((serviceInstance as any).setupBoardUpdatesListener).toHaveBeenCalled();
         });
     });
 
     describe('isValidPosition', () => {
-        it('should return true for positions in the latestPositions array', () => {
-            (serviceInstance as any).latestPositions = [TEST_POSITION_1, TEST_POSITION_2];
+        it('should return true for positions in the positions array', () => {
+            positionsSignal.set([TEST_POSITION_1, TEST_POSITION_2]);
 
             expect(serviceInstance.isValidPosition(TEST_POSITION_1)).toBeTrue();
             expect(serviceInstance.isValidPosition(TEST_POSITION_2)).toBeTrue();
         });
 
-        it('should return false for positions not in the latestPositions array', () => {
-            (serviceInstance as any).latestPositions = [TEST_POSITION_1];
-            const unknownPosition: Position = { row: 99, col: 99 };
+        it('should return false for positions not in the positions array', () => {
+            positionsSignal.set([TEST_POSITION_1]);
+            const anyPosition: Position = { row: 99, col: 99 };
 
-            expect(serviceInstance.isValidPosition(unknownPosition)).toBeFalse();
+            expect(serviceInstance.isValidPosition(anyPosition)).toBeFalse();
         });
 
         it('should compare row and col properties, not object references', () => {
-            (serviceInstance as any).latestPositions = [TEST_POSITION_1];
+            positionsSignal.set([TEST_POSITION_1]);
             const samePositionDifferentObject: Position = { row: TEST_POSITION_1.row, col: TEST_POSITION_1.col };
 
             expect(serviceInstance.isValidPosition(samePositionDifferentObject)).toBeTrue();
         });
     });
 
-    describe('setup methods existence', () => {
-        it('should have setupDebugModeListener method', () => {
-            expect(serviceInstance['setupDebugModeListener']).toBeDefined();
-            expect(typeof serviceInstance['setupDebugModeListener']).toBe('function');
-        });
-
-        it('should have setupTurnChangeListener method', () => {
-            expect(serviceInstance['setupTurnChangeListener']).toBeDefined();
-            expect(typeof serviceInstance['setupTurnChangeListener']).toBe('function');
-        });
-
-        it('should have setupMovementStateListener method', () => {
-            expect(serviceInstance['setupMovementStateListener']).toBeDefined();
-            expect(typeof serviceInstance['setupMovementStateListener']).toBe('function');
-        });
-
-        it('should have setupCurrentPlayerChangedListener method', () => {
-            expect(serviceInstance['setupCurrentPlayerChangedListener']).toBeDefined();
-            expect(typeof serviceInstance['setupCurrentPlayerChangedListener']).toBe('function');
-        });
-
-        it('should have setupMovementCompletionListener method', () => {
-            expect(serviceInstance['setupMovementCompletionListener']).toBeDefined();
-            expect(typeof serviceInstance['setupMovementCompletionListener']).toBe('function');
-        });
-
-        it('should have setupGameInitializationListener method', () => {
-            expect(serviceInstance['setupGameInitializationListener']).toBeDefined();
-            expect(typeof serviceInstance['setupGameInitializationListener']).toBe('function');
+    describe('handleTurnStart', () => {
+        it('should call calculateAndUpdatePositions', () => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            (serviceInstance as any).handleTurnStart();
+            expect((serviceInstance as any).calculateAndUpdatePositions).toHaveBeenCalled();
         });
     });
 
-    describe('isDebugMode callback behavior', () => {
+    describe('handleTurnEnd', () => {
+        it('should call clearAllRendering, set positions to empty, and call forceClearTurnEnd', () => {
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            spyOn(positionsSignal, 'set');
+            // hoverPathServiceMock is already a spy object
+
+            (serviceInstance as any).handleTurnEnd();
+
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
+            expect(positionsSignal.set).toHaveBeenCalledWith([]);
+            expect(hoverPathServiceMock.forceClearTurnEnd).toHaveBeenCalled();
+        });
+    });
+
+    describe('calculateAndUpdatePositions', () => {
         beforeEach(() => {
-            highlightRendererMock.clear.calls.reset();
-            highlightRendererMock.update.calls.reset();
+            (serviceInstance as any).isDebugModeEnabled = false;
+            spyOn<any>(serviceInstance, 'shouldSkipCalculation').and.returnValue(false);
+            spyOn<any>(serviceInstance, 'clearRenderingForDebugMode');
+            spyOn<any>(serviceInstance, 'collectWorldMapData').and.returnValue({ terrain: [], objects: [], participants: [] });
+            spyOn<any>(serviceInstance, 'calculateAndSetValidPositions');
+            spyOn<any>(serviceInstance, 'clearAllRendering');
         });
 
-        it('should clear highlights when debug mode is enabled', () => {
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-
-            const debugModeCallback = (value: boolean) => {
-                (serviceInstance as any).isDebugModeEnabled = value;
-                if (value) {
-                    (serviceInstance as any).clearHighlights();
-                }
-            };
-
-            debugModeCallback(true);
-
-            expect((serviceInstance as any).isDebugModeEnabled).toBeTrue();
-            expect((serviceInstance as any).clearHighlights).toHaveBeenCalled();
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
+        it('should skip calculation when shouldSkipCalculation returns true', () => {
+            (serviceInstance as any).shouldSkipCalculation.and.returnValue(true);
+            (serviceInstance as any).calculateAndUpdatePositions();
+            expect((serviceInstance as any).collectWorldMapData).not.toHaveBeenCalled();
         });
 
-        it('should update highlights when debug mode is disabled and conditions are met', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
+        it('should clear rendering for debug mode when debug mode is enabled', () => {
             (serviceInstance as any).isDebugModeEnabled = true;
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-
-            const debugModeCallback = (value: boolean) => {
-                (serviceInstance as any).isDebugModeEnabled = value;
-                if (
-                    !value &&
-                    (serviceInstance as any).latestPositions.length > 0 &&
-                    (serviceInstance as any).gameState.isMyTurn() &&
-                    (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-                ) {
-                    (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-                }
-            };
-
-            debugModeCallback(false);
-
-            expect((serviceInstance as any).isDebugModeEnabled).toBeFalse();
-            expect(highlightRendererMock.update).toHaveBeenCalledWith(TEST_POSITIONS);
+            (serviceInstance as any).calculateAndUpdatePositions();
+            expect((serviceInstance as any).clearRenderingForDebugMode).toHaveBeenCalled();
+            expect((serviceInstance as any).collectWorldMapData).toHaveBeenCalled();
         });
 
-        it('should not update highlights if latest positions is empty', () => {
-            (serviceInstance as any).latestPositions = [];
-            (serviceInstance as any).isDebugModeEnabled = true;
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-
-            const debugModeCallback = (value: boolean) => {
-                (serviceInstance as any).isDebugModeEnabled = value;
-                if (
-                    !value &&
-                    (serviceInstance as any).latestPositions.length > 0 &&
-                    (serviceInstance as any).gameState.isMyTurn() &&
-                    (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-                ) {
-                    (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-                }
-            };
-
-            debugModeCallback(false);
-
-            expect((serviceInstance as any).isDebugModeEnabled).toBeFalse();
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+        it('should NOT clear rendering for debug mode when debug mode is disabled', () => {
+            (serviceInstance as any).isDebugModeEnabled = false;
+            (serviceInstance as any).calculateAndUpdatePositions();
+            expect((serviceInstance as any).clearRenderingForDebugMode).not.toHaveBeenCalled();
         });
 
-        it('should not update highlights if not player turn', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            (serviceInstance as any).isDebugModeEnabled = true;
+        it('should call calculateAndSetValidPositions with world map data when not skipped and data collected', () => {
+            const worldMapData = { terrain: [], objects: [], participants: [] };
+            (serviceInstance as any).collectWorldMapData.and.returnValue(worldMapData);
+            (serviceInstance as any).calculateAndUpdatePositions();
+            expect((serviceInstance as any).calculateAndSetValidPositions).toHaveBeenCalledWith(worldMapData);
+        });
+
+        it('should clear all rendering if worldMapData is null', () => {
+            (serviceInstance as any).collectWorldMapData.and.returnValue(null);
+            (serviceInstance as any).calculateAndUpdatePositions();
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
+            expect((serviceInstance as any).calculateAndSetValidPositions).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('calculateAndSetValidPositions', () => {
+        it('should calculate possible moves, map coords, filter uniques, and update positions signal', () => {
+            const worldMapData: WorldMapData = { terrain: [], objects: [], participants: [] };
+            const possibleMoveCoords = [
+                { row: 1, col: 2 },
+                { row: 3, col: 4 },
+                { row: 1, col: 2 },
+            ];
+            const expectedUniquePositions = [
+                { row: 1, col: 2 },
+                { row: 3, col: 4 },
+            ];
+
+            playerMovementServiceMock.calculatePossibleMovesForPlayer.and.returnValue(possibleMoveCoords);
+            spyOn<any>(serviceInstance, 'filterUniquePositions').and.callThrough();
+            spyOn(positionsSignal, 'set');
+
+            (serviceInstance as any).calculateAndSetValidPositions(worldMapData);
+
+            expect(playerMovementServiceMock.calculatePossibleMovesForPlayer).toHaveBeenCalledWith(worldMapData, 'player1');
+            expect((serviceInstance as any).filterUniquePositions).toHaveBeenCalledWith([
+                { row: 1, col: 2 },
+                { row: 3, col: 4 },
+                { row: 1, col: 2 },
+            ]);
+            expect(positionsSignal.set).toHaveBeenCalledWith(expectedUniquePositions);
+        });
+
+        it('should do nothing if myPlayerId is null', () => {
+            gameStateMock.myPlayerId.and.returnValue(null);
+            spyOn(positionsSignal, 'set');
+            spyOn<any>(serviceInstance, 'filterUniquePositions');
+
+            const worldMapData: WorldMapData = { terrain: [], objects: [], participants: [] };
+            (serviceInstance as any).calculateAndSetValidPositions(worldMapData);
+
+            expect(playerMovementServiceMock.calculatePossibleMovesForPlayer).not.toHaveBeenCalled();
+            expect((serviceInstance as any).filterUniquePositions).not.toHaveBeenCalled();
+            expect(positionsSignal.set).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('shouldSkipCalculation', () => {
+        it('should return true and clear if board not initialized', () => {
+            boardStateMock.isInitialized.and.returnValue(false);
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            expect((serviceInstance as any).shouldSkipCalculation()).toBeTrue();
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
+        });
+
+        it('should return true and clear if not my turn and not debug mode', () => {
+            boardStateMock.isInitialized.and.returnValue(true);
             isMyTurnSignal.set(false);
-            movementStateSignal.set(PlayerMovementState.Idle);
-
-            const debugModeCallback = (value: boolean) => {
-                (serviceInstance as any).isDebugModeEnabled = value;
-                if (
-                    !value &&
-                    (serviceInstance as any).latestPositions.length > 0 &&
-                    (serviceInstance as any).gameState.isMyTurn() &&
-                    (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-                ) {
-                    (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-                }
-            };
-
-            debugModeCallback(false);
-
-            expect((serviceInstance as any).isDebugModeEnabled).toBeFalse();
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+            (serviceInstance as any).isDebugModeEnabled = false;
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            expect((serviceInstance as any).shouldSkipCalculation()).toBeTrue();
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
         });
 
-        it('should not update highlights if movement state is Moving', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            (serviceInstance as any).isDebugModeEnabled = true;
+        it('should return false if board initialized and my turn', () => {
+            boardStateMock.isInitialized.and.returnValue(true);
             isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Moving);
-
-            const debugModeCallback = (value: boolean) => {
-                (serviceInstance as any).isDebugModeEnabled = value;
-                if (
-                    !value &&
-                    (serviceInstance as any).latestPositions.length > 0 &&
-                    (serviceInstance as any).gameState.isMyTurn() &&
-                    (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-                ) {
-                    (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-                }
-            };
-
-            debugModeCallback(false);
-
-            expect((serviceInstance as any).isDebugModeEnabled).toBeFalse();
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('turnChange callback behavior', () => {
-        beforeEach(() => {
-            highlightRendererMock.clear.calls.reset();
-        });
-
-        it('should clear highlights and reset positions when turn changes to not my turn', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-
-            const turnChangeCallback = (isMyTurn: boolean) => {
-                if (!isMyTurn) {
-                    (serviceInstance as any).clearHighlights();
-                    (serviceInstance as any).latestPositions = [];
-                }
-            };
-
-            turnChangeCallback(false);
-
-            expect((serviceInstance as any).clearHighlights).toHaveBeenCalled();
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-            expect((serviceInstance as any).latestPositions).toEqual([]);
-        });
-
-        it('should not clear highlights when turn changes to my turn', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-
-            const turnChangeCallback = (isMyTurn: boolean) => {
-                if (!isMyTurn) {
-                    (serviceInstance as any).clearHighlights();
-                    (serviceInstance as any).latestPositions = [];
-                }
-            };
-
-            turnChangeCallback(true);
-
-            expect((serviceInstance as any).clearHighlights).not.toHaveBeenCalled();
-            expect(highlightRendererMock.clear).not.toHaveBeenCalled();
-            expect((serviceInstance as any).latestPositions).toEqual(TEST_POSITIONS);
-        });
-    });
-
-    describe('movementState callback behavior', () => {
-        beforeEach(() => {
-            highlightRendererMock.clear.calls.reset();
-        });
-
-        it('should clear highlights when movement state changes to Moving', () => {
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-
-            const movementStateCallback = (state: PlayerMovementState) => {
-                if (state === PlayerMovementState.Moving) {
-                    (serviceInstance as any).clearHighlights();
-                }
-            };
-
-            movementStateCallback(PlayerMovementState.Moving);
-
-            expect((serviceInstance as any).clearHighlights).toHaveBeenCalled();
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-        });
-
-        it('should not clear highlights when movement state changes to Idle', () => {
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-
-            const movementStateCallback = (state: PlayerMovementState) => {
-                if (state === PlayerMovementState.Moving) {
-                    (serviceInstance as any).clearHighlights();
-                }
-            };
-
-            movementStateCallback(PlayerMovementState.Idle);
-
-            expect((serviceInstance as any).clearHighlights).not.toHaveBeenCalled();
-            expect(highlightRendererMock.clear).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('debugMode logic', () => {
-        beforeEach(() => {
-            highlightRendererMock.clear.calls.reset();
-            highlightRendererMock.update.calls.reset();
-        });
-
-        it('should clear highlights when debug mode is enabled', () => {
             (serviceInstance as any).isDebugModeEnabled = false;
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-
-            (serviceInstance as any).isDebugModeEnabled = true;
-            (serviceInstance as any).clearHighlights();
-
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            expect((serviceInstance as any).shouldSkipCalculation()).toBeFalse();
+            expect((serviceInstance as any).clearAllRendering).not.toHaveBeenCalled();
         });
 
-        it('should update highlights when debug mode is disabled and conditions are met', () => {
-            (serviceInstance as any).isDebugModeEnabled = false;
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-
-            if (
-                !(serviceInstance as any).isDebugModeEnabled &&
-                (serviceInstance as any).latestPositions.length > 0 &&
-                (serviceInstance as any).gameState.isMyTurn() &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-            }
-
-            expect(highlightRendererMock.update).toHaveBeenCalledWith(TEST_POSITIONS);
-        });
-
-        it('should not update highlights if latest positions is empty', () => {
-            (serviceInstance as any).isDebugModeEnabled = false;
-            (serviceInstance as any).latestPositions = [];
-            isMyTurnSignal.set(true);
-
-            if (
-                !(serviceInstance as any).isDebugModeEnabled &&
-                (serviceInstance as any).latestPositions.length > 0 &&
-                (serviceInstance as any).gameState.isMyTurn() &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-            }
-
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-
-        it('should not update highlights if not player turn', () => {
-            (serviceInstance as any).isDebugModeEnabled = false;
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
+        it('should return false if board initialized and debug mode enabled', () => {
+            boardStateMock.isInitialized.and.returnValue(true);
             isMyTurnSignal.set(false);
-
-            if (
-                !(serviceInstance as any).isDebugModeEnabled &&
-                (serviceInstance as any).latestPositions.length > 0 &&
-                (serviceInstance as any).gameState.isMyTurn() &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-            }
-
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-
-        it('should not update highlights if movement state is Moving', () => {
-            (serviceInstance as any).isDebugModeEnabled = false;
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Moving);
-
-            if (
-                !(serviceInstance as any).isDebugModeEnabled &&
-                (serviceInstance as any).latestPositions.length > 0 &&
-                (serviceInstance as any).gameState.isMyTurn() &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-            }
-
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('turnChange logic', () => {
-        beforeEach(() => {
-            highlightRendererMock.clear.calls.reset();
-        });
-
-        it('should clear highlights and reset latestPositions when turn changes to not my turn', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-
-            (serviceInstance as any).clearHighlights();
-            (serviceInstance as any).latestPositions = [];
-
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-            expect((serviceInstance as any).latestPositions).toEqual([]);
-        });
-    });
-
-    describe('movementState logic', () => {
-        beforeEach(() => {
-            highlightRendererMock.clear.calls.reset();
-        });
-
-        it('should clear highlights when movement state changes to Moving', () => {
-            movementStateSignal.set(PlayerMovementState.Moving);
-
-            if ((serviceInstance as any).canvasController.movementState() === PlayerMovementState.Moving) {
-                (serviceInstance as any).clearHighlights();
-            }
-
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-        });
-
-        it('should not clear highlights when movement state is Idle', () => {
-            movementStateSignal.set(PlayerMovementState.Idle);
-            highlightRendererMock.clear.calls.reset();
-
-            if ((serviceInstance as any).canvasController.movementState() === PlayerMovementState.Moving) {
-                (serviceInstance as any).clearHighlights();
-            }
-
-            expect(highlightRendererMock.clear).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('current player changed handling', () => {
-        beforeEach(() => {
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-            (serviceInstance as any).isDebugModeEnabled = false;
-        });
-
-        it('should process and display positions when current player changes', () => {
-            const possiblePositions = [
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ];
-            const event: CurrentPlayerChangedEventDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                possiblePositions,
-            };
-
-            (serviceInstance as any).processAndDisplayMoves(event.possiblePositions);
-
-            expect((serviceInstance as any).latestPositions).toEqual([
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ]);
-            expect(highlightRendererMock.update).toHaveBeenCalledWith([
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ]);
-        });
-
-        it('should not update highlights in debug mode', () => {
-            const possiblePositions = [
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ];
-            const event: CurrentPlayerChangedEventDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                possiblePositions,
-            };
             (serviceInstance as any).isDebugModeEnabled = true;
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            expect((serviceInstance as any).shouldSkipCalculation()).toBeFalse();
+            expect((serviceInstance as any).clearAllRendering).not.toHaveBeenCalled();
+        });
+    });
 
-            (serviceInstance as any).processAndDisplayMoves(event.possiblePositions);
+    describe('filterUniquePositions', () => {
+        it('should filter out duplicate positions', () => {
+            const positions = [
+                { row: 1, col: 2 },
+                { row: 1, col: 2 }, // duplicate
+                { row: 3, col: 4 },
+            ];
 
-            expect((serviceInstance as any).latestPositions).toEqual([
+            const result = (serviceInstance as any).filterUniquePositions(positions);
+
+            expect(result.length).toBe(2);
+            expect(result).toEqual([
                 { row: 1, col: 2 },
                 { row: 3, col: 4 },
             ]);
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
         });
 
-        it('should not process positions when movement state is Moving', () => {
-            movementStateSignal.set(PlayerMovementState.Moving);
-            const possiblePositions = [
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ];
-            const event: CurrentPlayerChangedEventDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                possiblePositions,
-            };
-            highlightRendererMock.update.calls.reset();
-
-            if ((serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving) {
-                (serviceInstance as any).processAndDisplayMoves(event.possiblePositions);
-            }
-
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+        it('should return empty array for empty input', () => {
+            const result = (serviceInstance as any).filterUniquePositions([]);
+            expect(result).toEqual([]);
         });
+    });
 
-        it('should directly invoke setupCurrentPlayerChangedListener', () => {
-            const possiblePositions = [
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ];
-            const event: CurrentPlayerChangedEventDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                possiblePositions,
-            };
-            highlightRendererMock.update.calls.reset();
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
-
+    describe('setupCurrentPlayerChangedListener', () => {
+        it('should clear all paths on current player changed', fakeAsync(() => {
             (serviceInstance as any).setupCurrentPlayerChangedListener();
-
-            currentPlayerChangedSubject.next(event);
-
-            expect((serviceInstance as any).processAndDisplayMoves).toHaveBeenCalledWith(possiblePositions);
-        });
-
-        it('should not process anything in setupCurrentPlayerChangedListener when movement state is Moving', () => {
-            movementStateSignal.set(PlayerMovementState.Moving);
-            const possiblePositions = [
-                { row: 1, col: 2 },
-                { row: 3, col: 4 },
-            ];
-            const event: CurrentPlayerChangedEventDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                possiblePositions,
-            };
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
-
-            (serviceInstance as any).setupCurrentPlayerChangedListener();
-
-            currentPlayerChangedSubject.next(event);
-
-            expect((serviceInstance as any).processAndDisplayMoves).not.toHaveBeenCalled();
-        });
+            currentPlayerChangedSubject.next({} as CurrentPlayerChangedEventDto);
+            tick();
+            expect(hoverPathServiceMock.clearAllPaths).toHaveBeenCalled();
+        }));
     });
 
-    describe('movement completion handling', () => {
-        beforeEach(() => {
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-            (serviceInstance as any).isDebugModeEnabled = false;
-        });
-
-        it('should process and display positions when movement is completed', () => {
-            const possiblePositions = [
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ];
-            const event: MovementCompletionDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                finalPosition: { row: 1, col: 1 },
-                possiblePositions,
-            };
-
-            (serviceInstance as any).processAndDisplayMoves(event.possiblePositions);
-
-            expect((serviceInstance as any).latestPositions).toEqual([
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ]);
-            expect(highlightRendererMock.update).toHaveBeenCalledWith([
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ]);
-        });
-
-        it('should not update highlights in debug mode', () => {
-            const possiblePositions = [
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ];
-            const event: MovementCompletionDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                finalPosition: { row: 1, col: 1 },
-                possiblePositions,
-            };
-            (serviceInstance as any).isDebugModeEnabled = true;
-
-            (serviceInstance as any).processAndDisplayMoves(event.possiblePositions);
-
-            expect((serviceInstance as any).latestPositions).toEqual([
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ]);
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-
-        it('should directly invoke setupMovementCompletionListener', () => {
-            const possiblePositions = [
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ];
-            const event: MovementCompletionDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                finalPosition: { row: 1, col: 1 },
-                possiblePositions,
-            };
-            highlightRendererMock.update.calls.reset();
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
-
+    describe('setupMovementCompletionListener', () => {
+        it('should clear all paths on movement complete', fakeAsync(() => {
             (serviceInstance as any).setupMovementCompletionListener();
-
-            movementCompleteSubject.next(event);
-
-            expect((serviceInstance as any).processAndDisplayMoves).toHaveBeenCalledWith(possiblePositions);
-        });
-
-        it('should not process anything in setupMovementCompletionListener when movement state is Moving', () => {
-            movementStateSignal.set(PlayerMovementState.Moving);
-            const possiblePositions = [
-                { row: 5, col: 6 },
-                { row: 7, col: 8 },
-            ];
-            const event: MovementCompletionDto = {
-                channelId: 'channel1',
-                playerId: 'player1',
-                finalPosition: { row: 1, col: 1 },
-                possiblePositions,
-            };
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
-
-            (serviceInstance as any).setupMovementCompletionListener();
-
-            movementCompleteSubject.next(event);
-
-            expect((serviceInstance as any).processAndDisplayMoves).not.toHaveBeenCalled();
-        });
+            movementCompleteSubject.next({} as MovementCompletionDto);
+            tick();
+            expect(hoverPathServiceMock.clearAllPaths).toHaveBeenCalled();
+        }));
     });
 
-    describe('game initialization handling', () => {
-        beforeEach(() => {
+    describe('setupGameInitializationListener', () => {
+        it('should calculate positions if it is my turn after init', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            gameStateMock.myPlayerId.and.returnValue('player1');
+            (serviceInstance as any).setupGameInitializationListener();
+
+            gameInitializedSubject.next({
+                success: true,
+                liveSession: { state: { currentTurnPlayerId: 'player1' } },
+            } as any);
+            tick();
+
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
+            expect((serviceInstance as any).calculateAndUpdatePositions).toHaveBeenCalled();
+            expect(hoverPathServiceMock.forceClearTurnEnd).not.toHaveBeenCalled();
+        }));
+
+        it('should force clear turn end if not my turn after init', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            gameStateMock.myPlayerId.and.returnValue('player2');
+            (serviceInstance as any).setupGameInitializationListener();
+
+            gameInitializedSubject.next({
+                success: true,
+                liveSession: { state: { currentTurnPlayerId: 'player1' } },
+            } as any);
+            tick();
+
+            expect((serviceInstance as any).clearAllRendering).toHaveBeenCalled();
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+            expect(hoverPathServiceMock.forceClearTurnEnd).toHaveBeenCalled();
+        }));
+
+        it('should do nothing if init fails or state is missing', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            spyOn<any>(serviceInstance, 'clearAllRendering');
+            (serviceInstance as any).setupGameInitializationListener();
+
+            gameInitializedSubject.next({ success: false } as any);
+            tick();
+            expect((serviceInstance as any).clearAllRendering).not.toHaveBeenCalled();
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+            expect(hoverPathServiceMock.forceClearTurnEnd).not.toHaveBeenCalled();
+
+            gameInitializedSubject.next({ success: true, liveSession: null } as any);
+            tick();
+            expect((serviceInstance as any).clearAllRendering).not.toHaveBeenCalled();
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+            expect(hoverPathServiceMock.forceClearTurnEnd).not.toHaveBeenCalled();
+        }));
+    });
+
+    describe('setupAttributeUpdatesListener', () => {
+        it('should calculate positions if my attribute updates and it is my turn', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
             isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-            (serviceInstance as any).isDebugModeEnabled = false;
-        });
+            (serviceInstance as any).setupAttributeUpdatesListener();
 
-        it('should process positions when game is initialized and player is in turn', () => {
-            const possiblePositions = [
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ];
-            const event: GameInitializationResponseDto = {
-                success: true,
-                sessionId: 'session1',
-                liveSession: {
-                    channelId: 'channel1',
-                    hostId: 'host1',
-                    config: { size: GameSize.Small, numberOfPlayers: 4 },
-                    state: {
-                        activePlayerId: 'player2',
-                        currentTurnPlayerId: 'player1',
-                        turnTimeRemaining: 30,
-                        activeParticipantCount: 4,
-                        possiblePositions,
-                    },
-                    participants: [],
-                    worldMap: { size: GameSize.Small, terrain: [], objects: [] },
-                },
-            };
+            playerAttributeUpdatedSubject.next({ playerId: 'player1' } as any);
+            tick();
 
-            const myId = (serviceInstance as any).gameState.myPlayerId();
-            const currentTurnPlayerId = event.liveSession?.state?.currentTurnPlayerId;
-            if (
-                event.success &&
-                event.liveSession?.state &&
-                myId &&
-                myId === currentTurnPlayerId &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).processAndDisplayMoves(event.liveSession.state.possiblePositions);
-            }
+            expect((serviceInstance as any).calculateAndUpdatePositions).toHaveBeenCalled();
+        }));
 
-            expect((serviceInstance as any).latestPositions).toEqual([
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ]);
-            expect(highlightRendererMock.update).toHaveBeenCalledWith([
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ]);
-        });
+        it('should NOT calculate positions if my attribute updates but not my turn', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            isMyTurnSignal.set(false);
+            (serviceInstance as any).setupAttributeUpdatesListener();
 
-        it('should not process positions when game is initialized but player is not in turn', () => {
-            const possiblePositions = [
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ];
-            const event: GameInitializationResponseDto = {
-                success: true,
-                sessionId: 'session1',
-                liveSession: {
-                    channelId: 'channel1',
-                    hostId: 'host1',
-                    config: { size: GameSize.Small, numberOfPlayers: 4 },
-                    state: {
-                        activePlayerId: 'player2',
-                        currentTurnPlayerId: 'player2',
-                        turnTimeRemaining: 30,
-                        activeParticipantCount: 4,
-                        possiblePositions,
-                    },
-                    participants: [],
-                    worldMap: { size: GameSize.Small, terrain: [], objects: [] },
-                },
-            };
-            highlightRendererMock.update.calls.reset();
+            playerAttributeUpdatedSubject.next({ playerId: 'player1' } as any);
+            tick();
 
-            const myId = (serviceInstance as any).gameState.myPlayerId();
-            const currentTurnPlayerId = event.liveSession?.state?.currentTurnPlayerId;
-            if (
-                event.success &&
-                event.liveSession?.state &&
-                myId &&
-                myId === currentTurnPlayerId &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).processAndDisplayMoves(event.liveSession.state.possiblePositions);
-            }
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+        }));
 
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
+        it('should NOT calculate positions if different player attribute updates', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            isMyTurnSignal.set(true);
+            (serviceInstance as any).setupAttributeUpdatesListener();
 
-        it('should not process positions when game initialization is not successful', () => {
-            const event: GameInitializationResponseDto = {
-                success: false,
-                sessionId: 'session1',
-            };
-            highlightRendererMock.update.calls.reset();
+            playerAttributeUpdatedSubject.next({ playerId: 'player2' } as any);
+            tick();
 
-            const myId = (serviceInstance as any).gameState.myPlayerId();
-            const currentTurnPlayerId = event.liveSession?.state?.currentTurnPlayerId;
-            if (
-                event.success &&
-                event.liveSession?.state &&
-                myId &&
-                myId === currentTurnPlayerId &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).processAndDisplayMoves(event.liveSession.state.possiblePositions);
-            }
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+        }));
+    });
 
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
+    describe('setupBoardUpdatesListener', () => {
+        it('should calculate positions if a tile updates and it is my turn', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            isMyTurnSignal.set(true);
+            (serviceInstance as any).setupBoardUpdatesListener();
 
-        it('should directly invoke setupGameInitializationListener', () => {
-            const possiblePositions = [
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ];
-            const event: GameInitializationResponseDto = {
-                success: true,
-                sessionId: 'session1',
-                liveSession: {
-                    channelId: 'channel1',
-                    hostId: 'host1',
-                    config: { size: GameSize.Small, numberOfPlayers: 4 },
-                    state: {
-                        activePlayerId: 'player2',
-                        currentTurnPlayerId: 'player1',
-                        turnTimeRemaining: 30,
-                        activeParticipantCount: 4,
-                        possiblePositions,
-                    },
-                    participants: [],
-                    worldMap: { size: GameSize.Small, terrain: [], objects: [] },
-                },
-            };
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
+            boardUpdatedSubject.next({ targetElement: { tileType: 1 } } as any);
+            tick();
 
-            (serviceInstance as any).setupGameInitializationListener();
+            expect((serviceInstance as any).calculateAndUpdatePositions).toHaveBeenCalled();
+        }));
 
-            gameInitializedSubject.next(event);
+        it('should NOT calculate positions if a tile updates but not my turn', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            isMyTurnSignal.set(false);
+            (serviceInstance as any).setupBoardUpdatesListener();
 
-            expect((serviceInstance as any).processAndDisplayMoves).toHaveBeenCalledWith(possiblePositions);
-        });
+            boardUpdatedSubject.next({ targetElement: { tileType: 1 } } as any);
+            tick();
 
-        it('should not process anything in setupGameInitializationListener if success is false', () => {
-            const event: GameInitializationResponseDto = {
-                success: false,
-                sessionId: 'session1',
-            };
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+        }));
 
-            (serviceInstance as any).setupGameInitializationListener();
+        it('should NOT calculate positions if board updates but not a tile', fakeAsync(() => {
+            spyOn<any>(serviceInstance, 'calculateAndUpdatePositions');
+            isMyTurnSignal.set(true);
+            (serviceInstance as any).setupBoardUpdatesListener();
 
-            gameInitializedSubject.next(event);
+            boardUpdatedSubject.next({ targetElement: {} } as any);
+            tick();
 
-            expect((serviceInstance as any).processAndDisplayMoves).not.toHaveBeenCalled();
-        });
+            expect((serviceInstance as any).calculateAndUpdatePositions).not.toHaveBeenCalled();
+        }));
+    });
 
-        it('should not process anything in setupGameInitializationListener if currentTurnPlayerId is different from myPlayerId', () => {
-            const possiblePositions = [
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ];
-            const event: GameInitializationResponseDto = {
-                success: true,
-                sessionId: 'session1',
-                liveSession: {
-                    channelId: 'channel1',
-                    hostId: 'host1',
-                    config: { size: GameSize.Small, numberOfPlayers: 4 },
-                    state: {
-                        activePlayerId: 'player2',
-                        currentTurnPlayerId: 'player2',
-                        turnTimeRemaining: 30,
-                        activeParticipantCount: 4,
-                        possiblePositions,
-                    },
-                    participants: [],
-                    worldMap: { size: GameSize.Small, terrain: [], objects: [] },
-                },
-            };
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
+    describe('clearAllRendering', () => {
+        it('should call clearHighlights, clearAllPaths and set positions to empty', () => {
+            spyOn<any>(serviceInstance, 'clearHighlights').and.callThrough();
+            spyOn(positionsSignal, 'set');
+            // hoverPathServiceMock is already a spy object
 
-            (serviceInstance as any).setupGameInitializationListener();
+            (serviceInstance as any).clearAllRendering();
 
-            gameInitializedSubject.next(event);
-
-            expect((serviceInstance as any).processAndDisplayMoves).not.toHaveBeenCalled();
-        });
-
-        it('should not process anything in setupGameInitializationListener when movement state is Moving', () => {
-            movementStateSignal.set(PlayerMovementState.Moving);
-            const possiblePositions = [
-                { row: 9, col: 10 },
-                { row: 11, col: 12 },
-            ];
-            const event: GameInitializationResponseDto = {
-                success: true,
-                sessionId: 'session1',
-                liveSession: {
-                    channelId: 'channel1',
-                    hostId: 'host1',
-                    config: { size: GameSize.Small, numberOfPlayers: 4 },
-                    state: {
-                        activePlayerId: 'player2',
-                        currentTurnPlayerId: 'player1',
-                        turnTimeRemaining: 30,
-                        activeParticipantCount: 4,
-                        possiblePositions,
-                    },
-                    participants: [],
-                    worldMap: { size: GameSize.Small, terrain: [], objects: [] },
-                },
-            };
-            spyOn<any>(serviceInstance, 'processAndDisplayMoves');
-
-            (serviceInstance as any).setupGameInitializationListener();
-
-            gameInitializedSubject.next(event);
-
-            expect((serviceInstance as any).processAndDisplayMoves).not.toHaveBeenCalled();
+            expect((serviceInstance as any).clearHighlights).toHaveBeenCalled();
+            expect(hoverPathServiceMock.clearAllPaths).toHaveBeenCalled();
+            expect(positionsSignal.set).toHaveBeenCalledWith([]);
         });
     });
 
-    describe('processAndDisplayMoves', () => {
-        beforeEach(() => {
-            highlightRendererMock.update.calls.reset();
-        });
-
-        it('should map coordinates to positions and update latest positions', () => {
-            const coordinates = [
-                { row: 13, col: 14 },
-                { row: 15, col: 16 },
-            ];
-            (serviceInstance as any).isDebugModeEnabled = false;
-
-            (serviceInstance as any).processAndDisplayMoves(coordinates);
-
-            expect((serviceInstance as any).latestPositions).toEqual([
-                { row: 13, col: 14 },
-                { row: 15, col: 16 },
-            ]);
-            expect(highlightRendererMock.update).toHaveBeenCalledWith([
-                { row: 13, col: 14 },
-                { row: 15, col: 16 },
-            ]);
-        });
-
-        it('should not update highlights in debug mode', () => {
-            const coordinates = [
-                { row: 13, col: 14 },
-                { row: 15, col: 16 },
-            ];
-            (serviceInstance as any).isDebugModeEnabled = true;
-
-            (serviceInstance as any).processAndDisplayMoves(coordinates);
-
-            expect((serviceInstance as any).latestPositions).toEqual([
-                { row: 13, col: 14 },
-                { row: 15, col: 16 },
-            ]);
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-
-        it('should do nothing when coordinates array is empty', () => {
-            (serviceInstance as any).processAndDisplayMoves([]);
-
-            expect((serviceInstance as any).latestPositions).toEqual([]);
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
-        });
-
-        it('should do nothing when coordinates are null or undefined', () => {
-            (serviceInstance as any).processAndDisplayMoves(null);
-
-            expect((serviceInstance as any).latestPositions).toEqual([]);
-            expect(highlightRendererMock.update).not.toHaveBeenCalled();
+    describe('clearRenderingForDebugMode', () => {
+        it('should call clear on highlightRenderer and hoverPathService', () => {
+            (serviceInstance as any).clearRenderingForDebugMode();
+            expect(highlightRendererMock.clear).toHaveBeenCalled();
+            expect(hoverPathServiceMock.clearAllPaths).toHaveBeenCalled();
         });
     });
 
-    describe('setupDebugModeListener implementation', () => {
-        it('should set up subscription to debug mode changes', () => {
-            const rxjsInterop = jasmine.createSpyObj('rxjsInterop', ['toObservable']);
-            rxjsInterop.toObservable.and.returnValue({
-                pipe: () => ({
-                    subscribe: jasmine.createSpy('subscribe'),
-                }),
+    describe('collectWorldMapData', () => {
+        it('should return null if myPlayerId is null', () => {
+            gameStateMock.myPlayerId.and.returnValue(null);
+            expect((serviceInstance as any).collectWorldMapData()).toBeNull();
+        });
+
+        it('should return null if boardState tiles are null', () => {
+            boardStateMock.tiles.and.returnValue(null as any);
+            expect((serviceInstance as any).collectWorldMapData()).toBeNull();
+        });
+
+        it('should return null if boardState items are null', () => {
+            boardStateMock.items.and.returnValue(null as any);
+            expect((serviceInstance as any).collectWorldMapData()).toBeNull();
+        });
+
+        it('should return null if gamePlayerService players are null', () => {
+            gamePlayerServiceMock.players.and.returnValue(null as any);
+            expect((serviceInstance as any).collectWorldMapData()).toBeNull();
+        });
+
+        it('should return WorldMapData object if all data is available', () => {
+            const mockTiles = [{ position: { row: 0, col: 0 }, tileType: 1 }];
+            const mockItems = [{ position: { row: 1, col: 1 }, itemType: 1 }];
+            const mockPlayers = [{ id: 'player1', position: { row: 2, col: 2 } }];
+
+            gameStateMock.myPlayerId.and.returnValue('player1');
+            boardStateMock.tiles.and.returnValue(mockTiles as any);
+            boardStateMock.items.and.returnValue(mockItems as any);
+            gamePlayerServiceMock.players.and.returnValue(mockPlayers as any);
+
+            const result = (serviceInstance as any).collectWorldMapData();
+
+            expect(result).toEqual({
+                terrain: mockTiles,
+                objects: mockItems,
+                participants: mockPlayers,
             });
-
-            const originalInjector = (serviceInstance as any).injector;
-
-            try {
-                spyOn(serviceInstance as any, 'setupDebugModeListener').and.callThrough();
-
-                (serviceInstance as any).setupDebugModeListener();
-
-                expect(serviceInstance['setupDebugModeListener']).toHaveBeenCalled();
-            } finally {
-                (serviceInstance as any).injector = originalInjector;
-            }
-        });
-
-        it('should handle debug mode enabled correctly', () => {
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-            (serviceInstance as any).isDebugModeEnabled = true;
-            (serviceInstance as any).clearHighlights();
-
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-        });
-
-        it('should handle debug mode disabled correctly when conditions are met', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            (serviceInstance as any).isDebugModeEnabled = false;
-            isMyTurnSignal.set(true);
-            movementStateSignal.set(PlayerMovementState.Idle);
-
-            if (
-                !(serviceInstance as any).isDebugModeEnabled &&
-                (serviceInstance as any).latestPositions.length > 0 &&
-                (serviceInstance as any).gameState.isMyTurn() &&
-                (serviceInstance as any).canvasController.movementState() !== PlayerMovementState.Moving
-            ) {
-                (serviceInstance as any).highlightRenderer.update((serviceInstance as any).latestPositions);
-            }
-
-            expect(highlightRendererMock.update).toHaveBeenCalledWith(TEST_POSITIONS);
         });
     });
 
-    describe('setupTurnChangeListener implementation', () => {
-        it('should set up subscription to turn changes', () => {
-            expect(() => (serviceInstance as any).setupTurnChangeListener()).not.toThrow();
+    describe('filterUniquePositions', () => {
+        it('should filter out duplicate positions', () => {
+            const positions = [
+                { row: 1, col: 2 },
+                { row: 1, col: 2 },
+                { row: 3, col: 4 },
+            ];
+            const result = (serviceInstance as any).filterUniquePositions(positions);
+            expect(result.length).toBe(2);
+            expect(result).toEqual([
+                { row: 1, col: 2 },
+                { row: 3, col: 4 },
+            ]);
         });
 
-        it('should handle turn change to not my turn', () => {
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-            const isMyTurn = false;
-            if (!isMyTurn) {
-                (serviceInstance as any).clearHighlights();
-                (serviceInstance as any).latestPositions = [];
-            }
-
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-            expect((serviceInstance as any).latestPositions).toEqual([]);
-        });
-    });
-
-    describe('setupMovementStateListener implementation', () => {
-        it('should set up subscription to movement state changes', () => {
-            expect(() => (serviceInstance as any).setupMovementStateListener()).not.toThrow();
-        });
-
-        it('should handle movement state change to Moving', () => {
-            spyOn(serviceInstance as any, 'clearHighlights').and.callThrough();
-
-            const movementState = PlayerMovementState.Moving;
-            if (movementState === PlayerMovementState.Moving) {
-                (serviceInstance as any).clearHighlights();
-            }
-
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-        });
-    });
-
-    describe('toObservable and takeUntilDestroyed testing', () => {
-        let destroyRefOnDestroySpy: jasmine.Spy;
-
-        beforeEach(() => {
-            destroyRefOnDestroySpy = jasmine.createSpy('onDestroy');
-            destroyRefMock.onDestroy.and.callFake(destroyRefOnDestroySpy);
-
-            highlightRendererMock.clear.calls.reset();
-            highlightRendererMock.update.calls.reset();
-        });
-
-        it('should use takeUntilDestroyed in setupTurnChangeListener', () => {
-            const callback = (isMyTurn: boolean) => {
-                if (!isMyTurn) {
-                    (serviceInstance as any).clearHighlights();
-                    (serviceInstance as any).latestPositions = [];
-                }
-            };
-
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-
-            callback(false);
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-            expect((serviceInstance as any).latestPositions).toEqual([]);
-
-            highlightRendererMock.clear.calls.reset();
-            (serviceInstance as any).latestPositions = TEST_POSITIONS;
-
-            callback(true);
-            expect(highlightRendererMock.clear).not.toHaveBeenCalled();
-            expect((serviceInstance as any).latestPositions).toEqual(TEST_POSITIONS);
-
-            const actualMethod = (serviceInstance as any).setupTurnChangeListener;
-            actualMethod.apply(serviceInstance);
-        });
-
-        it('should use takeUntilDestroyed in setupMovementStateListener', () => {
-            const callback = (movementState: PlayerMovementState) => {
-                if (movementState === PlayerMovementState.Moving) {
-                    (serviceInstance as any).clearHighlights();
-                }
-            };
-
-            callback(PlayerMovementState.Moving);
-            expect(highlightRendererMock.clear).toHaveBeenCalled();
-
-            highlightRendererMock.clear.calls.reset();
-
-            callback(PlayerMovementState.Idle);
-            expect(highlightRendererMock.clear).not.toHaveBeenCalled();
-
-            const actualMethod = (serviceInstance as any).setupMovementStateListener;
-            actualMethod.apply(serviceInstance);
+        it('should return empty array for empty input', () => {
+            const result = (serviceInstance as any).filterUniquePositions([]);
+            expect(result).toEqual([]);
         });
     });
 });

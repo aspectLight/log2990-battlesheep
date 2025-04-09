@@ -1,8 +1,10 @@
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
-import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { BoardConfig, BoardState, Position } from '@app/interfaces/game.interface';
-import { GameSizeConverter } from '@app/utils/game-size.converter';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardConfig, BoardState } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { TileType } from '@common/enums/tile.enum';
@@ -144,7 +146,7 @@ export class BoardStateService implements OnDestroy {
 
     getGridSize(): number {
         const currentConfig = this.isInitialized() ? this.getConfigSnapshot() : this.getConfigOrDefault();
-        return GameSizeConverter.toNumber(currentConfig.gameSize);
+        return GAME_SIZE_MAP[currentConfig.gameSize];
     }
 
     protected clearDirtyRegions(): void {
@@ -175,7 +177,7 @@ export class BoardStateService implements OnDestroy {
     }
 
     protected createDefaultTiles(gameSize: GameSize): CanvasTile[][] {
-        const gridSize = GameSizeConverter.toNumber(gameSize);
+        const gridSize = GAME_SIZE_MAP[gameSize];
         return Array.from({ length: gridSize }, (_, rowIndex: number) =>
             Array.from({ length: gridSize }, (__, colIndex: number) => ({
                 type: DEFAULT_TILE,

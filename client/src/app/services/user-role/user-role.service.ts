@@ -1,5 +1,5 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { UserRole } from '@app/enums/connection.enum';
+import { UserRole } from '@app/enums/session.enum';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 
 @Injectable({

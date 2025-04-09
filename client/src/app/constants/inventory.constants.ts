@@ -1,11 +1,1 @@
-import { InventoryItem } from '@app/interfaces/inventory.interface';
-import { ItemType } from '@common/enums/item.enum';
-
-export const MOCK_INVENTORY_ITEMS: readonly InventoryItem[] = [
-    {
-        type: ItemType.Potion,
-    },
-    {
-        type: ItemType.Bone,
-    },
-];
+export const AUTO_SELECTION_NOTIFICATION_TIMEOUT = 3000;

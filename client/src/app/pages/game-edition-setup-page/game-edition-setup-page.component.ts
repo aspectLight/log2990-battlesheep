@@ -3,11 +3,11 @@ import { Component, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
 import { STATE_DEFAULTS, STATE_PARAMS } from '@app/constants/game-state.constants';
 import { GAME_MODE_META, GAME_SIZE_META } from '@app/constants/game-ui.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 
@@ -54,7 +54,7 @@ export class GameEditionSetupPageComponent {
     }
 
     getSizeDescription(size: GameSize): string {
-        const gridSize = GameSizeConverter.toNumber(size);
+        const gridSize = GAME_SIZE_MAP[size];
         return `Plateau de ${gridSize}x${gridSize}`;
     }
 

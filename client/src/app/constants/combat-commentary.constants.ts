@@ -1,5 +1,4 @@
-import { CommentaryCategory, CommentaryMessageType } from '@app/enums/combat-commentary.enum';
-import { CombatAction } from '@app/enums/combat.enum';
+import { CombatAction, CombatActor, CommentaryCategory, CommentaryMessageType } from '@app/enums/combat.enum';
 import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
 
 export const COMMENTARY_ICON_MAP: Record<CommentaryMessageType, string> = {
@@ -51,7 +50,6 @@ export const CATEGORY_DISPLAY_NAMES: Record<CommentaryCategory, string> = {
     [CommentaryCategory.Strategy]: 'Stratégie',
 };
 
-// CSS class mapping for message categories
 export const CATEGORY_CLASS_MAP: Record<CommentaryCategory, string> = {
     [CommentaryCategory.CombatStatus]: 'combat-status-message',
     [CommentaryCategory.Turn]: 'turn-message',
@@ -60,11 +58,9 @@ export const CATEGORY_CLASS_MAP: Record<CommentaryCategory, string> = {
     [CommentaryCategory.Strategy]: 'strategy-message',
 };
 
-// CSS class modifiers for message styling
 export const SUCCESS_MESSAGE_CLASS = 'success-message';
 export const DANGER_MESSAGE_CLASS = 'danger-message';
 
-// Messages that should have 'success' styling
 export const SUCCESS_MESSAGE_TYPES: CommentaryMessageType[] = [
     CommentaryMessageType.PlayerVictory,
     CommentaryMessageType.PlayerEvasion,
@@ -85,7 +81,6 @@ export const DANGER_MESSAGE_TYPES: CommentaryMessageType[] = [
 
 export const SCROLL_THRESHOLD = 5;
 
-// Health thresholds and timing settings
 export const LOW_HEALTH_THRESHOLD = 0.25;
 export const MEDIUM_HEALTH_THRESHOLD = 0.5;
 export const CLOSE_HEALTH_DIFFERENCE = 0.1;
@@ -94,12 +89,6 @@ export const TURN_THRESHOLD = 5;
 export const STRATEGIC_ADVICE_CHANCE = 0.3;
 export const HEALTH_WARNING_CHANCE = 0.5;
 export const MAX_COMMENTARY_MESSAGES = 10;
-
-// Maps for commentary message types
-export enum CombatActor {
-    Player = 'player',
-    Opponent = 'opponent',
-}
 
 export const ACTION_MESSAGE_MAP: Record<CombatAction, Record<CombatActor, Record<string, CommentaryMessageType>>> = {
     [CombatAction.Attack]: {

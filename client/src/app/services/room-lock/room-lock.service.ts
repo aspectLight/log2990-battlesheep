@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { WAITING_ROOM_NOTIFICATIONS } from '@app/constants/notification.constants';
-import { RoomLockState } from '@app/interfaces/session.interface';
+import { RoomLockState } from '@app/interfaces/session/room.interface';
 import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';

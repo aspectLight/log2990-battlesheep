@@ -1,7 +1,8 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-import { MouseButton, PlayerMovementState } from '@app/enums/game.enum';
-import { Position } from '@app/interfaces/game.interface';
-import { Player } from '@app/interfaces/player.interface';
+import { MouseButton } from '@app/enums/game.enum';
+import { PlayerMovementState } from '@app/enums/gameplay.enum';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';

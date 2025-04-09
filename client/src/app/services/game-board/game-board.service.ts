@@ -1,6 +1,8 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
-import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { BoardState, Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardState } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameInitMapper } from '@app/services/game-init-mapper/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';

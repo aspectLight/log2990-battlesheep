@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { DISABLED_TOOLTIPS } from '@app/constants/gameplay-action-tooltips.constants';
 import { ACTION_LABELS, DOOR_ACTION_LABELS } from '@app/constants/gameplay-actions.constants';
 import { DisabledReason } from '@app/enums/gameplay.enum';
-import { GameplayAction } from '@app/interfaces/gameplay-action.interface';
+import { GameplayAction } from '@app/interfaces/action/gameplay-action.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer/edge-highlight-renderer.service';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';

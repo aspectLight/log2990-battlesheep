@@ -70,3 +70,8 @@ export enum TurnStatus {
     OpponentTurn = 'opponent_turn',
     OtherTurn = 'other_turn',
 }
+
+export enum CommunicationTab {
+    Chat = 'chat',
+    Journal = 'journal',
+}

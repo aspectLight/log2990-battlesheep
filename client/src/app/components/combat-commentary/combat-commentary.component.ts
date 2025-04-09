@@ -11,8 +11,8 @@ import {
     SUCCESS_MESSAGE_CLASS,
     SUCCESS_MESSAGE_TYPES,
 } from '@app/constants/combat-commentary.constants';
-import { CommentaryCategory } from '@app/enums/combat-commentary.enum';
-import { CommentaryMessage } from '@app/interfaces/combat-commentary.interface';
+import { CommentaryCategory } from '@app/enums/combat.enum';
+import { CommentaryMessage } from '@app/interfaces/combat/commentary.interface';
 import { CombatCommentaryService } from '@app/services/combat-commentary/combat-commentary.service';
 
 @Component({
@@ -95,34 +95,44 @@ export class CombatCommentaryComponent implements AfterViewInit, AfterViewChecke
     }
 
     private setupScrollListener(): void {
-        if (this.messagesContainer) {
-            this.messagesContainer.nativeElement.addEventListener('scroll', () => {
-                const element = this.messagesContainer.nativeElement;
-                const isAtBottom = element.scrollHeight - element.scrollTop - element.clientHeight <= 1;
-                this.shouldAutoScroll = isAtBottom;
+        if (!this.messagesContainer) return;
 
-                const isScrolled = element.scrollTop > SCROLL_THRESHOLD;
-                if (this.isContainerScrolled !== isScrolled) {
-                    this.isContainerScrolled = isScrolled;
-                    if (isScrolled) {
-                        element.classList.add('scrolled');
-                    } else {
-                        element.classList.remove('scrolled');
-                    }
-                }
-            });
+        const element = this.messagesContainer.nativeElement;
+        element.addEventListener('scroll', () => this.handleScroll(element));
+    }
+
+    private handleScroll(element: HTMLElement): void {
+        this.updateAutoScrollStatus(element);
+        this.updateScrolledClass(element);
+    }
+
+    private updateAutoScrollStatus(element: HTMLElement): void {
+        const isAtBottom = element.scrollHeight - element.scrollTop - element.clientHeight <= 1;
+        this.shouldAutoScroll = isAtBottom;
+    }
+
+    private updateScrolledClass(element: HTMLElement): void {
+        const isScrolled = element.scrollTop > SCROLL_THRESHOLD;
+        if (this.isContainerScrolled !== isScrolled) {
+            this.isContainerScrolled = isScrolled;
+            if (isScrolled) {
+                element.classList.add('scrolled');
+            } else {
+                element.classList.remove('scrolled');
+            }
         }
     }
 
     private observeContentChanges(): void {
         if (this.messagesContainer) {
+            const element = this.messagesContainer.nativeElement;
             this.mutationObserver = new MutationObserver(() => {
                 if (this.shouldAutoScroll) {
                     this.scrollToBottom();
                 }
             });
 
-            this.mutationObserver.observe(this.messagesContainer.nativeElement, {
+            this.mutationObserver.observe(element, {
                 childList: true,
                 subtree: true,
             });

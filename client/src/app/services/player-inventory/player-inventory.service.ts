@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, OnDestroy, WritableSignal, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { InventoryItem } from '@app/interfaces/inventory.interface';
+import { AUTO_SELECTION_NOTIFICATION_TIMEOUT } from '@app/constants/inventory.constants';
+import { InventoryItem } from '@app/interfaces/game/item.interface';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
@@ -8,8 +9,6 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { Subject, takeUntil } from 'rxjs';
-
-const AUTO_SELECTION_NOTIFICATION_TIMEOUT = 3000; // 3 seconds
 
 @Injectable({
     providedIn: 'root',
@@ -64,7 +63,7 @@ export class PlayerInventoryService implements OnDestroy {
         }
     }
 
-    clearInventory(): void {
+    clear(): void {
         this.items.set([]);
     }
 

@@ -9,6 +9,9 @@
     will-change: opacity;
     animation: fadeIn 0.3s ease-out forwards;
     opacity: 0;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
 
     .page-title {
         margin-bottom: 0.5rem;
@@ -43,10 +46,10 @@
 
     .content-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 6fr 4fr;
         gap: 2rem;
         width: 100%;
-        max-width: 1200px;
+        max-width: 1400px;
         align-items: center;
         will-change: opacity;
         animation: fadeIn 0.3s ease-out 0.1s forwards;

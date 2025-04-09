@@ -1,22 +1,24 @@
 <div class="players-list">
     <div class="players-header">
-        <i class="material-icons">people</i>
+        <i class="material-icons" aria-hidden="true">people</i>
         <span>Joueurs</span>
     </div>
 
-    <div class="players-content" #playersContent>
+    <ul class="players-content" #playersContent>
         @for (player of players(); track player.id) {
-        <app-game-player-display
-            [player]="player"
-            [isCurrentPlayer]="player.id === currentPlayerId()"
-            [isMyPlayer]="player.id === myPlayerId()"
-            [isAdmin]="player.id === adminId()"
-        />
+        <li>
+            <app-game-player-display
+                [player]="player"
+                [isCurrentPlayer]="player.id === currentPlayerId()"
+                [isMyPlayer]="player.id === myPlayerId()"
+                [isAdmin]="player.id === adminId()"
+            />
+        </li>
         } @empty {
         <div class="no-players">
-            <i class="material-icons">person_off</i>
+            <i class="material-icons" aria-hidden="true">person_off</i>
             <p>Aucun joueur dans la partie</p>
         </div>
         }
-    </div>
+    </ul>
 </div>

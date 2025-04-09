@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { GameplayAction, GridCoordinate, PerformActionRequest } from '@app/interfaces/gameplay-action.interface';
+import { GameplayAction, PerformActionRequest } from '@app/interfaces/action/gameplay-action.interface';
+import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { AvailableActionsResponseDto, GameplayActionType, GameplayRequestActionDto, PerformActionRequestDto } from '@common/dtos/gameplay-action.dto';
 

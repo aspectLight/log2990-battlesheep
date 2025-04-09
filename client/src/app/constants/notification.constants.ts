@@ -1,6 +1,5 @@
-import { NotificationType } from '@app/enums/connection.enum';
-import { NotificationContextType } from '@app/enums/notification.enum';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { NotificationContextType, NotificationType } from '@app/enums/notification.enum';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
 export const NOTIFICATION_TIMING = {

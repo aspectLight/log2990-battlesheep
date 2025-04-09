@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-import { CanvasItem } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
 import { BoardContainerMediator } from '@app/services/board-container-mediator/board-container-mediator.service';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';

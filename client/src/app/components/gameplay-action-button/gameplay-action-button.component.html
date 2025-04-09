@@ -9,17 +9,14 @@
     [disabled]="disabled()"
     (click)="onButtonClick()"
     [title]="getDisabledTooltip()"
+    [attr.aria-label]="getActionLabel()"
 >
     <div class="action-content">
         <div class="action-icon">
-            <i class="material-icons">{{ getActionIcon() }}</i>
+            <i class="material-icons" aria-hidden="true">{{ getActionIcon() }}</i>
         </div>
         <div class="action-details">
             <span class="action-label">{{ getActionLabel() }}</span>
-            <div class="action-position">
-                <i class="material-icons position-icon">place</i>
-                <span class="position-badge">[{{ action().targetPosition.row }}, {{ action().targetPosition.col }}]</span>
-            </div>
         </div>
     </div>
 </button>

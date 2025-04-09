@@ -1,5 +1,5 @@
 import { TooltipPositionKey } from '@app/enums/tooltip.enum';
-import { TooltipPosition } from '@app/interfaces/tooltip.interface';
+import { TooltipPosition } from '@app/interfaces/ui/tooltip.interface';
 
 export const TOOLTIP_DISPLAY_DURATION = 3000;
 export const TOOLTIP_DELAY = 500;

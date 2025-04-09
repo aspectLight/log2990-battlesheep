@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as fs from 'fs';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -29,7 +29,7 @@ export class ImageService implements OnModuleInit {
             const finalFilename = this.ensureCorrectExtension(filename);
             const filepath = path.join(this.uploadDir, finalFilename);
 
-            await fs.promises.writeFile(filepath, buffer);
+            await fs.writeFile(filepath, buffer);
             this.logger.log(`Image saved successfully: ${finalFilename} at ${filepath}`);
 
             return finalFilename;
@@ -45,7 +45,7 @@ export class ImageService implements OnModuleInit {
 
         try {
             const filepath = path.join(this.uploadDir, imageId);
-            await fs.promises.unlink(filepath);
+            await fs.unlink(filepath);
             this.logger.log(`Image deleted successfully: ${imageId}`);
         } catch (error: unknown) {
             if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
@@ -65,23 +65,12 @@ export class ImageService implements OnModuleInit {
 
     private async ensureUploadDirectory(): Promise<void> {
         try {
-            await fs.promises.access(this.uploadDir);
-            this.logger.log(`Using upload directory: ${this.uploadDir}`);
+            await fs.mkdir(this.uploadDir, { recursive: true });
+            this.logger.log(`Ensured upload directory exists: ${this.uploadDir}`);
         } catch (error: unknown) {
-            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-                try {
-                    await fs.promises.mkdir(this.uploadDir, { recursive: true });
-                    this.logger.log(`Created upload directory: ${this.uploadDir}`);
-                } catch (mkdirError: unknown) {
-                    const errorMessage = mkdirError instanceof Error ? mkdirError.message : 'Unknown error occurred';
-                    this.logger.error(`Failed to create upload directory: ${errorMessage}`);
-                    throw mkdirError;
-                }
-            } else {
-                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-                this.logger.error(`Failed to access upload directory: ${errorMessage}`);
-                throw error;
-            }
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+            this.logger.error(`Failed to ensure upload directory exists: ${errorMessage}`);
+            throw error;
         }
     }
 

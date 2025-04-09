@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { CHAT_ROOM_MESSAGES, MESSAGE_ID_CONFIG } from '@app/constants/chat.constants';
-import { DisplayChatMessage, SystemMessage } from '@app/interfaces/chat.interface';
+import { DisplayChatMessage, SystemMessage } from '@app/interfaces/communication/chat.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomSocketService } from '@app/services/chat-room-socket/chat-room-socket.service';
 import { MessageType } from '@app/types/chat.type';

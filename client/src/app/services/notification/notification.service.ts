@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 
 @Injectable({
     providedIn: 'root',

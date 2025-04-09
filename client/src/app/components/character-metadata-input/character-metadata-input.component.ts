@@ -1,13 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, WritableSignal, computed, effect, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CHARACTER_NAME_CONSTRAINTS, CHARACTER_NAME_MAX_LENGTH, CHARACTER_NAME_MIN_LENGTH } from '@app/constants/character-config.constants';
 import { CHARACTER_NAME_ERRORS } from '@app/constants/character-ui.constants';
 import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messages.constants';
 import { ValidationErrorType } from '@app/enums/validation.enum';
-import { NameForm } from '@app/interfaces/player.interface';
-import { CharacterInputValidationError } from '@app/interfaces/validation.interface';
+import { CharacterInputValidationError } from '@app/interfaces/core/validation.interface';
+import { NameForm } from '@app/interfaces/session/form.interface';
 import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 
 @Component({
@@ -28,18 +28,17 @@ export class CharacterMetadataInputComponent {
     readonly isNameDisabled = computed(() => this.characterBuilderService.isCharacterLocked());
     readonly isNameValid = computed(() => this.characterBuilderService.isNameValid());
     readonly nameLength = computed(() => this.nameLengthSignal());
-
     readonly form: FormGroup<NameForm>;
-
-    private readonly characterBuilderService = inject(CharacterBuilderService);
-    private readonly fb = inject(FormBuilder);
-    private readonly destroyRef = inject(DestroyRef);
 
     private readonly errorsSignal: WritableSignal<CharacterInputValidationError[]> = signal([]);
     private readonly isInvalidSignal: WritableSignal<boolean> = signal(false);
     private readonly nameLengthSignal: WritableSignal<number> = signal(0);
 
-    constructor() {
+    constructor(
+        private readonly characterBuilderService: CharacterBuilderService,
+        private readonly fb: FormBuilder,
+        private readonly destroyRef: DestroyRef,
+    ) {
         this.form = this.initializeForm();
         this.setupFormSubscriptions();
         this.setupFormLocking();
@@ -71,14 +70,6 @@ export class CharacterMetadataInputComponent {
 
         const controlErrors = control.errors;
 
-        if (control.value?.includes(' ')) {
-            errors.push({
-                type: ValidationErrorType.ContainsSpace,
-                message: CHARACTER_NAME_ERRORS[ValidationErrorType.ContainsSpace],
-            });
-            return;
-        }
-
         Object.values(ValidationErrorType).forEach((errorType) => {
             if (errorType in controlErrors) {
                 errors.push({
@@ -105,7 +96,6 @@ export class CharacterMetadataInputComponent {
                     Validators.minLength(CHARACTER_NAME_CONSTRAINTS.minLength),
                     Validators.maxLength(CHARACTER_NAME_CONSTRAINTS.maxLength),
                     Validators.pattern(CHARACTER_NAME_CONSTRAINTS.pattern),
-                    Validators.pattern(CHARACTER_NAME_CONSTRAINTS.noSpacesPattern),
                     this.noSpacesValidator.bind(this),
                 ],
                 nonNullable: true,

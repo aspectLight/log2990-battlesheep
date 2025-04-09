@@ -1,8 +1,8 @@
 import { AUTO_STYLE } from '@angular/animations';
 import { Injectable, Injector, OnDestroy, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, LAYER_STACK_ORDER, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
-import { CanvasLayers } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasLayers } from '@app/interfaces/ui/canvas.interface';
 import { AvatarRendererService } from '@app/services/avatar-renderer/avatar-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer/edge-highlight-renderer.service';

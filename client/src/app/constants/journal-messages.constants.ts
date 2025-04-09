@@ -1,9 +1,13 @@
-import { AttackDetails, CombatMessageParams } from '@app/interfaces/journal.interface';
+import { CombatMessageParams } from '@app/interfaces/combat/commentary.interface';
+import { AttackDetails } from '@app/interfaces/combat/dice.interface';
 import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
 
 export const DEFAULT_DICE_SIDES = 4;
 export const ENHANCED_DICE_SIDES = 6;
 export const DICE_EMOJI = '🎲';
+
+export const GAME_END_DELAY = 500;
+export const COMBAT_COMPLETION_DELAY = 250;
 
 const formatAttackDetails = (details: AttackDetails): string => {
     const { attackBase, attackRoll, attackSides, defenseBase, defenseRoll, defenseSides, isSuccess } = details;

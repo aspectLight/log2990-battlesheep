@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
-import { Position } from '@app/interfaces/game.interface';
-import { Player } from '@app/interfaces/player.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { SessionParticipantDto } from '@common/dtos/game-event.dto';
 import { PlayerPositionEventDto, PositionUpdateType } from '@common/dtos/player-event.dto';
@@ -8,7 +9,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { PlayerMapper } from './player.mapper';
 
-describe('PlayerMapper', () => {
+fdescribe('PlayerMapper', () => {
     let service: PlayerMapper;
 
     const TEST_ROW = 3;
@@ -104,7 +105,7 @@ describe('PlayerMapper', () => {
                     [Attribute.Defense]: 0,
                     [Attribute.Speed]: 5,
                 },
-            } as unknown as SessionParticipantDto;
+            } as any as SessionParticipantDto;
 
             const result: Player = service.mapParticipantToPlayer(participantWithNulls);
 

@@ -3,7 +3,7 @@ import { NOTIFICATION_TEXT } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationContextType } from '@app/enums/notification.enum';
 import { hasPlayerId, hasPlayersList } from '@app/guards/player-event.guard';
-import { RoomEvent } from '@app/interfaces/session.interface';
+import { RoomEvent } from '@app/interfaces/session/room.interface';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { ParticipantMapperService } from '@app/services/participant-mapper/participant-mapper.service';
@@ -16,6 +16,13 @@ import {
     WaitingRoomPlayerDto,
 } from '@common/dtos/room-event.dto';
 import { Observable, Subject } from 'rxjs';
+
+const PLAYER_KICKED_NOTIFICATION = {
+    title: 'Expulsé de la salle',
+    message: NOTIFICATION_TEXT.removedByAdmin,
+    route: ROUTES.home,
+    contextType: NotificationContextType.Admin,
+};
 
 @Injectable({
     providedIn: 'root',
@@ -76,23 +83,42 @@ export class LobbyEventsService {
         const hostId = this.lobbyState.hostId();
         if (!currentId || !hostId) return;
 
-        if (hasPlayerId(event) && event.playerId === currentId) {
-            this.lobbyState.resetRoomState();
-
-            this.notificationNavigation.showWarningAndNavigate(
-                'Expulsé de la salle',
-                NOTIFICATION_TEXT.removedByAdmin,
-                ROUTES.home,
-                NotificationContextType.Admin,
-            );
+        if (this.isCurrentPlayerKicked(event, currentId)) {
+            this.handleCurrentPlayerKicked();
             return;
         }
 
-        if (hostId === event.playerId) {
-            this.lobbyState.resetRoomState();
+        if (this.isHostKicked(event, hostId)) {
+            this.handleHostKicked();
             return;
         }
 
+        this.handleOtherPlayerKicked(event);
+    }
+
+    private isCurrentPlayerKicked(event: PlayerKickedNotificationDto, currentId: string): boolean {
+        return hasPlayerId(event) && event.playerId === currentId;
+    }
+
+    private isHostKicked(event: PlayerKickedNotificationDto, hostId: string): boolean {
+        return hostId === event.playerId;
+    }
+
+    private handleCurrentPlayerKicked(): void {
+        this.lobbyState.resetRoomState();
+        this.notificationNavigation.showWarningAndNavigate(
+            PLAYER_KICKED_NOTIFICATION.title,
+            PLAYER_KICKED_NOTIFICATION.message,
+            PLAYER_KICKED_NOTIFICATION.route,
+            PLAYER_KICKED_NOTIFICATION.contextType,
+        );
+    }
+
+    private handleHostKicked(): void {
+        this.lobbyState.resetRoomState();
+    }
+
+    private handleOtherPlayerKicked(event: PlayerKickedNotificationDto): void {
         if (hasPlayersList(event)) {
             this.updatePlayersFromEvent(event.players);
         }

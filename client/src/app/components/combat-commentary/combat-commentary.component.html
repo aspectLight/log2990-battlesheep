@@ -5,14 +5,14 @@
         <div class="commentary-message" [ngClass]="getMessageClass(message.category, message)">
             <div class="message-header">
                 <span class="category-icon-wrapper">
-                    <i class="{{ getCategoryIcon(message.category) }}"></i>
+                    <i [class]="getCategoryIcon(message.category)" aria-hidden="true"></i>
                 </span>
                 <span class="category-label">{{ getCategoryDisplayName(message.category) }}</span>
                 <span class="message-timestamp">{{ formatTimestamp(message.timestamp) }}</span>
             </div>
             <div class="message-content">
                 <span class="message-icon-wrapper">
-                    <i class="{{ getMessageIcon(message) }}"></i>
+                    <i [class]="getMessageIcon(message)" aria-hidden="true"></i>
                 </span>
                 <span class="message-text">{{ message.text }}</span>
             </div>

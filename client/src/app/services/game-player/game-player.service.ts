@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
-import { Position } from '@app/interfaces/game.interface';
-import { Player } from '@app/interfaces/player.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
+
 import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { PlayerMapper } from '@app/services/player-mapper/player.mapper';
@@ -15,6 +16,9 @@ import {
     PlayerPositionEventDto,
 } from '@common/dtos/player-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
+
+type PlayerUpdateFunction = (player: Player) => Player;
+type PlayerPostUpdateFunction = (player: Player) => boolean;
 
 @Injectable({
     providedIn: 'root',
@@ -157,95 +161,71 @@ export class GamePlayerService implements OnDestroy {
     }
 
     private handlePositionUpdate(event: PlayerPositionEventDto): void {
-        const currentPlayers = this.players();
-        const player = currentPlayers.find((p) => p.id === event.playerId);
-
-        if (!player) return;
-
-        const oldPosition = player.position;
         const newPosition = this.playerMapper.mapPositionEventToPosition(event);
 
-        const updatedPlayers = currentPlayers.map((p) => (p.id === event.playerId ? { ...p, position: newPosition } : p));
-        this.players.set(updatedPlayers);
-
-        const currentDirtyPositions = new Set(this.dirtyPositions());
-        currentDirtyPositions.add(oldPosition);
-        currentDirtyPositions.add(newPosition);
-        this.dirtyPositions.set(currentDirtyPositions);
+        this.updatePlayerProperty(
+            event.playerId,
+            (player) => ({ ...player, position: newPosition }),
+            (player) => {
+                const oldPosition = player.position;
+                this.markPositionsAsDirty([oldPosition, newPosition]);
+                return true;
+            },
+        );
     }
 
     private handlePlayerAbandonment(event: PlayerAbandonmentEventDto): void {
-        const currentPlayers = this.players();
-        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
-
-        if (playerIndex === -1) return;
-
-        const playerPosition = currentPlayers[playerIndex].position;
-
-        const updatedPlayers = [...currentPlayers];
-        updatedPlayers[playerIndex] = {
-            ...updatedPlayers[playerIndex],
-            hasAbandoned: true,
-        };
-
-        this.players.set(updatedPlayers);
-
-        const currentDirtyPositions = new Set(this.dirtyPositions());
-        currentDirtyPositions.add(playerPosition);
-        this.dirtyPositions.set(currentDirtyPositions);
+        this.updatePlayerProperty(
+            event.playerId,
+            (player) => ({ ...player, hasAbandoned: true }),
+            (player) => {
+                this.markPositionsAsDirty([player.position]);
+                return true;
+            },
+        );
     }
 
     private handleAttributeUpdate(event: PlayerAttributeUpdatedEventDto): void {
-        const currentPlayers = this.players();
-        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
-
-        if (playerIndex === -1) return;
-
-        const updatedPlayers = [...currentPlayers];
-        const player = updatedPlayers[playerIndex];
-
-        updatedPlayers[playerIndex] = {
+        this.updatePlayerProperty(event.playerId, (player) => ({
             ...player,
             attributes: {
                 ...player.attributes,
                 [event.attributeType]: event.newValue,
             },
-        };
-
-        this.players.set(updatedPlayers);
+        }));
     }
 
     private handleActionsPerRoundChange(event: PlayerActionsPerRoundUpdatedEventDto): void {
-        const currentPlayers = this.players();
-        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
-
-        if (playerIndex === -1) return;
-
-        const updatedPlayers = [...currentPlayers];
-        const player = updatedPlayers[playerIndex];
-
-        updatedPlayers[playerIndex] = {
-            ...player,
-            actionsPerRound: event.newValue,
-        };
-
-        this.players.set(updatedPlayers);
+        this.updatePlayerProperty(event.playerId, (player) => ({ ...player, actionsPerRound: event.newValue }));
     }
 
     private handleCombatWinsUpdate(event: CombatWinsUpdatedDto): void {
-        const currentPlayers = this.players();
-        const playerIndex = currentPlayers.findIndex((p) => p.id === event.playerId);
+        this.updatePlayerProperty(event.playerId, (player) => ({ ...player, combatsWon: event.newValue }));
+    }
 
-        if (playerIndex === -1) return;
+    private updatePlayerProperty(playerId: string, updateFn: PlayerUpdateFunction, postUpdateFn?: PlayerPostUpdateFunction): boolean {
+        const currentPlayers = this.players();
+        const playerIndex = currentPlayers.findIndex((p) => p.id === playerId);
+
+        if (playerIndex === -1) return false;
+
+        const player = currentPlayers[playerIndex];
+        const updatedPlayer = updateFn(player);
 
         const updatedPlayers = [...currentPlayers];
-        const player = updatedPlayers[playerIndex];
-
-        updatedPlayers[playerIndex] = {
-            ...player,
-            combatsWon: event.newValue,
-        };
-
+        updatedPlayers[playerIndex] = updatedPlayer;
         this.players.set(updatedPlayers);
+
+        if (postUpdateFn) {
+            return postUpdateFn(player);
+        }
+
+        return true;
+    }
+
+    private markPositionsAsDirty(positions: Position[]): void {
+        const currentDirtyPositions = new Set(this.dirtyPositions());
+        positions.forEach((position) => currentDirtyPositions.add(position));
+        this.dirtyPositions.set(currentDirtyPositions);
     }
 }

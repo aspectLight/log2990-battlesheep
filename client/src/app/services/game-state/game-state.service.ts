@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Player } from '@app/interfaces/player.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';

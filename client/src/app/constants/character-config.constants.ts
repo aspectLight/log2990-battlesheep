@@ -1,4 +1,4 @@
-import { CharacterSessionBuilder } from '@app/interfaces/player.interface';
+import { CharacterSessionBuilder } from '@app/interfaces/player/character.interface';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 

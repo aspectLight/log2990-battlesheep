@@ -1,9 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewChecked, AfterViewInit, Component, ElementRef, inject, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewChecked, AfterViewInit, Component, computed, ElementRef, inject, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ChatMessageComponent } from '@app/components/chat-message/chat-message.component';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
+
+const MAX_MESSAGE_LENGTH = 200;
+const MESSAGE_NEAR_LIMIT_THRESHOLD = 180;
 
 @Component({
     selector: 'app-chat-room',
@@ -15,9 +18,11 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
     @ViewChild('chatMessages') private readonly messagesContainer: ElementRef;
 
     message: string = '';
-    readonly chatService = inject(ChatRoomService);
-    readonly messages = this.chatService.messages;
+    readonly messages = computed(() => this.chatService.messages());
+    readonly maxMessageLength = MAX_MESSAGE_LENGTH;
+    readonly messageNearLimitThreshold = MESSAGE_NEAR_LIMIT_THRESHOLD;
 
+    private readonly chatService = inject(ChatRoomService);
     private shouldAutoScroll = true;
     private mutationObserver: MutationObserver;
 
@@ -42,7 +47,8 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
     }
 
     sendMessage(): void {
-        if (this.chatService.sendMessage(this.message)) {
+        const hasContent = this.message.trim().length > 0;
+        if (hasContent && this.chatService.sendMessage(this.message)) {
             this.message = '';
             this.shouldAutoScroll = true;
         }
@@ -57,8 +63,8 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
 
     private setupScrollListener(): void {
         if (this.messagesContainer) {
-            this.messagesContainer.nativeElement.addEventListener('scroll', () => {
-                const element = this.messagesContainer.nativeElement;
+            const element = this.messagesContainer.nativeElement;
+            element.addEventListener('scroll', () => {
                 const isAtBottom = element.scrollHeight - element.scrollTop - element.clientHeight <= 1;
                 this.shouldAutoScroll = isAtBottom;
             });
@@ -67,13 +73,14 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
 
     private observeContentChanges(): void {
         if (this.messagesContainer) {
+            const element = this.messagesContainer.nativeElement;
             this.mutationObserver = new MutationObserver(() => {
                 if (this.shouldAutoScroll) {
                     this.scrollToBottom();
                 }
             });
 
-            this.mutationObserver.observe(this.messagesContainer.nativeElement, {
+            this.mutationObserver.observe(element, {
                 childList: true,
                 subtree: true,
             });

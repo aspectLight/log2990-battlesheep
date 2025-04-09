@@ -20,7 +20,7 @@ $blue-dark: #0d47a1;
 // Main grid layout
 .game-edition-page {
     display: grid;
-    grid-template-columns: minmax(300px, 1.5fr) 2fr minmax(300px, 1.5fr);
+    grid-template-columns: minmax(250px, 1fr) 3fr minmax(250px, 1fr);
     grid-template-rows: 1fr;
     grid-template-areas: 'left-panel canvas right-panel';
     gap: 10px;
@@ -70,10 +70,12 @@ app-edition-canvas {
     grid-area: canvas;
     justify-self: center;
     align-self: center;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
 }
 
 // Right panel containing controls
@@ -134,9 +136,10 @@ app-edition-canvas {
 // Button container
 .button-container {
     display: flex;
-    align-items: center;
-    gap: $spacing-large;
-    padding: $spacing-large;
+    flex-direction: column;
+    align-items: stretch;
+    gap: $spacing-medium;
+    padding: $spacing-medium;
 }
 
 // Validation container
@@ -148,14 +151,17 @@ app-edition-canvas {
 .action-button {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: $spacing-medium;
     border: none;
     border-radius: $border-radius;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
-    padding: $spacing-medium $spacing-large;
+    padding: $spacing-medium;
+    margin-bottom: $spacing-small;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    width: 100%;
 
     .material-icons {
         font-size: 18px;

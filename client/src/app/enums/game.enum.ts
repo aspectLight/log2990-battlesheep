@@ -21,17 +21,3 @@ export enum MouseButton {
     Left = 0,
     Right = 2,
 }
-
-export enum PlayerMovementState {
-    Idle = 'IDLE',
-    Moving = 'MOVING',
-}
-
-export enum KeyboardKey {
-    D = 'd',
-}
-
-export enum CommunicationTab {
-    Chat = 'chat',
-    Journal = 'journal',
-}

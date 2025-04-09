@@ -9,7 +9,7 @@ export interface CombatState {
     attackerId: string;
     /** @property ID of the player being attacked */
     defenderId: string;
-    /** @property Remaining evasion attempts per player */
+    /** @property Remaining evasion attempts */
     evasionAttemptsLeft: Record<string, number>;
     /** @property Current turn of the combat */
     combatTurn: CombatTurn;

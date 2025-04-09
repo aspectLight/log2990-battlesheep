@@ -1,19 +1,18 @@
 import { Injectable } from '@angular/core';
-import { TerrainTile, WorldObject } from '@app/interfaces/game.interface';
-import { GridCoordinate } from '@app/interfaces/gameplay-action.interface';
+import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
+import { WorldObject } from '@app/interfaces/game/game-state.interface';
+import { TerrainContext, TerrainTile } from '@app/interfaces/game/terrain.interface';
+import { PathResult } from '@app/interfaces/movement/path.interface';
 import {
     NeighborExplorationParams,
-    PathReconstructionParams,
-    PathResult,
-    PathSearchParams,
     PathfindingData,
+    PathReconstructionParams,
+    PathSearchParams,
     PositionValidationParams,
     QueueItem,
     ShortestPathParams,
-    TerrainContext,
-} from '@app/interfaces/movement.interface';
-import { SessionParticipant } from '@app/interfaces/player.interface';
-
+} from '@app/interfaces/movement/pathfinding.interface';
+import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { PathAnalyzerService } from '@app/services/path-analyzer/path-analyzer.service';
 
 @Injectable({

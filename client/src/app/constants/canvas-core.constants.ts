@@ -1,8 +1,10 @@
-import { CanvasContainerConfig, DragDataTransfer } from '@app/interfaces/canvas.interface';
-import { ItemTrackingConfig } from '@app/interfaces/game.interface';
+import { DragDataTransfer } from '@app/interfaces/core/base.interface';
+import { CanvasContainerConfig } from '@app/interfaces/core/dimensions.interface';
+import { ItemTrackingConfig } from '@app/interfaces/game/item.interface';
 import { PathRenderOptions, TileRenderOptions } from '@app/types/canvas.type';
 
-export const CANVAS_DIMENSION_PX = 600;
+export const CANVAS_DIMENSION_PX = 750;
+export const GAME_CANVAS_DIMENSION_PX = 700;
 
 export const DOM_ELEMENT_TYPES = {
     div: 'div',

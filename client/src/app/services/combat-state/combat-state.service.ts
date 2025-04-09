@@ -1,7 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { ACTION_RESULT_DISPLAY_DURATION } from '@app/constants/combat.constants';
-import { ActionResult, CombatParticipant, CombatState } from '@app/interfaces/combat';
-import { Player } from '@app/interfaces/player.interface';
+import { ActionResult } from '@app/interfaces/combat/action.interface';
+import { CombatParticipant, CombatState } from '@app/interfaces/combat/combat-state.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';

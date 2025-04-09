@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 
-import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { BoardConfig, Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardConfig } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dtos/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';

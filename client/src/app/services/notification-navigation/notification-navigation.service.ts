@@ -9,7 +9,7 @@ import {
     WARNING_NOTIFICATION_CONFIG,
 } from '@app/constants/notification.constants';
 import { NotificationContextType } from '@app/enums/notification.enum';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 

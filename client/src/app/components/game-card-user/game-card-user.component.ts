@@ -4,7 +4,7 @@ import { ErrorMessageComponent } from '@app/components/error-message/error-messa
 import { GameCardComponent } from '@app/components/game-card/game-card.component';
 import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/game-state.constants';
 import { GameError } from '@app/enums/game.enum';
-import { GameDisplay } from '@app/interfaces/game.interface';
+import { GameDisplay } from '@app/interfaces/game/game-state.interface';
 
 @Component({
     selector: 'app-game-card-user',

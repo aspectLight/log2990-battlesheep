@@ -1,10 +1,10 @@
 import { signal, WritableSignal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
-import { CellDimensions } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CellDimensions } from '@app/interfaces/core/dimensions.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 
-import { GameSizeConverter } from '@app/utils/game-size.converter';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
 import { Subject } from 'rxjs';
 
 export class BaseRenderer {
@@ -27,7 +27,7 @@ export class BaseRenderer {
     }
 
     get cellSize(): number {
-        return CANVAS_DIMENSION_PX / GameSizeConverter.toNumber(this.boardService.gameSize());
+        return CANVAS_DIMENSION_PX / GAME_SIZE_MAP[this.boardService.gameSize()];
     }
 
     destroy(): void {
@@ -54,7 +54,7 @@ export class BaseRenderer {
 
     validatePosition(position: Position): void {
         const { row, col } = position;
-        const gridSize = GameSizeConverter.toNumber(this.boardService.gameSize());
+        const gridSize = GAME_SIZE_MAP[this.boardService.gameSize()];
         if (row < 0 || col < 0 || row >= gridSize || col >= gridSize) {
             throw new Error(`Invalid position: ${JSON.stringify(position)}`);
         }
@@ -175,7 +175,7 @@ export class BaseRenderer {
         }
         const canvasWidth = this._canvas.width;
         const canvasHeight = this._canvas.height;
-        const gridSize = GameSizeConverter.toNumber(this.boardService.gameSize());
+        const gridSize = GAME_SIZE_MAP[this.boardService.gameSize()];
         const cellWidth = canvasWidth / gridSize;
         const cellHeight = canvasHeight / gridSize;
         const x = position.col * cellWidth;

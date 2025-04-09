@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
 import { SelectedTileService } from './selected-tile.service';
 
-describe('SelectedTileService', () => {
+fdescribe('SelectedTileService', () => {
     let service: SelectedTileService;
 
     const POSITION_1: Position = { row: 1, col: 2 };

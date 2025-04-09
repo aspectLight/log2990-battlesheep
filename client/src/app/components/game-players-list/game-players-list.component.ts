@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewChecked, AfterViewInit, Component, ElementRef, Signal, ViewChild, inject } from '@angular/core';
+import { AfterViewChecked, AfterViewInit, Component, ElementRef, Signal, ViewChild, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { GamePlayerDisplayComponent } from '@app/components/game-player-display/game-player-display.component';
-import { Player } from '@app/interfaces/player.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 
@@ -15,13 +15,13 @@ import { GameStateService } from '@app/services/game-state/game-state.service';
 export class GamePlayersListComponent implements AfterViewInit, AfterViewChecked {
     @ViewChild('playersContent') private readonly playersContainer: ElementRef;
 
-    readonly gamePlayerService = inject(GamePlayerService);
-    readonly gameState = inject(GameStateService);
+    readonly players: Signal<Player[]> = computed(() => this.gamePlayerService.players());
+    readonly currentPlayerId: Signal<string | undefined> = computed(() => this.gameState.currentPlayerId());
+    readonly myPlayerId: Signal<string | null> = computed(() => this.gameState.myPlayerId());
+    readonly adminId: Signal<string | undefined> = computed(() => this.gameState.adminId());
 
-    readonly players: Signal<Player[]> = this.gamePlayerService.players;
-    readonly currentPlayerId: Signal<string | undefined> = this.gameState.currentPlayerId;
-    readonly myPlayerId: Signal<string | null> = this.gameState.myPlayerId;
-    readonly adminId: Signal<string | undefined> = this.gameState.adminId;
+    private readonly gamePlayerService = inject(GamePlayerService);
+    private readonly gameState = inject(GameStateService);
 
     ngAfterViewInit(): void {
         this.checkForOverflow();
@@ -35,12 +35,7 @@ export class GamePlayersListComponent implements AfterViewInit, AfterViewChecked
         if (this.playersContainer) {
             const element = this.playersContainer.nativeElement;
             const isOverflowing = element.scrollHeight > element.clientHeight;
-
-            if (isOverflowing) {
-                element.classList.add('overflowing');
-            } else {
-                element.classList.remove('overflowing');
-            }
+            element.classList.toggle('overflowing', isOverflowing);
         }
     }
 }

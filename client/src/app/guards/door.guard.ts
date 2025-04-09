@@ -1,4 +1,4 @@
-import { CanvasTile } from '@app/interfaces/canvas.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
 export function isDoor(tile: CanvasTile): boolean {

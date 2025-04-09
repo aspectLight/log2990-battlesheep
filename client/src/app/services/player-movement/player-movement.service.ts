@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { GridCoordinate, MovementPathValidationResult, WorldMapData } from '@app/interfaces/game.interface';
-import { MovementCalculationParams, MovementOptions, PathFindParams } from '@app/interfaces/movement.interface';
+import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
+import { WorldMapData } from '@app/interfaces/game/game-state.interface';
+import { MovementPathValidationResult } from '@app/interfaces/movement/path.interface';
+import { MovementCalculationParams, MovementOptions, PathFindParams } from '@app/interfaces/movement/pathfinding.interface';
 import { MovementCalculatorService } from '@app/services/movement-calculator/movement-calculator.service';
 import { Attribute } from '@common/enums/attribute.enum';
 

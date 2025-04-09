@@ -1,9 +1,9 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { UNKNOWN_PLAYER_NAME } from '@app/constants/chat.constants';
 import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
-import { JOURNAL_MESSAGES } from '@app/constants/journal-messages.constants';
+import { COMBAT_COMPLETION_DELAY, GAME_END_DELAY, JOURNAL_MESSAGES } from '@app/constants/journal-messages.constants';
 import { JournalEventType } from '@app/enums/journal.enum';
-import { JournalEntry } from '@app/interfaces/journal.interface';
+import { JournalEntry } from '@app/interfaces/communication/journal.interface';
 import { DebugModeSocketService } from '@app/services/debug-mode-socket/debug-mode-socket.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
@@ -103,12 +103,14 @@ export class GameJournalService implements OnDestroy {
 
     private setupGameEndedListener(): void {
         this.socketClient.on(GameSocketEvent.GameEnded, (data: EventPayloadMap[typeof GameSocketEvent.GameEnded]) => {
-            const isCurrentPlayerWinner = data.winnerId === this.getMyPlayerIdOrDefault();
-            if (isCurrentPlayerWinner) {
-                this.addEntry(JournalEventType.GameEnd, JOURNAL_MESSAGES.gameEnd.youWon);
-            } else {
-                this.addEntry(JournalEventType.GameEnd, JOURNAL_MESSAGES.gameEnd.playerWon(this.getPlayerNameById(data.winnerId)));
-            }
+            setTimeout(() => {
+                const isCurrentPlayerWinner = data.winnerId === this.getMyPlayerIdOrDefault();
+                if (isCurrentPlayerWinner) {
+                    this.addEntry(JournalEventType.GameEnd, JOURNAL_MESSAGES.gameEnd.youWon);
+                } else {
+                    this.addEntry(JournalEventType.GameEnd, JOURNAL_MESSAGES.gameEnd.playerWon(this.getPlayerNameById(data.winnerId)));
+                }
+            }, GAME_END_DELAY);
         });
     }
 
@@ -151,8 +153,10 @@ export class GameJournalService implements OnDestroy {
 
     private setupCombatCompletedListener(): void {
         this.socketClient.on(CombatSocketEvent.Completed, (data: EventPayloadMap[typeof CombatSocketEvent.Completed]) => {
-            const message = this.messageHandlers.getCombatEndMessage(this.getMyPlayerIdOrDefault(), data, this.getPlayerNameById.bind(this));
-            this.addEntry(JournalEventType.FightEnd, message);
+            setTimeout(() => {
+                const message = this.messageHandlers.getCombatEndMessage(this.getMyPlayerIdOrDefault(), data, this.getPlayerNameById.bind(this));
+                this.addEntry(JournalEventType.FightEnd, message);
+            }, COMBAT_COMPLETION_DELAY);
         });
     }
 

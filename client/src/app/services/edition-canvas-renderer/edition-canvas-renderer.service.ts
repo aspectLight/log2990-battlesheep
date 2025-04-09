@@ -1,7 +1,6 @@
 import { Injectable, Injector, OnDestroy, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
 
 import {
-    CANVAS_DIMENSION_PX,
     DOM_ELEMENT_TYPES,
     DYNAMIC_STYLE_VALUE,
     EXPORT_IMAGE_FORMAT,
@@ -9,8 +8,9 @@ import {
     LAYER_STACK_ORDER,
     STANDARD_CONTEXT_TYPE,
 } from '@app/constants/canvas-core.constants';
-import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { EditionCanvasLayers } from '@app/interfaces/ui/canvas.interface';
+
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { ItemRendererService } from '@app/services/item-renderer/item-renderer.service';
 import { TileRendererService } from '@app/services/tile-renderer/tile-renderer.service';
@@ -104,8 +104,6 @@ export class EditionCanvasRendererService implements OnDestroy {
         if (!interactionContext) {
             throw new Error('Could not get canvas context');
         }
-        interactionCanvas.width = CANVAS_DIMENSION_PX;
-        interactionCanvas.height = CANVAS_DIMENSION_PX;
         interactionCanvas.style.zIndex = LAYER_STACK_ORDER.highlight.toString();
         interactionCanvas.style.pointerEvents = DYNAMIC_STYLE_VALUE;
         this.interactionCanvas = interactionCanvas;

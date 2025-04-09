@@ -3,8 +3,8 @@ import { Component, OnDestroy, OnInit, ViewChild, effect, inject, signal } from 
 import { MatIconModule } from '@angular/material/icon';
 import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
 import { GameJournalComponent } from '@app/components/game-journal/game-journal.component';
-import { CommunicationTab } from '@app/enums/game.enum';
-import { JournalEntry } from '@app/interfaces/journal.interface';
+import { CommunicationTab } from '@app/enums/journal.enum';
+import { JournalEntry } from '@app/interfaces/communication/journal.interface';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { Subject, takeUntil } from 'rxjs';
@@ -13,7 +13,6 @@ import { Subject, takeUntil } from 'rxjs';
     selector: 'app-game-communication',
     templateUrl: './game-communication.component.html',
     styleUrls: ['./game-communication.component.scss'],
-    standalone: true,
     imports: [CommonModule, ChatRoomComponent, GameJournalComponent, MatIconModule],
 })
 export class GameCommunicationComponent implements OnInit, OnDestroy {

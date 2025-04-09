@@ -17,8 +17,10 @@ $door-color: #2196f3;
 .action-button {
     display: flex;
     flex-direction: column;
-    width: 100%;
+    width: 80px;
+    height: 80px;
     padding: $spacing-medium;
+    margin-right: $spacing-medium;
     margin-bottom: $spacing-small;
     border: 1px solid $border-color;
     border-radius: $border-radius;
@@ -70,8 +72,11 @@ $door-color: #2196f3;
 
 .action-content {
     display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
     width: 100%;
+    height: 100%;
     gap: $spacing-medium;
 }
 
@@ -81,14 +86,14 @@ $door-color: #2196f3;
     align-items: center;
     background: $panel-bg-color;
     border-radius: 50%;
-    min-width: 36px;
-    height: 36px;
+    min-width: 28px;
+    height: 28px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
     flex-shrink: 0;
     border: 1px solid $border-color;
 
     i.material-icons {
-        font-size: 18px;
+        font-size: 16px;
         color: $title-color;
     }
 }
@@ -96,32 +101,17 @@ $door-color: #2196f3;
 .action-details {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    text-align: center;
     min-width: 0;
     flex: 1;
-    gap: $spacing-small;
 }
 
 .action-label {
     font-weight: 600;
-    font-size: 0.9rem;
-    color: $title-color;
-}
-
-.action-position {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-
-    .position-icon {
-        font-size: 12px;
-        color: $text-color;
-    }
-}
-
-.position-badge {
-    font-family: 'Roboto Mono', monospace;
     font-size: 0.75rem;
-    color: $text-color;
+    color: $title-color;
+    line-height: 1.2;
 }
 
 .attack-action {

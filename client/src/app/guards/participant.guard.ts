@@ -1,4 +1,4 @@
-import { CompleteLobbyParticipant } from '@app/interfaces/player.interface';
+import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.interface';
 import { LobbyParticipant } from '@app/types/lobby.type';
 
 export function isCompleteParticipant(participant: LobbyParticipant): participant is CompleteLobbyParticipant {

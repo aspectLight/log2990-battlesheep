@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, Signal, inject } from '@angular/core';
+import { Component, OnInit, Signal, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
-import { Player } from '@app/interfaces/player.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { HoverPathService } from '@app/services/hover-path/hover-path.service';
 
@@ -17,11 +17,11 @@ import { Avatar } from '@common/enums/avatar.enum';
 })
 export class GamePlayerPanelComponent implements OnInit {
     readonly attributeEnum = Attribute;
-    readonly gameState = inject(GameStateService);
-    readonly hoverPathService = inject(HoverPathService);
-    readonly myPlayer: Signal<Player | undefined> = this.gameState.myPlayer;
-    readonly movementCost: Signal<number | null> = this.hoverPathService.currentPathCost;
+    readonly myPlayer: Signal<Player | undefined> = computed(() => this.gameState.myPlayer());
+    readonly movementCost: Signal<number | null> = computed(() => this.hoverPathService.currentPathCost());
 
+    private readonly gameState = inject(GameStateService);
+    private readonly hoverPathService = inject(HoverPathService);
     private readonly attributeClasses: Record<Attribute, string> = {
         [Attribute.Health]: 'health',
         [Attribute.Speed]: 'speed',

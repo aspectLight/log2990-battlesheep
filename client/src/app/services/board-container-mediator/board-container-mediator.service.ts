@@ -3,10 +3,13 @@ import { BoardStateService } from '@app/services/board-state/board-state.service
 import { v4 as uuidv4 } from 'uuid';
 
 import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
-import { BoardConfig, ContainerConfig, ContainerItem, GameEditionConfig, Position } from '@app/interfaces/game.interface';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardConfig } from '@app/interfaces/game/board.interface';
+import { GameEditionConfig } from '@app/interfaces/game/game-config.interface';
+import { ContainerConfig, ContainerItem } from '@app/interfaces/game/item.interface';
 import { ContainerService } from '@app/services/container/container.service';
 import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
-import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
@@ -125,7 +128,7 @@ export class BoardContainerMediator {
 
     private findNearestValidPosition(targetPosition: Position): Position | null {
         const maxDistance = 2;
-        const gridSize = GameSizeConverter.toNumber(this.boardStateService.gameSize());
+        const gridSize = GAME_SIZE_MAP[this.boardStateService.gameSize()];
         return this.findValidPositionInRange(targetPosition, maxDistance, gridSize);
     }
 

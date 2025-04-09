@@ -7,7 +7,7 @@ import {
     EDGE_HIGHLIGHT_PULSE_FREQUENCY,
     EDGE_HIGHLIGHT_WIDTH,
 } from '@app/constants/canvas-renderers.constants';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { Observable, Subject, Subscription } from 'rxjs';

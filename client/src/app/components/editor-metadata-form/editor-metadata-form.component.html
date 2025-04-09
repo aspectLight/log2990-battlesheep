@@ -22,8 +22,8 @@
 } @else {
 <div class="draggable-items-container">
     <div class="items-header">
-        <i class="material-icons">edit</i>
-        Game Information
+        <i class="material-icons" aria-hidden="true">edit</i>
+        Informations sur le jeu
     </div>
     <form [formGroup]="form" class="metadata-form">
         <div class="form-group">
@@ -33,7 +33,7 @@
                     id="name"
                     type="text"
                     formControlName="name"
-                    [class.invalid]="(validation$ | async)?.name?.valid === false"
+                    [class.invalid]="isNameInvalid$ | async"
                     [maxlength]="nameMaxLength"
                     aria-describedby="name-counter name-errors"
                 />
@@ -54,7 +54,7 @@
                 <textarea
                     id="description"
                     formControlName="description"
-                    [class.invalid]="(validation$ | async)?.description?.valid === false"
+                    [class.invalid]="isDescriptionInvalid$ | async"
                     [maxlength]="descriptionMaxLength"
                     rows="2"
                     aria-describedby="description-counter description-errors"

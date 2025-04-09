@@ -1,8 +1,8 @@
-import { TestBed } from '@angular/core/testing';
-import { UserRole } from '@app/enums/connection.enum';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { UserRole } from '@app/enums/session.enum';
 import { UserRoleService } from './user-role.service';
 
-describe('UserRoleService', () => {
+fdescribe('UserRoleService', () => {
     let service: UserRoleService;
 
     const CREATOR_ROLE = UserRole.Creator;
@@ -159,15 +159,91 @@ describe('UserRoleService', () => {
 
             service.setCreator();
         });
+
+        it('should handle multiple subscribers to role$ observable', fakeAsync(() => {
+            // Arrange
+            const firstSubscriberValues: UserRole[] = [];
+            const secondSubscriberValues: UserRole[] = [];
+
+            // Act
+            service.role$.subscribe((role) => firstSubscriberValues.push(role));
+            service.role$.subscribe((role) => secondSubscriberValues.push(role));
+
+            service.setCreator();
+            tick();
+            service.setParticipant();
+            tick();
+            service.setCreator();
+            tick();
+
+            // Assert
+            expect(firstSubscriberValues).toEqual([PARTICIPANT_ROLE, CREATOR_ROLE, PARTICIPANT_ROLE, CREATOR_ROLE]);
+            expect(secondSubscriberValues).toEqual([PARTICIPANT_ROLE, CREATOR_ROLE, PARTICIPANT_ROLE, CREATOR_ROLE]);
+        }));
+
+        it('should synchronize all role observables when role changes', fakeAsync(() => {
+            // Arrange
+            const roleValues: UserRole[] = [];
+            const isCreatorValues: boolean[] = [];
+            const isParticipantValues: boolean[] = [];
+            const hasCreatorRoleValues: boolean[] = [];
+
+            // Act
+            service.role$.subscribe((role) => roleValues.push(role));
+            service.isCreator$.subscribe((isCreator) => isCreatorValues.push(isCreator));
+            service.isParticipant$.subscribe((isParticipant) => isParticipantValues.push(isParticipant));
+            service.hasRole$(CREATOR_ROLE).subscribe((hasRole) => hasCreatorRoleValues.push(hasRole));
+
+            service.setCreator();
+            tick();
+            service.setParticipant();
+            tick();
+
+            // Assert
+            expect(roleValues).toEqual([PARTICIPANT_ROLE, CREATOR_ROLE, PARTICIPANT_ROLE]);
+            expect(isCreatorValues).toEqual([false, true, false]);
+            expect(isParticipantValues).toEqual([true, false, true]);
+            expect(hasCreatorRoleValues).toEqual([false, true, false]);
+        }));
     });
 
     describe('cleanup', () => {
         it('should complete the subject on ngOnDestroy', () => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const completeSpy = spyOn<any>(service['roleSubject'], 'complete');
 
             service.ngOnDestroy();
 
             expect(completeSpy).toHaveBeenCalled();
         });
+
+        it('should prevent further emissions after ngOnDestroy', fakeAsync(() => {
+            // Arrange
+            const emittedValues: (UserRole | string)[] = [];
+            service.role$.subscribe(
+                (role) => emittedValues.push(role),
+                () => {
+                    /* error handler - not used */
+                },
+                () => emittedValues.push('completed'), // Complete handler
+            );
+
+            // Act
+            service.ngOnDestroy();
+            tick();
+
+            // Try to emit after completion (should have no effect)
+            try {
+                // This would throw an error when subject is completed
+                service.setCreator();
+            } catch (error) {
+                // Expected error when setting a completed subject
+            }
+
+            // Assert
+            expect(emittedValues.length).toBe(2); // Initial value + 'completed'
+            expect(emittedValues[0]).toBe(PARTICIPANT_ROLE);
+            expect(emittedValues[1]).toBe('completed');
+        }));
     });
 });

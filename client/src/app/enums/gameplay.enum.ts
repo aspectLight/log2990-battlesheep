@@ -5,3 +5,13 @@ export enum DisabledReason {
     PlayerMoving = 'playerMoving',
     None = 'none',
 }
+
+export enum PlayerMovementState {
+    Idle = 'IDLE',
+    Moving = 'MOVING',
+}
+
+export enum KeyboardKey {
+    D = 'd',
+    Escape = 'Escape',
+}

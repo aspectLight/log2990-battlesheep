@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, Signal, inject } from '@angular/core';
+import { Component, Signal, computed, inject } from '@angular/core';
 import { WaitingRoomPlayerCardComponent } from '@app/components/waiting-room-player-card/waiting-room-player-card.component';
 import { PLAYER_LABELS } from '@app/constants/game-ui.constants';
 import { PLAYER_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
-import { CompleteLobbyParticipant } from '@app/interfaces/player.interface';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.interface';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { firstValueFrom } from 'rxjs';
@@ -17,20 +17,13 @@ import { firstValueFrom } from 'rxjs';
     styleUrl: './waiting-room-player-list.component.scss',
 })
 export class WaitingRoomPlayerListComponent {
-    readonly players: Signal<CompleteLobbyParticipant[]>;
-    readonly isHost: Signal<boolean>;
-    readonly currentPlayerId: Signal<string | null>;
-    readonly hostId: Signal<string | null>;
+    readonly players: Signal<CompleteLobbyParticipant[]> = computed(() => this.lobbyFacade.players());
+    readonly isHost: Signal<boolean> = computed(() => this.lobbyFacade.isHost());
+    readonly currentPlayerId: Signal<string | null> = computed(() => this.lobbyFacade.currentPlayerId());
+    readonly hostId: Signal<string | null> = computed(() => this.lobbyFacade.hostId());
 
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly notificationService = inject(NotificationService);
-
-    constructor() {
-        this.players = this.lobbyFacade.players;
-        this.isHost = this.lobbyFacade.isHost;
-        this.currentPlayerId = this.lobbyFacade.currentPlayerId;
-        this.hostId = this.lobbyFacade.hostId;
-    }
 
     isMe(player: CompleteLobbyParticipant): boolean {
         return player.id === this.currentPlayerId();
