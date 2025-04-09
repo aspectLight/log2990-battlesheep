@@ -1,138 +1,310 @@
-// import { TestBed } from '@angular/core/testing';
-// import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
-// import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
-// import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
-// import { Avatar } from '@common/enums/avatar.enum';
-// import { CharacterConfirmationService } from './character-confirmation.service';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { AttributeMap, CharacterCreationParams, CharacterSessionBuilder } from '@app/interfaces/player/character.interface';
+import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
+import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
+import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
+import { CharacterConfirmationService } from './character-confirmation.service';
 
-// describe('CharacterConfirmationService', () => {
-//     let service: CharacterConfirmationService;
-//     let characterBuilderSpy: jasmine.SpyObj<CharacterBuilderService>;
-//     let lobbyFacadeSpy: jasmine.SpyObj<LobbyFacadeService>;
-//     let avatarAvailabilitySpy: jasmine.SpyObj<AvatarAvailabilityService>;
+const TIMEOUT = 100;
+/* eslint-disable max-lines */
+fdescribe('CharacterConfirmationService', () => {
+    let service: CharacterConfirmationService;
+    let characterBuilderSpy: jasmine.SpyObj<CharacterBuilderService>;
+    let lobbyFacadeSpy: jasmine.SpyObj<LobbyFacadeService>;
+    let avatarAvailabilitySpy: jasmine.SpyObj<AvatarAvailabilityService>;
 
-//     beforeEach(() => {
-//         const characterBuilder = jasmine.createSpyObj('CharacterBuilderService', [
-//             'isCharacterLocked',
-//             'isCharacterValid',
-//             'getCurrentCharacter',
-//             'lockCharacter',
-//             'getCharacterCreationParams',
-//         ]);
+    // Mock signal values for CharacterBuilderService
+    const isCharacterLockedSignal = signal(false);
+    const isCharacterValidSignal = signal(true);
 
-//         const lobbyFacade = jasmine.createSpyObj('LobbyFacadeService', ['roomId']);
+    // Mock roomId for LobbyFacadeService
+    const roomIdSignal = signal<string | null>('room-123');
 
-//         const avatarAvailability = jasmine.createSpyObj('AvatarAvailabilityService', ['claimAvatar']);
+    // Mock attribute data
+    const mockAttributes: AttributeMap = {
+        [Attribute.Health]: 5,
+        [Attribute.Speed]: 5,
+        [Attribute.Attack]: 5,
+        [Attribute.Defense]: 5,
+    };
 
-//         TestBed.configureTestingModule({
-//             providers: [
-//                 CharacterConfirmationService,
-//                 { provide: CharacterBuilderService, useValue: characterBuilder },
-//                 { provide: LobbyFacadeService, useValue: lobbyFacade },
-//                 { provide: AvatarAvailabilityService, useValue: avatarAvailability },
-//             ],
-//         });
+    beforeEach(() => {
+        const characterBuilder = jasmine.createSpyObj('CharacterBuilderService', [
+            'isCharacterLocked',
+            'isCharacterValid',
+            'getCurrentCharacter',
+            'lockCharacter',
+            'getCharacterCreationParams',
+        ]);
 
-//         service = TestBed.inject(CharacterConfirmationService);
-//         characterBuilderSpy = TestBed.inject(CharacterBuilderService) as jasmine.SpyObj<CharacterBuilderService>;
-//         lobbyFacadeSpy = TestBed.inject(LobbyFacadeService) as jasmine.SpyObj<LobbyFacadeService>;
-//         avatarAvailabilitySpy = TestBed.inject(AvatarAvailabilityService) as jasmine.SpyObj<AvatarAvailabilityService>;
-//     });
+        characterBuilder.isCharacterLocked.and.returnValue(isCharacterLockedSignal());
+        characterBuilder.isCharacterValid.and.returnValue(isCharacterValidSignal());
 
-//     it('should be created', () => {
-//         expect(service).toBeTruthy();
-//     });
+        const lobbyFacade = jasmine.createSpyObj('LobbyFacadeService', ['roomId']);
+        lobbyFacade.roomId.and.returnValue(roomIdSignal());
 
-//     describe('confirmCharacter', () => {
-//         it('should return false when roomId is null', (done) => {
-//             lobbyFacadeSpy.roomId.and.returnValue(null);
+        const avatarAvailability = jasmine.createSpyObj('AvatarAvailabilityService', ['claimAvatar']);
 
-//             service.confirmCharacter().subscribe((result) => {
-//                 expect(result).toBe(false);
-//                 expect(service.errorMessage()).toBe('Missing room information');
-//                 done();
-//             });
-//         });
+        TestBed.configureTestingModule({
+            providers: [
+                CharacterConfirmationService,
+                { provide: CharacterBuilderService, useValue: characterBuilder },
+                { provide: LobbyFacadeService, useValue: lobbyFacade },
+                { provide: AvatarAvailabilityService, useValue: avatarAvailability },
+            ],
+        });
 
-//         it('should return false when avatar is missing', (done) => {
-//             lobbyFacadeSpy.roomId.and.returnValue('room-123');
-//             characterBuilderSpy.getCurrentCharacter.and.returnValue({ name: 'Test Character', avatar: null });
+        service = TestBed.inject(CharacterConfirmationService);
+        characterBuilderSpy = TestBed.inject(CharacterBuilderService) as jasmine.SpyObj<CharacterBuilderService>;
+        lobbyFacadeSpy = TestBed.inject(LobbyFacadeService) as jasmine.SpyObj<LobbyFacadeService>;
+        avatarAvailabilitySpy = TestBed.inject(AvatarAvailabilityService) as jasmine.SpyObj<AvatarAvailabilityService>;
+    });
 
-//             service.confirmCharacter().subscribe((result) => {
-//                 expect(result).toBe(false);
-//                 expect(service.errorMessage()).toBe('Aucun avatar sélectionné');
-//                 done();
-//             });
-//         });
+    it('should be created', () => {
+        expect(service).toBeTruthy();
+    });
 
-//         it('should attempt to claim avatar and return true when successful', (done) => {
-//             const roomId = 'room-123';
-//             const avatar = Avatar.Elf;
+    describe('confirmCharacter', () => {
+        it('should return false when roomId is null', async () => {
+            lobbyFacadeSpy.roomId.and.returnValue(null);
 
-//             lobbyFacadeSpy.roomId.and.returnValue(roomId);
-//             characterBuilderSpy.getCurrentCharacter.and.returnValue({ name: 'Test Character', avatar });
-//             avatarAvailabilitySpy.claimAvatar.and.returnValue(Promise.resolve(true));
+            // Create a result object to capture changes
+            let completed = false;
+            let result: boolean | undefined;
 
-//             service.confirmCharacter().subscribe((result) => {
-//                 expect(result).toBe(true);
-//                 expect(avatarAvailabilitySpy.claimAvatar).toHaveBeenCalledWith(roomId, avatar);
-//                 expect(characterBuilderSpy.lockCharacter).toHaveBeenCalled();
-//                 expect(service.isCharacterConfirmed()).toBe(true);
-//                 done();
-//             });
-//         });
+            // Use toPromise and await to handle the async result
+            service.confirmCharacter().subscribe({
+                next: (value) => {
+                    result = value;
+                    completed = true;
+                },
+                error: () => {
+                    completed = true;
+                },
+            });
 
-//         it('should set avatar as taken when claim fails', (done) => {
-//             const roomId = 'room-123';
-//             const avatar = Avatar.Elf;
+            // Wait for the async operation to complete
+            await new Promise((resolve) => setTimeout(resolve, 0));
 
-//             lobbyFacadeSpy.roomId.and.returnValue(roomId);
-//             characterBuilderSpy.getCurrentCharacter.and.returnValue({ name: 'Test Character', avatar });
-//             avatarAvailabilitySpy.claimAvatar.and.returnValue(Promise.resolve(false));
+            expect(completed).toBe(true);
+            expect(result).toBe(false);
+            expect(service.errorMessage()).toBeTruthy();
+            expect(service.errorMessage()).toContain('Informations de salle manquantes');
+        });
 
-//             service.confirmCharacter().subscribe((result) => {
-//                 expect(result).toBe(false);
-//                 expect(avatarAvailabilitySpy.claimAvatar).toHaveBeenCalledWith(roomId, avatar);
-//                 expect(service.isAvatarTaken()).toBe(true);
-//                 expect(service.errorMessage()).toContain('Failed to claim');
-//                 done();
-//             });
-//         });
+        it('should return false when avatar is missing', async () => {
+            const mockCharacter: CharacterSessionBuilder = {
+                name: 'Test Character',
+                avatar: null,
+                attributes: mockAttributes,
+                attributeModifier: Attribute.Health,
+            };
 
-//         it('should handle errors during avatar claim', (done) => {
-//             const roomId = 'room-123';
-//             const avatar = Avatar.Elf;
-//             const errorMessage = 'Network error';
+            characterBuilderSpy.getCurrentCharacter.and.returnValue(mockCharacter);
 
-//             lobbyFacadeSpy.roomId.and.returnValue(roomId);
-//             characterBuilderSpy.getCurrentCharacter.and.returnValue({ name: 'Test Character', avatar });
-//             avatarAvailabilitySpy.claimAvatar.and.returnValue(Promise.reject(new Error(errorMessage)));
+            // Create a result object to capture changes
+            let completed = false;
+            let result: boolean | undefined;
 
-//             service.confirmCharacter().subscribe((result) => {
-//                 expect(result).toBe(false);
-//                 expect(service.errorMessage()).toContain(errorMessage);
-//                 done();
-//             });
-//         });
-//     });
+            // Use toPromise and await to handle the async result
+            service.confirmCharacter().subscribe({
+                next: (value) => {
+                    result = value;
+                    completed = true;
+                },
+                error: () => {
+                    completed = true;
+                },
+            });
 
-//     describe('lockCharacter', () => {
-//         it('should lock character and set confirmed flag', () => {
-//             service.lockCharacter();
+            // Wait for the async operation to complete
+            await new Promise((resolve) => setTimeout(resolve, 0));
 
-//             expect(characterBuilderSpy.lockCharacter).toHaveBeenCalled();
-//             expect(service.isCharacterConfirmed()).toBe(true);
-//         });
-//     });
+            expect(completed).toBe(true);
+            expect(result).toBe(false);
+            expect(service.errorMessage()).toBeTruthy();
+            expect(service.errorMessage()).toContain('Aucun avatar');
+        });
 
-//     describe('resetState', () => {
-//         it('should reset all state signals', () => {
-//             service.resetState();
+        it('should attempt to claim avatar and return true when successful', async () => {
+            const roomId = 'room-123';
+            const avatar = Avatar.BlueArcher;
 
-//             expect(service.errorMessage()).toBeNull();
-//             expect(service.isLoading()).toBe(false);
-//             expect(service.isAvatarTaken()).toBe(false);
-//             expect(service.isCharacterConfirmed()).toBe(false);
-//         });
-//     });
-// });
+            const mockCharacter: CharacterSessionBuilder = {
+                name: 'Test Character',
+                avatar,
+                attributes: mockAttributes,
+                attributeModifier: Attribute.Health,
+            };
+
+            characterBuilderSpy.getCurrentCharacter.and.returnValue(mockCharacter);
+            avatarAvailabilitySpy.claimAvatar.and.returnValue(Promise.resolve(true));
+
+            // Create a result object to capture changes
+            let completed = false;
+            let result: boolean | undefined;
+
+            // Use toPromise and await to handle the async result
+            service.confirmCharacter().subscribe({
+                next: (value) => {
+                    result = value;
+                    completed = true;
+                },
+                error: () => {
+                    completed = true;
+                },
+            });
+
+            // Wait for the async operation to complete
+            await new Promise((resolve) => setTimeout(resolve, TIMEOUT));
+
+            expect(completed).toBe(true);
+            expect(result).toBe(true);
+            expect(avatarAvailabilitySpy.claimAvatar).toHaveBeenCalledWith(roomId, avatar);
+            expect(characterBuilderSpy.lockCharacter).toHaveBeenCalled();
+            expect(service.isCharacterConfirmed()).toBe(true);
+        });
+
+        it('should set avatar as taken when claim fails', async () => {
+            const roomId = 'room-123';
+            const avatar = Avatar.BlueArcher;
+
+            const mockCharacter: CharacterSessionBuilder = {
+                name: 'Test Character',
+                avatar,
+                attributes: mockAttributes,
+                attributeModifier: Attribute.Health,
+            };
+
+            characterBuilderSpy.getCurrentCharacter.and.returnValue(mockCharacter);
+            avatarAvailabilitySpy.claimAvatar.and.returnValue(Promise.resolve(false));
+
+            // Create a result object to capture changes
+            let completed = false;
+            let result: boolean | undefined;
+
+            // Use toPromise and await to handle the async result
+            service.confirmCharacter().subscribe({
+                next: (value) => {
+                    result = value;
+                    completed = true;
+                },
+                error: () => {
+                    completed = true;
+                },
+            });
+
+            // Wait for the async operation to complete
+            await new Promise((resolve) => setTimeout(resolve, TIMEOUT));
+
+            expect(completed).toBe(true);
+            expect(result).toBe(false);
+            expect(avatarAvailabilitySpy.claimAvatar).toHaveBeenCalledWith(roomId, avatar);
+            expect(service.isAvatarTaken()).toBe(true);
+            expect(service.errorMessage()).toBeTruthy();
+            expect(service.errorMessage()).toContain('Échec de la réclamation');
+        });
+
+        it('should handle errors during avatar claim', async () => {
+            const errorMessage = 'Network error';
+            const avatar = Avatar.BlueArcher;
+
+            const mockCharacter: CharacterSessionBuilder = {
+                name: 'Test Character',
+                avatar,
+                attributes: mockAttributes,
+                attributeModifier: Attribute.Health,
+            };
+
+            characterBuilderSpy.getCurrentCharacter.and.returnValue(mockCharacter);
+            avatarAvailabilitySpy.claimAvatar.and.returnValue(Promise.reject(new Error(errorMessage)));
+
+            // Create a result object to capture changes
+            let completed = false;
+            let result: boolean | undefined;
+
+            // Use toPromise and await to handle the async result
+            service.confirmCharacter().subscribe({
+                next: (value) => {
+                    result = value;
+                    completed = true;
+                },
+                error: () => {
+                    completed = true;
+                },
+            });
+
+            // Wait for the async operation to complete
+            await new Promise((resolve) => setTimeout(resolve, TIMEOUT));
+
+            expect(completed).toBe(true);
+            expect(result).toBe(false);
+            expect(service.errorMessage()).toBeTruthy();
+            expect(service.errorMessage()).toContain(errorMessage);
+        });
+    });
+
+    describe('lockCharacter', () => {
+        it('should lock character and set confirmed flag', () => {
+            service.lockCharacter();
+
+            expect(characterBuilderSpy.lockCharacter).toHaveBeenCalled();
+            expect(service.isCharacterConfirmed()).toBe(true);
+        });
+    });
+
+    describe('resetState', () => {
+        it('should reset all state signals', () => {
+            // First set some state
+            service.lockCharacter();
+
+            // Then reset
+            service.resetState();
+
+            expect(service.errorMessage()).toBeNull();
+            expect(service.isLoading()).toBe(false);
+            expect(service.isAvatarTaken()).toBe(false);
+            expect(service.isCharacterConfirmed()).toBe(false);
+        });
+    });
+
+    describe('getCharacterCreationParams', () => {
+        it('should delegate to characterBuilderService', () => {
+            const mockParams: CharacterCreationParams = {
+                playerId: 'test-id',
+                name: 'Test',
+                avatar: Avatar.BlueArcher,
+                attributeModifier: Attribute.Health,
+                attributes: mockAttributes,
+            };
+
+            characterBuilderSpy.getCharacterCreationParams.and.returnValue(mockParams);
+
+            const result = service.getCharacterCreationParams('test-id');
+
+            expect(characterBuilderSpy.getCharacterCreationParams).toHaveBeenCalledWith('test-id');
+            expect(result).toBe(mockParams);
+        });
+    });
+
+    describe('getCurrentCharacter', () => {
+        it('should delegate to characterBuilderService', () => {
+            const mockCharacter: CharacterSessionBuilder = {
+                name: 'Test Character',
+                avatar: Avatar.BlueArcher,
+                attributes: mockAttributes,
+                attributeModifier: null,
+            };
+
+            characterBuilderSpy.getCurrentCharacter.and.returnValue(mockCharacter);
+
+            const result = service.getCurrentCharacter();
+
+            expect(characterBuilderSpy.getCurrentCharacter).toHaveBeenCalled();
+            expect(result).toBe(mockCharacter);
+        });
+    });
+});

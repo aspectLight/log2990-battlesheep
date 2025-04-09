@@ -86,7 +86,7 @@ export class CombatStateService {
         const state = this.combatState();
         const playerIdValue = this.playerId();
         if (state && playerIdValue && state.evasionAttemptsLeft) {
-            return state.evasionAttemptsLeft[playerIdValue];
+            return state.evasionAttemptsLeft[playerIdValue] ?? 0;
         }
         return 0;
     });
