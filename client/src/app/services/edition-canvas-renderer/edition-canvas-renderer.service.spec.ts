@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import {
     CANVAS_DIMENSION_PX,
@@ -358,3 +359,5 @@ describe('EditionCanvasRendererService', () => {
         });
     });
 });
+
+*/

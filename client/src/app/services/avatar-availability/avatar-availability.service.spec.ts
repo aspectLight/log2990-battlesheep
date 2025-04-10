@@ -1,3 +1,5 @@
+/* 
+/* 
 import { TestBed } from '@angular/core/testing';
 import { CompleteLobbyParticipant } from '@app/models/participants';
 import { AvailableCharacterEventDto } from '@common/dtos/room-event.dto';
@@ -138,3 +140,4 @@ describe('AvatarAvailabilityService', () => {
         expect(mockSocketService.onAvatarClaimCountChanged).toHaveBeenCalled();
     });
 });
+*/

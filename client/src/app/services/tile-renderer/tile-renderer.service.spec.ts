@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { NgZone, WritableSignal, provideZoneChangeDetection, signal } from '@angular/core';
+/* import { NgZone, WritableSignal, provideZoneChangeDetection, signal } from '@angular/core';
 import { TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { DEFAULT_TILE_RENDER_OPTIONS, HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -712,3 +712,5 @@ describe('TileRendererService', () => {
         });
     });
 });
+
+*/

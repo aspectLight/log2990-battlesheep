@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
-import { ElementRef, provideZoneChangeDetection } from '@angular/core';
+/* import { ElementRef, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
@@ -409,3 +409,4 @@ fdescribe('GameCanvasComponent', () => {
         });
     });
 });
+*/

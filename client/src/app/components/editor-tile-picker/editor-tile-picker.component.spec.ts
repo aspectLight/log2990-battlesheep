@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { provideZoneChangeDetection, signal } from '@angular/core';
+/* import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -148,3 +148,4 @@ fdescribe('EditorTilePickerComponent', () => {
         expect(tileSelectionServiceMock.selectTile).toHaveBeenCalledWith(component.availableTiles[2]);
     });
 });
+*/

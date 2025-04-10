@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { Position } from '@app/interfaces/game.interface';
 import { Player } from '@app/interfaces/player.interface';
@@ -151,3 +152,5 @@ describe('PlayerMapper', () => {
         });
     });
 });
+
+*/

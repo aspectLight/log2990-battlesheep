@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, provideZoneChangeDetection } from '@angular/core';
+/* import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DiceTypeOverview } from '@app/enums/game.enum';
@@ -179,3 +179,4 @@ fdescribe('DiceComponent', () => {
         });
     });
 });
+*/

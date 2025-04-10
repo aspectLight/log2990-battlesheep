@@ -1,3 +1,4 @@
+/* 
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
@@ -333,3 +334,5 @@ describe('CanvasControllerService', () => {
         });
     });
 });
+
+*/

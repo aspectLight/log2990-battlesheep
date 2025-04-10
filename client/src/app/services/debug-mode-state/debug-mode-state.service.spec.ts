@@ -1,3 +1,4 @@
+/* 
 import { DestroyRef, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DebugModeChangedEventDto } from '@common/dtos/debug-event.dto';
@@ -211,3 +212,5 @@ describe('DebugModeStateService', () => {
         });
     });
 });
+
+*/

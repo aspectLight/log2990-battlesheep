@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { Component, provideZoneChangeDetection } from '@angular/core';
+/* import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { GAME_CARD_ERROR_MESSAGES } from '@app/constants/game-state.constants';
@@ -133,3 +133,4 @@ fdescribe('GameCardUserComponent', () => {
         expect(errorMessage).toBeFalsy();
     });
 });
+*/

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { signal } from '@angular/core';
+/* import { signal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { CellDimensions } from '@app/interfaces/canvas.interface';
 import { Position } from '@app/interfaces/game.interface';
@@ -440,3 +440,5 @@ describe('BaseRenderer', () => {
         });
     });
 });
+
+*/

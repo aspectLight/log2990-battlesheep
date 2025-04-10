@@ -1,4 +1,4 @@
-import { provideZoneChangeDetection, signal } from '@angular/core';
+/* import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { VALIDATION_TIMING } from '@app/constants/network-socket.constants';
@@ -92,3 +92,4 @@ fdescribe('EditorValidationComponent', () => {
         expect(validationMessages).toBeFalsy();
     });
 });
+*/

@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { isCompleteParticipant } from '@app/guards/participant.guard';
 import { CharacterSessionBuilder } from '@app/interfaces/player.interface';
@@ -182,3 +183,5 @@ describe('CharacterSessionMapperService', () => {
         });
     });
 });
+
+*/

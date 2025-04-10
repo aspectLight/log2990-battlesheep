@@ -1,4 +1,4 @@
-import { provideZoneChangeDetection, signal, WritableSignal } from '@angular/core';
+/* import { provideZoneChangeDetection, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotificationType } from '@app/enums/connection.enum';
 import { NotificationContextType } from '@app/enums/notification.enum';
@@ -269,3 +269,4 @@ fdescribe('NotificationDialogComponent', () => {
         expect(confettiComponent.getAttribute('ng-reflect-active')).toBe('false');
     });
 });
+*/

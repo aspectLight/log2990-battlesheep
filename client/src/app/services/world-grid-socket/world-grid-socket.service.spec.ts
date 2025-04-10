@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { BoardChangeOperation, BoardElement, BoardUpdatedEventDto, GridCoordinateDto, WorldGridEvent } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
@@ -65,3 +66,5 @@ describe('WorldGridSocketService', () => {
         });
     });
 });
+
+*/

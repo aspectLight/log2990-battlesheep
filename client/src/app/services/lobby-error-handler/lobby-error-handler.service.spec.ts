@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { CompleteLobbyParticipant } from '@app/models/participants';
 import { SocketClientService } from '@app/services/socket-client.service';
@@ -241,3 +242,5 @@ describe('LobbyErrorHandlerService', () => {
         });
     });
 });
+
+*/

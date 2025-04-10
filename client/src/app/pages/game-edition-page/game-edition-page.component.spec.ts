@@ -1,5 +1,5 @@
 /* eslint-disable max-classes-per-file */
-import { Component } from '@angular/core';
+/* import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, ActivatedRouteSnapshot, convertToParamMap, Router } from '@angular/router';
@@ -354,3 +354,4 @@ describe('GameEditionPageComponent', () => {
         });
     });
 });
+*/

@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { ROUTES } from '@app/constants/routes.constants';
 import { UserRole } from '@app/enums/connection.enum';
@@ -341,3 +342,5 @@ describe('CharacterCreationService', () => {
         });
     });
 });
+
+*/

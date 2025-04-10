@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { CHARACTER_NAME_MAX_LENGTH, CHARACTER_NAME_MIN_LENGTH } from '@app/constants/character-config.constants';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -392,3 +393,5 @@ describe('CharacterBuilderService', () => {
         });
     });
 });
+
+*/

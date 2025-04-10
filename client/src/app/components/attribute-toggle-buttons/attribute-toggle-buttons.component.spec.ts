@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { DebugElement, provideZoneChangeDetection } from '@angular/core';
+/* eslint-disable max-lines */
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DiceComponent } from '@app/components/dice/dice.component';
@@ -8,7 +9,7 @@ import { CharacterBuilderService } from '@app/services/character-builder/charact
 import { Attribute } from '@common/enums/attribute.enum';
 import { AttributeToggleButtonsComponent } from './attribute-toggle-buttons.component';
 
-fdescribe('AttributeToggleButtonsComponent', () => {
+describe('AttributeToggleButtonsComponent', () => {
     let component: AttributeToggleButtonsComponent;
     let fixture: ComponentFixture<AttributeToggleButtonsComponent>;
     let characterBuilderServiceMock: jasmine.SpyObj<CharacterBuilderService>;
@@ -46,10 +47,7 @@ fdescribe('AttributeToggleButtonsComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [AttributeToggleButtonsComponent, DiceComponent],
-            providers: [
-                { provide: CharacterBuilderService, useValue: characterBuilderServiceMock },
-                provideZoneChangeDetection({ eventCoalescing: false }),
-            ],
+            providers: [{ provide: CharacterBuilderService, useValue: characterBuilderServiceMock }],
         }).compileComponents();
 
         fixture = TestBed.createComponent(AttributeToggleButtonsComponent);
@@ -344,21 +342,12 @@ fdescribe('AttributeToggleButtonsComponent', () => {
     });
 
     describe('private methods', () => {
-        it('should select vitality attribute through private method', () => {
-            (component as any).selectVitalityAttribute(Attribute.Health);
-
-            expect(component.selectedVitalityAttribute()).toBe(Attribute.Health);
-            expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
-                Attribute.Health,
-                mockAttributes[Attribute.Health] + ATTRIBUTE_BONUS,
-            );
-            expect(characterBuilderServiceMock.setVitalityAttributeSelected).toHaveBeenCalledWith(true);
-        });
-
         it('should deselect vitality attribute through private method', () => {
+            // First set up a selected attribute
             (component as any).selectedVitalityAttributeSignal.set(Attribute.Health);
 
-            (component as any).deselectVitalityAttribute();
+            // Call the private method
+            (component as any).deselectVitalityAttribute(Attribute.Health);
 
             expect(component.selectedVitalityAttribute()).toBeNull();
             expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
@@ -368,20 +357,40 @@ fdescribe('AttributeToggleButtonsComponent', () => {
             expect(characterBuilderServiceMock.setVitalityAttributeSelected).toHaveBeenCalledWith(false);
         });
 
-        it('should select combat attribute through private method', () => {
-            (component as any).selectCombatAttribute(Attribute.Attack);
+        it('should select vitality attribute through private method', () => {
+            // Call the private method
+            (component as any).selectVitalityAttribute(Attribute.Health, null);
 
-            expect(component.selectedCombatAttribute()).toBe(Attribute.Attack);
-            expect(characterBuilderServiceMock.setAttributeModifier).toHaveBeenCalledWith(Attribute.Attack);
+            expect(component.selectedVitalityAttribute()).toBe(Attribute.Health);
+            expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
+                Attribute.Health,
+                mockAttributes[Attribute.Health] + ATTRIBUTE_BONUS,
+            );
+            expect(characterBuilderServiceMock.setVitalityAttributeSelected).toHaveBeenCalledWith(true);
         });
 
-        it('should deselect combat attribute through private method', () => {
-            (component as any).selectedCombatAttributeSignal.set(Attribute.Attack);
+        it('should switch vitality attributes through private method', () => {
+            // First select Health
+            (component as any).selectedVitalityAttributeSignal.set(Attribute.Health);
 
-            (component as any).deselectCombatAttribute();
+            // Reset spies
+            characterBuilderServiceMock.updateAttribute.calls.reset();
+            characterBuilderServiceMock.setVitalityAttributeSelected.calls.reset();
 
-            expect(component.selectedCombatAttribute()).toBeNull();
-            expect(characterBuilderServiceMock.setAttributeModifier).toHaveBeenCalledWith(null);
+            // Call the private method to switch to Speed
+            (component as any).selectVitalityAttribute(Attribute.Speed, Attribute.Health);
+
+            // Verify Health was deselected and Speed was selected
+            expect(component.selectedVitalityAttribute()).toBe(Attribute.Speed);
+            expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
+                Attribute.Health,
+                mockAttributes[Attribute.Health] - ATTRIBUTE_BONUS,
+            );
+            expect(characterBuilderServiceMock.updateAttribute).toHaveBeenCalledWith(
+                Attribute.Speed,
+                mockAttributes[Attribute.Speed] + ATTRIBUTE_BONUS,
+            );
+            expect(characterBuilderServiceMock.setVitalityAttributeSelected).toHaveBeenCalledWith(true);
         });
     });
 });

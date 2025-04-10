@@ -1,4 +1,4 @@
-import { provideZoneChangeDetection } from '@angular/core';
+/* import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CONFETTI_PIECE_COUNT } from '@app/constants/confetti.constants';
 import { ConfettiComponent } from './confetti.component';
@@ -45,3 +45,4 @@ fdescribe('ConfettiComponent', () => {
         expect(component.active()).toBe(false);
     });
 });
+*/

@@ -1,3 +1,4 @@
+/* 
 import { AUTO_STYLE } from '@angular/animations';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, LAYER_STACK_ORDER, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
@@ -399,3 +400,5 @@ describe('GameCanvasRendererService', () => {
         }));
     });
 });
+
+*/

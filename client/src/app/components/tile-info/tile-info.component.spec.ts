@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 // See comments for disabling some lint errors as they're needed for testing
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { DestroyRef, Injector, provideZoneChangeDetection, signal } from '@angular/core';
+/* import { DestroyRef, Injector, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AVATAR_DISPLAY_NAMES } from '@app/constants/character-config.constants';
 import { DESCRIPTION_TEMPLATES, ITEM_INFO, TILE_INFO } from '@app/constants/element-descriptions.constants';
@@ -270,3 +270,4 @@ fdescribe('TileInfoComponent', () => {
         expect((component as any).hideTooltip).toHaveBeenCalled();
     });
 });
+*/

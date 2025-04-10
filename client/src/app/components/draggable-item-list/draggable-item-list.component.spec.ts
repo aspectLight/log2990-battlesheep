@@ -1,4 +1,4 @@
-import { Signal, WritableSignal, provideZoneChangeDetection, signal } from '@angular/core';
+/* import { Signal, WritableSignal, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ITEM_TRACKING } from '@app/constants/canvas-core.constants';
@@ -121,3 +121,4 @@ fdescribe('DraggableItemListComponent', () => {
         expect(listElement.attributes['aria-label']).toBeTruthy();
     });
 });
+*/

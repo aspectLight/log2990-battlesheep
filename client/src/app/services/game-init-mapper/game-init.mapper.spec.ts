@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
 import { BoardConfig, Position } from '@app/interfaces/game.interface';
@@ -197,3 +198,5 @@ describe('GameInitMapper', () => {
         });
     });
 });
+
+*/

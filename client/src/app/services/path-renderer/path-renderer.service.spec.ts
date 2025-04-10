@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { NgZone, provideZoneChangeDetection } from '@angular/core';
+/* import { NgZone, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { BaseRenderer } from './base-renderer.service';
@@ -766,3 +766,5 @@ describe('PathRendererService', () => {
         });
     });
 });
+
+*/

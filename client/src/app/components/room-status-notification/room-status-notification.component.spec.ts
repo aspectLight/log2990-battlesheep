@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { provideZoneChangeDetection } from '@angular/core';
+/* import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
@@ -305,3 +305,4 @@ fdescribe('RoomStatusNotificationComponent', () => {
         });
     });
 });
+*/

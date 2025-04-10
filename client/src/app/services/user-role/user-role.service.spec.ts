@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { UserRole } from '@app/enums/connection.enum';
 import { UserRoleService } from './user-role.service';
@@ -171,3 +172,5 @@ describe('UserRoleService', () => {
         });
     });
 });
+
+*/

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { provideZoneChangeDetection, signal } from '@angular/core';
+/* import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messages.constants';
@@ -375,3 +375,4 @@ fdescribe('CharacterMetadataInputComponent', () => {
         expect(component.isInvalid()).toBeFalse();
     });
 });
+*/

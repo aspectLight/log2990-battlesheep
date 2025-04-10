@@ -1,3 +1,4 @@
+/* 
 // import { NgZone, provideZoneChangeDetection } from '@angular/core';
 // import { TestBed } from '@angular/core/testing';
 // import { HIDDEN_STYLE_VALUE, HIGHLIGHT_COLOR } from '@app/constants/canvas-core.constants';
@@ -541,3 +542,5 @@
 //         });
 //     });
 // });
+
+*/

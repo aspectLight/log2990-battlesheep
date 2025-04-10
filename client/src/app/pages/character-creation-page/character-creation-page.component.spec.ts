@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+/* import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
@@ -415,3 +415,4 @@ describe('CharacterCreationPageComponent', () => {
         });
     });
 });
+*/

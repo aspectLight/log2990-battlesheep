@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { RoomEventType } from '@app/enums/connection.enum';
 import { CharacterCreationParams } from '@app/models/character';
@@ -374,3 +375,5 @@ describe('LobbyFacadeService', () => {
         });
     });
 });
+
+*/

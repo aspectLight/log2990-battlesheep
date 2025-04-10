@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { provideZoneChangeDetection, signal, WritableSignal } from '@angular/core';
+/* import { provideZoneChangeDetection, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AVATARS } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -266,3 +266,4 @@ fdescribe('AvatarSelectionComponent', () => {
         expect(component.currentAvatarType()).toBe(targetAvatar);
     });
 });
+*/

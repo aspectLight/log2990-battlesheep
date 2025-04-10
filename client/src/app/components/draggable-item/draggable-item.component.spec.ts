@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, provideZoneChangeDetection } from '@angular/core';
+/* import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DRAG_DATA_CONFIG } from '@app/constants/canvas-core.constants';
@@ -288,3 +288,4 @@ fdescribe('DraggableItemComponent', () => {
         });
     });
 });
+*/

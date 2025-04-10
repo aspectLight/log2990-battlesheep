@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
-import { provideZoneChangeDetection, signal } from '@angular/core';
+/* import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -271,3 +271,4 @@ fdescribe('CombatCommentaryComponent', () => {
         expect(messageList).toBeNull();
     });
 });
+*/

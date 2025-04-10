@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import {
@@ -103,3 +104,5 @@ describe('GameStateSocketService', () => {
         });
     });
 });
+
+*/

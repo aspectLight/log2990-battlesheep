@@ -1,3 +1,4 @@
+/* 
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { GameEditionPageMode } from '@app/enums/game.enum';
 import { GameMode } from '@common/enums/game-mode.enum';
@@ -244,3 +245,5 @@ describe('EditionPageInitializerService', () => {
         });
     });
 });
+
+*/

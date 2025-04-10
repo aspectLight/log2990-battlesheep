@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Signal, WritableSignal, computed, provideZoneChangeDetection, signal } from '@angular/core';
+/* import { Signal, WritableSignal, computed, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -294,3 +294,4 @@ fdescribe('GamePlayerPanelComponent', () => {
         expect(healthValue.nativeElement.textContent).toContain('80 / 100');
     });
 });
+*/

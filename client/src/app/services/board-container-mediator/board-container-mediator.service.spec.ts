@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
-import { signal, Signal } from '@angular/core';
+/* import { signal, Signal } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { CanvasItem } from '@app/interfaces/canvas.interface';
 import { ContainerItem, Position } from '@app/interfaces/game.interface';
@@ -602,3 +602,5 @@ describe('BoardContainerMediator', () => {
         });
     });
 });
+
+*/

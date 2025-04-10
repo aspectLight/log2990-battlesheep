@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
 import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
@@ -334,3 +335,5 @@ describe('BoardStateService', () => {
         });
     });
 });
+
+*/

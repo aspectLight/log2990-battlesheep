@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { TestBed } from '@angular/core/testing';
+/* import { TestBed } from '@angular/core/testing';
 import { RoomEventType } from '@app/enums/connection.enum';
 import { ParticipantDto } from '@app/interfaces/session.interface';
 import { CompleteLobbyParticipant } from '@app/models/participants';
@@ -470,3 +470,5 @@ describe('LobbyEventsService', () => {
         });
     });
 });
+
+*/

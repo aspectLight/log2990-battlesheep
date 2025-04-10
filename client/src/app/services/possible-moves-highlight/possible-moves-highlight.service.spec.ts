@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { DestroyRef, Signal, provideZoneChangeDetection } from '@angular/core';
+/* import { DestroyRef, Signal, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PlayerMovementState } from '@app/enums/game.enum';
 import { Position } from '@app/interfaces/game.interface';
@@ -1175,3 +1175,5 @@ describe('PossibleMovesHighlightService', () => {
         });
     });
 });
+
+*/

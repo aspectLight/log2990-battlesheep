@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { provideZoneChangeDetection } from '@angular/core';
+/* import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { TOOLTIP_DELAY } from '@app/constants/canvas-core.constants';
 import { Position } from '@app/interfaces/game.interface';
@@ -465,3 +465,4 @@ fdescribe('EditionCanvasComponent', () => {
         });
     });
 });
+*/

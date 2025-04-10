@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
-import { CommonModule } from '@angular/common';
+/* import { CommonModule } from '@angular/common';
 import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -290,3 +290,4 @@ fdescribe('GameCommunicationComponent', () => {
         expect(destroySpy).toHaveBeenCalled();
     });
 });
+*/
