@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* import { provideZoneChangeDetection, signal, WritableSignal } from '@angular/core';
+import { provideZoneChangeDetection, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AVATARS } from '@app/constants/character-config.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -58,142 +58,178 @@ fdescribe('AvatarSelectionComponent', () => {
     });
 
     it('should move to the next avatar when moveForward is called', () => {
+        // Arrange
         const initialIndex = component.currentIndex();
         const expectedIndex = (initialIndex + 1) % AVATARS.length;
         const expectedAvatar = AVATARS[expectedIndex];
 
+        // Act
         component.moveForward();
         fixture.detectChanges();
 
+        // Assert
         expect(component.currentIndex()).toBe(expectedIndex);
         expect(component.currentAvatarType()).toBe(expectedAvatar);
     });
 
     it('should move to the previous avatar when moveBackward is called', () => {
+        // Arrange
         const initialIndex = component.currentIndex();
         const expectedIndex = (initialIndex - 1 + AVATARS.length) % AVATARS.length;
         const expectedAvatar = AVATARS[expectedIndex];
 
+        // Act
         component.moveBackward();
         fixture.detectChanges();
 
+        // Assert
         expect(component.currentIndex()).toBe(expectedIndex);
         expect(component.currentAvatarType()).toBe(expectedAvatar);
     });
 
     it('should not navigate when character is locked', () => {
+        // Arrange
         const characterLockedSignal = characterBuilderServiceMock.isCharacterLocked as unknown as WritableSignal<boolean>;
         characterLockedSignal.set(true);
         fixture.detectChanges();
 
         const initialIndex = component.currentIndex();
 
+        // Act & Assert - Forward
         component.moveForward();
         expect(component.currentIndex()).toBe(initialIndex);
 
+        // Act & Assert - Backward
         component.moveBackward();
         expect(component.currentIndex()).toBe(initialIndex);
     });
 
     it('should call selectAvatar when selectCurrentAvatar is called', () => {
-        // Create spy with any type for the private method
-        const selectAvatarSpy = spyOn(component as any, 'selectAvatar');
+        // Arrange
+        const selectAvatarSpy = spyOn<any>(component, 'selectAvatar');
 
+        // Act
         component.selectCurrentAvatar();
         fixture.detectChanges();
 
+        // Assert
         expect(selectAvatarSpy).toHaveBeenCalledWith(component.currentAvatarType());
     });
 
-    it('should not call selectAvatar when character is locked or avatar unavailable', () => {
-        // Create spy with any type for the private method
-        const selectAvatarSpy = spyOn(component as any, 'selectAvatar');
-
-        // Test locked character
+    it('should not call selectAvatar when character is locked', () => {
+        // Arrange
+        const selectAvatarSpy = spyOn<any>(component, 'selectAvatar');
         const characterLockedSignal = characterBuilderServiceMock.isCharacterLocked as unknown as WritableSignal<boolean>;
         characterLockedSignal.set(true);
         fixture.detectChanges();
 
+        // Act
         component.selectCurrentAvatar();
+
+        // Assert
         expect(selectAvatarSpy).not.toHaveBeenCalled();
+    });
 
-        // Test unavailable avatar
-        characterLockedSignal.set(false);
-        avatarAvailabilityServiceMock.isAvatarAvailable.and.returnValue(false);
-        fixture.detectChanges();
+    it('should not call selectAvatar when avatar is unavailable', () => {
+        // Arrange
+        const selectAvatarSpy = spyOn<any>(component, 'selectAvatar');
 
+        // We need to mock the isCurrentAvatarAvailable signal instead of just the service
+        spyOn(component, 'isCurrentAvatarAvailable').and.returnValue(false);
+
+        // Act
         component.selectCurrentAvatar();
+
+        // Assert
         expect(selectAvatarSpy).not.toHaveBeenCalled();
     });
 
     it('should select the avatar index when selectDot is called', () => {
+        // Arrange
         const targetIndex = 2;
-        const moveToIndexSpy = spyOn(component as any, 'moveToIndex');
+        const moveToIndexSpy = spyOn<any>(component, 'moveToIndex');
 
+        // Act
         component.selectDot(targetIndex);
 
+        // Assert
         expect(moveToIndexSpy).toHaveBeenCalledWith(targetIndex);
     });
 
     it('should not select the dot when character is locked', () => {
+        // Arrange
         const characterLockedSignal = characterBuilderServiceMock.isCharacterLocked as unknown as WritableSignal<boolean>;
         characterLockedSignal.set(true);
         fixture.detectChanges();
 
-        const moveToIndexSpy = spyOn(component as any, 'moveToIndex');
+        const moveToIndexSpy = spyOn<any>(component, 'moveToIndex');
 
+        // Act
         component.selectDot(2);
 
+        // Assert
         expect(moveToIndexSpy).not.toHaveBeenCalled();
     });
 
     it('should return the correct avatar name', () => {
+        // Arrange
         const avatar = AVATARS[0];
         const expectedName = component.avatarDisplayNames[avatar];
 
+        // Act & Assert
         expect(component.getAvatarName(avatar)).toBe(expectedName);
     });
 
     it('should return the correct avatar lore', () => {
+        // Arrange
         const avatar = AVATARS[0];
         const expectedLore = component.avatarLore[avatar];
 
+        // Act & Assert
         expect(component.getAvatarLore(avatar)).toBe(expectedLore);
     });
 
     it('should toggle lore display when toggleLoreDisplay is called', () => {
+        // Arrange
         expect(component.showLore()).toBeFalse();
 
+        // Act & Assert - First toggle
         component.toggleLoreDisplay();
         expect(component.showLore()).toBeTrue();
 
+        // Act & Assert - Second toggle
         component.toggleLoreDisplay();
         expect(component.showLore()).toBeFalse();
     });
 
     it('should toggle lore expansion when toggleLoreExpansion is called', () => {
+        // Arrange
         expect(component.isLoreExpanded()).toBeFalse();
 
+        // Act & Assert - First toggle
         component.toggleLoreExpansion();
         expect(component.isLoreExpanded()).toBeTrue();
 
+        // Act & Assert - Second toggle
         component.toggleLoreExpansion();
         expect(component.isLoreExpanded()).toBeFalse();
     });
 
     it('should correctly select an available avatar', async () => {
+        // Arrange
         const avatar = AVATARS[1];
         characterBuilderServiceMock.updateAvatar.calls.reset();
 
-        // Direct call to the private method using any casting
+        // Act
         await (component as any).selectAvatar(avatar);
 
+        // Assert
         expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(avatar);
         expect(avatarAvailabilityServiceMock.claimAvatar).toHaveBeenCalledWith('room-123', avatar);
     });
 
     it('should find next available avatar when selection fails', async () => {
-        // Set up avatar claiming to fail
+        // Arrange
         avatarAvailabilityServiceMock.claimAvatar.and.resolveTo(false);
 
         // Mock isAvatarAvailable to return true only for specific avatar
@@ -204,19 +240,20 @@ fdescribe('AvatarSelectionComponent', () => {
             return avatar === availableAvatar;
         });
 
-        const findAndSelectSpy = spyOn(component as any, 'findAndSelectNextAvailableAvatar').and.callThrough();
-        const moveToIndexSpy = spyOn(component as any, 'moveToIndex').and.callThrough();
+        const findAndSelectSpy = spyOn<any>(component, 'findAndSelectNextAvailableAvatar').and.callThrough();
+        const moveToIndexSpy = spyOn<any>(component, 'moveToIndex').and.callThrough();
 
-        // Direct call to the private method using any casting
+        // Act
         await (component as any).selectAvatar(AVATARS[0]);
 
+        // Assert
         expect(findAndSelectSpy).toHaveBeenCalled();
         expect(moveToIndexSpy).toHaveBeenCalledWith(availableAvatarIndex);
         expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(availableAvatar);
     });
 
     it('should not claim avatar when no roomId is available', async () => {
-        // Set roomId to null
+        // Arrange
         const roomIdSignal = lobbyFacadeServiceMock.roomId as unknown as WritableSignal<string | null>;
         roomIdSignal.set(null);
         fixture.detectChanges();
@@ -224,32 +261,40 @@ fdescribe('AvatarSelectionComponent', () => {
         const avatar = AVATARS[1];
         avatarAvailabilityServiceMock.claimAvatar.calls.reset();
 
-        // Direct call to the private method using any casting
+        // Act
         await (component as any).selectAvatar(avatar);
 
+        // Assert
         expect(characterBuilderServiceMock.updateAvatar).toHaveBeenCalledWith(avatar);
         expect(avatarAvailabilityServiceMock.claimAvatar).not.toHaveBeenCalled();
     });
 
-    // Testing private methods using any type
     it('should get next index correctly', () => {
+        // Arrange
         const initialIndex = component.currentIndex();
         const expectedNextIndex = (initialIndex + 1) % AVATARS.length;
 
+        // Act
         const nextIndex = (component as any).getNextIndex();
+
+        // Assert
         expect(nextIndex).toBe(expectedNextIndex);
     });
 
     it('should get previous index correctly', () => {
+        // Arrange
         const initialIndex = component.currentIndex();
         const expectedPrevIndex = (initialIndex - 1 + AVATARS.length) % AVATARS.length;
 
+        // Act
         const prevIndex = (component as any).getPreviousIndex();
+
+        // Assert
         expect(prevIndex).toBe(expectedPrevIndex);
     });
 
     it('should initialize with correct avatar index when avatar is selected', () => {
-        // Reset component to test initialization
+        // Arrange
         const targetAvatarIndex = 3;
         const targetAvatar = AVATARS[targetAvatarIndex];
 
@@ -257,13 +302,46 @@ fdescribe('AvatarSelectionComponent', () => {
         const avatarSignal = characterBuilderServiceMock.avatar as unknown as WritableSignal<Avatar>;
         avatarSignal.set(targetAvatar);
 
-        // Create a new component to test initialization
+        // Act - Create a new component to test initialization
         fixture = TestBed.createComponent(AvatarSelectionComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
+        // Assert
         expect(component.currentIndex()).toBe(targetAvatarIndex);
         expect(component.currentAvatarType()).toBe(targetAvatar);
     });
+
+    it('should not find next available avatar when none are available', async () => {
+        // Arrange
+        avatarAvailabilityServiceMock.isAvatarAvailable.and.returnValue(false);
+
+        const moveToIndexSpy = spyOn<any>(component, 'moveToIndex');
+        const selectAvatarSpy = spyOn<any>(component, 'selectAvatar');
+
+        // Act
+        (component as any).findAndSelectNextAvailableAvatar();
+
+        // Assert
+        // If no avatars are available, the method should exit without selecting anything
+        expect(moveToIndexSpy).not.toHaveBeenCalled();
+        expect(selectAvatarSpy).not.toHaveBeenCalled();
+    });
+
+    it('should handle case when selecting unavailable avatar directly', async () => {
+        // Arrange
+        const unavailableAvatar = AVATARS[1];
+        avatarAvailabilityServiceMock.isAvatarAvailable.and.callFake((avatar: Avatar) => {
+            return avatar !== unavailableAvatar;
+        });
+
+        const findAndSelectSpy = spyOn<any>(component, 'findAndSelectNextAvailableAvatar');
+
+        // Act
+        await (component as any).selectAvatar(unavailableAvatar);
+
+        // Assert
+        expect(characterBuilderServiceMock.updateAvatar).not.toHaveBeenCalled();
+        expect(findAndSelectSpy).toHaveBeenCalled();
+    });
 });
-*/

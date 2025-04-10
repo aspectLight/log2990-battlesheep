@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* import { provideZoneChangeDetection, signal } from '@angular/core';
+import { provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messages.constants';
@@ -11,6 +11,7 @@ import { CharacterMetadataInputComponent } from './character-metadata-input.comp
 // Constants for test values
 const TEST_NAME_LENGTH = 8;
 const NEW_NAME_LENGTH = 7;
+const NEWVALUE_LENGTH = 8;
 const SHORT_NAME_LENGTH = 3;
 
 fdescribe('CharacterMetadataInputComponent', () => {
@@ -252,18 +253,20 @@ fdescribe('CharacterMetadataInputComponent', () => {
     });
 
     it('should handle form value changes correctly', () => {
+        // Arrange
         const nameControl = component.form.get(GAME_EDITOR_FORM_CONTROLS.name);
 
         // Verify initial state
         expect(component.nameLength()).toBe(TEST_NAME_LENGTH); // 'TestName' length
 
+        // Act
         // Change value
         nameControl?.setValue('NewValue');
         fixture.detectChanges();
 
-        // Verify updated state
+        // Assert
         expect(mockCharacterBuilderService.updateName).toHaveBeenCalledWith('NewValue');
-        expect(component.nameLength()).not.toBe(TEST_NAME_LENGTH); // Should be updated
+        expect(component.nameLength()).toBe(NEWVALUE_LENGTH); // 'NewValue' length
     });
 
     // Tests for updateNameLength
@@ -374,5 +377,22 @@ fdescribe('CharacterMetadataInputComponent', () => {
         expect(component.isFormControlInvalid()).toBeFalse();
         expect(component.isInvalid()).toBeFalse();
     });
+
+    it('should test noSpacesValidator correctly', () => {
+        // Arrange
+        const noSpacesValidator = (component as any).noSpacesValidator.bind(component);
+
+        // Act & Assert - No spaces
+        const controlNoSpaces = { value: 'NoSpaces' };
+        expect(noSpacesValidator(controlNoSpaces)).toBeNull();
+
+        // Act & Assert - With spaces
+        const controlWithSpaces = { value: 'With Spaces' };
+        const result = noSpacesValidator(controlWithSpaces);
+        expect(result).toEqual({ [ValidationErrorType.ContainsSpace]: true });
+
+        // Act & Assert - Empty value
+        const controlEmpty = { value: null };
+        expect(noSpacesValidator(controlEmpty)).toBeNull();
+    });
 });
-*/
