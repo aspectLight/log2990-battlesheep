@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewChecked, AfterViewInit, Component, computed, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { GLOBAL_NOTIFICATION_TYPES } from '@app/constants/journal-messages.constants';
 import { JOURNAL_ENTRY_CLASS_MAP, JOURNAL_ENTRY_ICON_MAP } from '@app/constants/journal-ui.constants';
 import { JournalEventType } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/communication/journal.interface';
@@ -8,15 +9,6 @@ import { GameJournalService } from '@app/services/game-journal/game-journal.serv
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-
-const GLOBAL_NOTIFICATION_TYPES: JournalEventType[] = [
-    JournalEventType.GameEnd,
-    JournalEventType.DebugModeOn,
-    JournalEventType.DebugModeOff,
-    JournalEventType.ItemPickup,
-    JournalEventType.InventoryFull,
-    JournalEventType.ItemSwapped,
-];
 
 @Component({
     selector: 'app-game-journal',

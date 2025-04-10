@@ -1,4 +1,4 @@
-import { AvailableAction } from '@app/modules/live-session/interfaces/gameplay-action.interface';
+import { AvailableAction } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile } from '@app/modules/live-session/models/world-map.model';

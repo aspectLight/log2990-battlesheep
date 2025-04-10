@@ -1,11 +1,20 @@
 import { Game } from '@app/modules/game/models/game.schema';
 import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
-import { GameTemplate } from '@app/modules/live-session/interfaces/game-template.interface';
-import { SessionComponents } from '@app/modules/live-session/interfaces/room-creation.interface';
+
+import {
+    GameTemplate,
+    ParticipantSpawnCreationParams,
+    ParticipantsWithSpawns,
+    SessionPreparationParams,
+    StateInitParams,
+    WorldMapCreationParams,
+    WorldObjectPreparationParams,
+} from '@app/modules/live-session/interfaces/game-structure.interfaces';
+import { SessionComponents } from '@app/modules/live-session/interfaces/room-management.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { ParticipantInitialState, SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession, SessionConfig, SessionCreationParams, SessionState } from '@app/modules/live-session/models/session.model';
-import { WorldMap } from '@app/modules/live-session/models/world-map.model';
+import { WorldMap, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
@@ -38,7 +47,13 @@ export class LiveSessionFactory {
             return null;
         }
 
-        const components = this.prepareSessionComponents(params, gameTemplate, spawnPoints);
+        const components = this.prepareSessionComponents({
+            channelId: params.roomId,
+            hostId: params.hostId,
+            participantsInitialState: params.participantsInitialState,
+            gameTemplate,
+            spawnPoints,
+        });
         return this.constructLiveSession(components);
     }
 
@@ -65,46 +80,78 @@ export class LiveSessionFactory {
         };
     }
 
-    private prepareSessionComponents(
-        params: SessionCreationParams,
-        gameTemplate: GameTemplate,
-        spawnPoints: readonly GridCoordinate[],
-    ): SessionComponents {
-        const { hostId, roomId: channelId, participantsInitialState } = params;
+    private prepareSessionComponents(params: SessionPreparationParams): SessionComponents {
+        const { channelId, hostId, participantsInitialState, gameTemplate, spawnPoints } = params;
 
-        const config = this.createSessionConfig(gameTemplate.size, participantsInitialState.length);
+        const { participants, usedSpawnPoints } = this.createParticipantsWithSpawns({
+            initialStates: participantsInitialState,
+            availableSpawnPoints: [...spawnPoints],
+        });
 
-        const availableSpawnPoints = [...spawnPoints];
-        const participants = this.initializeParticipants(participantsInitialState, availableSpawnPoints);
-        const usedSpawnPoints = participants.map((participant) => participant.spawnPoint);
+        const worldObjects = this.prepareWorldObjects({
+            gameTemplateItems: gameTemplate.items,
+            usedSpawnPoints,
+        });
 
-        const worldObjects = gameTemplate.items.filter((item) => {
+        return {
+            channelId,
+            hostId,
+            config: this.createSessionConfig(gameTemplate.size, participantsInitialState.length),
+            state: this.createInitialStateFromParams({
+                firstPlayerId: participantsInitialState[0].id,
+                participantCount: participantsInitialState.length,
+                participants,
+            }),
+            participants,
+            worldMap: this.createWorldMap({
+                size: gameTemplate.size,
+                terrain: gameTemplate.tiles,
+                worldObjects,
+            }),
+            unusedSpawnPoints: spawnPoints.length - usedSpawnPoints.length,
+        };
+    }
+
+    private createParticipantsWithSpawns(params: ParticipantSpawnCreationParams): ParticipantsWithSpawns {
+        const { initialStates, availableSpawnPoints } = params;
+
+        if (initialStates.length === 0) {
+            return { participants: [], usedSpawnPoints: [] };
+        }
+
+        const usedSpawnPoints: GridCoordinate[] = [];
+        const participants = initialStates.map((state) => {
+            const spawnPoint = this.assignRandomSpawnPoint(availableSpawnPoints);
+            usedSpawnPoints.push(spawnPoint);
+            return this.createParticipant(state, spawnPoint);
+        });
+
+        return { participants, usedSpawnPoints };
+    }
+
+    private prepareWorldObjects(params: WorldObjectPreparationParams): WorldObject[] {
+        const { gameTemplateItems, usedSpawnPoints } = params;
+
+        return gameTemplateItems.filter((item) => {
             if (item.type !== ItemType.SpawnPoint) {
                 return true;
             }
             return usedSpawnPoints.some((usedPoint) => usedPoint.row === item.position.row && usedPoint.col === item.position.col);
         });
+    }
 
-        const firstPlayerId = participantsInitialState[0].id;
+    private createInitialStateFromParams(params: StateInitParams): SessionState {
+        const { firstPlayerId, participantCount, participants } = params;
         const nextPlayerId = this.determineNextPlayerId(participants, firstPlayerId);
-        const state = this.createInitialState(firstPlayerId, participantsInitialState.length, nextPlayerId);
 
-        const worldMap: WorldMap = {
-            size: gameTemplate.size,
-            terrain: gameTemplate.tiles,
-            objects: worldObjects,
-        };
+        return this.createInitialState(firstPlayerId, participantCount, nextPlayerId);
+    }
 
-        const unusedSpawnPoints = spawnPoints.length - usedSpawnPoints.length;
-
+    private createWorldMap(params: WorldMapCreationParams): WorldMap {
         return {
-            channelId,
-            hostId,
-            config,
-            state,
-            participants,
-            worldMap,
-            unusedSpawnPoints,
+            size: params.size,
+            terrain: params.terrain,
+            objects: params.worldObjects,
         };
     }
 
@@ -164,17 +211,6 @@ export class LiveSessionFactory {
             size,
             numberOfPlayers: playerCount,
         };
-    }
-
-    private initializeParticipants(initialStates: readonly ParticipantInitialState[], availableSpawnPoints: GridCoordinate[]): SessionParticipant[] {
-        if (initialStates.length === 0) {
-            return [];
-        }
-
-        return initialStates.map((state) => {
-            const spawnPoint = this.assignRandomSpawnPoint(availableSpawnPoints);
-            return this.createParticipant(state, spawnPoint);
-        });
     }
 
     private assignRandomSpawnPoint(spawnPoints: GridCoordinate[]): GridCoordinate {

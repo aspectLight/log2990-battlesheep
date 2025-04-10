@@ -2,7 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 
 import { CurrentPlayerChangedEvent, NextPlayerChangedEvent } from '@app/modules/live-session/events/event-payloads';

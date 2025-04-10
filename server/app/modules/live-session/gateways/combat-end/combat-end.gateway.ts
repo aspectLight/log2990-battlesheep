@@ -4,7 +4,7 @@ import { Server } from 'socket.io';
 
 import { CombatEndedEvent, CombatWinsUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { CombatSocketEvent } from '@common/dtos/combat-event.dto';

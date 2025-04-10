@@ -3,13 +3,13 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSo
 import { Server, Socket } from 'socket.io';
 
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
-import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
 import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';
 import { PlayerDtoMapperService } from '@app/modules/live-session/services/player-dto-mapper/player-dto-mapper.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
 import { safeAsync } from '@app/modules/live-session/utils/async-utils';
 
+import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
 import { RoomValidator } from '@app/modules/live-session/validators/room/room.validator';
 import {
     AvailableCharacterEventDto,

@@ -1,5 +1,6 @@
 import { GameStateEventType } from '@app/modules/live-session/events/event-types';
 import { isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
+import { TransitionResult } from '@app/modules/live-session/interfaces/game-structure.interfaces';
 import { ParticipantInitialState, SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
@@ -13,11 +14,6 @@ import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameInitializationResponseDto, LiveSessionDto, SessionParticipantDto, SessionStateDto } from '@common/dtos/game-event.dto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Server } from 'socket.io';
-
-interface TransitionResult {
-    readonly success: boolean;
-    readonly initResponse?: GameInitializationResponseDto;
-}
 
 @Injectable()
 export class SessionTransitionService {

@@ -29,11 +29,11 @@ export class GameCanvasComponent implements AfterViewInit {
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
     readonly canvasDimension = GAME_CANVAS_DIMENSION_PX;
-    readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
-    readonly destroyRef = inject(DestroyRef);
-    readonly injector = inject(Injector);
 
+    private readonly isInitialized = computed(() => this.isInitializedSignal());
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly injector = inject(Injector);
     private readonly gameRenderer = inject(GameCanvasRendererService);
     private readonly gameCanvasController = inject(GameCanvasControllerService);
     private readonly gameStateService = inject(GameStateService);

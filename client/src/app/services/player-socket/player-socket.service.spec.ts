@@ -249,7 +249,7 @@ fdescribe('PlayerSocketService', () => {
                 channelId: 'channel-123',
                 playerId: 'player-123',
                 attributeType: Attribute.Health,
-                newValue: 75,
+                newValue: 10,
             };
 
             mockSocketClientService.on.and.callFake((event: string, handler: (data: any) => void) => {
@@ -288,11 +288,12 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onItemPickup', () => {
         it('should return an Observable that emits when item pickup events occur', () => {
+            const mockPosition: GridCoordinateDto = { row: 3, col: 4 };
             const mockEventData: PlayerItemPickupEventDto = {
                 channelId: 'channel-123',
                 playerId: 'player-123',
                 itemType: ItemType.Potion,
-                position: { row: 3, col: 4 },
+                position: mockPosition,
             };
 
             mockSocketClientService.on.and.callFake((event: string, handler: (data: any) => void) => {
@@ -310,12 +311,13 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onInventoryFull', () => {
         it('should return an Observable that emits when inventory full events occur', () => {
+            const mockPosition: GridCoordinateDto = { row: 3, col: 4 };
             const mockEventData: PlayerInventoryFullEventDto = {
                 channelId: 'channel-123',
                 playerId: 'player-123',
-                position: { row: 3, col: 4 },
-                currentItems: [ItemType.Trap, ItemType.Bone],
-                newItemType: ItemType.Potion,
+                currentItems: [ItemType.Potion, ItemType.Trap],
+                newItemType: ItemType.Bone,
+                position: mockPosition,
             };
 
             mockSocketClientService.on.and.callFake((event: string, handler: (data: any) => void) => {

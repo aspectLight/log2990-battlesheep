@@ -3,7 +3,6 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSo
 import { Server, Socket } from 'socket.io';
 
 import { countPendingParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
-import { RoomAccessCodeResponse } from '@app/modules/live-session/interfaces/room-creation.interface';
 import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
 import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
 import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
@@ -12,6 +11,7 @@ import { SessionRegistryService } from '@app/modules/live-session/services/sessi
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
 import { RoomCreationValidator } from '@app/modules/live-session/validators/room-creation/room-creation.validator';
 
+import { RoomAccessCodeResponse } from '@app/modules/live-session/interfaces/room-management.interfaces';
 import {
     CreateRoomRequestDto,
     RoomCreatedResponseDto,

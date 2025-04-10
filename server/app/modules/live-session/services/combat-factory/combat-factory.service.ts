@@ -1,4 +1,5 @@
 import { DEFAULT_TURN_DURATION, DICE_SIDES, MAX_EVASION_ATTEMPTS } from '@app/modules/live-session/constants/combat.constants';
+import { CombatParticipants, CreateCombatParams } from '@app/modules/live-session/interfaces/combat.interfaces';
 import { CombatState } from '@app/modules/live-session/models/combat.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
@@ -10,15 +11,42 @@ export class CombatFactory {
     private readonly playerManager: PlayerManager;
 
     createCombat(attackerId: string, defenderId: string, channelId: string): CombatState | null {
-        const attackerPlayer = this.playerManager.getPlayer(channelId, attackerId);
-        const defenderPlayer = this.playerManager.getPlayer(channelId, defenderId);
+        return this.createCombatFromParams({
+            attackerId,
+            defenderId,
+            channelId,
+        });
+    }
 
-        if (!attackerPlayer || !defenderPlayer) {
+    private createCombatFromParams(params: CreateCombatParams): CombatState | null {
+        const { attackerId, defenderId, channelId } = params;
+
+        const participants = this.validateAndGetParticipants(channelId, attackerId, defenderId);
+        if (!participants) {
             return null;
         }
 
-        const firstAttackerId = this.determineFirstAttacker(attackerPlayer, defenderPlayer);
+        return this.configureCombatState(attackerId, defenderId, channelId, participants);
+    }
 
+    private validateAndGetParticipants(channelId: string, attackerId: string, defenderId: string): CombatParticipants | null {
+        const attacker = this.playerManager.getPlayer(channelId, attackerId);
+        const defender = this.playerManager.getPlayer(channelId, defenderId);
+
+        if (!attacker || !defender) {
+            return null;
+        }
+
+        const firstAttackerId = this.determineFirstAttacker(attacker, defender);
+
+        return {
+            attacker,
+            defender,
+            firstAttackerId,
+        };
+    }
+
+    private configureCombatState(attackerId: string, defenderId: string, channelId: string, participants: CombatParticipants): CombatState {
         const turnDuration = DEFAULT_TURN_DURATION;
         const turnTimeRemaining = Math.max(0, turnDuration - 1);
 
@@ -31,7 +59,7 @@ export class CombatFactory {
                 [defenderId]: MAX_EVASION_ATTEMPTS,
             },
             combatTurn: {
-                currentAttackerId: firstAttackerId,
+                currentAttackerId: participants.firstAttackerId,
                 turnDuration,
                 turnTimeRemaining,
             },

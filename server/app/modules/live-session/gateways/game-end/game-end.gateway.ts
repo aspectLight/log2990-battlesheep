@@ -2,14 +2,14 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { GameEndContext, GameEndedEvent } from '@app/modules/live-session/interfaces/game-end.interface';
+import { EventSubscription, GameEndContext } from '@app/modules/live-session/interfaces/events.interfaces';
+
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
 
-import { REQUIRED_COMBAT_WINS } from '@app/modules/live-session/constants/game-state.constants';
-import { CombatWinsUpdatedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
+import { REQUIRED_COMBAT_WINS } from '@app/modules/live-session/constants/combat.constants';
+import { CombatWinsUpdatedEvent, GameEndedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType, GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
 import { SocketCleanupResult } from '@app/modules/live-session/interfaces/validation-result.interface';
 import { tryCatch } from '@app/modules/live-session/utils/async-utils';

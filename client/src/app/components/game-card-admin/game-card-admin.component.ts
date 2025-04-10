@@ -36,6 +36,7 @@ export class GameCardAdminComponent {
         this.isButtonsDisabled = computed(() => Boolean(this.error()));
         this.isVisible = computed(() => this.gameDisplay().visibility);
         this.visibilityIcon = computed(() => (this.isVisible() ? VISIBILITY_ICON.visible : VISIBILITY_ICON.hidden));
+
         this.errorMessage = computed(() => {
             const currentError = this.error();
             if (!currentError) return undefined;

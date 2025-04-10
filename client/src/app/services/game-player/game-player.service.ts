@@ -7,6 +7,7 @@ import { GameInitializationSocketService } from '@app/services/game-initializati
 import { PlayerMapper } from '@app/services/player-mapper/player.mapper';
 import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+import { PlayerPostUpdateFunction, PlayerUpdateFunction } from '@app/types/journal.type';
 import { CombatWinsUpdatedDto } from '@common/dtos/combat-event.dto';
 import { SessionParticipantDto } from '@common/dtos/game-event.dto';
 import {
@@ -16,9 +17,6 @@ import {
     PlayerPositionEventDto,
 } from '@common/dtos/player-event.dto';
 import { Observable, Subject, takeUntil } from 'rxjs';
-
-type PlayerUpdateFunction = (player: Player) => Player;
-type PlayerPostUpdateFunction = (player: Player) => boolean;
 
 @Injectable({
     providedIn: 'root',

@@ -3,10 +3,8 @@ import { AfterViewChecked, AfterViewInit, Component, computed, ElementRef, injec
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ChatMessageComponent } from '@app/components/chat-message/chat-message.component';
+import { MAX_MESSAGE_LENGTH, MESSAGE_NEAR_LIMIT_THRESHOLD } from '@app/constants/chat.constants';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
-
-const MAX_MESSAGE_LENGTH = 200;
-const MESSAGE_NEAR_LIMIT_THRESHOLD = 180;
 
 @Component({
     selector: 'app-chat-room',

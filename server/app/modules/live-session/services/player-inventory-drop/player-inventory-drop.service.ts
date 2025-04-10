@@ -1,3 +1,4 @@
+import { MAX_INVENTORY_DROP_SEARCH_RADIUS } from '@app/modules/live-session/constants/item-pickup.constants';
 import { CombatEndedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEndReasonType, CombatEventType, PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
@@ -10,8 +11,6 @@ import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-eve
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-
-const MAX_SEARCH_RADIUS = 5;
 
 @Injectable()
 export class PlayerInventoryDropService implements OnModuleInit {
@@ -107,7 +106,7 @@ export class PlayerInventoryDropService implements OnModuleInit {
             return startPosition;
         }
 
-        for (let radius = 1; radius <= MAX_SEARCH_RADIUS; radius++) {
+        for (let radius = 1; radius <= MAX_INVENTORY_DROP_SEARCH_RADIUS; radius++) {
             const validPositions = this.getPositionsInRadius(startPosition, radius).filter((pos) =>
                 this.isValidPositionForItem(pos, terrain, objects),
             );

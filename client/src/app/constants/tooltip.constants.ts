@@ -11,3 +11,10 @@ export const DEFAULT_TOOLTIP_POSITION: TooltipPosition = {
     [TooltipPositionKey.Left]: 'auto',
     [TooltipPositionKey.Right]: '20px',
 };
+
+export const FIXED_TOP_RIGHT_POSITION: TooltipPosition = {
+    [TooltipPositionKey.Top]: `${TOOLTIP_MARGIN}px`,
+    [TooltipPositionKey.Right]: `${TOOLTIP_MARGIN}px`,
+    [TooltipPositionKey.Bottom]: 'auto',
+    [TooltipPositionKey.Left]: 'auto',
+};

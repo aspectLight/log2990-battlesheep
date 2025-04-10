@@ -3,8 +3,7 @@ import { Component, DestroyRef, Injector, OnDestroy, OnInit, inject, signal } fr
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AVATAR_DISPLAY_NAMES } from '@app/constants/character-config.constants';
 import { DESCRIPTION_TEMPLATES, ITEM_INFO, TILE_INFO } from '@app/constants/element-descriptions.constants';
-import { TOOLTIP_DISPLAY_DURATION, TOOLTIP_MARGIN } from '@app/constants/tooltip.constants';
-import { TooltipPositionKey } from '@app/enums/tooltip.enum';
+import { FIXED_TOP_RIGHT_POSITION, TOOLTIP_DISPLAY_DURATION } from '@app/constants/tooltip.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { InfoTooltipData } from '@app/interfaces/ui/info-display.interface';
 
@@ -13,13 +12,6 @@ import { BoardStateService } from '@app/services/board-state/board-state.service
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { SelectedTileService } from '@app/services/selected-tile/selected-tile.service';
 import { TileType } from '@common/enums/tile.enum';
-
-const FIXED_TOP_RIGHT_POSITION: TooltipPosition = {
-    [TooltipPositionKey.Top]: `${TOOLTIP_MARGIN}px`,
-    [TooltipPositionKey.Right]: `${TOOLTIP_MARGIN}px`,
-    [TooltipPositionKey.Bottom]: 'auto',
-    [TooltipPositionKey.Left]: 'auto',
-};
 
 @Component({
     selector: 'app-tile-info',

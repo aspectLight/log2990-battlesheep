@@ -1,12 +1,16 @@
 import {
+    DijkstraInitParams,
+    NeighborCostUpdateParams,
     NeighborExplorationParams,
-    PathfindingData,
+    NeighborValidationParams,
+    PathFinalizationParams,
     PathReconstructionParams,
-    PathResult,
     PathSearchParams,
-    QueueItem,
+    PathValidityCheckParams,
     ShortestPathParams,
+    TerrainContextInitParams,
 } from '@app/modules/live-session/interfaces/movement.interface';
+import { PathResult, PathfindingData, QueueItem } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { PositionValidationParams, TerrainContext } from '@app/modules/live-session/interfaces/validation-result.interface';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { TerrainTile } from '@app/modules/live-session/models/world-map.model';
@@ -20,27 +24,12 @@ export class PathFindingAlgorithmService {
     findShortestPath(params: ShortestPathParams): PathResult {
         const { terrain, objects, start, destination, otherPlayers } = params;
 
-        if (this.pathAnalyzer.isSamePosition(start, destination)) {
-            return { path: [start], cost: 0 };
-        }
-
-        if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) {
+        if (!this.isPathValid({ start, destination, terrain, objects, otherPlayers })) {
             return { path: [], cost: Infinity };
         }
 
-        const objectMap = this.pathAnalyzer.createObjectMap(objects);
-        const terrainContext: TerrainContext = {
-            terrain,
-            objects,
-            objectMap,
-        };
-
-        const pathfindingData: PathfindingData = {
-            visitedPositions: new Set<string>(),
-            costToReach: new Map<string, number>(),
-            previousPosition: new Map<string, GridCoordinate>(),
-            queue: [{ pos: start, cost: 0 }],
-        };
+        const terrainContext = this.initializeTerrainContext({ terrain, objects });
+        const pathfindingData = this.initializePathfindingData({ start, terrainContext });
 
         const pathParams: PathSearchParams = {
             start,
@@ -51,6 +40,57 @@ export class PathFindingAlgorithmService {
         };
 
         const found = this.runDijkstra(pathParams);
+        return this.finalizePathResult({
+            found,
+            start,
+            destination,
+            pathfindingData,
+            terrain,
+        });
+    }
+
+    private isPathValid(params: PathValidityCheckParams): boolean {
+        const { start, destination, otherPlayers } = params;
+
+        if (this.pathAnalyzer.isSamePosition(start, destination)) {
+            return false;
+        }
+
+        if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private initializeTerrainContext(params: TerrainContextInitParams): TerrainContext {
+        const { terrain, objects } = params;
+        const objectMap = this.pathAnalyzer.createObjectMap(objects);
+
+        return {
+            terrain,
+            objects,
+            objectMap,
+        };
+    }
+
+    private initializePathfindingData(params: DijkstraInitParams): PathfindingData {
+        const { start } = params;
+        const pathfindingData: PathfindingData = {
+            visitedPositions: new Set<string>(),
+            costToReach: new Map<string, number>(),
+            previousPosition: new Map<string, GridCoordinate>(),
+            queue: [{ pos: start, cost: 0 }],
+        };
+
+        const startKey = this.pathAnalyzer.getPositionKey(start);
+        pathfindingData.costToReach.set(startKey, 0);
+
+        return pathfindingData;
+    }
+
+    private finalizePathResult(params: PathFinalizationParams): PathResult {
+        const { found, start, destination, pathfindingData, terrain } = params;
 
         if (!found) {
             return { path: [], cost: Infinity };
@@ -79,28 +119,20 @@ export class PathFindingAlgorithmService {
 
     private runDijkstra(params: PathSearchParams): boolean {
         const { start, destination, terrainContext, pathfindingData, otherPlayers } = params;
-        const { visitedPositions, costToReach, queue } = pathfindingData;
+        const { visitedPositions, queue } = pathfindingData;
 
-        const directions = [
-            { row: -1, col: 0 },
-            { row: 0, col: 1 },
-            { row: 1, col: 0 },
-            { row: 0, col: -1 },
-        ];
-
+        const directions = this.getDirections();
         const startKey = this.pathAnalyzer.getPositionKey(start);
-        costToReach.set(startKey, 0);
 
         while (queue.length > 0) {
             queue.sort((a, b) => a.cost - b.cost);
-
             const current = queue.shift();
             if (!current) continue;
 
             const currentPos = current.pos;
             const currentKey = this.pathAnalyzer.getPositionKey(currentPos);
 
-            if (visitedPositions.has(currentKey) && currentKey !== startKey) {
+            if (this.shouldSkipPosition(currentKey, startKey, visitedPositions)) {
                 continue;
             }
 
@@ -110,25 +142,36 @@ export class PathFindingAlgorithmService {
                 return true;
             }
 
-            const currentCost = costToReach.get(currentKey) ?? 0;
-            const neighborParams: NeighborExplorationParams = {
+            const currentCost = pathfindingData.costToReach.get(currentKey) ?? 0;
+            this.exploreNeighbors({
                 currentPos,
                 currentCost,
                 directions,
                 terrainContext,
                 pathfindingData,
                 otherPlayers,
-            };
-
-            this.exploreNeighbors(neighborParams);
+            });
         }
 
         return false;
     }
 
+    private shouldSkipPosition(currentKey: string, startKey: string, visitedPositions: Set<string>): boolean {
+        return visitedPositions.has(currentKey) && currentKey !== startKey;
+    }
+
+    private getDirections(): GridCoordinate[] {
+        return [
+            { row: -1, col: 0 },
+            { row: 0, col: 1 },
+            { row: 1, col: 0 },
+            { row: 0, col: -1 },
+        ];
+    }
+
     private exploreNeighbors(params: NeighborExplorationParams): void {
         const { currentPos, currentCost, directions, terrainContext, pathfindingData, otherPlayers } = params;
-        const { costToReach, previousPosition, visitedPositions } = pathfindingData;
+        const { visitedPositions } = pathfindingData;
         const { terrain } = terrainContext;
 
         for (const dir of directions) {
@@ -138,32 +181,67 @@ export class PathFindingAlgorithmService {
             };
 
             const nextKey = this.pathAnalyzer.getPositionKey(nextPos);
-
             if (visitedPositions.has(nextKey)) {
                 continue;
             }
 
-            const validationParams: PositionValidationParams = {
-                position: nextPos,
-                terrainContext,
-                otherPlayers,
-            };
+            this.validateAndAddNeighbor(
+                {
+                    nextPos,
+                    terrainContext,
+                    otherPlayers,
+                    currentCost,
+                    costToReach: pathfindingData.costToReach,
+                    previousPosition: pathfindingData.previousPosition,
+                    currentPos,
+                },
+                pathfindingData,
+                terrain,
+            );
+        }
+    }
 
-            if (!this.pathAnalyzer.isValidPositionForPath(validationParams)) {
-                continue;
-            }
+    private validateAndAddNeighbor(params: NeighborValidationParams, pathfindingData: PathfindingData, terrain: TerrainTile[][]): void {
+        const { nextPos, terrainContext, otherPlayers, currentCost, costToReach, previousPosition } = params;
 
-            const tile = terrain[nextPos.row][nextPos.col];
-            const tileCost = this.pathAnalyzer.getTileCost(tile);
-            const totalCost = currentCost + tileCost;
+        const validationParams: PositionValidationParams = {
+            position: nextPos,
+            terrainContext,
+            otherPlayers,
+        };
 
-            const existingCost = costToReach.get(nextKey);
-            if (existingCost === undefined || totalCost < existingCost) {
-                costToReach.set(nextKey, totalCost);
-                previousPosition.set(nextKey, currentPos);
-                const queueItem = { pos: nextPos, cost: totalCost };
-                this.addToQueue(queueItem, pathfindingData);
-            }
+        if (!this.pathAnalyzer.isValidPositionForPath(validationParams)) {
+            return;
+        }
+
+        this.updateNeighborCost({
+            costParams: {
+                nextPos,
+                terrain,
+                currentCost,
+                currentPos: params.currentPos,
+            },
+            pathfindingData,
+            costToReach,
+            previousPosition,
+        });
+    }
+
+    private updateNeighborCost(params: NeighborCostUpdateParams): void {
+        const { costParams, pathfindingData, costToReach, previousPosition } = params;
+        const { nextPos, terrain, currentCost, currentPos } = costParams;
+        const nextKey = this.pathAnalyzer.getPositionKey(nextPos);
+
+        const tile = terrain[nextPos.row][nextPos.col];
+        const tileCost = this.pathAnalyzer.getTileCost(tile);
+        const totalCost = currentCost + tileCost;
+
+        const existingCost = costToReach.get(nextKey);
+        if (existingCost === undefined || totalCost < existingCost) {
+            costToReach.set(nextKey, totalCost);
+            previousPosition.set(nextKey, currentPos);
+            const queueItem = { pos: nextPos, cost: totalCost };
+            this.addToQueue(queueItem, pathfindingData);
         }
     }
 

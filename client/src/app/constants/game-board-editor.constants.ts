@@ -1,6 +1,7 @@
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
+import { VALIDATION_MESSAGES } from './game-validation-messages.constants';
 
 export const BOARD_SIZES = {
     [GameSize.Small]: {
@@ -47,8 +48,6 @@ export const TILE_BUTTON_TITLES: Record<TileType, string> = {
     [TileType.Grass]: "Appliquer tuile d'herbe",
 } as const;
 
-export const DEFAULT_ITEM_STOCK = 2;
-
 export const ITEM_LABELS: Record<ItemType, string> = {
     [ItemType.Potion]: 'Potion',
     [ItemType.Trap]: 'Piège',
@@ -79,4 +78,47 @@ export const ITEM_DESCRIPTIONS: Record<ItemType, string> = {
     [ItemType.Bone]: 'Objet à collecter pour gagner des points',
     [ItemType.Earthquake]: 'Provoque un tremblement qui affecte tous les joueurs proches',
     [ItemType.Flag]: 'Objectif à capturer pour gagner des points',
+};
+
+export const VALIDATION_ITEMS_CONFIG = {
+    spawnPoints: {
+        name: 'Points de réapparition',
+        icon: 'pin_drop',
+        getMessage: () => VALIDATION_MESSAGES.spawnPointRequirements,
+    },
+    minimumItems: {
+        name: "Nombre minimum d'objets",
+        icon: 'inventory_2',
+        getMessage: () => VALIDATION_MESSAGES.minimumItemsRequirements,
+    },
+    doors: {
+        name: 'Portes',
+        icon: 'door_front',
+        getMessage: () => VALIDATION_MESSAGES.doorRequirements,
+    },
+    surface: {
+        name: 'Surface',
+        icon: 'grid_on',
+        getMessage: () => VALIDATION_MESSAGES.surfaceRequirements,
+    },
+    accessibility: {
+        name: 'Accessibilité',
+        icon: 'accessibility',
+        getMessage: () => VALIDATION_MESSAGES.accessibility,
+    },
+    gameName: {
+        name: 'Nom du jeu',
+        icon: 'title',
+        getMessage: (errors: string[]) => errors.join(', '),
+    },
+    gameDescription: {
+        name: 'Description du jeu',
+        icon: 'description',
+        getMessage: (errors: string[]) => errors.join(', '),
+    },
+    boardInit: {
+        name: 'Initialisation du plateau',
+        icon: 'error_outline',
+        getMessage: () => VALIDATION_MESSAGES.boardNotInitialized,
+    },
 };

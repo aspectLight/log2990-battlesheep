@@ -1,20 +1,14 @@
-import {
-    CombatAttackMissEvent,
-    CombatAttackSuccessEvent,
-    CombatEvasionFailureEvent,
-    CombatEvasionSuccessEvent,
-} from '@app/modules/live-session/events/event-payloads';
+import { CombatAttackSuccessEvent, CombatEvasionSuccessEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat-lifecycle/combat-lifecycle.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
 export class CombatEventListenerService implements OnModuleInit, OnModuleDestroy {
-    private readonly logger = new Logger(CombatEventListenerService.name);
     private readonly eventSubscriptions = new Set<EventSubscription>();
     private readonly subscriberId = 'combat-event-listener';
 
@@ -25,25 +19,19 @@ export class CombatEventListenerService implements OnModuleInit, OnModuleDestroy
     ) {}
 
     onModuleInit() {
-        this.logger.log('Initializing combat event listeners');
         this.subscribeToEvents();
     }
 
     onModuleDestroy() {
-        this.logger.log('Destroying combat event listeners');
         this.cleanupEventListeners();
     }
 
     private subscribeToEvents() {
         const attackSuccessSub = this.eventBus.on(CombatEventType.AttackSuccess, this.handleAttackSuccess.bind(this), this.subscriberId);
-        const attackMissSub = this.eventBus.on(CombatEventType.AttackMiss, this.handleAttackMiss.bind(this), this.subscriberId);
         const evasionSuccessSub = this.eventBus.on(CombatEventType.EvasionSuccess, this.handleEvasionSuccess.bind(this), this.subscriberId);
-        const evasionFailureSub = this.eventBus.on(CombatEventType.EvasionFailure, this.handleEvasionFailure.bind(this), this.subscriberId);
 
         this.eventSubscriptions.add(attackSuccessSub);
-        this.eventSubscriptions.add(attackMissSub);
         this.eventSubscriptions.add(evasionSuccessSub);
-        this.eventSubscriptions.add(evasionFailureSub);
     }
 
     private cleanupEventListeners() {
@@ -66,18 +54,8 @@ export class CombatEventListenerService implements OnModuleInit, OnModuleDestroy
         }
     }
 
-    private handleAttackMiss(payload: CombatAttackMissEvent): void {
-        this.logger.debug(`Attack miss: ${JSON.stringify(payload)}`);
-        // No need to check for victory conditions on a miss
-    }
-
     private handleEvasionSuccess(payload: CombatEvasionSuccessEvent): void {
         const { channelId, attackerId, defenderId, playerId } = payload;
         this.combatLifecycleService.handleEvasionSuccess(channelId, attackerId, defenderId, playerId);
-    }
-
-    private handleEvasionFailure(payload: CombatEvasionFailureEvent): void {
-        this.logger.debug(`Evasion failure: ${JSON.stringify(payload)}`);
-        // Continue combat as normal after evasion failure
     }
 }

@@ -21,7 +21,7 @@ import { NotificationNavigationService } from '@app/services/notification-naviga
 import { NotificationService } from '@app/services/notification/notification.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 
-import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
+import { RoomEndReason } from '@common/dtos/room-event.dto';
 
 @Component({
     selector: 'app-character-creation-page',
@@ -39,29 +39,25 @@ import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     private static readonly refreshFlagKey = 'characterCreationRefreshFlag';
 
-    readonly isCharacterLocked: Signal<boolean>;
     readonly isCharacterValid: Signal<boolean>;
     readonly errorMessage: Signal<string | null>;
     readonly isLoading: Signal<boolean>;
     readonly userRole: Signal<UserRole>;
-    readonly isAvatarTaken: Signal<boolean>;
     readonly canCreateCharacter: Signal<boolean>;
     readonly sessionErrorMessage: Signal<string | null>;
     readonly sessionLoading: Signal<boolean>;
-    readonly hasRoom: Signal<boolean>;
-    readonly hasSelectedGame: Signal<boolean>;
-    readonly errorReason: Signal<RoomFailureReason | null>;
     readonly isCharacterConfirmed: Signal<boolean>;
     readonly hasSelectedAvatar: Signal<boolean>;
     readonly hasValidName: Signal<boolean>;
     readonly hasSelectedVitalityAttribute: Signal<boolean>;
     readonly hasSelectedCombatAttribute: Signal<boolean>;
+    readonly canSubmitCharacter: Signal<boolean>;
 
     readonly isRoomFull: Signal<boolean>;
     readonly isRoomLocked: Signal<boolean>;
     readonly isRoomAvailable: Signal<boolean>;
 
-    readonly characterCreationService = inject(CharacterCreationService);
+    private readonly characterCreationService = inject(CharacterCreationService);
     private readonly destroyRef = inject(DestroyRef);
     private readonly gameSelectionService = inject(GameSelectionService);
     private readonly router = inject(Router);
@@ -72,18 +68,13 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     private readonly lobbyFacade = inject(LobbyFacadeService);
 
     constructor() {
-        this.isCharacterLocked = this.characterCreationService.isCharacterLocked;
         this.isCharacterValid = this.characterCreationService.isCharacterValid;
         this.errorMessage = this.characterCreationService.errorMessage;
         this.isLoading = this.characterCreationService.isLoading;
         this.userRole = this.characterCreationService.userRole;
-        this.isAvatarTaken = this.characterCreationService.isAvatarTaken;
         this.canCreateCharacter = this.characterCreationService.canCreateCharacter;
         this.sessionErrorMessage = this.characterCreationService.sessionErrorMessage;
         this.sessionLoading = this.characterCreationService.sessionLoading;
-        this.hasRoom = this.characterCreationService.hasRoom;
-        this.hasSelectedGame = computed(() => this.gameSelectionService.selectedGameId() !== null);
-        this.errorReason = this.characterCreationService.errorReason;
         this.isCharacterConfirmed = this.characterCreationService.isCharacterConfirmed;
         this.hasSelectedAvatar = computed(() => this.characterBuilderService.avatar() !== null);
         this.hasValidName = computed(() => this.characterBuilderService.isNameValid());
@@ -94,7 +85,23 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.isRoomLocked = this.characterCreationService.isRoomLocked;
         this.isRoomAvailable = this.characterCreationService.isRoomAvailable;
 
+        this.canSubmitCharacter = computed(
+            () =>
+                this.isCharacterValid() &&
+                this.hasSelectedAvatar() &&
+                this.characterCreationService.isRoomAvailable() &&
+                !this.isLoading() &&
+                !this.sessionLoading(),
+        );
+
         this.monitorSessionErrors();
+    }
+
+    @HostListener('window:keydown.enter')
+    onEnterKey(): void {
+        if (this.canSubmitCharacter()) {
+            this.createCharacter();
+        }
     }
 
     @HostListener('window:beforeunload', ['$event'])

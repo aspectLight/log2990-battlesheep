@@ -2,7 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { PlayerMovementFacadeService } from '@app/modules/live-session/services/player-movement-facade/player-movement-facade.service';

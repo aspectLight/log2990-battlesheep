@@ -18,3 +18,8 @@ export interface PerformActionRequest extends BaseGameplayAction {
     readonly playerId: string;
     readonly channelId: string;
 }
+export interface ActionPanelDisplayConfig {
+    icon: string;
+    title: string;
+    message?: string;
+}

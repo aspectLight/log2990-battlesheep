@@ -6,12 +6,6 @@ export const GAME_ACCESS_CODE_CONFIG = {
     pattern: /^\d{4}$/,
 } as const;
 
-export const ACCESS_CODE_VALIDATION_ERRORS = {
-    required: 'Access code is required',
-    pattern: 'Access code must contain only 4 digits',
-    maxLength: 'Access code must be 4 digits',
-} as const;
-
 export const SESSION_JOIN_ERROR_MESSAGES = {
     unexpected: 'An unexpected error occurred. Please try again',
     defaultFailure: 'Failed to join session. Please try again',

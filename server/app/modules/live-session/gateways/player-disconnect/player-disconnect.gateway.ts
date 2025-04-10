@@ -3,9 +3,9 @@ import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketSe
 import { Server, Socket } from 'socket.io';
 
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { AbandonmentPlayer } from '@app/modules/live-session/interfaces/player-abandonment.interface';
-import { ClientMapping, JoinRoomData } from '@app/modules/live-session/interfaces/player-disconnect.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
+
+import { AbandonmentPlayer, ClientMapping, JoinRoomData } from '@app/modules/live-session/interfaces/player.interfaces';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat-lifecycle/combat-lifecycle.service';
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';

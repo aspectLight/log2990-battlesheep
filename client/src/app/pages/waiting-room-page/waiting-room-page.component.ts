@@ -10,6 +10,7 @@ import { WAITING_ROOM_MESSAGES } from '@app/constants/game-session.constants';
 import { WAITING_ROOM_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { RoomEventType, WaitingRoomError } from '@app/enums/session.enum';
+import { WaitingRoomPageState } from '@app/interfaces/session/room.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameBoardService } from '@app/services/game-board/game-board.service';
@@ -37,11 +38,8 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     readonly isLoading: Signal<boolean>;
     readonly isRoomLocked: Signal<boolean>;
     readonly isTogglingLock: Signal<boolean>;
-    readonly isLeavingRoom: Signal<boolean>;
     readonly playerCount: Signal<number>;
     readonly maxPlayers: Signal<number>;
-    readonly isManuallyLocked: Signal<boolean>;
-    readonly isAtMaxCapacity: Signal<boolean>;
     readonly hasOnlyOnePlayer: Signal<boolean>;
 
     private readonly lobbyFacade = inject(LobbyFacadeService);
@@ -56,7 +54,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     private readonly chatPlayerContext = inject(ChatPlayerContextService);
     private readonly chatService = inject(ChatRoomService);
 
-    private readonly pageState = signal<{ isStartingGame: boolean; error: WaitingRoomError | null; isLeavingRoom: boolean }>({
+    private readonly pageState = signal<WaitingRoomPageState>({
         isStartingGame: false,
         error: null,
         isLeavingRoom: false,
@@ -65,7 +63,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     constructor() {
         this.isCreator = computed(() => this.userRoleService.isCreator());
         this.isStartingGame = computed(() => this.pageState().isStartingGame);
-        this.isLeavingRoom = computed(() => this.pageState().isLeavingRoom);
         this.gameStartError = computed(() => {
             const error = this.pageState().error;
             return error ? WAITING_ROOM_MESSAGES.errors[error].message : null;
@@ -76,8 +73,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         this.isTogglingLock = this.roomLockService.isTogglingLock;
         this.playerCount = this.roomLockService.playerCount;
         this.maxPlayers = this.roomLockService.maxPlayers;
-        this.isManuallyLocked = this.roomLockService.isManuallyLocked;
-        this.isAtMaxCapacity = this.roomLockService.isAtMaxCapacity;
         this.hasOnlyOnePlayer = computed(() => this.playerCount() <= 1);
 
         this.setupRoomEventsSubscription();

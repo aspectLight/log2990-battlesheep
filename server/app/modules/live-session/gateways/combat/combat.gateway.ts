@@ -9,7 +9,7 @@ import {
     CombatEvasionSuccessEvent,
 } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { CombatActionService } from '@app/modules/live-session/services/combat-action/combat-action.service';
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';

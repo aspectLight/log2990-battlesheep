@@ -2,7 +2,7 @@ import { DEFAULT_MAX_LISTENERS } from '@app/modules/live-session/constants/event
 import { BaseEventPayload } from '@app/modules/live-session/events/event-models';
 import { EventPayloadMap } from '@app/modules/live-session/events/event-payloads';
 import { GameEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { EventEmitter } from 'events';
 import { Subject, Subscription } from 'rxjs';

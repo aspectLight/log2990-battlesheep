@@ -4,8 +4,8 @@ import { Server } from 'socket.io';
 
 import { CurrentPlayerChangedEvent, PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { GameTurnEventType, PlayerEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { AttributeUpdateContext, AttributeUpdateMap } from '@app/modules/live-session/interfaces/player-attribute.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
+import { AttributeUpdateContext, AttributeUpdateMap } from '@app/modules/live-session/interfaces/player.interfaces';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';

@@ -1,4 +1,3 @@
-import { CharacterSessionBuilder } from '@app/interfaces/player/character.interface';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
@@ -38,18 +37,6 @@ export const AVATAR_LORE: Record<Avatar, string> = {
 export const ATTRIBUTE_BONUS = 2;
 export const BASE_ATTRIBUTE_POINTS = 4;
 
-export const NEW_CHARACTER_TEMPLATE: CharacterSessionBuilder = {
-    name: '',
-    avatar: Avatar.BlueArcher,
-    attributes: {
-        [Attribute.Health]: BASE_ATTRIBUTE_POINTS,
-        [Attribute.Speed]: BASE_ATTRIBUTE_POINTS,
-        [Attribute.Attack]: BASE_ATTRIBUTE_POINTS,
-        [Attribute.Defense]: BASE_ATTRIBUTE_POINTS,
-    },
-    attributeModifier: null,
-};
-
 export const CHARACTER_NAME_MIN_LENGTH = 3;
 export const CHARACTER_NAME_MAX_LENGTH = 10;
 
@@ -58,12 +45,4 @@ export const CHARACTER_NAME_CONSTRAINTS = {
     maxLength: CHARACTER_NAME_MAX_LENGTH,
     pattern: /^[a-zA-Z0-9-]+$/,
     noSpacesPattern: /^\S*$/,
-} as const;
-
-export const CHARACTER_NAME_MIN_LENGTH_ERROR = `Le nom doit comporter au moins ${CHARACTER_NAME_MIN_LENGTH} caractères`;
-export const CHARACTER_NAME_MAX_LENGTH_ERROR = `Le nom ne peut pas dépasser ${CHARACTER_NAME_MAX_LENGTH} caractères`;
-export const CHARACTER_NAME_INVALID_CHARS_ERROR = 'Le nom ne peut contenir que des lettres, des chiffres, des espaces et des tirets';
-
-export const CHARACTER_FORM_CONTROLS = {
-    name: 'name',
-} as const;
+};

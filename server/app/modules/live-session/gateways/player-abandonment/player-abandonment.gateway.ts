@@ -3,8 +3,8 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSo
 import { Server, Socket } from 'socket.io';
 
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { AbandonmentPlayer } from '@app/modules/live-session/interfaces/player-abandonment.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
+import { AbandonmentPlayer } from '@app/modules/live-session/interfaces/player.interfaces';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment/player-abandonment.service';

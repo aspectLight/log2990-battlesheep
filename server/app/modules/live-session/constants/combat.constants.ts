@@ -15,3 +15,5 @@ export const COMBAT_TIMER_CONSTANTS = {
     noEvasionTurnDuration: 3,
     tickIntervalMs: 1000,
 };
+
+export const REQUIRED_COMBAT_WINS = 3;

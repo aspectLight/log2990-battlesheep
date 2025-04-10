@@ -1,4 +1,4 @@
-import { RoomEventType } from '@app/enums/session.enum';
+import { RoomEventType, WaitingRoomError } from '@app/enums/session.enum';
 
 export interface AccessCodeConfig {
     readonly length: number;
@@ -16,4 +16,16 @@ export interface RoomLockState {
     playerCount: number;
     maxPlayers: number;
     manuallyLocked: boolean;
+}
+
+export interface WaitingRoomPageState {
+    isStartingGame: boolean;
+    error: WaitingRoomError | null;
+    isLeavingRoom: boolean;
+}
+
+export interface JoinRoomResponse {
+    isJoined: boolean;
+    hostId?: string;
+    reason?: string;
 }

@@ -54,13 +54,17 @@ export class GameCanvasControllerService implements OnDestroy {
             if (playerAtPosition.id === this.gameState.myPlayerId()) {
                 return;
             }
-        } else if (this.debugModeService.isDebugModeEnabled() || this.validatePosition(position)) {
+        } else if (this.validatePosition(position)) {
             this.requestMovement(position);
         }
     }
 
     private handleRightClick(position: Position): void {
-        this.selectedTileService.toggleSelectedPosition(position);
+        if (this.debugModeService.isDebugModeEnabled() && this.canInteract()) {
+            this.requestMovement(position);
+        } else {
+            this.selectedTileService.toggleSelectedPosition(position);
+        }
     }
 
     private canInteract(): boolean {

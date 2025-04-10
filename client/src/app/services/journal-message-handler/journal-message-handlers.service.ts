@@ -115,14 +115,17 @@ export class JournalMessageHandlersService {
             return JOURNAL_MESSAGES.combatEnd.generic;
         }
 
-        const isCurrentPlayerAttacker = data.attackerId === myPlayerId;
-        const isCurrentPlayerDefender = data.defenderId === myPlayerId;
-        const evaderId = isCurrentPlayerAttacker ? data.attackerId : data.defenderId;
-        const otherPlayerId = isCurrentPlayerAttacker ? data.defenderId : data.attackerId;
+        const evaderId = data.defenderId;
+        const otherPlayerId = data.attackerId;
 
         let role: CombatEvasionRole;
-        if (!isCurrentPlayerAttacker && !isCurrentPlayerDefender) role = CombatEvasionRole.Observer;
-        else role = evaderId === myPlayerId ? CombatEvasionRole.Evader : CombatEvasionRole.Attacker;
+        if (myPlayerId === evaderId) {
+            role = CombatEvasionRole.Evader;
+        } else if (myPlayerId === otherPlayerId) {
+            role = CombatEvasionRole.Attacker;
+        } else {
+            role = CombatEvasionRole.Observer;
+        }
 
         const handlers = getEvasionMessageHandlers(getPlayerName);
 

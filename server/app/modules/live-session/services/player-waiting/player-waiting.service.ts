@@ -1,5 +1,5 @@
 import { countCompletedParticipants, isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
-import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
+import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
 import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';

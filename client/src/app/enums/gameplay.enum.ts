@@ -15,3 +15,10 @@ export enum KeyboardKey {
     D = 'd',
     Escape = 'Escape',
 }
+
+export enum ActionPanelState {
+    PlayerMoving = 'playerMoving',
+    NotYourTurn = 'notYourTurn',
+    NoActionsRemaining = 'noActionsRemaining',
+    ActionsAvailable = 'actionsAvailable',
+}

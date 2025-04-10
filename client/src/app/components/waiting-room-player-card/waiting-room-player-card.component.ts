@@ -29,7 +29,7 @@ export class WaitingRoomPlayerCardComponent {
     readonly isHost: Signal<boolean>;
     readonly showRemoveButton: Signal<boolean>;
 
-    protected readonly playerLabels = PLAYER_LABELS;
+    readonly playerLabels = PLAYER_LABELS;
 
     constructor() {
         this.player = this.createPlayerSignal();

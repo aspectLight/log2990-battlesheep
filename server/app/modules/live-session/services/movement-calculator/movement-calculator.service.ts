@@ -1,12 +1,12 @@
+import { WorldMapContext } from '@app/modules/live-session/interfaces/game-structure.interfaces';
 import {
     BfsData,
     CandidatePositionParams,
     MovementCalculationParams,
-    PathCost,
+    MovementPositionValidationParams,
     PathFindParams,
-    PositionValidationParams,
 } from '@app/modules/live-session/interfaces/movement.interface';
-import { WorldMapContext } from '@app/modules/live-session/interfaces/world-map-context.interface';
+import { PathCost } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { GridPositionService } from '@app/modules/live-session/services/grid-position/grid-position.service';
 import { PathFindingAlgorithmService } from '@app/modules/live-session/services/path-finding-algorithm/path-finding-algorithm.service';
@@ -34,7 +34,7 @@ export class MovementCalculatorService {
         };
         const candidatePositions = this.findCandidatePositions(candidateParams);
 
-        const validationParams: PositionValidationParams = {
+        const validationParams: MovementPositionValidationParams = {
             mapContext,
             candidates: candidatePositions,
             start: startPosition,
@@ -68,7 +68,7 @@ export class MovementCalculatorService {
         return { path: path.path, cost };
     }
 
-    private validatePositions(params: PositionValidationParams): GridCoordinate[] {
+    private validatePositions(params: MovementPositionValidationParams): GridCoordinate[] {
         const { mapContext, candidates, start, options } = params;
         const { maxPoints, avoidPlayers } = options;
         const valid: GridCoordinate[] = [];

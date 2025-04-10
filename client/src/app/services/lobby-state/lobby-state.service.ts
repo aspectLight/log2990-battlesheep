@@ -91,6 +91,7 @@ export class LobbyStateService implements OnDestroy {
         this.lobbySignal.update((state) => ({
             ...state,
             players: [],
+            currentPlayerId: null,
             hostId: null,
             roomId: null,
             isConnected: false,

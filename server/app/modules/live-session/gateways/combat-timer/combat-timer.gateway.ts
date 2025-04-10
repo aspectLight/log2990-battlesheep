@@ -4,7 +4,7 @@ import { Server } from 'socket.io';
 
 import { CombatTimerUpdateEvent } from '@app/modules/live-session/events/event-payloads';
 import { TimerEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { CombatSocketEvent, CombatTimerUpdateDto } from '@common/dtos/combat-event.dto';
 

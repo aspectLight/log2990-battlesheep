@@ -1,6 +1,13 @@
 import { CombatEndedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEndReasonType, CombatEventType, PlayerEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
-import { CombatEndEventParams } from '@app/modules/live-session/interfaces/combat.interface';
+
+import {
+    CombatEndEventParams,
+    CombatParticipantRoles,
+    EvasionSuccessParams,
+    PlayerAbandonmentParams,
+    PlayerVictoryParams,
+} from '@app/modules/live-session/interfaces/combat.interfaces';
 import { CombatState } from '@app/modules/live-session/models/combat.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { CombatFactory } from '@app/modules/live-session/services/combat-factory/combat-factory.service';
@@ -51,13 +58,105 @@ export class CombatLifecycleService {
     }
 
     handlePlayerVictory(channelId: string, attackerId: string, defenderId: string, winnerId: string): void {
+        this.processPlayerVictory({
+            channelId,
+            attackerId,
+            defenderId,
+            winnerId,
+        });
+    }
+
+    handleEvasionSuccess(channelId: string, attackerId: string, defenderId: string, evadingPlayerId: string): void {
+        this.processEvasionSuccess({
+            channelId,
+            attackerId,
+            defenderId,
+            evadingPlayerId,
+        });
+    }
+
+    handlePlayerAbandonment(channelId: string, attackerId: string, defenderId: string, abandoningPlayerId: string): void {
+        this.processPlayerAbandonment({
+            channelId,
+            attackerId,
+            defenderId,
+            abandoningPlayerId,
+        });
+    }
+
+    private processPlayerVictory(params: PlayerVictoryParams): void {
+        const { channelId, attackerId, defenderId, winnerId } = params;
+
+        const participants = this.identifyParticipants(channelId, attackerId, defenderId, winnerId);
+
+        this.handlePlayerDefeat(channelId, participants.loserId, participants.loser);
+        this.updateWinnerStats(channelId, participants.winnerId, participants.winner);
+
+        this.emitCombatEndedEvent({
+            channelId,
+            attackerId,
+            defenderId,
+            endReason: CombatEndReasonType.PlayerVictory,
+            winnerId: participants.winnerId,
+            loserId: participants.loserId,
+        });
+
+        this.cleanupCombat(channelId, attackerId, defenderId);
+    }
+
+    private processEvasionSuccess(params: EvasionSuccessParams): void {
+        const { channelId, attackerId, defenderId, evadingPlayerId } = params;
+
+        const loserId = evadingPlayerId;
+        const winnerId = evadingPlayerId === attackerId ? defenderId : attackerId;
+
+        this.emitCombatEndedEvent({
+            channelId,
+            attackerId,
+            defenderId,
+            endReason: CombatEndReasonType.PlayerEvasion,
+            winnerId,
+            loserId,
+        });
+
+        this.cleanupCombat(channelId, attackerId, defenderId);
+    }
+
+    private processPlayerAbandonment(params: PlayerAbandonmentParams): void {
+        const { channelId, attackerId, defenderId, abandoningPlayerId } = params;
+
+        const remainingPlayerId = abandoningPlayerId === attackerId ? defenderId : attackerId;
+
+        this.playerManager.incrementCombatsWon(channelId, remainingPlayerId);
+
+        this.emitCombatEndedEvent({
+            channelId,
+            attackerId,
+            defenderId,
+            endReason: CombatEndReasonType.PlayerAbandonment,
+            winnerId: remainingPlayerId,
+            loserId: abandoningPlayerId,
+        });
+
+        this.cleanupCombat(channelId, attackerId, defenderId);
+    }
+
+    private identifyParticipants(channelId: string, attackerId: string, defenderId: string, winnerId: string): CombatParticipantRoles {
         const loserId = winnerId === attackerId ? defenderId : attackerId;
         const loser = this.playerManager.getPlayer(channelId, loserId);
+        const winner = this.playerManager.getPlayer(channelId, winnerId);
 
-        this.handlePlayerDefeat(channelId, loserId, loser);
+        return {
+            winnerId,
+            loserId,
+            winner,
+            loser,
+        };
+    }
+
+    private updateWinnerStats(channelId: string, winnerId: string, winner: SessionParticipant): void {
         this.playerManager.incrementCombatsWon(channelId, winnerId);
 
-        const winner = this.playerManager.getPlayer(channelId, winnerId);
         if (winner) {
             const winnerHealthValue = winner.maxAttributes[Attribute.Health];
             this.playerManager.updateAttributes(channelId, winnerId, {
@@ -77,48 +176,6 @@ export class CombatLifecycleService {
                 newValue: winner.combatsWon,
             });
         }
-
-        this.emitCombatEndedEvent({
-            channelId,
-            attackerId,
-            defenderId,
-            endReason: CombatEndReasonType.PlayerVictory,
-            winnerId,
-            loserId,
-        });
-        this.cleanupCombat(channelId, attackerId, defenderId);
-    }
-
-    handleEvasionSuccess(channelId: string, attackerId: string, defenderId: string, evadingPlayerId: string): void {
-        const loserId = evadingPlayerId;
-        const winnerId = evadingPlayerId === attackerId ? defenderId : attackerId;
-
-        this.emitCombatEndedEvent({
-            channelId,
-            attackerId,
-            defenderId,
-            endReason: CombatEndReasonType.PlayerEvasion,
-            winnerId,
-            loserId,
-        });
-        this.cleanupCombat(channelId, attackerId, defenderId);
-    }
-
-    handlePlayerAbandonment(channelId: string, attackerId: string, defenderId: string, abandoningPlayerId: string): void {
-        const remainingPlayerId = abandoningPlayerId === attackerId ? defenderId : attackerId;
-
-        this.playerManager.incrementCombatsWon(channelId, remainingPlayerId);
-
-        this.emitCombatEndedEvent({
-            channelId,
-            attackerId,
-            defenderId,
-            endReason: CombatEndReasonType.PlayerAbandonment,
-            winnerId: remainingPlayerId,
-            loserId: abandoningPlayerId,
-        });
-
-        this.cleanupCombat(channelId, attackerId, defenderId);
     }
 
     private emitCombatEndedEvent(params: CombatEndEventParams): void {

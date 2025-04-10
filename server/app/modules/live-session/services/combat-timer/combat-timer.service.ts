@@ -95,39 +95,61 @@ export class CombatTimerService implements OnModuleDestroy {
             return;
         }
 
+        const updatedTime = this.decrementTimeRemaining(channelId, attackerId, defenderId, combat);
+
+        this.emitTimerUpdateEvent(channelId, updatedTime);
+
+        if (updatedTime === 0) {
+            this.handleTimerExpiration(channelId, attackerId, defenderId);
+        }
+    }
+
+    private decrementTimeRemaining(channelId: string, attackerId: string, defenderId: string, combat: CombatState): number {
         const currentTime = combat.combatTurn.turnTimeRemaining;
         const updatedTime = currentTime - 1;
 
         this.combatManager.updateTurnTimeRemaining(channelId, attackerId, defenderId, updatedTime);
 
+        return updatedTime;
+    }
+
+    private emitTimerUpdateEvent(channelId: string, turnTimeRemaining: number): void {
         const timerUpdateEvent: CombatTimerUpdateEvent = {
             type: TimerEventType.CombatTimerUpdate,
             channelId,
-            turnTimeRemaining: updatedTime,
+            turnTimeRemaining,
         };
+
         this.eventBus.emit(TimerEventType.CombatTimerUpdate, timerUpdateEvent);
+    }
 
-        if (updatedTime === 0) {
-            const timerExpiredEvent: CombatTimerExpiredEvent = {
-                type: TimerEventType.CombatTimerExpired,
-                channelId,
-                attackerId,
-                defenderId,
-            };
-            this.eventBus.emit(TimerEventType.CombatTimerExpired, timerExpiredEvent);
+    private handleTimerExpiration(channelId: string, attackerId: string, defenderId: string): void {
+        this.emitTimerExpiredEvent(channelId, attackerId, defenderId);
+        this.setupNextTurn(channelId, attackerId, defenderId);
+    }
 
-            const updatedCombat = this.combatOrchestrator.getCombat(channelId, attackerId, defenderId);
-            const combatWithNextAttacker = this.combatOrchestrator.getCombat(channelId, attackerId, defenderId);
+    private emitTimerExpiredEvent(channelId: string, attackerId: string, defenderId: string): void {
+        const timerExpiredEvent: CombatTimerExpiredEvent = {
+            type: TimerEventType.CombatTimerExpired,
+            channelId,
+            attackerId,
+            defenderId,
+        };
 
-            if (!updatedCombat || !combatWithNextAttacker) {
-                this.stopTimer(channelId, attackerId, defenderId);
-                return;
-            }
+        this.eventBus.emit(TimerEventType.CombatTimerExpired, timerExpiredEvent);
+    }
 
-            const nextTurnDuration = this.determineTurnDuration(combatWithNextAttacker);
+    private setupNextTurn(channelId: string, attackerId: string, defenderId: string): void {
+        const updatedCombat = this.combatOrchestrator.getCombat(channelId, attackerId, defenderId);
 
-            this.combatManager.updateTurnDuration(channelId, attackerId, defenderId, nextTurnDuration);
-            this.combatManager.updateTurnTimeRemaining(channelId, attackerId, defenderId, nextTurnDuration);
+        if (!updatedCombat) {
+            this.stopTimer(channelId, attackerId, defenderId);
+            return;
         }
+
+        const nextTurnDuration = this.determineTurnDuration(updatedCombat);
+
+        this.combatManager.updateTurnDuration(channelId, attackerId, defenderId, nextTurnDuration);
+        this.combatManager.updateTurnTimeRemaining(channelId, attackerId, defenderId, nextTurnDuration);
     }
 }

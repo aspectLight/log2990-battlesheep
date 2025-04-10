@@ -110,12 +110,12 @@ $icon-color: #4caf50;
     background-color: $panel-bg-color;
     min-height: 0; /* Important for Firefox */
 
-    /* Only show scrollbar when needed */
+    /* Webkit-based browsers scrollbar styling */
     &::-webkit-scrollbar {
         width: 6px;
     }
 
-    /* Only show scrollbar when hovering AND content overflows */
+    /* Only show scrollbar when needed */
     &:hover::-webkit-scrollbar {
         display: none;
     }
@@ -133,13 +133,22 @@ $icon-color: #4caf50;
         border-radius: 3px;
     }
 
-    /* Firefox scrollbar */
-    scrollbar-width: none;
-    &.overflowing {
-        scrollbar-width: thin;
+    -ms-overflow-style: none;
+
+    @supports (scrollbar-width: none) {
+        scrollbar-width: none;
     }
+
+    &.overflowing {
+        @supports (scrollbar-width: thin) {
+            scrollbar-width: thin;
+        }
+    }
+
     &.overflowing:hover {
-        scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+        @supports (scrollbar-color: auto) {
+            scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+        }
     }
 }
 

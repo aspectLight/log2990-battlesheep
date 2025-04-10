@@ -1,3 +1,4 @@
+import { JournalEventType } from '@app/enums/journal.enum';
 import { CombatMessageParams } from '@app/interfaces/combat/commentary.interface';
 import { AttackDetails } from '@app/interfaces/combat/dice.interface';
 import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
@@ -169,3 +170,12 @@ export const COMBAT_END_MESSAGE_HANDLERS = {
     [CombatEndReasonType.PlayerAbandonment]: () => JOURNAL_MESSAGES.combatEnd.opponentAbandoned,
     default: () => JOURNAL_MESSAGES.combatEnd.generic,
 };
+
+export const GLOBAL_NOTIFICATION_TYPES: JournalEventType[] = [
+    JournalEventType.GameEnd,
+    JournalEventType.DebugModeOn,
+    JournalEventType.DebugModeOff,
+    JournalEventType.ItemPickup,
+    JournalEventType.InventoryFull,
+    JournalEventType.ItemSwapped,
+];

@@ -166,3 +166,24 @@ export const GAME_ADMIN_NOTIFICATIONS = {
 } as const;
 
 export const NOTIFICATION_TIMEOUT_MS = 5000;
+
+export const NOTIFICATION_ICONS: Record<NotificationContextType, string> = {
+    [NotificationContextType.Victory]: '🏆',
+    [NotificationContextType.Defeat]: '💀',
+    [NotificationContextType.Combat]: '⚔️',
+    [NotificationContextType.Room]: '🚪',
+    [NotificationContextType.Character]: '👤',
+    [NotificationContextType.Admin]: '🛡️',
+    [NotificationContextType.Game]: '🎮',
+    [NotificationContextType.Confirmation]: '❓',
+};
+
+export const NOTIFICATION_CONTEXT_CLASSES: Partial<Record<NotificationContextType, string>> = {
+    [NotificationContextType.Combat]: 'notification-context-combat',
+    [NotificationContextType.Room]: 'notification-context-room',
+    [NotificationContextType.Character]: 'notification-context-character',
+    [NotificationContextType.Admin]: 'notification-context-admin',
+    [NotificationContextType.Game]: 'notification-context-game',
+    [NotificationContextType.Victory]: 'notification-context-victory',
+    [NotificationContextType.Defeat]: 'notification-context-defeat',
+};

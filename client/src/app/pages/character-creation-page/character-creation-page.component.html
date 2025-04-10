@@ -12,16 +12,14 @@
             <div class="actions">
                 <button
                     class="action-button create-button"
-                    [class.room-locked]="characterCreationService.isRoomLocked()"
-                    [class.room-full]="characterCreationService.isRoomFull()"
+                    [class.room-locked]="isRoomLocked()"
+                    [class.room-full]="isRoomFull()"
                     (click)="createCharacter()"
-                    [disabled]="
-                        isLoading() || sessionLoading() || !isCharacterValid() || !hasSelectedAvatar() || !characterCreationService.isRoomAvailable()
-                    "
+                    [disabled]="!canSubmitCharacter()"
                 >
-                    @if (characterCreationService.isRoomLocked()) {
+                    @if (isRoomLocked()) {
                     <span><i class="material-icons">lock</i> Session Verrouillée</span>
-                    } @else if (characterCreationService.isRoomFull()) {
+                    } @else if (isRoomFull()) {
                     <span><i class="material-icons">people</i> Session Complète</span>
                     } @else if (!isLoading() && userRole() === 'creator') {
                     <span>Créer la partie</span>

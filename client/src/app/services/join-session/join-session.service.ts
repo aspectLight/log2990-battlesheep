@@ -6,18 +6,13 @@ import { CONNECTION_ERROR_MESSAGES, SERVER_ERROR_MESSAGES } from '@app/constants
 import { RoomEventType } from '@app/enums/session.enum';
 import { JoinFormControl, ValidationErrorMessages } from '@app/enums/validation.enum';
 import { JoinGameForm, JoinGameResponse, JoinGameState, VerifyAccessCodeResponse } from '@app/interfaces/session/form.interface';
+import { JoinRoomResponse } from '@app/interfaces/session/room.interface';
 import { ConnectionStatusService } from '@app/services/connection-status/connection-status.service';
 import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { BehaviorSubject, catchError, map, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
-
-export interface JoinRoomResponse {
-    isJoined: boolean;
-    hostId?: string;
-    reason?: string;
-}
 
 @Injectable({
     providedIn: 'root',

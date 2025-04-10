@@ -175,7 +175,7 @@ export class PlayerInventoryService implements OnDestroy {
             .onItemPickup()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((event) => {
-                if (event.playerId === this.gameStateService.myPlayerId()) {
+                if (event && event.playerId === this.gameStateService.myPlayerId()) {
                     this.addItems([event.itemType]);
                 }
             });
@@ -186,7 +186,7 @@ export class PlayerInventoryService implements OnDestroy {
             .onInventoryFull()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((event) => {
-                if (event.playerId === this.gameStateService.myPlayerId()) {
+                if (event && event.playerId === this.gameStateService.myPlayerId()) {
                     this.showChoiceModal(event.newItemType, event.position);
                 }
             });

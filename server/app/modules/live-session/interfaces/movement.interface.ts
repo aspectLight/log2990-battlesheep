@@ -1,115 +1,71 @@
-import { TerrainContext } from '@app/modules/live-session/interfaces/validation-result.interface';
-import { WorldMapContext } from '@app/modules/live-session/interfaces/world-map-context.interface';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
-import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
+import { WorldObject } from '@app/modules/live-session/models/world-map.model';
+import { WorldMapContext } from './game-structure.interfaces';
+import {
+    CoordinatePair,
+    CostCalculation,
+    MovementOptions,
+    NextPositionData,
+    PathContainer,
+    PathfindingData,
+    PathfindingDataContainer,
+    PlayerAvoidance,
+    PositionData,
+    PositionTracker,
+    TerrainContextData,
+    TerrainData,
+    WorldMapData,
+} from './path-coordination.interfaces';
 
-export interface MovementPathValidationResult {
-    valid: boolean;
-    path?: GridCoordinate[];
-    cost?: number;
-    newMovementPoints?: number;
-}
-
-export interface PathResult {
-    path: GridCoordinate[];
-    cost: number;
-}
-
-export interface QueueItem {
-    pos: GridCoordinate;
-    cost: number;
-}
-
-export interface PathfindingData {
-    visitedPositions: Set<string>;
-    costToReach: Map<string, number>;
-    previousPosition: Map<string, GridCoordinate>;
-    queue: QueueItem[];
-}
-
-export interface ShortestPathParams {
-    terrain: TerrainTile[][];
+export interface ShortestPathParams extends CoordinatePair, PlayerAvoidance, TerrainData {
     objects: WorldObject[];
-    start: GridCoordinate;
-    destination: GridCoordinate;
-    otherPlayers?: SessionParticipant[];
 }
 
-export interface PathSearchParams {
-    start: GridCoordinate;
-    destination: GridCoordinate;
-    terrainContext: TerrainContext;
-    pathfindingData: PathfindingData;
-    otherPlayers?: SessionParticipant[];
-}
+export interface PathSearchParams extends CoordinatePair, TerrainContextData, PathfindingDataContainer, PlayerAvoidance {}
 
-export interface NeighborExplorationParams {
-    currentPos: GridCoordinate;
-    currentCost: number;
+export interface NeighborExplorationParams extends PositionData, CostCalculation, TerrainContextData, PathfindingDataContainer, PlayerAvoidance {
     directions: GridCoordinate[];
-    terrainContext: TerrainContext;
-    pathfindingData: PathfindingData;
-    otherPlayers?: SessionParticipant[];
 }
 
-export interface PathReconstructionParams {
-    start: GridCoordinate;
-    destination: GridCoordinate;
+export interface PathReconstructionParams extends CoordinatePair {
     previousPosition: Map<string, GridCoordinate>;
 }
 
-export interface MovementOptions {
-    maxPoints: number;
-    avoidPlayers?: SessionParticipant[];
-}
-
-export interface BfsData {
-    visitedPositions: Set<string>;
-    costToReach: Map<string, number>;
+export interface BfsData extends PositionTracker {
     reachablePositions: GridCoordinate[];
     queue: [GridCoordinate, number][];
 }
 
-export interface PathCost {
-    path: GridCoordinate[];
-    cost: number;
-}
-
-export interface MovementCalculationParams {
-    mapContext: WorldMapContext;
+export interface MovementCalculationParams extends WorldMapData {
     startPosition: GridCoordinate;
     movementOptions: MovementOptions;
 }
 
-export interface PathFindParams {
-    mapContext: WorldMapContext;
+export interface PathFindParams extends WorldMapData {
     start: GridCoordinate;
     end: GridCoordinate;
     avoidPlayers?: SessionParticipant[];
 }
 
-export interface PositionValidationParams {
-    mapContext: WorldMapContext;
+export interface MovementPositionValidationParams extends WorldMapData {
     candidates: GridCoordinate[];
     start: GridCoordinate;
     options: MovementOptions;
 }
 
-export interface CandidatePositionParams {
-    mapContext: WorldMapContext;
+export interface CandidatePositionParams extends WorldMapData {
     start: GridCoordinate;
     maxPoints: number;
 }
 
-export interface MovementStepExecutionParams {
+export interface MovementStepExecutionParams extends PathContainer {
     channelId: string;
     playerId: string;
     currentIndex: number;
     currentSpeed: number;
     timerKey: string;
     nextPosition: GridCoordinate;
-    path: GridCoordinate[];
     stepCosts: number[];
 }
 
@@ -117,4 +73,31 @@ export interface PathStepCosts {
     path: GridCoordinate[];
     stepCosts: number[];
     totalCost: number;
+    cost?: number;
+}
+
+export type PathValidityCheckParams = ShortestPathParams;
+
+export type TerrainContextInitParams = WorldMapContext;
+
+export interface DijkstraInitParams extends TerrainContextData {
+    start: GridCoordinate;
+}
+
+export interface NeighborValidationParams extends NextPositionData, TerrainContextData, PlayerAvoidance, CostCalculation, PositionData {
+    costToReach: Map<string, number>;
+    previousPosition: Map<string, GridCoordinate>;
+}
+
+export interface CostCalculationParams extends NextPositionData, TerrainData, CostCalculation, PositionData {}
+
+export interface PathFinalizationParams extends CoordinatePair, PathfindingDataContainer, TerrainData {
+    found: boolean;
+}
+
+export interface NeighborCostUpdateParams {
+    costParams: CostCalculationParams;
+    pathfindingData: PathfindingData;
+    costToReach: Map<string, number>;
+    previousPosition: Map<string, GridCoordinate>;
 }

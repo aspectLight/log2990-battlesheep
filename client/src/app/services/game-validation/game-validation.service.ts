@@ -1,74 +1,13 @@
 import { DestroyRef, effect, inject, Injectable, Injector, signal, Signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { VALIDATION_ITEMS_CONFIG } from '@app/constants/game-board-editor.constants';
 import { METADATA_VALIDATION_MESSAGES, VALIDATION_MESSAGES } from '@app/constants/game-validation-messages.constants';
-import { ValidationResult } from '@app/interfaces/core/validation.interface';
+import { BoardValidationItemConfig, MetadataValidationItemConfig, ValidationItem, ValidationResult } from '@app/interfaces/core/validation.interface';
 import { BoardValidationState } from '@app/interfaces/game/board.interface';
 import { GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
 import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { combineLatest } from 'rxjs';
-
-export interface ValidationItem {
-    name: string;
-    isValid: boolean;
-    message: string;
-    icon: string;
-}
-
-export interface BoardValidationItemConfig {
-    name: string;
-    icon: string;
-    getMessage: () => string;
-}
-
-export interface MetadataValidationItemConfig {
-    name: string;
-    icon: string;
-    getMessage: (errors: string[]) => string;
-}
-
-export const VALIDATION_ITEMS_CONFIG = {
-    spawnPoints: {
-        name: 'Points de réapparition',
-        icon: 'pin_drop',
-        getMessage: () => VALIDATION_MESSAGES.spawnPointRequirements,
-    },
-    minimumItems: {
-        name: "Nombre minimum d'objets",
-        icon: 'inventory_2',
-        getMessage: () => VALIDATION_MESSAGES.minimumItemsRequirements,
-    },
-    doors: {
-        name: 'Portes',
-        icon: 'door_front',
-        getMessage: () => VALIDATION_MESSAGES.doorRequirements,
-    },
-    surface: {
-        name: 'Surface',
-        icon: 'grid_on',
-        getMessage: () => VALIDATION_MESSAGES.surfaceRequirements,
-    },
-    accessibility: {
-        name: 'Accessibilité',
-        icon: 'accessibility',
-        getMessage: () => VALIDATION_MESSAGES.accessibility,
-    },
-    gameName: {
-        name: 'Nom du jeu',
-        icon: 'title',
-        getMessage: (errors: string[]) => errors.join(', '),
-    },
-    gameDescription: {
-        name: 'Description du jeu',
-        icon: 'description',
-        getMessage: (errors: string[]) => errors.join(', '),
-    },
-    boardInit: {
-        name: 'Initialisation du plateau',
-        icon: 'error_outline',
-        getMessage: () => VALIDATION_MESSAGES.boardNotInitialized,
-    },
-};
 
 @Injectable({
     providedIn: 'root',
