@@ -1,23 +1,37 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* import { provideZoneChangeDetection } from '@angular/core';
+import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { CHAT_ROOM_TIME_FORMAT_OPTIONS, CHAT_ROOM_TIME_LOCALE } from '@app/constants/chat.constants';
 import { DisplayChatMessage, SystemMessage } from '@app/interfaces/chat.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
+import { MessageType } from '@app/types/chat.type';
 import { ChatMessageComponent } from './chat-message.component';
 
+// Create a test host component to provide the required inputs to the chat-message component
+@Component({
+    template: '<app-chat-message [message]="message"></app-chat-message>',
+    imports: [ChatMessageComponent],
+    standalone: true,
+})
+class TestHostComponent {
+    message: MessageType;
+}
+
 fdescribe('ChatMessageComponent', () => {
+    let hostComponent: TestHostComponent;
     let component: ChatMessageComponent;
-    let fixture: ComponentFixture<ChatMessageComponent>;
+    let fixture: ComponentFixture<TestHostComponent>;
     let mockChatPlayerContextService: jasmine.SpyObj<ChatPlayerContextService>;
 
+    // Test constants
     const currentUserId = 'user-123';
     const otherUserId = 'user-456';
     const currentUserName = 'Current User';
     const otherUserName = 'Other User';
 
+    // Helper functions to create test messages
     const createRegularMessage = (senderId: string): DisplayChatMessage => ({
         id: 'msg-1',
         content: 'Hello World',
@@ -33,39 +47,47 @@ fdescribe('ChatMessageComponent', () => {
     });
 
     beforeEach(async () => {
+        // Create mock service
         mockChatPlayerContextService = jasmine.createSpyObj('ChatPlayerContextService', ['getCurrentPlayerId', 'getPlayerName']);
 
+        // Configure mock service behavior
         mockChatPlayerContextService.getCurrentPlayerId.and.returnValue(currentUserId);
         mockChatPlayerContextService.getPlayerName.and.callFake((id: string) => {
             return id === currentUserId ? currentUserName : otherUserName;
         });
 
         await TestBed.configureTestingModule({
-            imports: [ChatMessageComponent],
+            imports: [TestHostComponent],
             providers: [
                 { provide: ChatPlayerContextService, useValue: mockChatPlayerContextService },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         }).compileComponents();
 
-        fixture = TestBed.createComponent(ChatMessageComponent);
-        component = fixture.componentInstance;
+        fixture = TestBed.createComponent(TestHostComponent);
+        hostComponent = fixture.componentInstance;
+        component = fixture.debugElement.query(By.directive(ChatMessageComponent)).componentInstance;
     });
 
     it('should create', () => {
-        // Set a message to avoid errors
-        const message = createRegularMessage(currentUserId);
-        (component.message as any).set(message);
+        // Arrange
+        hostComponent.message = createRegularMessage(currentUserId);
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component).toBeTruthy();
     });
 
     it('should display a regular message from current user with correct styling', () => {
-        const message = createRegularMessage(currentUserId);
-        (component.message as any).set(message);
+        // Arrange
+        hostComponent.message = createRegularMessage(currentUserId);
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         // Check that it renders as a user message (not system)
         const systemMessageElement = fixture.debugElement.query(By.css('.system-message'));
         expect(systemMessageElement).toBeNull();
@@ -78,7 +100,7 @@ fdescribe('ChatMessageComponent', () => {
 
         // Check content
         const contentElement = fixture.debugElement.query(By.css('.message-content'));
-        expect(contentElement.nativeElement.textContent).toBe(message.content);
+        expect(contentElement.nativeElement.textContent).toBe('Hello World');
 
         // Check sender name
         const senderElement = fixture.debugElement.query(By.css('.sender'));
@@ -90,10 +112,13 @@ fdescribe('ChatMessageComponent', () => {
     });
 
     it('should display a regular message from another user with correct styling', () => {
-        const message = createRegularMessage(otherUserId);
-        (component.message as any).set(message);
+        // Arrange
+        hostComponent.message = createRegularMessage(otherUserId);
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         // Check that it has the other user styling
         const messageElement = fixture.debugElement.query(By.css('.message'));
         expect(messageElement).toBeTruthy();
@@ -110,10 +135,13 @@ fdescribe('ChatMessageComponent', () => {
     });
 
     it('should display a system message with correct styling', () => {
-        const message = createSystemMessage();
-        (component.message as any).set(message);
+        // Arrange
+        hostComponent.message = createSystemMessage();
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         // Check that it renders as a system message
         const messageElement = fixture.debugElement.query(By.css('.system-message'));
         expect(messageElement).toBeTruthy();
@@ -124,14 +152,18 @@ fdescribe('ChatMessageComponent', () => {
 
         // Check content
         const contentElement = fixture.debugElement.query(By.css('.message-content'));
-        expect(contentElement.nativeElement.textContent).toBe(message.content);
+        expect(contentElement.nativeElement.textContent).toBe('A system message');
     });
 
     it('should format timestamps correctly', () => {
+        // Arrange
         const message = createRegularMessage(currentUserId);
-        (component.message as any).set(message);
+        hostComponent.message = message;
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         // Check the formatted time
         const timestampElement = fixture.debugElement.query(By.css('.timestamp'));
         const expectedFormattedTime = message.timestamp.toLocaleTimeString(CHAT_ROOM_TIME_LOCALE, CHAT_ROOM_TIME_FORMAT_OPTIONS);
@@ -139,10 +171,14 @@ fdescribe('ChatMessageComponent', () => {
     });
 
     it('should format timestamps correctly for system messages', () => {
+        // Arrange
         const message = createSystemMessage();
-        (component.message as any).set(message);
+        hostComponent.message = message;
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         // Check the formatted time
         const timestampElement = fixture.debugElement.query(By.css('.timestamp'));
         const expectedFormattedTime = message.timestamp.toLocaleTimeString(CHAT_ROOM_TIME_LOCALE, CHAT_ROOM_TIME_FORMAT_OPTIONS);
@@ -150,45 +186,77 @@ fdescribe('ChatMessageComponent', () => {
     });
 
     it('should return empty sender name for system message', () => {
-        const message = createSystemMessage();
-        (component.message as any).set(message);
+        // Arrange
+        hostComponent.message = createSystemMessage();
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component.senderName()).toBe('');
     });
 
     it('should correctly identify system messages', () => {
-        const regularMessage = createRegularMessage(currentUserId);
-        (component.message as any).set(regularMessage);
+        // Arrange
+        hostComponent.message = createRegularMessage(currentUserId);
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component.isSystemMessage()).toBeFalse();
 
-        const systemMessage = createSystemMessage();
-        (component.message as any).set(systemMessage);
+        // Arrange - system message
+        hostComponent.message = createSystemMessage();
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component.isSystemMessage()).toBeTrue();
     });
 
     it('should correctly identify current user messages', () => {
-        const currentUserMessage = createRegularMessage(currentUserId);
-        (component.message as any).set(currentUserMessage);
+        // Arrange - current user message
+        hostComponent.message = createRegularMessage(currentUserId);
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component.isCurrentUser()).toBeTrue();
 
-        const otherUserMessage = createRegularMessage(otherUserId);
-        (component.message as any).set(otherUserMessage);
+        // Arrange - other user message
+        hostComponent.message = createRegularMessage(otherUserId);
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component.isCurrentUser()).toBeFalse();
 
-        const systemMessage = createSystemMessage();
-        (component.message as any).set(systemMessage);
+        // Arrange - system message
+        hostComponent.message = createSystemMessage();
+
+        // Act
         fixture.detectChanges();
 
+        // Assert
         expect(component.isCurrentUser()).toBeFalse();
     });
+
+    it('should test formattedTime method directly', () => {
+        // Arrange
+        hostComponent.message = createRegularMessage(currentUserId);
+        fixture.detectChanges();
+
+        const testDate = new Date('2023-04-06T14:30:00');
+
+        // Act
+        const formattedTime = component.formattedTime(testDate);
+
+        // Assert
+        const expectedTime = testDate.toLocaleTimeString(CHAT_ROOM_TIME_LOCALE, CHAT_ROOM_TIME_FORMAT_OPTIONS);
+        expect(formattedTime).toBe(expectedTime);
+    });
 });
-*/
