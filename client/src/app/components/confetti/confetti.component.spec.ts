@@ -1,7 +1,17 @@
-/* import { provideZoneChangeDetection } from '@angular/core';
+import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CONFETTI_PIECE_COUNT } from '@app/constants/confetti.constants';
 import { ConfettiComponent } from './confetti.component';
+
+// Create a test host component
+@Component({
+    template: '<app-confetti [active]="isActive"></app-confetti>',
+    imports: [ConfettiComponent],
+    standalone: true,
+})
+class TestHostComponent {
+    isActive = false;
+}
 
 fdescribe('ConfettiComponent', () => {
     let component: ConfettiComponent;
@@ -37,12 +47,61 @@ fdescribe('ConfettiComponent', () => {
         }
     });
 
-    it('should update active state when input changes', () => {
-        // Skip this test due to difficulty accessing input signal setter
-        // Modern Angular (17+) inputs are readonly in tests
+    it('should not display confetti when active is false', () => {
+        // Default value of active is false
+        fixture.detectChanges();
 
-        // Initial value should be false
-        expect(component.active()).toBe(false);
+        // Verify no confetti is displayed
+        const confettiWrapper = fixture.nativeElement.querySelector('.confetti-wrapper');
+        expect(confettiWrapper).toBeNull();
+    });
+
+    it('should initialize confetti pieces during ngOnInit', () => {
+        // Clear the confetti pieces array
+        component.confettiPieces = [];
+        expect(component.confettiPieces.length).toBe(0);
+
+        // Call ngOnInit
+        component.ngOnInit();
+
+        // Verify that confetti pieces were generated
+        expect(component.confettiPieces.length).toBe(CONFETTI_PIECE_COUNT);
     });
 });
-*/
+
+fdescribe('ConfettiComponent with TestHost', () => {
+    let hostComponent: TestHostComponent;
+    let hostFixture: ComponentFixture<TestHostComponent>;
+    let confettiElement: HTMLElement;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestHostComponent],
+            providers: [provideZoneChangeDetection({ eventCoalescing: false })],
+        }).compileComponents();
+
+        hostFixture = TestBed.createComponent(TestHostComponent);
+        hostComponent = hostFixture.componentInstance;
+        hostFixture.detectChanges();
+        confettiElement = hostFixture.nativeElement.querySelector('app-confetti');
+    });
+
+    it('should not show confetti when active is false', () => {
+        hostComponent.isActive = false;
+        hostFixture.detectChanges();
+
+        const confettiWrapper = confettiElement.querySelector('.confetti-wrapper');
+        expect(confettiWrapper).toBeNull();
+    });
+
+    it('should show confetti when active is true', () => {
+        hostComponent.isActive = true;
+        hostFixture.detectChanges();
+
+        const confettiWrapper = confettiElement.querySelector('.confetti-wrapper');
+        expect(confettiWrapper).not.toBeNull();
+
+        const confettiPieces = confettiElement.querySelectorAll('.confetti-piece');
+        expect(confettiPieces.length).toBe(CONFETTI_PIECE_COUNT);
+    });
+});
