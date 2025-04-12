@@ -3,7 +3,7 @@ import { AfterViewChecked, AfterViewInit, Component, computed, ElementRef, injec
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ChatMessageComponent } from '@app/components/chat-message/chat-message.component';
-import { MAX_MESSAGE_LENGTH, MESSAGE_NEAR_LIMIT_THRESHOLD } from '@app/constants/chat.constants';
+import { MAX_MESSAGE_LENGTH } from '@app/constants/chat.constants';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 
 @Component({
@@ -18,7 +18,7 @@ export class ChatRoomComponent implements AfterViewChecked, AfterViewInit, OnDes
     message: string = '';
     readonly messages = computed(() => this.chatService.messages());
     readonly maxMessageLength = MAX_MESSAGE_LENGTH;
-    readonly messageNearLimitThreshold = MESSAGE_NEAR_LIMIT_THRESHOLD;
+    readonly messageNearLimitThreshold = 180;
 
     private readonly chatService = inject(ChatRoomService);
     private shouldAutoScroll = true;
