@@ -23,10 +23,12 @@
         "@angular/platform-browser": "19.0.4",
         "@angular/platform-browser-dynamic": "19.0.4",
         "@angular/router": "19.0.4",
+        "@types/uuid": "^10.0.0",
         "ngx-socket-io": "^4.8.4",
         "rxjs": "7.8.1",
         "socket.io-client": "^4.8.1",
         "tslib": "2.4.0",
+        "uuid": "^11.1.0",
         "zone.js": "0.15.0"
     },
     "devDependencies": {
