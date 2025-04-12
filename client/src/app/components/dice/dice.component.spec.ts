@@ -4,7 +4,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DiceTypeOverview } from '@app/enums/game.enum';
 import { DiceComponent } from './dice.component';
 
-fdescribe('DiceComponent', () => {
+// Constants
+const CIRCLE_COUNT_1 = 4;
+const CIRCLE_COUNT_2 = 6;
+describe('DiceComponent', () => {
     let component: DiceComponent;
     let fixture: ComponentFixture<DiceComponent>;
 
@@ -50,7 +53,7 @@ fdescribe('DiceComponent', () => {
         expect(path.getAttribute('d')).toBe('M12 2L2 22h20L12 2z');
 
         const circles = svg.querySelectorAll('circle');
-        expect(circles.length).toBe(4);
+        expect(circles.length).toBe(CIRCLE_COUNT_1);
     });
 
     it('should render D6 when type is D6', () => {
@@ -75,7 +78,7 @@ fdescribe('DiceComponent', () => {
         expect(rect.getAttribute('height')).toBe('20');
 
         const circles = svg.querySelectorAll('circle');
-        expect(circles.length).toBe(6);
+        expect(circles.length).toBe(CIRCLE_COUNT_2);
     });
 
     it('should have correct SVG attributes', () => {
