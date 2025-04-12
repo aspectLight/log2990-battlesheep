@@ -1,118 +1,117 @@
-// import { Signal, signal, WritableSignal } from '@angular/core';
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-// import { By } from '@angular/platform-browser';
-// import { ITEM_TRACKING } from '@app/constants/canvas-core.constants';
-// import { ContainerItem } from '@app/interfaces/game.interface';
-// import { ContainerService } from '@app/services/container.service';
-// import { ItemType } from '@common/enums/item.enum';
-// import { DraggableItemListComponent } from './draggable-item-list.component';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { provideZoneChangeDetection, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { DraggableItemComponent } from '@app/components/draggable-item/draggable-item.component';
+import { ITEM_TRACKING } from '@app/constants/canvas-core.constants';
+import { ContainerItem } from '@app/interfaces/game/item.interface';
+import { ContainerService } from '@app/services/container/container.service';
+import { ItemType } from '@common/enums/item.enum';
+import { DraggableItemListComponent } from './draggable-item-list.component';
 
-// // Constants
-// const INITIAL_ITEM_COUNT = 3;
+fdescribe('DraggableItemListComponent', () => {
+    let component: DraggableItemListComponent;
+    let fixture: ComponentFixture<DraggableItemListComponent>;
+    let mockItems: ContainerItem[];
+    let itemsSignal: any;
 
-// describe('DraggableItemListComponent', () => {
-//     let component: DraggableItemListComponent;
-//     let fixture: ComponentFixture<DraggableItemListComponent>;
-//     let mockContainerService: jasmine.SpyObj<ContainerService>;
-//     let mockItemsSignal: Signal<ContainerItem[]>;
-//     let itemsWritableSignal: WritableSignal<ContainerItem[]>;
+    beforeEach(async () => {
+        mockItems = [
+            { type: ItemType.Potion, stock: 5 },
+            { type: ItemType.Trap, stock: 3 },
+        ];
 
-//     const mockItems: ContainerItem[] = [
-//         { stock: 5, type: ItemType.Potion },
-//         { stock: 3, type: ItemType.Trap },
-//         { stock: 0, type: ItemType.Booster },
-//     ];
+        // Create a proper signal for items
+        itemsSignal = signal(mockItems);
 
-//     beforeEach(async () => {
-//         // Create mock items signal
-//         itemsWritableSignal = signal<ContainerItem[]>(mockItems);
-//         mockItemsSignal = itemsWritableSignal.asReadonly();
+        const containerServiceSpy = jasmine.createSpyObj('ContainerService', [], {
+            items: itemsSignal,
+        });
 
-//         // Create mock container service
-//         mockContainerService = jasmine.createSpyObj('ContainerService', [], {
-//             items: mockItemsSignal,
-//         });
+        await TestBed.configureTestingModule({
+            imports: [DraggableItemListComponent, DraggableItemComponent],
+            providers: [provideZoneChangeDetection({ eventCoalescing: false }), { provide: ContainerService, useValue: containerServiceSpy }],
+        }).compileComponents();
 
-//         await TestBed.configureTestingModule({
-//             imports: [DraggableItemListComponent],
-//             providers: [{ provide: ContainerService, useValue: mockContainerService }],
-//         }).compileComponents();
+        fixture = TestBed.createComponent(DraggableItemListComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+    });
 
-//         fixture = TestBed.createComponent(DraggableItemListComponent);
-//         component = fixture.componentInstance;
-//         fixture.detectChanges();
-//     });
+    it('should create', () => {
+        expect(component).toBeTruthy();
+    });
 
-//     it('should create', () => {
-//         expect(component).toBeTruthy();
-//     });
+    it('should get items from ContainerService', () => {
+        expect(component.items()).toEqual(mockItems);
+    });
 
-//     it('should get items from ContainerService', () => {
-//         expect(component.items).toBe(mockItemsSignal);
-//         expect(component.items()).toEqual(mockItems);
-//     });
+    it('should compute correct item tracking', () => {
+        expect(component.itemTracking()).toBe(ITEM_TRACKING);
+    });
 
-//     it('should compute itemTracking correctly', () => {
-//         expect(component.itemTracking()).toBe(ITEM_TRACKING);
-//     });
+    it('should compute correct item count', () => {
+        expect(component.itemCount()).toBe(mockItems.length);
+    });
 
-//     it('should compute itemCount correctly', () => {
-//         expect(component.itemCount()).toBe(mockItems.length);
-//     });
+    it('should compute hasItems as true when items exist', () => {
+        expect(component.hasItems()).toBeTrue();
+    });
 
-//     it('should compute hasItems as true when items exist', () => {
-//         expect(component.hasItems()).toBeTrue();
-//     });
+    it('should compute hasItems as false when no items exist', () => {
+        // Update the items signal to be empty
+        itemsSignal.set([]);
+        fixture.detectChanges();
 
-//     it('should compute hasItems as false when no items exist', () => {
-//         // Update the mock items signal to be empty
-//         itemsWritableSignal.set([]);
-//         fixture.detectChanges();
+        expect(component.hasItems()).toBeFalse();
+    });
 
-//         expect(component.hasItems()).toBeFalse();
-//     });
+    it('should render items when they exist', () => {
+        const items = fixture.nativeElement.querySelectorAll('.item-wrapper');
+        expect(items.length).toBe(mockItems.length);
 
-//     it('should render draggable items when items exist', () => {
-//         const itemElements = fixture.debugElement.queryAll(By.css('app-draggable-item'));
-//         expect(itemElements.length).toBe(mockItems.length);
-//     });
+        // Check if each item has the correct stock label
+        items.forEach((item: Element, index: number) => {
+            const stockLabel = item.querySelector('.stock-label');
+            expect(stockLabel).not.toBeNull();
+            if (stockLabel) {
+                expect(stockLabel.textContent).toBe(mockItems[index].stock.toString());
+            }
+        });
+    });
 
-//     it('should pass correct item to each draggable-item component', () => {
-//         const itemElements = fixture.debugElement.queryAll(By.css('app-draggable-item'));
+    it('should render empty state when no items exist', () => {
+        // Update the items signal to be empty
+        itemsSignal.set([]);
+        fixture.detectChanges();
 
-//         itemElements.forEach((element, index) => {
-//             expect(element.componentInstance.item()).toEqual(mockItems[index]);
-//         });
-//     });
+        const emptyState = fixture.nativeElement.querySelector('.no-items-message');
+        expect(emptyState).toBeTruthy();
+        expect(emptyState.querySelector('p').textContent).toBe('Aucun élément disponible');
+    });
 
-//     it('should display no-items message when no items exist', () => {
-//         // Initially no message is shown
-//         expect(fixture.debugElement.query(By.css('.no-items-message'))).toBeFalsy();
+    it('should render correct header', () => {
+        const header = fixture.nativeElement.querySelector('.items-header');
+        expect(header).toBeTruthy();
+        expect(header.querySelector('span').textContent).toBe('Éléments disponibles');
+    });
 
-//         // Update the mock items signal to be empty
-//         itemsWritableSignal.set([]);
-//         fixture.detectChanges();
+    it('should have correct aria-label for the list', () => {
+        const list = fixture.nativeElement.querySelector('.draggable-items-list');
+        expect(list.getAttribute('aria-label')).toBe('Éléments glissables disponibles');
+    });
 
-//         // Now the message should be shown
-//         const noItemsMessage = fixture.debugElement.query(By.css('.no-items-message'));
-//         expect(noItemsMessage).toBeTruthy();
-//         expect(noItemsMessage.nativeElement.textContent).toContain('Aucun élément disponible');
-//     });
+    it('should render DraggableItemComponent for each item', () => {
+        const draggableItems = fixture.debugElement.queryAll(By.directive(DraggableItemComponent));
+        expect(draggableItems.length).toBe(mockItems.length);
+    });
 
-//     it('should update when items change', () => {
-//         // Initially 3 items
-//         expect(fixture.debugElement.queryAll(By.css('app-draggable-item')).length).toBe(INITIAL_ITEM_COUNT);
+    it('should pass correct item to each DraggableItemComponent', () => {
+        const draggableItems = fixture.debugElement.queryAll(By.directive(DraggableItemComponent));
 
-//         // Update to 2 items
-//         const updatedItems = [
-//             { stock: 5, type: ItemType.Potion },
-//             { stock: 3, type: ItemType.Trap },
-//         ];
-//         itemsWritableSignal.set(updatedItems);
-//         fixture.detectChanges();
-
-//         // Now only 2 items should be shown
-//         expect(fixture.debugElement.queryAll(By.css('app-draggable-item')).length).toBe(2);
-//         expect(component.itemCount()).toBe(2);
-//     });
-// });
+        draggableItems.forEach((element, index) => {
+            const draggableItemComponent = element.componentInstance as DraggableItemComponent;
+            expect(draggableItemComponent.item()).toEqual(mockItems[index]);
+        });
+    });
+});
