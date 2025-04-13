@@ -6,7 +6,6 @@ export interface BaseChatMessage extends BaseContentMessage {
 
 export interface ChatMessage extends BaseChatMessage {
     readonly sender: string;
-    readonly isFromCurrentUser?: boolean;
 }
 
 export interface DisplayChatMessage extends BaseChatMessage {
