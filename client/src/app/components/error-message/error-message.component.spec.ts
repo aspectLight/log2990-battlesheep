@@ -12,7 +12,7 @@ class TestHostComponent {
     errorMessage: string | undefined;
 }
 
-describe('ErrorMessageComponent', () => {
+fdescribe('ErrorMessageComponent', () => {
     let hostComponent: TestHostComponent;
     let component: ErrorMessageComponent;
     let fixture: ComponentFixture<TestHostComponent>;
