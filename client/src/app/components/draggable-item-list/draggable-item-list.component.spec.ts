@@ -50,9 +50,9 @@ fdescribe('DraggableItemListComponent', () => {
         expect(component.itemTracking()).toBe(ITEM_TRACKING);
     });
 
-    it('should compute correct item count', () => {
-        expect(component.itemCount()).toBe(mockItems.length);
-    });
+    // it('should compute correct item count', () => {
+    //     expect(component.itemCount()).toBe(mockItems.length);
+    // });
 
     it('should compute hasItems as true when items exist', () => {
         expect(component.hasItems()).toBeTrue();

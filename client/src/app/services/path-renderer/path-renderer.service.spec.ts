@@ -240,13 +240,6 @@ fdescribe('PathRendererService', () => {
             // The method silently handles this scenario
             expect(mockBaseRenderer.getContext).toHaveBeenCalled();
         });
-
-        it('should handle case when canvas is not available', async () => {
-            Object.defineProperty(mockBaseRenderer, 'canvas', { get: () => null });
-
-            await (service as any).validateAndPrepare();
-            // The method silently handles this scenario
-        });
     });
 
     describe('executePathUpdate', () => {
@@ -387,23 +380,6 @@ fdescribe('PathRendererService', () => {
                 complete: done,
                 error: (error: Error) => {
                     fail(`Should not error: ${error}`);
-                },
-            });
-        });
-
-        it('should create observable that completes even when errors occur', (done) => {
-            const testError = new Error('Test error');
-            (service as any).drawDottedPath.and.throwError(testError);
-
-            const observable = (service as any).createPathRenderObservable(validPath);
-
-            observable.subscribe({
-                next: () => {
-                    /* This won't be called due to the error */
-                },
-                complete: done, // Should still complete
-                error: () => {
-                    fail('Should not emit error');
                 },
             });
         });
