@@ -61,16 +61,6 @@ fdescribe('UserRoleService', () => {
             service.setCreator();
             expect(service.isParticipant()).toBeFalse();
         });
-
-        it('should return true from hasRole when provided matching role', () => {
-            service.setCreator();
-            expect(service.hasRole(CREATOR_ROLE)).toBeTrue();
-            expect(service.hasRole(PARTICIPANT_ROLE)).toBeFalse();
-
-            service.setParticipant();
-            expect(service.hasRole(PARTICIPANT_ROLE)).toBeTrue();
-            expect(service.hasRole(CREATOR_ROLE)).toBeFalse();
-        });
     });
 
     describe('observables', () => {
@@ -132,34 +122,6 @@ fdescribe('UserRoleService', () => {
             });
         });
 
-        it('hasRole$ should emit boolean based on role match', (done) => {
-            service.setCreator();
-
-            service.hasRole$(CREATOR_ROLE).subscribe((hasRole) => {
-                expect(hasRole).toBeTrue();
-
-                service.hasRole$(PARTICIPANT_ROLE).subscribe((hasParticipantRole) => {
-                    expect(hasParticipantRole).toBeFalse();
-                    done();
-                });
-            });
-        });
-
-        it('hasRole$ should emit updated value when role changes', (done) => {
-            const emittedValues: boolean[] = [];
-
-            service.hasRole$(CREATOR_ROLE).subscribe((hasRole) => {
-                emittedValues.push(hasRole);
-
-                if (emittedValues.length === 2) {
-                    expect(emittedValues).toEqual([false, true]);
-                    done();
-                }
-            });
-
-            service.setCreator();
-        });
-
         it('should handle multiple subscribers to role$ observable', fakeAsync(() => {
             // Arrange
             const firstSubscriberValues: UserRole[] = [];
@@ -186,13 +148,11 @@ fdescribe('UserRoleService', () => {
             const roleValues: UserRole[] = [];
             const isCreatorValues: boolean[] = [];
             const isParticipantValues: boolean[] = [];
-            const hasCreatorRoleValues: boolean[] = [];
 
             // Act
             service.role$.subscribe((role) => roleValues.push(role));
             service.isCreator$.subscribe((isCreator) => isCreatorValues.push(isCreator));
             service.isParticipant$.subscribe((isParticipant) => isParticipantValues.push(isParticipant));
-            service.hasRole$(CREATOR_ROLE).subscribe((hasRole) => hasCreatorRoleValues.push(hasRole));
 
             service.setCreator();
             tick();
@@ -203,7 +163,6 @@ fdescribe('UserRoleService', () => {
             expect(roleValues).toEqual([PARTICIPANT_ROLE, CREATOR_ROLE, PARTICIPANT_ROLE]);
             expect(isCreatorValues).toEqual([false, true, false]);
             expect(isParticipantValues).toEqual([true, false, true]);
-            expect(hasCreatorRoleValues).toEqual([false, true, false]);
         }));
     });
 

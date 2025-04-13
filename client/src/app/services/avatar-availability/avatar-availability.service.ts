@@ -11,12 +11,10 @@ import { Subject, firstValueFrom, takeUntil } from 'rxjs';
     providedIn: 'root',
 })
 export class AvatarAvailabilityService implements OnDestroy {
-    readonly availableAvatars = computed(() => this.getAvailableAvatars());
-    readonly avatarStatuses = computed(() => this.getAvatarStatuses());
-    readonly claimedAvatar = computed(() => this.claimedAvatarSignal());
-
+    private readonly claimedAvatar = computed(() => this.claimedAvatarSignal());
     private readonly claimedAvatarSignal = signal<Avatar | null>(null);
-
+    private readonly claimedAvatarsMap = signal<Map<Avatar, boolean>>(new Map());
+    private readonly avatarStatuses = computed(() => this.getAvatarStatuses());
     private readonly destroy$ = new Subject<void>();
     private readonly lobbyState = inject(LobbyStateService);
     private readonly socketService = inject(WaitingRoomSocketService);
@@ -27,6 +25,7 @@ export class AvatarAvailabilityService implements OnDestroy {
 
     reset(): void {
         this.claimedAvatarSignal.set(null);
+        this.claimedAvatarsMap.set(new Map());
         this.destroy$.next();
         this.subscribeToClaimCountChanges();
     }
@@ -45,6 +44,10 @@ export class AvatarAvailabilityService implements OnDestroy {
             return true;
         }
 
+        if (this.claimedAvatarsMap()?.has(avatar)) {
+            return false;
+        }
+
         return this.avatarStatuses()[avatar].isAvailable;
     }
 
@@ -53,12 +56,37 @@ export class AvatarAvailabilityService implements OnDestroy {
     }
 
     async claimAvatar(roomId: string, avatar: Avatar): Promise<boolean> {
+        this.setAvatarAsClaimed(avatar);
+
         try {
             const data = this.createClaimRequest(roomId, avatar);
-            return await this.sendClaimRequest(data, avatar);
+            const result = await this.sendClaimRequest(data);
+
+            if (!result) {
+                this.revertAvatarClaim(avatar);
+            }
+
+            return result;
         } catch (error) {
+            this.revertAvatarClaim(avatar);
             return false;
         }
+    }
+
+    private setAvatarAsClaimed(avatar: Avatar): void {
+        this.claimedAvatarSignal.set(avatar);
+
+        const newMap = new Map(this.claimedAvatarsMap());
+        newMap.set(avatar, true);
+        this.claimedAvatarsMap.set(newMap);
+    }
+
+    private revertAvatarClaim(avatar: Avatar): void {
+        this.claimedAvatarSignal.set(null);
+
+        const revertMap = new Map(this.claimedAvatarsMap());
+        revertMap.delete(avatar);
+        this.claimedAvatarsMap.set(revertMap);
     }
 
     private createClaimRequest(roomId: string, avatar: Avatar): ClaimAvatarRequestDto {
@@ -68,32 +96,49 @@ export class AvatarAvailabilityService implements OnDestroy {
         };
     }
 
-    private async sendClaimRequest(data: ClaimAvatarRequestDto, avatar: Avatar): Promise<boolean> {
+    private async sendClaimRequest(data: ClaimAvatarRequestDto): Promise<boolean> {
         const response = await firstValueFrom(this.socketService.claimAvatar(data));
-
-        if (response.success) {
-            this.claimedAvatarSignal.set(avatar);
-            return true;
-        }
-
-        return false;
+        return response.success;
     }
+
     private subscribeToClaimCountChanges(): void {
-        this.socketService.onAvatarClaimCountChanged().pipe(takeUntil(this.destroy$)).subscribe();
+        this.socketService
+            .onAvatarClaimCountChanged()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(({ avatars }) => this.handleAvatarClaimCountChanged(avatars));
+
+        this.socketService
+            .onAvailableCharactersChanged()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(({ avatars }) => this.handleAvailableCharactersChanged(avatars));
     }
 
-    private getAvailableAvatars(): Avatar[] {
-        const usedAvatars = new Set<Avatar>();
+    private handleAvatarClaimCountChanged(avatars: Avatar[]): void {
+        this.updateClaimedAvatarsMap(avatars);
+        this.refreshLobbyPlayers();
+    }
 
-        this.lobbyState.players().forEach((player) => {
-            if (player.avatar) {
-                usedAvatars.add(player.avatar);
+    private handleAvailableCharactersChanged(avatars: Avatar[]): void {
+        this.updateClaimedAvatarsMap(avatars);
+        this.refreshLobbyPlayers();
+    }
+
+    private refreshLobbyPlayers(): void {
+        this.lobbyState.updatePlayers([...this.lobbyState.players()]);
+    }
+
+    private updateClaimedAvatarsMap(availableAvatars: Avatar[]): void {
+        const allAvatars = new Set(Object.values(Avatar));
+        const availableSet = new Set(availableAvatars);
+        const newClaimedMap = new Map<Avatar, boolean>();
+
+        allAvatars.forEach((avatar) => {
+            if (!availableSet.has(avatar)) {
+                newClaimedMap.set(avatar, true);
             }
         });
 
-        const claimedAvatar = this.claimedAvatar();
-
-        return Object.values(Avatar).filter((avatar) => !usedAvatars.has(avatar) || avatar === claimedAvatar);
+        this.claimedAvatarsMap.set(newClaimedMap);
     }
 
     private getAvatarStatuses(): AvatarStatusMap {
@@ -117,8 +162,10 @@ export class AvatarAvailabilityService implements OnDestroy {
     }
 
     private buildAvatarStatusMap(avatarMap: Map<Avatar, CompleteLobbyParticipant>, claimedAvatar: Avatar | null): AvatarStatusMap {
+        const claimedAvatarsMap = this.claimedAvatarsMap();
+
         return Object.values(Avatar).reduce((acc, avatar) => {
-            const isAvailable = !avatarMap.has(avatar) || avatar === claimedAvatar;
+            const isAvailable = (!avatarMap.has(avatar) && !claimedAvatarsMap.has(avatar)) || avatar === claimedAvatar;
 
             acc[avatar] = {
                 isAvailable,

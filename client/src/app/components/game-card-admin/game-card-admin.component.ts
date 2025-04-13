@@ -24,11 +24,11 @@ export class GameCardAdminComponent {
     readonly edit = output<string>();
     readonly toggleVisibility = output<GameVisibilityAction>();
 
-    readonly errorMessages = GAME_CARD_ERROR_MESSAGES.admin;
     readonly isButtonsDisabled: Signal<boolean>;
-    readonly isVisible: Signal<boolean>;
     readonly visibilityIcon: Signal<string>;
     readonly errorMessage: Signal<string | undefined>;
+
+    private readonly isVisible: Signal<boolean>;
 
     private readonly notificationService = inject(NotificationService);
 
@@ -40,7 +40,7 @@ export class GameCardAdminComponent {
         this.errorMessage = computed(() => {
             const currentError = this.error();
             if (!currentError) return undefined;
-            return this.errorMessages[currentError];
+            return GAME_CARD_ERROR_MESSAGES.admin[currentError];
         });
     }
 

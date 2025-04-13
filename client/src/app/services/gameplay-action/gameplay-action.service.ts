@@ -48,10 +48,6 @@ export class GameplayActionService {
         this.resetActionState();
     }
 
-    clearActions(): void {
-        this.availableActions.set([]);
-    }
-
     private createActionRequest(type: GameplayActionType, targetPosition: GridCoordinate, playerId: string, channelId: string): PerformActionRequest {
         const actionId = `${type}_${targetPosition.row}_${targetPosition.col}`;
 

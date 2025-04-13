@@ -25,10 +25,11 @@ export class CharacterBuilderService {
     readonly isNameValid = computed(() => this.validateName(this.name()));
     readonly isVitalityAttributeSelected = computed(() => this.isVitalityAttributeSelectedSignal());
     readonly isCombatAttributeSelected = computed(() => this.isCombatAttributeSelectedSignal());
-    readonly isAvatarAvailable = computed(() => this.avatarAvailabilityService.isAvatarAvailable(this.avatar()));
     readonly isCharacterValid = computed(
         () => this.isNameValid() && this.isVitalityAttributeSelected() && this.isCombatAttributeSelected() && this.isAvatarAvailable(),
     );
+
+    private readonly isAvatarAvailable = computed(() => this.avatarAvailabilityService.isAvatarAvailable(this.avatar()));
 
     private readonly isCharacterLockedSignal = signal<boolean>(false);
     private readonly isVitalityAttributeSelectedSignal = signal<boolean>(false);
@@ -57,20 +58,6 @@ export class CharacterBuilderService {
             attributeModifier: character.attributeModifier || Attribute.Health,
             attributes: character.attributes,
         };
-    }
-
-    createCharacter(name: string, avatar: Avatar | null): CharacterSessionBuilder {
-        if (this.isCharacterLocked()) return this.characterSignal();
-
-        const character: CharacterSessionBuilder = {
-            name,
-            avatar,
-            attributes: this.createDefaultAttributes(),
-            attributeModifier: null,
-        };
-
-        this.characterSignal.set(character);
-        return character;
     }
 
     updateAttribute(attribute: Attribute, value: number): void {
@@ -124,22 +111,11 @@ export class CharacterBuilderService {
         this.isCharacterLockedSignal.set(true);
     }
 
-    unlockCharacter(): void {
-        this.isCharacterLockedSignal.set(false);
-    }
-
     resetCharacter(): void {
         this.characterSignal.set(this.createDefaultCharacter());
         this.isCharacterLockedSignal.set(false);
         this.isVitalityAttributeSelectedSignal.set(false);
         this.isCombatAttributeSelectedSignal.set(false);
-    }
-
-    getNameValidationParts(name: string): { lengthValid: boolean; patternValid: boolean } {
-        return {
-            lengthValid: name.length >= CHARACTER_NAME_CONSTRAINTS.minLength && name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength,
-            patternValid: CHARACTER_NAME_CONSTRAINTS.pattern.test(name),
-        };
     }
 
     private validateName(name: string): boolean {

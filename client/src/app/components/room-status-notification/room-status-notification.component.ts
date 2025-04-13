@@ -16,8 +16,6 @@ import { Subject, takeUntil } from 'rxjs';
 export class RoomStatusNotificationComponent implements OnDestroy {
     readonly isVisible = signal<boolean>(false);
     readonly statusType = signal<RoomStatusType | null>(null);
-    readonly statusMessages = ROOM_STATUS_MESSAGES;
-    readonly statusTitles = ROOM_STATUS_TITLES;
     readonly roomStatusTypeEnum = RoomStatusType;
 
     private readonly destroy$ = new Subject<void>();
@@ -44,12 +42,12 @@ export class RoomStatusNotificationComponent implements OnDestroy {
 
     getStatusMessage(): string {
         const currentType = this.statusType();
-        return currentType ? this.statusMessages[currentType] : '';
+        return currentType ? ROOM_STATUS_MESSAGES[currentType] : '';
     }
 
     getStatusTitle(): string {
         const currentType = this.statusType();
-        return currentType ? this.statusTitles[currentType] : '';
+        return currentType ? ROOM_STATUS_TITLES[currentType] : '';
     }
 
     showNotification(status: RoomStatusType, autoDismiss = false): void {

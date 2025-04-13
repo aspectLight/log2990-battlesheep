@@ -1,6 +1,11 @@
-import { AUTO_STYLE } from '@angular/animations';
 import { Injectable, Injector, OnDestroy, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
-import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, LAYER_STACK_ORDER, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
+import {
+    CANVAS_DIMENSION_PX,
+    DYNAMIC_STYLE_VALUE,
+    HIDDEN_STYLE_VALUE,
+    LAYER_STACK_ORDER,
+    STANDARD_CONTEXT_TYPE,
+} from '@app/constants/canvas-core.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { CanvasLayers } from '@app/interfaces/ui/canvas.interface';
 import { AvatarRendererService } from '@app/services/avatar-renderer/avatar-renderer.service';
@@ -58,18 +63,18 @@ export class GameCanvasRendererService implements OnDestroy {
         return calculateGridIndex(x, y, this.interactionCanvas, this.boardService.gameSize());
     }
 
-    cleanup(): void {
-        this.validateInitialization();
-        this.interactionCanvas = null;
-        this.isInitialized.set(false);
-    }
-
     async redrawCanvas(): Promise<void> {
         if (!this.isReady()) {
             throw new Error('Cannot redraw canvas - not fully initialized');
         }
 
         await this.boardService.markAllPositionsDirty();
+    }
+
+    private cleanup(): void {
+        this.validateInitialization();
+        this.interactionCanvas = null;
+        this.isInitialized.set(false);
     }
 
     private initializeBaseCanvasLayers(layers: CanvasLayers): void {
@@ -89,7 +94,7 @@ export class GameCanvasRendererService implements OnDestroy {
         interactionCanvas.width = CANVAS_DIMENSION_PX;
         interactionCanvas.height = CANVAS_DIMENSION_PX;
         interactionCanvas.style.zIndex = LAYER_STACK_ORDER.highlight.toString();
-        interactionCanvas.style.pointerEvents = AUTO_STYLE;
+        interactionCanvas.style.pointerEvents = DYNAMIC_STYLE_VALUE;
         this.interactionCanvas = interactionCanvas;
     }
 

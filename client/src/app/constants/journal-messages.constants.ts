@@ -4,7 +4,6 @@ import { AttackDetails } from '@app/interfaces/combat/dice.interface';
 import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
 
 export const DEFAULT_DICE_SIDES = 4;
-export const ENHANCED_DICE_SIDES = 6;
 export const DICE_EMOJI = '🎲';
 
 export const GAME_END_DELAY = 500;

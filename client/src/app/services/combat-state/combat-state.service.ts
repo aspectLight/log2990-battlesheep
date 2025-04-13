@@ -12,9 +12,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 })
 export class CombatStateService {
     readonly combatState = signal<CombatState | null>(null);
-    readonly lastActionResult = signal<ActionResult | null>(null);
     readonly playerId = signal<string | null>(null);
-    readonly combatEndReason = signal<CombatEndReasonType | null>(null);
     readonly hasPerformedAction = signal<boolean>(false);
 
     readonly inCombat = computed(() => {
@@ -102,6 +100,8 @@ export class CombatStateService {
     });
 
     private actionResultTimerId: number | null = null;
+    private readonly lastActionResult = signal<ActionResult | null>(null);
+    private readonly combatEndReason = signal<CombatEndReasonType | null>(null);
 
     constructor(private readonly gamePlayerService: GamePlayerService) {}
 

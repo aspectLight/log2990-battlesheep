@@ -23,9 +23,6 @@ export class GameStateService {
     readonly myPlayerId: Signal<string | null>;
     readonly adminId = signal<string | undefined>(undefined);
     readonly sessionId = signal<string | undefined>(undefined);
-    readonly turnTimeRemaining = signal<number | undefined>(undefined);
-    readonly activeParticipantCount = signal<number | undefined>(undefined);
-    readonly isInitialized = signal<boolean>(false);
     readonly isMyTurn: Signal<boolean>;
     readonly gameSize = signal<GameSize | undefined>(undefined);
     readonly isTimerPaused = signal<boolean>(false);
@@ -101,10 +98,7 @@ export class GameStateService {
                     const state = data.liveSession.state;
                     this.currentPlayerIdSignal.set(state.currentTurnPlayerId);
                     this.nextPlayerIdSignal.set(state.activePlayerId);
-                    this.turnTimeRemaining.set(state.turnTimeRemaining);
-                    this.activeParticipantCount.set(state.activeParticipantCount);
                     this.isTimerPaused.set(false);
-                    this.isInitialized.set(true);
                 }
             });
     }

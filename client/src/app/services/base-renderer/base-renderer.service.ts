@@ -2,6 +2,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { CellDimensions } from '@app/interfaces/core/dimensions.interface';
+import { ImageUrlPair } from '@app/interfaces/ui/image.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 
 import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
@@ -85,7 +86,7 @@ export class BaseRenderer {
         this.canvasContext?.clearRect(dimensions.x, dimensions.y, dimensions.width, dimensions.height);
     }
 
-    async loadUniqueImages(urls: Set<string | { open: string; closed: string }>, imageMap: Map<string, HTMLImageElement>): Promise<void> {
+    async loadUniqueImages(urls: Set<string | ImageUrlPair>, imageMap: Map<string, HTMLImageElement>): Promise<void> {
         const flattenedUrls: string[] = Array.from(urls).reduce<string[]>((acc, url) => {
             if (typeof url === 'string') {
                 acc.push(url);

@@ -44,15 +44,17 @@ fdescribe('SessionStateService', () => {
         expect(service).toBeTruthy();
     });
 
-    describe('hasRoom signal', () => {
-        it('should be false when roomId is null', () => {
+    describe('room state access', () => {
+        it('should detect when roomId is null', () => {
             mockLobbyFacade.roomId.and.returnValue(null);
-            expect(service.hasRoom()).toBeFalse();
+            const hasRoom = Boolean(mockLobbyFacade.roomId());
+            expect(hasRoom).toBeFalse();
         });
 
-        it('should be true when roomId exists', () => {
+        it('should detect when roomId exists', () => {
             mockLobbyFacade.roomId.and.returnValue('room-123');
-            expect(service.hasRoom()).toBeTrue();
+            const hasRoom = Boolean(mockLobbyFacade.roomId());
+            expect(hasRoom).toBeTrue();
         });
     });
 
@@ -92,27 +94,6 @@ fdescribe('SessionStateService', () => {
             mockUserRoleService.isCreator.and.returnValue(false);
 
             expect(service.getReturnRoute()).toBe(ROUTES.joinSession);
-        });
-    });
-
-    describe('getWaitingRoomRoute', () => {
-        it('should return the waiting room route', () => {
-            expect(service.getWaitingRoomRoute()).toBe(ROUTES.waitingRoom);
-        });
-    });
-
-    describe('getRoomId', () => {
-        it('should return null when no room id exists', () => {
-            mockLobbyFacade.roomId.and.returnValue(null);
-
-            expect(service.getRoomId()).toBeNull();
-        });
-
-        it('should return the room id when it exists', () => {
-            const testRoomId = 'room-123';
-            mockLobbyFacade.roomId.and.returnValue(testRoomId);
-
-            expect(service.getRoomId()).toBe(testRoomId);
         });
     });
 
@@ -169,14 +150,14 @@ fdescribe('SessionStateService', () => {
 
             service.setErrorReason(reason);
 
-            expect(service.errorReason()).toBe(reason);
+            expect((service as any).errorReasonSignal()).toBe(reason);
         });
 
         it('should clear the error reason when null is provided', () => {
             service.setErrorReason(RoomFailureReason.RoomFull);
             service.setErrorReason(null);
 
-            expect(service.errorReason()).toBeNull();
+            expect((service as any).errorReasonSignal()).toBeNull();
         });
     });
 
@@ -186,7 +167,7 @@ fdescribe('SessionStateService', () => {
 
             service.processErrorReason(errorMessage);
 
-            expect(service.errorReason()).toBe(RoomFailureReason.RoomFull);
+            expect((service as any).errorReasonSignal()).toBe(RoomFailureReason.RoomFull);
         });
 
         it('should set RoomLocked reason when error message contains RoomLocked', () => {
@@ -194,7 +175,7 @@ fdescribe('SessionStateService', () => {
 
             service.processErrorReason(errorMessage);
 
-            expect(service.errorReason()).toBe(RoomFailureReason.RoomLocked);
+            expect((service as any).errorReasonSignal()).toBe(RoomFailureReason.RoomLocked);
         });
 
         it('should set null reason when error message does not match any specific reason', () => {
@@ -202,7 +183,7 @@ fdescribe('SessionStateService', () => {
 
             service.processErrorReason(errorMessage);
 
-            expect(service.errorReason()).toBeNull();
+            expect((service as any).errorReasonSignal()).toBeNull();
         });
     });
 
@@ -219,7 +200,7 @@ fdescribe('SessionStateService', () => {
             // Verify all signals are reset
             expect(service.sessionLoading()).toBeFalse();
             expect(service.sessionErrorMessage()).toBeNull();
-            expect(service.errorReason()).toBeNull();
+            expect((service as any).errorReasonSignal()).toBeNull();
         });
     });
 

@@ -30,7 +30,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { PlayerSocketService } from './player-socket.service';
 
-fdescribe('PlayerSocketService', () => {
+describe('PlayerSocketService', () => {
     let service: PlayerSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 
@@ -50,6 +50,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('abandonGame', () => {
         it('should send abandonment request and return response observable', () => {
+            // Arrange
             const channelId = 'test-channel';
             const playerId = 'test-player';
             const expectedRequest: PlayerAbandonmentRequestDto = {
@@ -68,8 +69,10 @@ fdescribe('PlayerSocketService', () => {
 
             mockSocketClientService.sendObservable.and.returnValue(mockResponseObservable);
 
+            // Act
             const result = service.abandonGame(channelId, playerId);
 
+            // Assert
             expect(mockSocketClientService.sendObservable).toHaveBeenCalledWith(PlayerSocketEvent.Abandon, expectedRequest, jasmine.any(Subject));
 
             result.subscribe((response) => {
@@ -80,6 +83,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('endTurn', () => {
         it('should send end turn request and return response observable', () => {
+            // Arrange
             const channelId = 'test-channel';
             const playerId = 'test-player';
             const expectedRequest: PlayerEndTurnRequestDto = {
@@ -96,8 +100,10 @@ fdescribe('PlayerSocketService', () => {
 
             mockSocketClientService.sendObservable.and.returnValue(mockResponseObservable);
 
+            // Act
             const result = service.endTurn(channelId, playerId);
 
+            // Assert
             expect(mockSocketClientService.sendObservable).toHaveBeenCalledWith(PlayerSocketEvent.EndTurn, expectedRequest, jasmine.any(Subject));
 
             result.subscribe((response) => {
@@ -108,6 +114,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('moveToPosition', () => {
         it('should send movement request and return response observable', () => {
+            // Arrange
             const channelId = 'test-channel';
             const destination: Position = { row: 5, col: 10 };
             const expectedRequest: PlayerMovementRequestDto = {
@@ -124,8 +131,10 @@ fdescribe('PlayerSocketService', () => {
 
             mockSocketClientService.sendObservable.and.returnValue(mockResponseObservable);
 
+            // Act
             const result = service.moveToPosition(channelId, destination);
 
+            // Assert
             expect(mockSocketClientService.sendObservable).toHaveBeenCalledWith(
                 PlayerSocketEvent.MoveToPosition,
                 expectedRequest,
@@ -140,6 +149,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('makeInventoryChoice', () => {
         it('should send inventory choice request and return response observable', () => {
+            // Arrange
             const channelId = 'test-channel';
             const playerId = 'test-player';
             const itemToDiscard = ItemType.Potion;
@@ -163,8 +173,10 @@ fdescribe('PlayerSocketService', () => {
 
             mockSocketClientService.sendObservable.and.returnValue(mockResponseObservable);
 
+            // Act
             const result = service.makeInventoryChoice(channelId, playerId, itemToDiscard, position);
 
+            // Assert
             expect(mockSocketClientService.sendObservable).toHaveBeenCalledWith(
                 PlayerSocketEvent.InventoryChoice,
                 expectedRequest,
@@ -179,6 +191,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onPlayerAbandonmentUpdated', () => {
         it('should return an Observable that emits when player abandonment events occur', () => {
+            // Arrange
             const mockEventData: PlayerAbandonmentEventDto = {
                 playerId: 'player-123',
                 channelId: 'channel-123',
@@ -191,6 +204,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onPlayerAbandonmentUpdated().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.AbandonmentUpdated, jasmine.any(Function));
@@ -200,6 +214,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onPlayerPositionUpdated', () => {
         it('should return an Observable that emits when player position events occur', () => {
+            // Arrange
             const mockPosition: GridCoordinateDto = { row: 3, col: 4 };
             const mockEventData: PlayerPositionEventDto = {
                 channelId: 'channel-123',
@@ -214,6 +229,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onPlayerPositionUpdated().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.PositionUpdated, jasmine.any(Function));
@@ -222,12 +238,13 @@ fdescribe('PlayerSocketService', () => {
     });
 
     describe('onMovementComplete', () => {
-        it('should return an Observable that emits when movement completion events occur', () => {
-            const mockFinalPosition: GridCoordinateDto = { row: 5, col: 6 };
+        it('should return an Observable that emits when movement complete events occur', () => {
+            // Arrange
+            const mockPosition: GridCoordinateDto = { row: 3, col: 4 };
             const mockEventData: MovementCompletionDto = {
                 channelId: 'channel-123',
                 playerId: 'player-123',
-                finalPosition: mockFinalPosition,
+                finalPosition: mockPosition,
             };
 
             mockSocketClientService.on.and.callFake((event: string, handler: (data: any) => void) => {
@@ -236,6 +253,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onMovementComplete().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.MovementComplete, jasmine.any(Function));
@@ -245,6 +263,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onPlayerAttributeUpdated', () => {
         it('should return an Observable that emits when player attribute events occur', () => {
+            // Arrange
             const mockEventData: PlayerAttributeUpdatedEventDto = {
                 channelId: 'channel-123',
                 playerId: 'player-123',
@@ -258,6 +277,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onPlayerAttributeUpdated().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, jasmine.any(Function));
@@ -267,6 +287,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onActionsPerRoundChanged', () => {
         it('should return an Observable that emits when actions per round events occur', () => {
+            // Arrange
             const mockEventData: PlayerActionsPerRoundUpdatedEventDto = {
                 channelId: 'channel-123',
                 playerId: 'player-123',
@@ -279,6 +300,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onActionsPerRoundChanged().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.ActionsPerRoundChanged, jasmine.any(Function));
@@ -288,6 +310,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onItemPickup', () => {
         it('should return an Observable that emits when item pickup events occur', () => {
+            // Arrange
             const mockPosition: GridCoordinateDto = { row: 3, col: 4 };
             const mockEventData: PlayerItemPickupEventDto = {
                 channelId: 'channel-123',
@@ -302,6 +325,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onItemPickup().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.ItemPickup, jasmine.any(Function));
@@ -311,6 +335,7 @@ fdescribe('PlayerSocketService', () => {
 
     describe('onInventoryFull', () => {
         it('should return an Observable that emits when inventory full events occur', () => {
+            // Arrange
             const mockPosition: GridCoordinateDto = { row: 3, col: 4 };
             const mockEventData: PlayerInventoryFullEventDto = {
                 channelId: 'channel-123',
@@ -326,6 +351,7 @@ fdescribe('PlayerSocketService', () => {
                 }
             });
 
+            // Act & Assert
             service.onInventoryFull().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(PlayerSocketEvent.InventoryFull, jasmine.any(Function));
@@ -335,11 +361,14 @@ fdescribe('PlayerSocketService', () => {
 
     describe('ngOnDestroy', () => {
         it('should complete the destroy$ subject', () => {
+            // Arrange
             spyOn((service as any).destroy$, 'next');
             spyOn((service as any).destroy$, 'complete');
 
+            // Act
             service.ngOnDestroy();
 
+            // Assert
             expect((service as any).destroy$.next).toHaveBeenCalled();
             expect((service as any).destroy$.complete).toHaveBeenCalled();
         });

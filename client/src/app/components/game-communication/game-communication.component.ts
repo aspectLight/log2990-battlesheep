@@ -20,11 +20,11 @@ export class GameCommunicationComponent implements OnInit, OnDestroy {
     @ViewChild(GameJournalComponent) private readonly journalComponent!: GameJournalComponent;
 
     readonly tabs = CommunicationTab;
-    activeTab = signal<CommunicationTab>(CommunicationTab.Chat);
 
     unreadChatMessages = signal<number>(0);
     unreadJournalEntries = signal<number>(0);
 
+    private readonly activeTab = signal<CommunicationTab>(CommunicationTab.Chat);
     private lastSeenChatCount = 0;
     private lastSeenJournalCount = 0;
     private readonly destroy$ = new Subject<void>();

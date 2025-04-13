@@ -11,10 +11,8 @@ import { Observable, Subject } from 'rxjs';
     providedIn: 'root',
 })
 export class SessionStateService implements OnDestroy {
-    readonly hasRoom: Signal<boolean>;
     readonly sessionErrorMessage: Signal<string | null>;
     readonly sessionLoading: Signal<boolean>;
-    readonly errorReason: Signal<RoomFailureReason | null>;
     readonly userRole: Signal<UserRole>;
 
     private readonly sessionErrorMessageSignal = signal<string | null>(null);
@@ -27,10 +25,8 @@ export class SessionStateService implements OnDestroy {
     private readonly userRoleService = inject(UserRoleService);
 
     constructor() {
-        this.hasRoom = computed(() => this.lobbyFacade.roomId() !== null);
         this.sessionErrorMessage = computed(() => this.sessionErrorMessageSignal());
         this.sessionLoading = computed(() => this.sessionLoadingSignal());
-        this.errorReason = computed(() => this.errorReasonSignal());
         this.userRole = computed(() => (this.userRoleService.isCreator() ? UserRole.Creator : UserRole.Participant));
     }
 
@@ -40,14 +36,6 @@ export class SessionStateService implements OnDestroy {
 
     getReturnRoute(): string {
         return this.getTargetRouteBasedOnRole();
-    }
-
-    getWaitingRoomRoute(): string {
-        return ROUTES.waitingRoom;
-    }
-
-    getRoomId(): string | null {
-        return this.lobbyFacade.roomId();
     }
 
     getCurrentPlayerId(): string | null {

@@ -20,28 +20,6 @@ import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
     styleUrls: ['./gameplay-actions.component.scss'],
 })
 export class GameplayActionsComponent {
-    readonly gameplayActionType = GameplayActionType;
-    readonly disabledReasonEnum = DisabledReason;
-
-    readonly currentPlayer = computed(() => {
-        const players = this.playerService.getPlayers();
-        const playerId = this.socketClient.getSocketId();
-        return players.find((p) => p.id === playerId);
-    });
-
-    readonly actionsRemaining = computed(() => {
-        const player = this.currentPlayer();
-        return player?.actionsPerRound || 0;
-    });
-
-    readonly isMyTurn = computed(() => {
-        return this.gameState.isMyTurn();
-    });
-
-    readonly isPlayerMoving = computed(() => {
-        return this.canvasController.movementState() === PlayerMovementState.Moving;
-    });
-
     readonly attackActions = computed(() =>
         this.gameplayActionService.availableActions().filter((action) => action.type === GameplayActionType.AttackPlayer),
     );
@@ -51,6 +29,11 @@ export class GameplayActionsComponent {
     );
 
     readonly hasAvailableActions = computed(() => this.gameplayActionService.hasAvailableActions());
+
+    readonly actionsRemaining = computed(() => {
+        const player = this.currentPlayer();
+        return player?.actionsPerRound || 0;
+    });
 
     readonly actionPanelState = computed(() => {
         if (this.isPlayerMoving()) {
@@ -65,8 +48,22 @@ export class GameplayActionsComponent {
         return ActionPanelState.ActionsAvailable;
     });
 
-    protected readonly actionPanelStateEnum = ActionPanelState;
-    protected readonly actionPanelConfig = ACTION_PANEL_CONFIG;
+    readonly actionPanelStateEnum = ActionPanelState;
+    readonly actionPanelConfig = ACTION_PANEL_CONFIG;
+
+    private readonly isMyTurn = computed(() => {
+        return this.gameState.isMyTurn();
+    });
+
+    private readonly isPlayerMoving = computed(() => {
+        return this.canvasController.movementState() === PlayerMovementState.Moving;
+    });
+
+    private readonly currentPlayer = computed(() => {
+        const players = this.playerService.getPlayers();
+        const playerId = this.socketClient.getSocketId();
+        return players.find((p) => p.id === playerId);
+    });
 
     private readonly gameState = inject(GameStateService);
     private readonly canvasController = inject(GameCanvasControllerService);

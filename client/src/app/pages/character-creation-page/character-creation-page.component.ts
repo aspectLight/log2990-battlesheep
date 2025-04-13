@@ -43,10 +43,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
     readonly errorMessage: Signal<string | null>;
     readonly isLoading: Signal<boolean>;
     readonly userRole: Signal<UserRole>;
-    readonly canCreateCharacter: Signal<boolean>;
-    readonly sessionErrorMessage: Signal<string | null>;
-    readonly sessionLoading: Signal<boolean>;
-    readonly isCharacterConfirmed: Signal<boolean>;
+
     readonly hasSelectedAvatar: Signal<boolean>;
     readonly hasValidName: Signal<boolean>;
     readonly hasSelectedVitalityAttribute: Signal<boolean>;
@@ -55,7 +52,9 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
 
     readonly isRoomFull: Signal<boolean>;
     readonly isRoomLocked: Signal<boolean>;
-    readonly isRoomAvailable: Signal<boolean>;
+
+    private readonly sessionLoading: Signal<boolean>;
+    private readonly sessionErrorMessage: Signal<string | null>;
 
     private readonly characterCreationService = inject(CharacterCreationService);
     private readonly destroyRef = inject(DestroyRef);
@@ -72,10 +71,8 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
         this.errorMessage = this.characterCreationService.errorMessage;
         this.isLoading = this.characterCreationService.isLoading;
         this.userRole = this.characterCreationService.userRole;
-        this.canCreateCharacter = this.characterCreationService.canCreateCharacter;
         this.sessionErrorMessage = this.characterCreationService.sessionErrorMessage;
         this.sessionLoading = this.characterCreationService.sessionLoading;
-        this.isCharacterConfirmed = this.characterCreationService.isCharacterConfirmed;
         this.hasSelectedAvatar = computed(() => this.characterBuilderService.avatar() !== null);
         this.hasValidName = computed(() => this.characterBuilderService.isNameValid());
         this.hasSelectedVitalityAttribute = computed(() => this.characterBuilderService.isVitalityAttributeSelected());
@@ -83,7 +80,6 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
 
         this.isRoomFull = this.characterCreationService.isRoomFull;
         this.isRoomLocked = this.characterCreationService.isRoomLocked;
-        this.isRoomAvailable = this.characterCreationService.isRoomAvailable;
 
         this.canSubmitCharacter = computed(
             () =>

@@ -1,199 +1,227 @@
-// import { TestBed } from '@angular/core/testing';
-// import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-// import { BoardConfig, Position } from '@app/interfaces/game.interface';
-// import { GridCoordinateDto } from '@common/dtos/board-event.dto';
-// import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dtos/game-event.dto';
-// import { GameMode } from '@common/enums/game-mode.enum';
-// import { GameSize } from '@common/enums/game-size.enum';
-// import { ItemType } from '@common/enums/item.enum';
-// import { TileType } from '@common/enums/tile.enum';
-// import { GameInitMapper } from './game-init.mapper';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { TestBed } from '@angular/core/testing';
 
-// describe('GameInitMapper', () => {
-//     let service: GameInitMapper;
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardConfig } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
+import { GridCoordinateDto } from '@common/dtos/board-event.dto';
+import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dtos/game-event.dto';
+import { GameMode } from '@common/enums/game-mode.enum';
+import { GameSize } from '@common/enums/game-size.enum';
+import { ItemType } from '@common/enums/item.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
+import { GameInitMapper } from './game-init.mapper';
 
-//     const TEST_ROW_0 = 0;
-//     const TEST_COL_0 = 0;
-//     const TEST_ROW_1 = 1;
-//     const TEST_COL_1 = 1;
+fdescribe('GameInitMapper', () => {
+    let service: GameInitMapper;
 
-//     const TEST_COORDINATE_0_0: GridCoordinateDto = { row: TEST_ROW_0, col: TEST_COL_0 };
-//     const TEST_COORDINATE_0_1: GridCoordinateDto = { row: TEST_ROW_0, col: TEST_COL_1 };
-//     const TEST_COORDINATE_1_0: GridCoordinateDto = { row: TEST_ROW_1, col: TEST_COL_0 };
-//     const TEST_COORDINATE_1_1: GridCoordinateDto = { row: TEST_ROW_1, col: TEST_COL_1 };
+    const TEST_ROW_0 = 0;
+    const TEST_COL_0 = 0;
+    const TEST_ROW_1 = 1;
+    const TEST_COL_1 = 1;
 
-//     const TEST_TERRAIN_TILES: TerrainTileDto[][] = [
-//         [
-//             { type: TileType.Grass, position: TEST_COORDINATE_0_0 },
-//             { type: TileType.Water, position: TEST_COORDINATE_0_1 },
-//         ],
-//         [
-//             { type: TileType.Wall, position: TEST_COORDINATE_1_0 },
-//             { type: TileType.Ice, position: TEST_COORDINATE_1_1 },
-//         ],
-//     ];
+    const TEST_COORDINATE_0_0: GridCoordinateDto = { row: TEST_ROW_0, col: TEST_COL_0 };
+    const TEST_COORDINATE_0_1: GridCoordinateDto = { row: TEST_ROW_0, col: TEST_COL_1 };
+    const TEST_COORDINATE_1_0: GridCoordinateDto = { row: TEST_ROW_1, col: TEST_COL_0 };
+    const TEST_COORDINATE_1_1: GridCoordinateDto = { row: TEST_ROW_1, col: TEST_COL_1 };
 
-//     const TEST_WORLD_OBJECTS: WorldObjectDto[] = [
-//         { type: ItemType.Flag, position: TEST_COORDINATE_0_0 },
-//         { type: ItemType.Potion, position: TEST_COORDINATE_1_1 },
-//     ];
+    const TEST_TERRAIN_TILES: TerrainTileDto[][] = [
+        [
+            { type: TileType.Grass, position: TEST_COORDINATE_0_0 },
+            { type: TileType.Water, position: TEST_COORDINATE_0_1 },
+        ],
+        [
+            { type: TileType.Wall, position: TEST_COORDINATE_1_0 },
+            { type: TileType.Ice, position: TEST_COORDINATE_1_1 },
+        ],
+    ];
 
-//     const TEST_WORLD_MAP: WorldMapDto = {
-//         size: GameSize.Small,
-//         terrain: TEST_TERRAIN_TILES,
-//         objects: TEST_WORLD_OBJECTS,
-//     };
+    const TEST_WORLD_OBJECTS: WorldObjectDto[] = [
+        { type: ItemType.Flag, position: TEST_COORDINATE_0_0 },
+        { type: ItemType.Potion, position: TEST_COORDINATE_1_1 },
+    ];
 
-//     beforeEach(() => {
-//         TestBed.configureTestingModule({
-//             providers: [GameInitMapper],
-//         });
-//         service = TestBed.inject(GameInitMapper);
-//     });
+    const TEST_WORLD_MAP: WorldMapDto = {
+        size: GameSize.Small,
+        terrain: TEST_TERRAIN_TILES,
+        objects: TEST_WORLD_OBJECTS,
+    };
 
-//     it('should be created', () => {
-//         expect(service).toBeTruthy();
-//     });
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [GameInitMapper],
+        });
+        service = TestBed.inject(GameInitMapper);
+    });
 
-//     describe('mapToBoardConfig', () => {
-//         it('should map world map to board config with correct game mode and size', () => {
-//             const result: BoardConfig = service.mapToBoardConfig(TEST_WORLD_MAP);
+    it('should be created', () => {
+        expect(service).toBeTruthy();
+    });
 
-//             expect(result).toBeTruthy();
-//             expect(result.gameMode).toBe(GameMode.Classic);
-//             expect(result.gameSize).toBe(GameSize.Small);
-//         });
+    describe('mapToBoardConfig', () => {
+        it('should map world map to board config with correct game mode and size', () => {
+            const result: BoardConfig = service.mapToBoardConfig(TEST_WORLD_MAP);
 
-//         it('should map terrain tiles correctly', () => {
-//             const result: BoardConfig = service.mapToBoardConfig(TEST_WORLD_MAP);
+            expect(result).toBeTruthy();
+            expect(result.gameMode).toBe(GameMode.Classic);
+            expect(result.gameSize).toBe(GameSize.Small);
+        });
 
-//             expect(result.tiles).toBeDefined();
-//             const tiles = result.tiles || [];
-//             expect(tiles.length).toBe(2);
-//             expect(tiles[0].length).toBe(2);
+        it('should map terrain tiles correctly', () => {
+            const result: BoardConfig = service.mapToBoardConfig(TEST_WORLD_MAP);
 
-//             expect(tiles[0][0].type).toBe(TileType.Grass);
-//             expect(tiles[0][0].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_0 });
-//             expect(tiles[0][1].type).toBe(TileType.Water);
-//             expect(tiles[0][1].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_1 });
+            expect(result.tiles).toBeDefined();
+            const tiles = result.tiles || [];
+            expect(tiles.length).toBe(2);
+            expect(tiles[0].length).toBe(2);
 
-//             expect(tiles[1][0].type).toBe(TileType.Wall);
-//             expect(tiles[1][0].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_0 });
-//             expect(tiles[1][1].type).toBe(TileType.Ice);
-//             expect(tiles[1][1].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_1 });
-//         });
+            expect(tiles[0][0].type).toBe(TileType.Grass);
+            expect(tiles[0][0].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_0 });
+            expect(tiles[0][1].type).toBe(TileType.Water);
+            expect(tiles[0][1].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_1 });
 
-//         it('should map world objects correctly', () => {
-//             const result: BoardConfig = service.mapToBoardConfig(TEST_WORLD_MAP);
+            expect(tiles[1][0].type).toBe(TileType.Wall);
+            expect(tiles[1][0].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_0 });
+            expect(tiles[1][1].type).toBe(TileType.Ice);
+            expect(tiles[1][1].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_1 });
+        });
 
-//             expect(result.items).toBeDefined();
-//             const items = result.items || [];
-//             expect(items.length).toBe(2);
+        it('should map world objects correctly', () => {
+            const result: BoardConfig = service.mapToBoardConfig(TEST_WORLD_MAP);
 
-//             expect(items[0].type).toBe(ItemType.Flag);
-//             expect(items[0].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_0 });
+            expect(result.items).toBeDefined();
+            const items = result.items || [];
+            expect(items.length).toBe(2);
 
-//             expect(items[1].type).toBe(ItemType.Potion);
-//             expect(items[1].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_1 });
-//         });
+            expect(items[0].type).toBe(ItemType.Flag);
+            expect(items[0].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_0 });
 
-//         it('should handle empty terrain and objects arrays', () => {
-//             const emptyWorldMap: WorldMapDto = {
-//                 size: GameSize.Medium,
-//                 terrain: [],
-//                 objects: [],
-//             };
+            expect(items[1].type).toBe(ItemType.Potion);
+            expect(items[1].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_1 });
+        });
 
-//             const result: BoardConfig = service.mapToBoardConfig(emptyWorldMap);
+        it('should handle empty terrain and objects arrays', () => {
+            const emptyWorldMap: WorldMapDto = {
+                size: GameSize.Medium,
+                terrain: [],
+                objects: [],
+            };
 
-//             expect(result).toBeTruthy();
-//             expect(result.gameMode).toBe(GameMode.Classic);
-//             expect(result.gameSize).toBe(GameSize.Medium);
-//             expect(result.tiles).toEqual([]);
-//             expect(result.items).toEqual([]);
-//         });
-//     });
+            const result: BoardConfig = service.mapToBoardConfig(emptyWorldMap);
 
-//     describe('mapTerrainToTiles (private)', () => {
-//         it('should map terrain tiles to canvas tiles', () => {
-//             const result: CanvasTile[][] = (service as unknown).mapTerrainToTiles(TEST_TERRAIN_TILES);
+            expect(result).toBeTruthy();
+            expect(result.gameMode).toBe(GameMode.Classic);
+            expect(result.gameSize).toBe(GameSize.Medium);
+            expect(result.tiles).toEqual([]);
+            expect(result.items).toEqual([]);
+        });
+    });
 
-//             expect(result.length).toBe(2);
-//             expect(result[0].length).toBe(2);
+    describe('mapTerrainToTiles (private)', () => {
+        it('should map terrain tiles to canvas tiles', () => {
+            const result: CanvasTile[][] = (service as any).mapTerrainToTiles(TEST_TERRAIN_TILES);
 
-//             expect(result[1][0].type).toBe(TileType.Wall);
-//             expect(result[1][0].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_0 });
-//             expect(result[1][0].position).not.toBe(TEST_COORDINATE_1_0);
-//         });
+            expect(result.length).toBe(2);
+            expect(result[0].length).toBe(2);
 
-//         it('should create new position objects when mapping', () => {
-//             const result: CanvasTile[][] = (service as unknown).mapTerrainToTiles(TEST_TERRAIN_TILES);
+            expect(result[1][0].type).toBe(TileType.Wall);
+            expect(result[1][0].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_0 });
+            expect(result[1][0].position).not.toBe(TEST_COORDINATE_1_0);
+        });
 
-//             const sourcePosition = TEST_TERRAIN_TILES[0][0].position;
-//             const resultPosition = result[0][0].position;
+        it('should create new position objects when mapping', () => {
+            const result: CanvasTile[][] = (service as any).mapTerrainToTiles(TEST_TERRAIN_TILES);
 
-//             expect(resultPosition).not.toBe(sourcePosition);
-//             expect(resultPosition).toEqual({ row: sourcePosition.row, col: sourcePosition.col });
-//         });
+            const sourcePosition = TEST_TERRAIN_TILES[0][0].position;
+            const resultPosition = result[0][0].position;
 
-//         it('should handle empty terrain array', () => {
-//             const result: CanvasTile[][] = (service as unknown).mapTerrainToTiles([]);
+            expect(resultPosition).not.toBe(sourcePosition);
+            expect(resultPosition).toEqual({ row: sourcePosition.row, col: sourcePosition.col });
+        });
 
-//             expect(result).toEqual([]);
-//         });
-//     });
+        it('should handle empty terrain array', () => {
+            const result: CanvasTile[][] = (service as any).mapTerrainToTiles([]);
 
-//     describe('mapObjectsToItems (private)', () => {
-//         it('should map world objects to canvas items', () => {
-//             const result: CanvasItem[] = (service as unknown).mapObjectsToItems(TEST_WORLD_OBJECTS);
+            expect(result).toEqual([]);
+        });
 
-//             expect(result.length).toBe(2);
+        it('should set doorState when tile type is Door', () => {
+            // Arrange
+            const doorTileWithState = {
+                type: TileType.Door,
+                position: { row: 0, col: 0 },
+                doorState: DoorState.Closed,
+            };
+            const doorTileWithoutState = {
+                type: TileType.Door,
+                position: { row: 0, col: 1 },
+            };
+            const terrainWithDoors = [[doorTileWithState, doorTileWithoutState]];
 
-//             expect(result[0].type).toBe(ItemType.Flag);
-//             expect(result[0].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_0 });
-//             expect(result[1].type).toBe(ItemType.Potion);
-//             expect(result[1].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_1 });
-//         });
+            // Act
+            const result: CanvasTile[][] = (service as any).mapTerrainToTiles(terrainWithDoors);
 
-//         it('should create new position objects when mapping items', () => {
-//             const result: CanvasItem[] = (service as unknown).mapObjectsToItems(TEST_WORLD_OBJECTS);
+            // Assert
+            expect(result[0][0].type).toBe(TileType.Door);
+            expect(result[0][0].doorState).toBe(DoorState.Closed);
 
-//             const sourcePosition = TEST_WORLD_OBJECTS[0].position;
-//             const resultPosition = result[0].position;
+            expect(result[0][1].type).toBe(TileType.Door);
+            expect(result[0][1].doorState).toBe(DoorState.Open); // Default value
+        });
+    });
 
-//             expect(resultPosition).not.toBe(sourcePosition);
-//             expect(resultPosition).toEqual({ row: sourcePosition.row, col: sourcePosition.col });
-//         });
+    describe('mapObjectsToItems (private)', () => {
+        it('should map world objects to canvas items', () => {
+            const result: CanvasItem[] = (service as any).mapObjectsToItems(TEST_WORLD_OBJECTS);
 
-//         it('should handle empty objects array', () => {
-//             const result: CanvasItem[] = (service as unknown).mapObjectsToItems([]);
+            expect(result.length).toBe(2);
 
-//             expect(result).toEqual([]);
-//         });
-//     });
+            expect(result[0].type).toBe(ItemType.Flag);
+            expect(result[0].position).toEqual({ row: TEST_ROW_0, col: TEST_COL_0 });
+            expect(result[1].type).toBe(ItemType.Potion);
+            expect(result[1].position).toEqual({ row: TEST_ROW_1, col: TEST_COL_1 });
+        });
 
-//     describe('mapGridCoordinateToPosition (private)', () => {
-//         it('should map grid coordinate to position', () => {
-//             const coordinate: GridCoordinateDto = { row: 3, col: 5 };
+        it('should create new position objects when mapping items', () => {
+            const result: CanvasItem[] = (service as any).mapObjectsToItems(TEST_WORLD_OBJECTS);
 
-//             const result: Position = (service as unknown).mapGridCoordinateToPosition(coordinate);
+            const sourcePosition = TEST_WORLD_OBJECTS[0].position;
+            const resultPosition = result[0].position;
 
-//             expect(result).toBeTruthy();
+            expect(resultPosition).not.toBe(sourcePosition);
+            expect(resultPosition).toEqual({ row: sourcePosition.row, col: sourcePosition.col });
+        });
 
-//             // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-//             expect(result.row).toBe(3);
+        it('should handle empty objects array', () => {
+            const result: CanvasItem[] = (service as any).mapObjectsToItems([]);
 
-//             // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-//             expect(result.col).toBe(5);
-//         });
+            expect(result).toEqual([]);
+        });
+    });
 
-//         it('should create a new object and not return the input object', () => {
-//             const coordinate: GridCoordinateDto = { row: 3, col: 5 };
+    describe('mapGridCoordinateToPosition (private)', () => {
+        it('should map grid coordinate to position', () => {
+            const coordinate: GridCoordinateDto = { row: 3, col: 5 };
 
-//             const result: Position = (service as unknown).mapGridCoordinateToPosition(coordinate);
+            const result: Position = (service as any).mapGridCoordinateToPosition(coordinate);
 
-//             expect(result).not.toBe(coordinate);
-//             expect(result).toEqual({ row: 3, col: 5 });
-//         });
-//     });
-// });
+            expect(result).toBeTruthy();
+
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            expect(result.row).toBe(3);
+
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            expect(result.col).toBe(5);
+        });
+
+        it('should create a new object and not return the input object', () => {
+            const coordinate: GridCoordinateDto = { row: 3, col: 5 };
+
+            const result: Position = (service as any).mapGridCoordinateToPosition(coordinate);
+
+            expect(result).not.toBe(coordinate);
+            expect(result).toEqual({ row: 3, col: 5 });
+        });
+    });
+});

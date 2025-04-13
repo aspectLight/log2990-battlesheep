@@ -19,8 +19,9 @@ import { firstValueFrom } from 'rxjs';
 export class WaitingRoomPlayerListComponent {
     readonly players: Signal<CompleteLobbyParticipant[]> = computed(() => this.lobbyFacade.players());
     readonly isHost: Signal<boolean> = computed(() => this.lobbyFacade.isHost());
-    readonly currentPlayerId: Signal<string | null> = computed(() => this.lobbyFacade.currentPlayerId());
     readonly hostId: Signal<string | null> = computed(() => this.lobbyFacade.hostId());
+
+    private readonly currentPlayerId: Signal<string | null> = computed(() => this.lobbyFacade.currentPlayerId());
 
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly notificationService = inject(NotificationService);

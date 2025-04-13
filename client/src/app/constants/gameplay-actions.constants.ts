@@ -1,6 +1,7 @@
 import { ActionPanelState } from '@app/enums/gameplay.enum';
 import { ActionPanelDisplayConfig } from '@app/interfaces/action/gameplay-action.interface';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
+import { DoorState } from '@common/enums/tile.enum';
 
 export const ACTION_LABELS: Record<GameplayActionType, string> = {
     [GameplayActionType.AttackPlayer]: 'Attaquer',
@@ -10,6 +11,11 @@ export const ACTION_LABELS: Record<GameplayActionType, string> = {
 export const DOOR_ACTION_LABELS = {
     open: 'Ouvrir la porte',
     close: 'Fermer la porte',
+} as const;
+
+export const DOOR_STATE_ICONS: Record<DoorState, string> = {
+    [DoorState.Open]: 'lock',
+    [DoorState.Closed]: 'lock_open',
 } as const;
 
 export const ACTION_PANEL_CONFIG: Record<ActionPanelState, ActionPanelDisplayConfig> = {

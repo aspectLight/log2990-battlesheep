@@ -67,7 +67,7 @@ export class GameCreationService {
         const gameData = this.buildGameData(imageData);
         return this.gameManagerService.updateGame(gameId, gameData).pipe(
             map(() => undefined),
-            catchError(this.handleCreationError),
+            catchError((error) => this.handleCreationError(error)),
         );
     }
 
@@ -75,7 +75,7 @@ export class GameCreationService {
         const gameData = this.buildGameData(imageData);
         return this.gameManagerService.createGame(gameData).pipe(
             map(() => undefined),
-            catchError(this.handleCreationError),
+            catchError((error) => this.handleCreationError(error)),
         );
     }
 
@@ -95,7 +95,7 @@ export class GameCreationService {
         };
     }
 
-    private readonly handleCreationError = (error: HttpErrorResponse): Observable<never> => {
+    private handleCreationError(error: HttpErrorResponse): Observable<never> {
         if (error.status === HttpStatusCode.Conflict) {
             this.boardValidationService.setValidation({
                 isValid: false,
@@ -103,5 +103,5 @@ export class GameCreationService {
             });
         }
         return throwError(() => error);
-    };
+    }
 }

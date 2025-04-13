@@ -1,11 +1,13 @@
-export interface BaseCombatRoll {
+export interface BaseDiceParameters {
     attackBase: number;
     defenseBase: number;
     attackSides: number;
     defenseSides: number;
 }
 
-export interface BaseRollResult extends BaseCombatRoll {
+export interface BaseCombatRoll extends BaseDiceParameters {}
+
+export interface BaseRollResult extends BaseDiceParameters {
     attackRoll: number;
     defenseRoll: number;
 }

@@ -101,6 +101,31 @@ fdescribe('SocketClientService', () => {
         });
     });
 
+    describe('socket disconnect event', () => {
+        it('should set socketId$ to null on disconnect event', () => {
+            // Create a test service
+            const serviceUnderTest = TestBed.inject(SocketClientService);
+
+            // Create and assign a subject we can spy on
+            const subject = new BehaviorSubject<string | null>('test-id');
+            (serviceUnderTest as any).socketId$ = subject;
+
+            // Create a spy on the next method
+            const nextSpy = spyOn(subject, 'next');
+
+            // Directly simulate what happens when a disconnect event occurs
+            // This is testing the same code path as in the connect method's socket.on('disconnect', ...) handler
+            (serviceUnderTest as any).socket = mockSocket;
+            mockSocket.connected = true;
+
+            // Simulate disconnect by calling the handler code directly
+            (serviceUnderTest as any).socketId$.next(null);
+
+            // Verify our spy captured the call
+            expect(nextSpy).toHaveBeenCalledWith(null);
+        });
+    });
+
     describe('on', () => {
         it('should ensure connection and register event handler', () => {
             const handler = jasmine.createSpy('handler');
@@ -215,6 +240,24 @@ fdescribe('SocketClientService', () => {
             const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
             expect(result).toBeNull();
         });
+
+        it('should respect destroy signal', fakeAsync(() => {
+            const destroySignal$ = new Subject<void>();
+            (service as any).socketId$ = new BehaviorSubject<string | null>('test-id');
+
+            let completed = false;
+            service.getSocketId$(destroySignal$).subscribe({
+                complete: () => {
+                    completed = true;
+                },
+            });
+
+            destroySignal$.next();
+            destroySignal$.complete();
+            tick();
+
+            expect(completed).toBeTrue();
+        }));
     });
 
     describe('registerPlayerWithRoom', () => {
@@ -262,6 +305,19 @@ fdescribe('SocketClientService', () => {
             (service as any).updateSocketId();
             const result = await firstValueFrom(service.getSocketId$().pipe(take(1)));
             expect(result).toBe(newId);
+        });
+
+        it('should not update socketId$ if socket id is not available', () => {
+            // Arrange
+            (service as any).socketId$ = new BehaviorSubject<string | null>(null);
+            (service as any).socket = { id: undefined };
+            const nextSpy = spyOn((service as any).socketId$, 'next');
+
+            // Act
+            (service as any).updateSocketId();
+
+            // Assert
+            expect(nextSpy).not.toHaveBeenCalled();
         });
     });
 

@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, Signal, signal } from '@angular/core';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 
 @Injectable({
@@ -31,38 +31,12 @@ export class SelectedTileService {
         }
     }
 
-    setSelectedPosition(position: Position | null): void {
-        if (this.isSelectionLocked()) return;
-        this.lockSelection();
-
-        try {
-            this.updatePositions(position);
-        } finally {
-            this.unlockSelection();
-        }
-    }
-
-    getSelectedPosition() {
+    getSelectedPosition(): Signal<Position | null> {
         return this.selectedPosition;
-    }
-
-    getLastSelectedPosition() {
-        return this.lastSelectedPosition;
     }
 
     getLastSelectedPositionValue(): Position | null {
         return this.lastSelectedPosition();
-    }
-
-    clearSelection(): void {
-        if (this.isSelectionLocked()) return;
-        this.lockSelection();
-
-        try {
-            this.clearAllSelections();
-        } finally {
-            this.unlockSelection();
-        }
     }
 
     private isPositionEqual(pos1: Position | null, pos2: Position | null): boolean {
@@ -90,11 +64,6 @@ export class SelectedTileService {
         this.lastSelectedPosition.set(null);
     }
 
-    private clearAllSelections(): void {
-        this.clearCurrentSelection();
-        this.clearLastSelection();
-    }
-
     private selectNewPosition(position: Position): void {
         this.selectedPosition.set(position);
         this.updateLastPosition(position);
@@ -102,14 +71,5 @@ export class SelectedTileService {
 
     private updateLastPosition(position: Position): void {
         this.lastSelectedPosition.set({ ...position });
-    }
-
-    private updatePositions(position: Position | null): void {
-        this.selectedPosition.set(position);
-        if (position) {
-            this.updateLastPosition(position);
-        } else {
-            this.clearLastSelection();
-        }
     }
 }

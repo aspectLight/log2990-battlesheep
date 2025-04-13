@@ -6,6 +6,7 @@ import { ROUTES } from '@app/constants/routes.constants';
 import { ConnectionState } from '@app/enums/session.enum';
 import { JoinFormControl } from '@app/enums/validation.enum';
 import { ConnectionStatus, ConnectionUIState } from '@app/interfaces/session/connection.interface';
+import { ConnectionStatusService } from '@app/services/connection-status/connection-status.service';
 import { JoinSessionService } from '@app/services/join-session/join-session.service';
 import { UserRoleService } from '@app/services/user-role/user-role.service';
 
@@ -21,19 +22,20 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     readonly joinForm: FormGroup;
     readonly error$: Observable<string | null>;
 
-    readonly loading = signal<boolean>(false);
     readonly isLoading = computed(() => this.loading());
-
-    readonly connection = signal<ConnectionUIState>({
-        isConnected: false,
-        isConnecting: true,
-    });
 
     readonly isConnected = computed(() => this.connection().isConnected);
     readonly isConnecting = computed(() => this.connection().isConnecting);
 
+    private readonly connection = signal<ConnectionUIState>({
+        isConnected: false,
+        isConnecting: true,
+    });
+    private readonly loading = signal<boolean>(false);
+
     private readonly joinGameService = inject(JoinSessionService);
     private readonly userRoleService = inject(UserRoleService);
+    private readonly connectionService = inject(ConnectionStatusService);
     private readonly router = inject(Router);
     private readonly destroy$ = new Subject<void>();
 
@@ -98,9 +100,12 @@ export class JoinSessionPageComponent implements OnInit, OnDestroy {
     }
 
     private setupConnectionStatusSubscription(): void {
-        this.joinGameService.connectionStatus$.pipe(takeUntil(this.destroy$)).subscribe((status: ConnectionStatus) => {
-            this.updateConnectionState(status.state);
-        });
+        this.connectionService
+            .getConnectionStatus()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((status: ConnectionStatus) => {
+                this.updateConnectionState(status.state);
+            });
     }
 
     private updateConnectionState(state: ConnectionState): void {

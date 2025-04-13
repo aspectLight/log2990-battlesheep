@@ -56,6 +56,7 @@ describe('PlayerRespawnService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockTile = (type: TileType): TerrainTile => ({ type, position: { row: 0, col: 0 } });
@@ -68,9 +69,9 @@ describe('PlayerRespawnService', () => {
                     .fill(null)
                     .map(() => mockTile(TileType.Grass)),
             );
-        // Add some walls and water
+        // Add some walls and doors
         mockTerrain[2][2] = mockTile(TileType.Wall);
-        mockTerrain[3][3] = mockTile(TileType.Water);
+        mockTerrain[3][3] = mockTile(TileType.Door);
 
         return {
             channelId: CHANNEL_ID,
@@ -257,14 +258,14 @@ describe('PlayerRespawnService', () => {
             expect(result).toEqual({ row: MAP_CENTER, col: MAP_CENTER });
         });
 
-        it('should skip wall and water tiles', () => {
+        it('should skip wall and door tiles', () => {
             // Arrange
             Math.random = jest
                 .fn()
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.wallPosition) // row = 2
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.wallPosition) // col = 2 (wall)
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.waterPosition) // row = 3
-                .mockReturnValueOnce(MOCK_RANDOM_VALUES.waterPosition) // col = 3 (water)
+                .mockReturnValueOnce(MOCK_RANDOM_VALUES.waterPosition) // col = 3 (door)
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.validPosition) // row = 4
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.validPosition); // col = 4 (ground)
 

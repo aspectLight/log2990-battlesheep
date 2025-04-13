@@ -8,6 +8,7 @@ import {
     PathfindingData,
     PathReconstructionParams,
     PathSearchParams,
+    PositionProcessingParams,
     PositionValidationParams,
     QueueItem,
     ShortestPathParams,
@@ -192,43 +193,91 @@ export class PathFindingAlgorithmService {
 
     private processNeighbors(params: NeighborExplorationParams): void {
         const { currentPos, currentCost, directions, terrainContext, pathfindingData, otherPlayers } = params;
-        const { costToReach, previousPosition, visitedPositions } = pathfindingData;
-        const { terrain } = terrainContext;
+        const { visitedPositions } = pathfindingData;
 
         for (const dir of directions) {
-            const nextPos: GridCoordinate = {
-                row: currentPos.row + dir.row,
-                col: currentPos.col + dir.col,
-            };
-
+            const nextPos = this.calculateNextPosition(currentPos, dir);
             const nextKey = this.pathAnalyzer.getPositionKey(nextPos);
 
-            if (visitedPositions.has(nextKey)) {
+            if (this.isPositionAlreadyVisited(nextKey, visitedPositions)) {
                 continue;
             }
 
-            const validationParams: PositionValidationParams = {
-                position: nextPos,
+            if (!this.isValidNextPosition(nextPos, terrainContext, otherPlayers)) {
+                continue;
+            }
+
+            const positionParams: PositionProcessingParams = {
+                nextPos,
+                currentPos,
+                currentCost,
+                nextKey,
+                pathfindingData,
                 terrainContext,
-                otherPlayers,
             };
 
-            if (!this.pathAnalyzer.isValidPositionForPath(validationParams)) {
-                continue;
-            }
-
-            const tile = terrain[nextPos.row][nextPos.col];
-            const tileCost = this.pathAnalyzer.getTileCost(tile);
-            const totalCost = currentCost + tileCost;
-
-            const existingCost = costToReach.get(nextKey);
-            if (existingCost === undefined || totalCost < existingCost) {
-                costToReach.set(nextKey, totalCost);
-                previousPosition.set(nextKey, currentPos);
-                const queueItem = { pos: nextPos, cost: totalCost };
-                this.addToQueue(queueItem, pathfindingData);
-            }
+            this.processCostAndUpdatePath(positionParams);
         }
+    }
+
+    private calculateNextPosition(currentPos: GridCoordinate, direction: GridCoordinate): GridCoordinate {
+        return {
+            row: currentPos.row + direction.row,
+            col: currentPos.col + direction.col,
+        };
+    }
+
+    private isPositionAlreadyVisited(positionKey: string, visitedPositions: Set<string>): boolean {
+        return visitedPositions.has(positionKey);
+    }
+
+    private isValidNextPosition(position: GridCoordinate, terrainContext: TerrainContext, otherPlayers?: SessionParticipant[]): boolean {
+        const validationParams: PositionValidationParams = {
+            position,
+            terrainContext,
+            otherPlayers,
+        };
+
+        return this.pathAnalyzer.isValidPositionForPath(validationParams);
+    }
+
+    private processCostAndUpdatePath(params: PositionProcessingParams): void {
+        const { nextPos, currentPos, currentCost, nextKey, pathfindingData, terrainContext } = params;
+        const { costToReach } = pathfindingData;
+
+        const tileCost = this.calculateTileCost(nextPos, terrainContext.terrain);
+        const totalCost = currentCost + tileCost;
+
+        const shouldUpdatePath = this.shouldUpdatePathData(nextKey, totalCost, costToReach);
+        if (shouldUpdatePath) {
+            this.updatePathData(nextKey, totalCost, currentPos, nextPos, pathfindingData);
+        }
+    }
+
+    private calculateTileCost(position: GridCoordinate, terrain: TerrainTile[][]): number {
+        const tile = terrain[position.row][position.col];
+        return this.pathAnalyzer.getTileCost(tile);
+    }
+
+    private shouldUpdatePathData(positionKey: string, newCost: number, costMap: Map<string, number>): boolean {
+        const existingCost = costMap.get(positionKey);
+        return existingCost === undefined || newCost < existingCost;
+    }
+
+    private updatePathData(
+        positionKey: string,
+        totalCost: number,
+        currentPos: GridCoordinate,
+        nextPos: GridCoordinate,
+        pathfindingData: PathfindingData,
+    ): void {
+        const { costToReach, previousPosition } = pathfindingData;
+
+        costToReach.set(positionKey, totalCost);
+        previousPosition.set(positionKey, currentPos);
+
+        const queueItem: QueueItem = { pos: nextPos, cost: totalCost };
+        this.addToQueue(queueItem, pathfindingData);
     }
 
     private addToQueue(item: QueueItem, pathfindingData: PathfindingData): void {

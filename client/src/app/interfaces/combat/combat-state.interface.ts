@@ -10,10 +10,13 @@ export interface CombatState {
     evasionAttemptsLeft: Record<string, number>;
 }
 
-export interface CombatParticipant {
+export interface BaseCombatParticipant {
     id: string;
     name: string;
     avatar: Avatar;
+}
+
+export interface CombatParticipant extends BaseCombatParticipant {
     health: number;
     maxHealth: number;
 }

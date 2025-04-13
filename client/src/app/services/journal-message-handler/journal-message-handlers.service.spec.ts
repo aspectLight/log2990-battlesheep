@@ -60,7 +60,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const defenderId = 'player-2';
 
             // Act
-            const result = service.isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
+            const result = (service as any).isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
 
             // Assert
             expect(result).toBeTrue();
@@ -73,7 +73,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const defenderId = 'player-2';
 
             // Act
-            const result = service.isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
+            const result = (service as any).isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
 
             // Assert
             expect(result).toBeTrue();
@@ -86,7 +86,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const defenderId = 'player-2';
 
             // Act
-            const result = service.isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
+            const result = (service as any).isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
 
             // Assert
             expect(result).toBeFalse();
@@ -99,7 +99,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const playerId = 'player-1';
 
             // Act
-            const result = service.isValidPlayerId(playerId);
+            const result = (service as any).isValidPlayerId(playerId);
 
             // Assert
             expect(result).toBeTrue();
@@ -110,7 +110,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const playerId = undefined;
 
             // Act
-            const result = service.isValidPlayerId(playerId);
+            const result = (service as any).isValidPlayerId(playerId);
 
             // Assert
             expect(result).toBeFalse();
@@ -121,7 +121,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const playerId = '';
 
             // Act
-            const result = service.isValidPlayerId(playerId);
+            const result = (service as any).isValidPlayerId(playerId);
 
             // Assert
             expect(result).toBeFalse();
@@ -132,7 +132,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const playerId = null as any;
 
             // Act
-            const result = service.isValidPlayerId(playerId);
+            const result = (service as any).isValidPlayerId(playerId);
 
             // Assert
             expect(result).toBeFalse();
@@ -477,7 +477,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = service.getCombatVictoryMessage(myPlayerId, noWinnerData, getPlayerNameFn);
+            const result = (service as any).getCombatVictoryMessage(myPlayerId, noWinnerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -493,7 +493,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.youWon;
 
             // Act
-            const result = service.getCombatVictoryMessage(myPlayerId, winnerData, getPlayerNameFn);
+            const result = (service as any).getCombatVictoryMessage(myPlayerId, winnerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -509,7 +509,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.youLost(getPlayerNameFn(opponentId));
 
             // Act
-            const result = service.getCombatVictoryMessage(myPlayerId, loserData, getPlayerNameFn);
+            const result = (service as any).getCombatVictoryMessage(myPlayerId, loserData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -531,7 +531,7 @@ fdescribe('JournalMessageHandlersService', () => {
             );
 
             // Act
-            const result = service.getCombatVictoryMessage(myPlayerId, observerData, getPlayerNameFn);
+            const result = (service as any).getCombatVictoryMessage(myPlayerId, observerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -561,7 +561,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = service.getCombatEvasionMessage(myPlayerId, invalidAttackerData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, invalidAttackerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -576,7 +576,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = service.getCombatEvasionMessage(myPlayerId, invalidDefenderData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, invalidDefenderData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -592,7 +592,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.youEvaded(getPlayerNameFn(opponentId));
 
             // Act
-            const result = service.getCombatEvasionMessage(myPlayerId, evaderData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, evaderData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -610,7 +610,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.opponentEvaded(getPlayerNameFn(opponentId));
 
             // Act
-            const result = service.getCombatEvasionMessage(myPlayerId, attackerData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, attackerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -632,7 +632,7 @@ fdescribe('JournalMessageHandlersService', () => {
             );
 
             // Act
-            const result = service.getCombatEvasionMessage(myPlayerId, observerData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, observerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -662,7 +662,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = service.getCombatAbandonmentMessage(myPlayerId, invalidWinnerData, getPlayerNameFn);
+            const result = (service as any).getCombatAbandonmentMessage(myPlayerId, invalidWinnerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -677,7 +677,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = service.getCombatAbandonmentMessage(myPlayerId, invalidLoserData, getPlayerNameFn);
+            const result = (service as any).getCombatAbandonmentMessage(myPlayerId, invalidLoserData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -693,7 +693,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.opponentAbandoned(getPlayerNameFn(opponentId));
 
             // Act
-            const result = service.getCombatAbandonmentMessage(myPlayerId, abandonedData, getPlayerNameFn);
+            const result = (service as any).getCombatAbandonmentMessage(myPlayerId, abandonedData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -709,7 +709,7 @@ fdescribe('JournalMessageHandlersService', () => {
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.youAbandoned(getPlayerNameFn(opponentId));
 
             // Act
-            const result = service.getCombatAbandonmentMessage(myPlayerId, abandonerData, getPlayerNameFn);
+            const result = (service as any).getCombatAbandonmentMessage(myPlayerId, abandonerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -731,7 +731,7 @@ fdescribe('JournalMessageHandlersService', () => {
             );
 
             // Act
-            const result = service.getCombatAbandonmentMessage(myPlayerId, observerData, getPlayerNameFn);
+            const result = (service as any).getCombatAbandonmentMessage(myPlayerId, observerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -948,13 +948,13 @@ fdescribe('JournalMessageHandlersService', () => {
                 ...combatCompletedData,
                 endReason: CombatEndReasonType.PlayerVictory,
             };
-            const victorySpy = spyOn(service, 'getCombatVictoryMessage').and.returnValue('Victory Message');
+            spyOn<any>(service, 'getCombatVictoryMessage').and.returnValue('Victory Message');
 
             // Act
             const result = service.getCombatEndMessage(myPlayerId, victoryData, getPlayerNameFn);
 
             // Assert
-            expect(victorySpy).toHaveBeenCalledWith(myPlayerId, victoryData, getPlayerNameFn);
+            expect((service as any).getCombatVictoryMessage).toHaveBeenCalledWith(myPlayerId, victoryData, getPlayerNameFn);
             expect(result).toBe('Victory Message');
         });
 
@@ -964,13 +964,13 @@ fdescribe('JournalMessageHandlersService', () => {
                 ...combatCompletedData,
                 endReason: CombatEndReasonType.PlayerEvasion,
             };
-            const evasionSpy = spyOn(service, 'getCombatEvasionMessage').and.returnValue('Evasion Message');
+            spyOn<any>(service, 'getCombatEvasionMessage').and.returnValue('Evasion Message');
 
             // Act
             const result = service.getCombatEndMessage(myPlayerId, evasionData, getPlayerNameFn);
 
             // Assert
-            expect(evasionSpy).toHaveBeenCalledWith(myPlayerId, evasionData, getPlayerNameFn);
+            expect((service as any).getCombatEvasionMessage).toHaveBeenCalledWith(myPlayerId, evasionData, getPlayerNameFn);
             expect(result).toBe('Evasion Message');
         });
 
@@ -980,13 +980,13 @@ fdescribe('JournalMessageHandlersService', () => {
                 ...combatCompletedData,
                 endReason: CombatEndReasonType.PlayerAbandonment,
             };
-            const abandonmentSpy = spyOn(service, 'getCombatAbandonmentMessage').and.returnValue('Abandonment Message');
+            spyOn<any>(service, 'getCombatAbandonmentMessage').and.returnValue('Abandonment Message');
 
             // Act
             const result = service.getCombatEndMessage(myPlayerId, abandonmentData, getPlayerNameFn);
 
             // Assert
-            expect(abandonmentSpy).toHaveBeenCalledWith(myPlayerId, abandonmentData, getPlayerNameFn);
+            expect((service as any).getCombatAbandonmentMessage).toHaveBeenCalledWith(myPlayerId, abandonmentData, getPlayerNameFn);
             expect(result).toBe('Abandonment Message');
         });
     });

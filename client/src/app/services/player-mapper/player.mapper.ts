@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Position } from '@app/interfaces/core/coordinate.interface';
+import { GridCoordinate, Position } from '@app/interfaces/core/coordinate.interface';
 import { Player } from '@app/interfaces/player/player-state.interface';
 import { SessionParticipantDto } from '@common/dtos/game-event.dto';
 import { PlayerPositionEventDto } from '@common/dtos/player-event.dto';
@@ -28,7 +28,7 @@ export class PlayerMapper {
         return this.mapGridCoordinateToPosition(event.positionUpdate);
     }
 
-    private mapGridCoordinateToPosition(coord: { row: number; col: number }): Position {
+    private mapGridCoordinateToPosition(coord: GridCoordinate): Position {
         return {
             row: coord.row,
             col: coord.col,

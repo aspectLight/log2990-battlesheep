@@ -7,11 +7,11 @@ export const GAME_ACCESS_CODE_CONFIG = {
 } as const;
 
 export const SESSION_JOIN_ERROR_MESSAGES = {
-    unexpected: 'An unexpected error occurred. Please try again',
-    defaultFailure: 'Failed to join session. Please try again',
-    roomFull: 'The session is full. Please try another session.',
-    roomEnded: 'This session has been ended by the host.',
-    roomDisabled: 'This session is no longer available.',
+    unexpected: 'Une erreur inattendue est survenue. Veuillez réessayer',
+    defaultFailure: 'Échec de la connexion à la session. Veuillez réessayer',
+    roomFull: 'La session est complète. Veuillez essayer une autre session.',
+    roomEnded: "Cette session a été terminée par l'hôte.",
+    roomDisabled: "Cette session n'est plus disponible.",
 } as const;
 
 export const WAITING_ROOM_MESSAGES = {
@@ -52,6 +52,6 @@ export const WAITING_ROOM_MESSAGES = {
 } as const;
 
 export const GAME_DISCONNECTED_MESSAGES = {
-    title: 'Game Disconnected',
-    message: 'You were disconnected from the game because the page was refreshed.',
+    title: 'Jeu Déconnecté',
+    message: 'Vous avez été déconnecté du jeu car la page a été rafraîchie.',
 } as const;

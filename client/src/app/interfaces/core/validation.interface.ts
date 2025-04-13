@@ -5,20 +5,27 @@ export interface BaseValidationResult {
 
 export interface ValidationResult extends BaseValidationResult {}
 
-export interface CharacterInputValidationError {
+export interface BaseValidationError {
     type: string;
     message: string;
 }
 
-export interface FieldValidation {
+export interface CharacterInputValidationError extends BaseValidationError {}
+
+export interface BaseFieldValidation {
     valid: boolean;
     errors: string[];
 }
 
-export interface ValidationItem {
+export interface FieldValidation extends BaseFieldValidation {}
+
+export interface BaseValidationItem {
     name: string;
     isValid: boolean;
     message: string;
+}
+
+export interface ValidationItem extends BaseValidationItem {
     icon: string;
 }
 

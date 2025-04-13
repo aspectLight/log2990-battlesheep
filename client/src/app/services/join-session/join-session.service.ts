@@ -49,10 +49,6 @@ export class JoinSessionService implements OnDestroy {
         this.initializeRoomEventsHandling();
     }
 
-    get connectionStatus$() {
-        return this.connectionService.connectionStatus$;
-    }
-
     verifyAndJoinRoom(accessCode: string): Observable<boolean> {
         return this.verifyAccessCode(accessCode, true, true).pipe(map((response) => response.success && response.joinedRoom));
     }

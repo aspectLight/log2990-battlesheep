@@ -57,15 +57,12 @@ export class AccessCodeDisplayComponent {
     private unsecuredCopyToClipboard(text: string): void {
         const textArea = document.createElement('textarea');
         textArea.value = text;
+
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        try {
-            // using deprecated execCommand to support unsecure environments
-            document.execCommand('copy');
-        } catch (err) {
-            // Copy failed silently
-        }
+
+        document.execCommand('copy');
         document.body.removeChild(textArea);
     }
 

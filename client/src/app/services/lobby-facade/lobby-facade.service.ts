@@ -18,12 +18,10 @@ export class LobbyFacadeService {
     readonly hostId: Signal<string | null>;
     readonly isHost: Signal<boolean>;
     readonly roomId: Signal<string | null>;
-    readonly isConnected: Signal<boolean>;
     readonly accessCode: Signal<string | null>;
     readonly errorCode: Signal<RoomFailureReason | null>;
 
     readonly roomEvents$: Observable<{ type: RoomEventType }>;
-    readonly roomEventType = RoomEventType;
 
     private readonly lobbyState = inject(LobbyStateService);
     private readonly operations = inject(LobbyOperationsService);
@@ -35,7 +33,6 @@ export class LobbyFacadeService {
         this.hostId = this.lobbyState.hostId;
         this.isHost = this.lobbyState.isHost;
         this.roomId = this.lobbyState.roomId;
-        this.isConnected = this.lobbyState.isConnected;
         this.accessCode = this.lobbyState.accessCode;
         this.errorCode = this.lobbyState.errorCode;
         this.roomEvents$ = this.events.roomEvents$;

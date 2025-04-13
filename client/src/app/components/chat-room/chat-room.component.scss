@@ -63,24 +63,20 @@ $other-message-color: #f0f0f0;
         border-radius: 3px;
     }
 
-    /* IE and Edge */
     -ms-overflow-style: none;
 
-    /* Show scrollbar on hover when content overflows */
     &.overflowing {
         &:hover {
+            -ms-overflow-style: auto;
+
             &::-webkit-scrollbar {
                 display: block;
             }
-            /* For modern Firefox */
+
             @supports (scrollbar-width: thin) {
-                & {
-                    scrollbar-width: thin;
-                    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
-                }
+                scrollbar-width: thin;
+                scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
             }
-            /* For IE and Edge */
-            -ms-overflow-style: auto;
         }
     }
 }

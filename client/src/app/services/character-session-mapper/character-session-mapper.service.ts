@@ -26,15 +26,6 @@ export class CharacterSessionMapperService {
         };
     }
 
-    createLobbyParams(character: CharacterSessionBuilder, playerId: string, gameTemplateId: string): LobbyCreationParams {
-        const participant = this.mapCharacterToParticipant(character, playerId);
-
-        return {
-            gameTemplateId,
-            participant,
-        };
-    }
-
     mapLobbyParamsToCreateRoomRequest(params: LobbyCreationParams): CreateRoomRequestDto {
         const { gameTemplateId, participant } = params;
 

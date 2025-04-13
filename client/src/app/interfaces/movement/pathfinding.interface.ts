@@ -107,3 +107,12 @@ export interface PathReconstructionParams {
     destination: GridCoordinate;
     previousPosition: Map<string, GridCoordinate>;
 }
+
+export interface PositionProcessingParams {
+    nextPos: GridCoordinate;
+    currentPos: GridCoordinate;
+    currentCost: number;
+    nextKey: string;
+    pathfindingData: PathfindingData;
+    terrainContext: TerrainContext;
+}

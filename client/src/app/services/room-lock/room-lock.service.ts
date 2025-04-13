@@ -16,8 +16,9 @@ export class RoomLockService {
     readonly isTogglingLock: Signal<boolean>;
     readonly playerCount: Signal<number>;
     readonly maxPlayers: Signal<number>;
-    readonly isManuallyLocked: Signal<boolean>;
-    readonly isAtMaxCapacity: Signal<boolean>;
+
+    private readonly isAtMaxCapacity: Signal<boolean>;
+    private readonly isManuallyLocked: Signal<boolean>;
 
     private readonly destroyRef = inject(DestroyRef);
     private readonly lobbyFacade = inject(LobbyFacadeService);

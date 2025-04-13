@@ -1,16 +1,10 @@
-import { Injectable, Signal, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 @Injectable({
     providedIn: 'root',
 })
 export class GameSelectionService {
-    readonly selectedGameId: Signal<string | null>;
-
     private readonly selectedGameIdSignal = signal<string | null>(null);
-
-    constructor() {
-        this.selectedGameId = this.selectedGameIdSignal.asReadonly();
-    }
 
     selectGame(gameId: string): void {
         this.selectedGameIdSignal.set(gameId);

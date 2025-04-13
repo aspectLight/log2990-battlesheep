@@ -509,18 +509,18 @@ fdescribe('PathRendererService', () => {
             (service as any).drawDotsAlongLine(start, params, DOT_RADIUS, Direction.Horizontal);
 
             expect((service as any).drawDot).toHaveBeenCalledTimes(TOTAL_DOTS);
-            expect((service as any).drawDot).toHaveBeenCalledWith(START_X, START_Y, DOT_RADIUS);
-            expect((service as any).drawDot).toHaveBeenCalledWith(MID_X, START_Y, DOT_RADIUS);
-            expect((service as any).drawDot).toHaveBeenCalledWith(END_X, START_Y, DOT_RADIUS);
-            expect((service as any).drawDot).toHaveBeenCalledWith(START_X + params.dx, START_Y, DOT_RADIUS);
+            expect((service as any).drawDot).toHaveBeenCalledWith({ x: START_X, y: START_Y }, DOT_RADIUS);
+            expect((service as any).drawDot).toHaveBeenCalledWith({ x: MID_X, y: START_Y }, DOT_RADIUS);
+            expect((service as any).drawDot).toHaveBeenCalledWith({ x: END_X, y: START_Y }, DOT_RADIUS);
+            expect((service as any).drawDot).toHaveBeenCalledWith({ x: START_X + params.dx, y: START_Y }, DOT_RADIUS);
         });
 
         it('should draw inner dots at endpoints for horizontal lines', () => {
             (service as any).drawDotsAlongLine(start, params, DOT_RADIUS, Direction.Horizontal);
 
             expect((service as any).drawInnerDot).toHaveBeenCalledTimes(2);
-            expect((service as any).drawInnerDot).toHaveBeenCalledWith(START_X, START_Y, DOT_RADIUS);
-            expect((service as any).drawInnerDot).toHaveBeenCalledWith(START_X + params.dx, START_Y, DOT_RADIUS);
+            expect((service as any).drawInnerDot).toHaveBeenCalledWith({ x: START_X, y: START_Y }, DOT_RADIUS);
+            expect((service as any).drawInnerDot).toHaveBeenCalledWith({ x: START_X + params.dx, y: START_Y }, DOT_RADIUS);
         });
 
         it('should not draw inner dots for vertical lines', () => {
@@ -536,7 +536,7 @@ fdescribe('PathRendererService', () => {
             (service as any).drawDotsAlongLine(start, params, DOT_RADIUS, Direction.Horizontal);
 
             expect((service as any).drawDot).toHaveBeenCalledTimes(1);
-            expect((service as any).drawDot).toHaveBeenCalledWith(START_X, START_Y, DOT_RADIUS);
+            expect((service as any).drawDot).toHaveBeenCalledWith({ x: START_X, y: START_Y }, DOT_RADIUS);
             expect((service as any).drawInnerDot).toHaveBeenCalledTimes(1);
         });
     });
@@ -609,8 +609,9 @@ fdescribe('PathRendererService', () => {
     describe('drawDot', () => {
         it('should draw a filled and stroked circle at the specified position', () => {
             const config = PATH_RENDERER_CONFIG;
+            const position: CanvasCoordinate = { x: TEST_X, y: TEST_Y };
 
-            (service as any).drawDot(TEST_X, TEST_Y, TEST_RADIUS);
+            (service as any).drawDot(position, TEST_RADIUS);
 
             expect(mockContext.beginPath).toHaveBeenCalled();
             expect(mockContext.arc).toHaveBeenCalledWith(TEST_X, TEST_Y, TEST_RADIUS, 0, config.fullCircle);
@@ -632,7 +633,7 @@ fdescribe('PathRendererService', () => {
         it('should do nothing if context is not available', () => {
             mockBaseRenderer.getContext.and.returnValue(null);
 
-            (service as any).drawDot(TEST_X, TEST_Y, TEST_RADIUS);
+            (service as any).drawDot({ x: TEST_X, y: TEST_Y }, TEST_RADIUS);
 
             expect(mockContext.beginPath).not.toHaveBeenCalled();
         });
@@ -641,9 +642,10 @@ fdescribe('PathRendererService', () => {
     describe('drawInnerDot', () => {
         it('should draw a smaller filled and stroked circle inside the specified position', () => {
             const config = PATH_RENDERER_CONFIG;
+            const position: CanvasCoordinate = { x: TEST_X, y: TEST_Y };
             const innerRadius = TEST_RADIUS * config.innerDotRatio;
 
-            (service as any).drawInnerDot(TEST_X, TEST_Y, TEST_RADIUS);
+            (service as any).drawInnerDot(position, TEST_RADIUS);
 
             expect(mockContext.beginPath).toHaveBeenCalled();
             expect(mockContext.arc).toHaveBeenCalledWith(TEST_X, TEST_Y, innerRadius, 0, config.fullCircle);
@@ -665,7 +667,7 @@ fdescribe('PathRendererService', () => {
         it('should do nothing if context is not available', () => {
             mockBaseRenderer.getContext.and.returnValue(null);
 
-            (service as any).drawInnerDot(TEST_X, TEST_Y, TEST_RADIUS);
+            (service as any).drawInnerDot({ x: TEST_X, y: TEST_Y }, TEST_RADIUS);
 
             expect(mockContext.beginPath).not.toHaveBeenCalled();
         });

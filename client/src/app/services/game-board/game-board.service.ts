@@ -10,7 +10,7 @@ import { WorldGridSocketService } from '@app/services/world-grid-socket/world-gr
 import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dtos/board-event.dto';
 import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
 import { ItemType } from '@common/enums/item.enum';
-import { DoorState, TileType } from '@common/enums/tile.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { Subject, takeUntil } from 'rxjs';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -48,26 +48,6 @@ export class GameBoardService implements OnDestroy {
         if (gameInit.liveSession.participants) {
             this.gamePlayerService.initializePlayers(gameInit.liveSession.participants);
         }
-    }
-
-    async setDoorState(position: Position, newState: DoorState): Promise<void> {
-        const currentState = this.boardState.getStateSnapshot();
-        const tile = currentState.tiles[position.row][position.col];
-
-        if (tile.type !== TileType.Door) {
-            return;
-        }
-
-        const updatedTiles = [...currentState.tiles];
-        updatedTiles[position.row] = [...updatedTiles[position.row]];
-        updatedTiles[position.row][position.col] = {
-            ...tile,
-            doorState: newState,
-        };
-
-        const newBoardState = { ...currentState, tiles: updatedTiles };
-        this.boardState.state.set(newBoardState);
-        await this.boardState.markTileDirty(position);
     }
 
     private setupBoardUpdatesSubscription(): void {
@@ -160,11 +140,17 @@ export class GameBoardService implements OnDestroy {
     }
 
     private async applyItemUpdate(operation: BoardChangeOperation, element: BoardElement, position: Position): Promise<void> {
-        if (!element.itemType) return;
+        if (operation === BoardChangeOperation.Removed) {
+            await this.boardState.removeItemAtPosition(position);
+            return;
+        }
+
+        if (!element.itemType) {
+            return;
+        }
 
         const currentState = this.boardState.getStateSnapshot();
         const updatedItems = this.getUpdatedItemsBasedOnOperation(currentState.items, operation, element, position);
-
         await this.applyItemStateChange(currentState, updatedItems, position);
     }
 
@@ -224,7 +210,6 @@ export class GameBoardService implements OnDestroy {
     private async applyItemStateChange(currentState: BoardState, updatedItems: CanvasItem[], position: Position): Promise<void> {
         const newBoardState = { ...currentState, items: updatedItems };
         this.boardState.state.set(newBoardState);
-
         await this.boardState.markItemDirty(position);
     }
 }

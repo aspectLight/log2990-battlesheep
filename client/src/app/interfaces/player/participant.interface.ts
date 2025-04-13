@@ -25,9 +25,11 @@ export interface CompleteParticipant extends AvatarParticipant, AttributePartici
 
 export interface SimplePlayer extends AvatarParticipant, PositionParticipant {}
 
-export interface BasicLobbyParticipant {
+export interface BaseLobbyParticipant {
     readonly id: string;
 }
+
+export interface BasicLobbyParticipant extends BaseLobbyParticipant {}
 
 export interface CompleteLobbyParticipant extends CompleteParticipant {}
 

@@ -1,7 +1,7 @@
 import { DestroyRef, effect, inject, Injectable, Injector, signal, Signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VALIDATION_ITEMS_CONFIG } from '@app/constants/game-board-editor.constants';
-import { METADATA_VALIDATION_MESSAGES, VALIDATION_MESSAGES } from '@app/constants/game-validation-messages.constants';
+import { GAME_METADATA, METADATA_VALIDATION_MESSAGES, VALIDATION_MESSAGES } from '@app/constants/game-validation-messages.constants';
 import { BoardValidationItemConfig, MetadataValidationItemConfig, ValidationItem, ValidationResult } from '@app/interfaces/core/validation.interface';
 import { BoardValidationState } from '@app/interfaces/game/board.interface';
 import { GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
@@ -68,10 +68,80 @@ export class GameValidationService {
     }
 
     private collectAllErrors(validationState: BoardValidationState, isMetadataValid: boolean, metadataValidation: GameMetadataValidation): string[] {
-        const errors = this.collectBoardErrors(validationState);
-        if (!isMetadataValid) {
+        const boardErrors = this.collectBoardErrors(validationState);
+        const metadataErrors = this.collectMetadataValidationErrors(isMetadataValid, metadataValidation);
+
+        return [...boardErrors, ...metadataErrors];
+    }
+
+    private collectMetadataValidationErrors(isMetadataValid: boolean, metadataValidation: GameMetadataValidation): string[] {
+        const metadata = this.metadataService.getCurrentMetadata();
+        const errors: string[] = [];
+
+        const nameValid = this.isNameValid(metadata.name);
+        const descriptionValid = this.isDescriptionValid(metadata.description);
+
+        if (!nameValid) {
+            errors.push(...this.collectNameErrors(metadata.name));
+        }
+
+        if (!descriptionValid) {
+            errors.push(...this.collectDescriptionErrors(metadata.description));
+        }
+
+        if (nameValid && descriptionValid && !isMetadataValid) {
             errors.push(...this.collectMetadataErrors(metadataValidation));
         }
+
+        return errors;
+    }
+
+    private isNameValid(name: string): boolean {
+        const trimmedName = name.trim();
+        return (
+            trimmedName.length >= GAME_METADATA.name.minLength && name.length <= GAME_METADATA.name.maxLength && GAME_METADATA.name.pattern.test(name)
+        );
+    }
+
+    private isDescriptionValid(description: string): boolean {
+        const trimmedDescription = description.trim();
+        return trimmedDescription.length >= GAME_METADATA.description.minLength && description.length <= GAME_METADATA.description.maxLength;
+    }
+
+    private collectNameErrors(name: string): string[] {
+        const errors: string[] = [];
+        const trimmedName = name.trim();
+
+        if (trimmedName.length < GAME_METADATA.name.minLength) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.namePrefix}${GAME_METADATA.name.validation.minLengthError}`);
+        }
+        if (name.length > GAME_METADATA.name.maxLength) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.namePrefix}${GAME_METADATA.name.validation.maxLengthError}`);
+        }
+        if (!GAME_METADATA.name.pattern.test(name)) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.namePrefix}${GAME_METADATA.name.validation.invalidCharsError}`);
+        }
+        if (trimmedName.length === 0) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.namePrefix}${GAME_METADATA.name.validation.whitespaceError}`);
+        }
+
+        return errors;
+    }
+
+    private collectDescriptionErrors(description: string): string[] {
+        const errors: string[] = [];
+        const trimmedDescription = description.trim();
+
+        if (trimmedDescription.length < GAME_METADATA.description.minLength) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.descriptionPrefix}${GAME_METADATA.description.validation.minLengthError}`);
+        }
+        if (description.length > GAME_METADATA.description.maxLength) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.descriptionPrefix}${GAME_METADATA.description.validation.maxLengthError}`);
+        }
+        if (trimmedDescription.length === 0) {
+            errors.push(`${METADATA_VALIDATION_MESSAGES.descriptionPrefix}${GAME_METADATA.description.validation.whitespaceError}`);
+        }
+
         return errors;
     }
 

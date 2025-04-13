@@ -1,12 +1,15 @@
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 
-export interface CharacterCreationParams {
+export interface BaseCharacterAttributes {
+    attributes: Record<Attribute, number>;
+}
+
+export interface CharacterCreationParams extends BaseCharacterAttributes {
     readonly playerId: string;
     readonly name: string;
     readonly avatar: Avatar | null;
     readonly attributeModifier: Attribute;
-    readonly attributes: Record<Attribute, number>;
 }
 
 export interface CharacterSessionBuilder {

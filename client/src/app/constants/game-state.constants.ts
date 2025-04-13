@@ -60,9 +60,4 @@ export const TIME_FORMAT = {
     defaultDisplay: '00:00',
 } as const;
 
-export const NEXT_PLAYER_NOTIFICATION_INTERVAL = {
-    minValue: 0,
-    maxValue: 3,
-} as const;
-
 export const GAME_END_NAVIGATION_DELAY = NOTIFICATION_TIMING.forcedNavigationDelay;

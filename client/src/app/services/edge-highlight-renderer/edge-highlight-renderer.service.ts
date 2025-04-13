@@ -27,14 +27,6 @@ export class EdgeHighlightRendererService implements OnDestroy {
         this.baseRenderer = new BaseRenderer(this.boardService);
     }
 
-    get canvas(): HTMLCanvasElement | null {
-        return this.baseRenderer.canvas;
-    }
-
-    get cellSize(): number {
-        return this.baseRenderer.cellSize;
-    }
-
     initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 2, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }

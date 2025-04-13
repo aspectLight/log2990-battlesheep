@@ -1,7 +1,12 @@
 import { Component, DestroyRef, computed, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DAMAGE_FLASH_DURATION, HIGH_HEALTH_THRESHOLD, LOW_HEALTH_THRESHOLD, MAX_VIGNETTE_OPACITY } from '@app/constants/combat-interface.constants';
-import { PERCENTAGE_MULTIPLIER } from '@app/constants/combat.constants';
+import {
+    DAMAGE_FLASH_DURATION,
+    HIGH_HEALTH_THRESHOLD,
+    LOW_HEALTH_THRESHOLD,
+    MAX_VIGNETTE_OPACITY,
+    PERCENTAGE_MULTIPLIER,
+} from '@app/constants/combat.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { CombatAction } from '@app/enums/combat.enum';
 import { CombatActionService } from '@app/services/combat-action/combat-action.service';
@@ -20,21 +25,20 @@ export class CombatInterfaceComponent {
     readonly avatarPaths = AVATAR_IMAGES_PATHS;
 
     readonly showDamageFlash = signal(false);
-    readonly inCombat = computed(() => this.combatState.inCombat());
     readonly isPlayerTurn = computed(() => this.combatState.isPlayerTurn());
-    readonly attacker = computed(() => this.combatState.attacker());
-    readonly defender = computed(() => this.combatState.defender());
     readonly evasionAttemptsLeft = computed(() => this.combatState.evasionAttemptsLeft());
-    readonly canEvadeSignal = computed(() => this.combatState.canEvadeSignal());
     readonly turnTimeRemaining = computed(() => this.combatState.turnTimeRemaining());
-    readonly turnDuration = computed(() => this.combatState.turnDuration());
-    readonly hasPerformedAction = computed(() => this.combatState.hasPerformedAction());
     readonly playerId = computed(() => this.combatState.playerId());
     readonly hasCombatParticipants = computed(() => this.inCombat() && this.hasValidParticipants());
     readonly currentPlayer = computed(() => this.determineCurrentPlayer());
     readonly opponent = computed(() => this.determineOpponent());
     readonly vignetteOpacity = computed(() => this.calculateVignetteOpacity());
+
+    private readonly hasPerformedAction = computed(() => this.combatState.hasPerformedAction());
+    private readonly attacker = computed(() => this.combatState.attacker());
+    private readonly defender = computed(() => this.combatState.defender());
     private readonly hasValidParticipants = computed(() => this.checkHasValidParticipants());
+    private readonly inCombat = computed(() => this.combatState.inCombat());
 
     constructor(
         private readonly combatState: CombatStateService,

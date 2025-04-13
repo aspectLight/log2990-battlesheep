@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-import { Position } from '@app/interfaces/core/coordinate.interface';
+import { GridCoordinate, Position } from '@app/interfaces/core/coordinate.interface';
 import { CanvasItem } from '@app/interfaces/game/item.interface';
 import { BoardContainerMediator } from '@app/services/board-container-mediator/board-container-mediator.service';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
@@ -92,7 +92,7 @@ export class EditionPageInitializerService {
         }));
     }
 
-    private mapPosition(position: { row: number; col: number }): Position {
+    private mapPosition(position: GridCoordinate): Position {
         return {
             row: position.row,
             col: position.col,

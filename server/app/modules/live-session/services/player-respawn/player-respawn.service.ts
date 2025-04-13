@@ -4,7 +4,7 @@ import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Inject, Injectable } from '@nestjs/common';
 
 const MAX_RANDOM_POSITION_ATTEMPTS = 20;
@@ -60,9 +60,17 @@ export class PlayerRespawnService {
             const col = Math.floor(Math.random() * cols);
 
             const tile = terrain[row][col];
-            if (tile && tile.type !== TileType.Wall && tile.type !== TileType.Water) {
-                return { row, col };
+            if (!tile) continue;
+
+            if (tile.type === TileType.Wall) {
+                continue;
             }
+
+            if (tile.type === TileType.Door && tile.doorState === DoorState.Closed) {
+                continue;
+            }
+
+            return { row, col };
         }
 
         const anyPlayer = session.participants[0];

@@ -58,14 +58,13 @@ fdescribe('LobbyStateService', () => {
 
     describe('initial state', () => {
         it('should have empty initial state', () => {
-            const state = service.getState();
-            expect(state.players).toEqual([]);
-            expect(state.currentPlayerId).toBeNull();
-            expect(state.hostId).toBeNull();
-            expect(state.roomId).toBeNull();
-            expect(state.isConnected).toBeFalse();
-            expect(state.accessCode).toBeNull();
-            expect(state.errorCode).toBeNull();
+            expect(service.players()).toEqual([]);
+            expect(service.currentPlayerId()).toBeNull();
+            expect(service.hostId()).toBeNull();
+            expect(service.roomId()).toBeNull();
+            expect(service.isConnected()).toBeFalse();
+            expect(service.accessCode()).toBeNull();
+            expect(service.errorCode()).toBeNull();
         });
 
         it('should have initial computed values matching initial state', () => {
@@ -106,7 +105,6 @@ fdescribe('LobbyStateService', () => {
             service.updatePlayers(mockPlayers);
 
             expect(service.players()).toEqual(mockPlayers);
-            expect(service.getState().players).toEqual(mockPlayers);
         });
     });
 
@@ -117,7 +115,6 @@ fdescribe('LobbyStateService', () => {
             service.updateCurrentPlayerId(playerId);
 
             expect(service.currentPlayerId()).toBe(playerId);
-            expect(service.getState().currentPlayerId).toBe(playerId);
         });
     });
 
@@ -128,32 +125,6 @@ fdescribe('LobbyStateService', () => {
             service.updateHostId(hostId);
 
             expect(service.hostId()).toBe(hostId);
-            expect(service.getState().hostId).toBe(hostId);
-        });
-    });
-
-    describe('updateRoomId', () => {
-        it('should update roomId with same accessCode when accessCode is not provided', () => {
-            const roomId = 'room-123';
-
-            service.updateRoomId(roomId);
-
-            expect(service.roomId()).toBe(roomId);
-            expect(service.accessCode()).toBe(roomId);
-            expect(service.getState().roomId).toBe(roomId);
-            expect(service.getState().accessCode).toBe(roomId);
-        });
-
-        it('should update roomId with specified accessCode when provided', () => {
-            const roomId = 'room-123';
-            const accessCode = 'ABC123';
-
-            service.updateRoomId(roomId, accessCode);
-
-            expect(service.roomId()).toBe(roomId);
-            expect(service.accessCode()).toBe(accessCode);
-            expect(service.getState().roomId).toBe(roomId);
-            expect(service.getState().accessCode).toBe(accessCode);
         });
     });
 
@@ -162,7 +133,6 @@ fdescribe('LobbyStateService', () => {
             service.updateConnectionStatus(true);
 
             expect(service.isConnected()).toBeTrue();
-            expect(service.getState().isConnected).toBeTrue();
         });
 
         it('should update isConnected to false in state', () => {
@@ -172,7 +142,6 @@ fdescribe('LobbyStateService', () => {
             service.updateConnectionStatus(false);
 
             expect(service.isConnected()).toBeFalse();
-            expect(service.getState().isConnected).toBeFalse();
         });
     });
 
@@ -183,7 +152,6 @@ fdescribe('LobbyStateService', () => {
             service.setErrorCode(errorCode);
 
             expect(service.errorCode()).toBe(errorCode);
-            expect(service.getState().errorCode).toBe(errorCode);
         });
 
         it('should clear error code in state', () => {
@@ -193,7 +161,6 @@ fdescribe('LobbyStateService', () => {
             service.clearErrorCode();
 
             expect(service.errorCode()).toBeNull();
-            expect(service.getState().errorCode).toBeNull();
         });
     });
 
@@ -214,18 +181,17 @@ fdescribe('LobbyStateService', () => {
     });
 
     describe('resetRoomState', () => {
-        it('should reset all state properties to initial values', () => {
+        it('should reset all state properties to initial values except currentPlayerId', () => {
             service.updatePlayers(mockPlayers);
             service.updateCurrentPlayerId('player-123');
             service.updateHostId('host-123');
-            service.updateRoomId('room-123');
+            service.updateRoomState('room-123', 'player-123', 'host-123');
             service.updateConnectionStatus(true);
             service.setErrorCode(RoomFailureReason.RoomNotFound);
 
             service.resetRoomState();
 
             expect(service.players()).toEqual([]);
-            expect(service.currentPlayerId()).toBeNull();
             expect(service.hostId()).toBeNull();
             expect(service.roomId()).toBeNull();
             expect(service.isConnected()).toBeFalse();
@@ -261,27 +227,6 @@ fdescribe('LobbyStateService', () => {
             service.updateCurrentPlayerId('player-123');
 
             expect(service.isHost()).toBeFalse();
-        });
-    });
-
-    describe('getState', () => {
-        it('should return the current state', () => {
-            service.updatePlayers(mockPlayers);
-            service.updateCurrentPlayerId('player-123');
-            service.updateHostId('host-123');
-            service.updateRoomId('room-123');
-            service.updateConnectionStatus(true);
-            service.setErrorCode(RoomFailureReason.RoomNotFound);
-
-            const state = service.getState();
-
-            expect(state.players).toEqual(mockPlayers);
-            expect(state.currentPlayerId).toBe('player-123');
-            expect(state.hostId).toBe('host-123');
-            expect(state.roomId).toBe('room-123');
-            expect(state.isConnected).toBeTrue();
-            expect(state.accessCode).toBe('room-123');
-            expect(state.errorCode).toBe(RoomFailureReason.RoomNotFound);
         });
     });
 

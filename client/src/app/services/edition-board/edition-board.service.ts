@@ -12,11 +12,6 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
     providedIn: 'root',
 })
 export class EditionBoardService implements OnDestroy {
-    readonly gameMode = computed(() => {
-        const currentConfig = this.boardState.getConfigSnapshot();
-        return currentConfig.gameMode;
-    });
-
     readonly validationState = computed(() => {
         if (!this.isInitialized()) return null;
         const currentState = this.boardState.getStateSnapshot();
@@ -48,20 +43,6 @@ export class EditionBoardService implements OnDestroy {
         };
         this.boardState.state.set(newState);
         await this.boardState.markItemDirty(item.position);
-    }
-
-    async moveItem(item: CanvasItem, newPosition: Position): Promise<void> {
-        const oldPosition = { ...item.position };
-        const currentState = this.boardState.getStateSnapshot();
-
-        const newState = {
-            ...currentState,
-            items: currentState.items.map((i: CanvasItem) => (i === item ? { ...i, position: newPosition } : i)),
-        };
-
-        this.boardState.state.set(newState);
-        await this.boardState.markItemDirty(oldPosition);
-        await this.boardState.markItemDirty(newPosition);
     }
 
     async removeItemAtPosition(position: Position): Promise<boolean> {
@@ -155,26 +136,6 @@ export class EditionBoardService implements OnDestroy {
 
     isWithinGrid(position: Position, gridSize: number): boolean {
         return position.row >= 0 && position.row < gridSize && position.col >= 0 && position.col < gridSize;
-    }
-
-    findTilesByType(tileType: TileType): Position[] {
-        if (!this.isInitialized()) return [];
-
-        const currentState = this.boardState.getStateSnapshot();
-        const positions: Position[] = [];
-
-        const gridSize = this.boardState.getGridSize();
-        for (let row = 0; row < gridSize; row++) {
-            for (let col = 0; col < gridSize; col++) {
-                const position = { row, col };
-                const tile = currentState.tiles[row][col];
-                if (tile.type === tileType) {
-                    positions.push(position);
-                }
-            }
-        }
-
-        return positions;
     }
 
     ngOnDestroy(): void {

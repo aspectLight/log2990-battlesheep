@@ -56,12 +56,6 @@ export class EditionCanvasRendererService implements OnDestroy {
         return calculateGridIndex(x, y, this.interactionCanvas, this.boardService.gameSize());
     }
 
-    cleanup(): void {
-        this.isInitialized.set(false);
-        this.boardReady.set(false);
-        this.interactionCanvas = null;
-    }
-
     async captureCanvasAsImage(): Promise<string> {
         if (!this.isReady()) {
             throw new Error('Canvas is not ready for capture');
@@ -86,12 +80,18 @@ export class EditionCanvasRendererService implements OnDestroy {
         return resultCanvas.toDataURL(EXPORT_IMAGE_FORMAT, imageQuality);
     }
 
-    async redrawCanvas(): Promise<void> {
+    private async redrawCanvas(): Promise<void> {
         if (!this.isReady()) {
             throw new Error('Cannot redraw canvas - not fully initialized');
         }
 
         await this.boardService.markAllPositionsDirty();
+    }
+
+    private cleanup(): void {
+        this.isInitialized.set(false);
+        this.boardReady.set(false);
+        this.interactionCanvas = null;
     }
 
     private initializeBaseCanvasLayers(tilesCanvas: HTMLCanvasElement, itemsCanvas: HTMLCanvasElement): void {

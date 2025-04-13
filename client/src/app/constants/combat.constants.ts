@@ -1,3 +1,7 @@
 export const PERCENTAGE_MULTIPLIER = 100;
-
 export const ACTION_RESULT_DISPLAY_DURATION = 2000;
+
+export const DAMAGE_FLASH_DURATION = 300;
+export const LOW_HEALTH_THRESHOLD = 0.3;
+export const HIGH_HEALTH_THRESHOLD = 0.7;
+export const MAX_VIGNETTE_OPACITY = 0.9;
