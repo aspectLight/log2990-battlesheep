@@ -53,7 +53,7 @@ fdescribe('DraggableItemComponent', () => {
     // });
 
     it('should compute correct tooltip content', () => {
-        const expectedContent = `${ITEM_LABELS[mockItem.type]}: ${ITEM_DESCRIPTIONS[mockItem.type]}`;
+        const expectedContent = `${ITEM_LABELS[mockItem.type]}\n${ITEM_DESCRIPTIONS[mockItem.type]}`;
         expect(component.tooltipContent()).toBe(expectedContent);
     });
 

@@ -1,13 +1,17 @@
 /* eslint-disable max-lines */
 import { Component, DestroyRef, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { DAMAGE_FLASH_DURATION, HIGH_HEALTH_THRESHOLD, LOW_HEALTH_THRESHOLD, MAX_VIGNETTE_OPACITY } from '@app/constants/combat-interface.constants';
-import { PERCENTAGE_MULTIPLIER } from '@app/constants/combat.constants';
+import {
+    DAMAGE_FLASH_DURATION,
+    HIGH_HEALTH_THRESHOLD,
+    LOW_HEALTH_THRESHOLD,
+    MAX_VIGNETTE_OPACITY,
+    PERCENTAGE_MULTIPLIER,
+} from '@app/constants/combat.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { CombatAction } from '@app/enums/combat.enum';
-import { CombatState } from '@app/interfaces/combat';
+import { CombatState } from '@app/interfaces/combat/combat-state.interface';
 import { CombatActionService } from '@app/services/combat-action/combat-action.service';
-import { CombatCommentaryService } from '@app/services/combat-commentary/combat-commentary.service';
 import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { CombatStateService } from '@app/services/combat-state/combat-state.service';
 import { CombatActionCompletedEventDto, CombatActionType } from '@common/dtos/combat-event.dto';
@@ -38,7 +42,6 @@ fdescribe('CombatInterfaceComponent', () => {
     let mockCombatActionService: jasmine.SpyObj<CombatActionService>;
     let mockCombatSocketService: jasmine.SpyObj<CombatSocketService>;
     let mockDestroyRef: jasmine.SpyObj<DestroyRef>;
-    let mockCombatCommentaryService: jasmine.SpyObj<CombatCommentaryService>;
 
     const attackerId = 'player1';
     const defenderId = 'player2';
@@ -113,9 +116,6 @@ fdescribe('CombatInterfaceComponent', () => {
             'getSocketId$',
         ]);
         mockDestroyRef = jasmine.createSpyObj('DestroyRef', ['onDestroy']);
-        mockCombatCommentaryService = jasmine.createSpyObj('CombatCommentaryService', [], {
-            messages: signal([]),
-        });
 
         // Configure the socket service mock
         mockCombatSocketService.onCombatActionCompleted.and.returnValue(combatActionCompletedSubject.asObservable());
@@ -134,7 +134,6 @@ fdescribe('CombatInterfaceComponent', () => {
                 { provide: CombatActionService, useValue: mockCombatActionService },
                 { provide: CombatSocketService, useValue: mockCombatSocketService },
                 { provide: DestroyRef, useValue: mockDestroyRef },
-                { provide: CombatCommentaryService, useValue: mockCombatCommentaryService },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         }).compileComponents();
@@ -272,7 +271,19 @@ fdescribe('CombatInterfaceComponent', () => {
     it('should return correct value from getEvasionAttemptsLeft', () => {
         // Arrange
         const expectedAttempts = 2;
-        mockEvasionAttemptsLeft.set(expectedAttempts);
+        mockCombatState.set({
+            currentAttackerId: attackerId,
+            channelId: 'test-channel',
+            attackerId,
+            defenderId,
+            turnDuration: DEFAULT_TURN_TIME,
+            turnTimeRemaining: DEFAULT_TURN_TIME,
+            evasionAttemptsLeft: {
+                [attackerId]: expectedAttempts,
+                [defenderId]: DEFAULT_EVASION_ATTEMPTS,
+            },
+        });
+        mockPlayerId.set(attackerId);
 
         // Act & Assert
         expect(component.getEvasionAttemptsLeft()).toBe(expectedAttempts);
