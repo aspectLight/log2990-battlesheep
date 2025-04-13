@@ -56,6 +56,7 @@ describe('GameStateManager', () => {
                 position: { row: 0, col: 0 } as GridCoordinate,
                 combatsWon: 0,
                 actionsPerRound: 2,
+                inventory: [],
             },
             {
                 id: mockPlayerId2,
@@ -79,6 +80,7 @@ describe('GameStateManager', () => {
                 position: { row: 1, col: 1 } as GridCoordinate,
                 combatsWon: 0,
                 actionsPerRound: 2,
+                inventory: [],
             },
             {
                 id: mockPlayerId3,
@@ -102,6 +104,7 @@ describe('GameStateManager', () => {
                 position: { row: 2, col: 2 } as GridCoordinate,
                 combatsWon: 0,
                 actionsPerRound: 2,
+                inventory: [],
             },
         ],
         worldMap: {

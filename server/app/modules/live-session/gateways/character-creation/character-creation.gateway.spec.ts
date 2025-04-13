@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as participantCompletionGuard from '@app/modules/live-session/guards/participant-completion.guard';
-import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
+import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
 import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
 import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';

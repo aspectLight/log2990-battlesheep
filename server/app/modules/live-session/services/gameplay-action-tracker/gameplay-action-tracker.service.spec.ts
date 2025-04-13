@@ -6,7 +6,7 @@ import {
     PlayerPositionUpdatedEvent,
 } from '@app/modules/live-session/events/event-payloads';
 import { GameplayActionEventType, GameStateEventType, PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
-import { AvailableAction } from '@app/modules/live-session/interfaces/gameplay-action.interface';
+import { AvailableAction } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { DoorActionService } from '@app/modules/live-session/services/door-action/door-action.service';
@@ -69,6 +69,7 @@ describe('GameplayActionTrackerService', () => {
                 hasAbandoned: false,
                 combatsWon: 0,
                 actionsPerRound: 1,
+                inventory: [],
             },
             {
                 id: mockPlayerId2,
@@ -92,6 +93,7 @@ describe('GameplayActionTrackerService', () => {
                 hasAbandoned: false,
                 combatsWon: 0,
                 actionsPerRound: 1,
+                inventory: [],
             },
         ],
         state: {

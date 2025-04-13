@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
 import { GameTurnEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
@@ -51,6 +52,7 @@ describe('TurnTransitionService', () => {
             hasAbandoned,
             actionsPerRound: 1,
             combatsWon: 0,
+            inventory: [],
         };
     };
 
@@ -212,6 +214,72 @@ describe('TurnTransitionService', () => {
             );
         });
 
+        it('should not emit next player event if there is no next player', () => {
+            // Create session with no next player ID in state
+            const sessionWithNoNextPlayer: LiveSession = {
+                ...createMockSession(),
+                state: {
+                    ...createMockSession().state,
+                    nextPlayerId: null,
+                },
+            };
+
+            jest.spyOn(sessionOrchestrator, 'getSession')
+                .mockReturnValueOnce(sessionWithNoNextPlayer) // First call in advanceToNextPlayer
+                .mockReturnValueOnce(sessionWithNoNextPlayer); // Second call in executePlayerTurnChange
+
+            // Modify updateSession to ensure nextPlayerId stays null
+            jest.spyOn(sessionOrchestrator, 'updateSession').mockImplementationOnce((channelId, updateFn) => {
+                updateFn(sessionWithNoNextPlayer);
+                return true;
+            });
+
+            // Mock updateNextPlayer to avoid setting nextPlayerId
+            jest.spyOn(service, 'updateNextPlayer').mockReturnValueOnce(false);
+
+            // Call private method through the public method
+            const result = (service as any).executePlayerTurnChange(mockChannelId, mockCurrentPlayerId);
+
+            expect(result).toBe(true);
+
+            // Verify NextPlayerChanged event was NOT emitted since nextPlayerId is null
+            const nextPlayerChangedCalls = jest.mocked(eventBus.emit).mock.calls.filter((call) => call[0] === GameTurnEventType.NextPlayerChanged);
+            expect(nextPlayerChangedCalls.length).toBe(0);
+        });
+
+        it('should not emit next player event if nextPlayerId is undefined', () => {
+            // Create session with undefined nextPlayerId in state
+            const sessionWithUndefinedNextPlayer: LiveSession = {
+                ...createMockSession(),
+                state: {
+                    ...createMockSession().state,
+                    nextPlayerId: undefined as unknown as string, // Force it to be undefined
+                },
+            };
+
+            jest.spyOn(sessionOrchestrator, 'getSession')
+                .mockReturnValueOnce(sessionWithUndefinedNextPlayer)
+                .mockReturnValueOnce(sessionWithUndefinedNextPlayer);
+
+            // Modify updateSession to ensure nextPlayerId stays undefined
+            jest.spyOn(sessionOrchestrator, 'updateSession').mockImplementationOnce((channelId, updateFn) => {
+                updateFn(sessionWithUndefinedNextPlayer);
+                return true;
+            });
+
+            // Mock updateNextPlayer to avoid setting nextPlayerId
+            jest.spyOn(service, 'updateNextPlayer').mockReturnValueOnce(false);
+
+            // Call private method directly
+            const result = (service as any).executePlayerTurnChange(mockChannelId, mockCurrentPlayerId);
+
+            expect(result).toBe(true);
+
+            // Verify NextPlayerChanged event was NOT emitted since nextPlayerId is undefined
+            const nextPlayerChangedCalls = jest.mocked(eventBus.emit).mock.calls.filter((call) => call[0] === GameTurnEventType.NextPlayerChanged);
+            expect(nextPlayerChangedCalls.length).toBe(0);
+        });
+
         it('should return false if session does not exist', () => {
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValueOnce(undefined);
 
@@ -314,6 +382,46 @@ describe('TurnTransitionService', () => {
 
             // Should skip player2 and return player3
             expect(nextPlayerId).toBe(mockThirdPlayerId);
+        });
+
+        it('should return the first player if all other players are abandoned', () => {
+            // Create session where all players except the current one are abandoned
+            const sessionWithAllOthersAbandoned: LiveSession = {
+                ...createMockSession(),
+                participants: [
+                    createMockPlayer(mockCurrentPlayerId),
+                    createMockPlayer(mockNextPlayerId, true), // Abandoned
+                    createMockPlayer(mockThirdPlayerId, true), // Abandoned
+                ],
+            };
+
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValueOnce(sessionWithAllOthersAbandoned);
+
+            // Call private method
+            const nextPlayerId = (service as any).findNextActivePlayer(mockChannelId, mockCurrentPlayerId);
+
+            // Should return first player as fallback since all others are abandoned
+            expect(nextPlayerId).toBe(mockCurrentPlayerId);
+        });
+
+        it('should return first player if all players including current player are abandoned', () => {
+            // Create session where all players are abandoned
+            const sessionWithAllAbandoned: LiveSession = {
+                ...createMockSession(),
+                participants: [
+                    createMockPlayer(mockCurrentPlayerId, true), // Abandoned
+                    createMockPlayer(mockNextPlayerId, true), // Abandoned
+                    createMockPlayer(mockThirdPlayerId, true), // Abandoned
+                ],
+            };
+
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValueOnce(sessionWithAllAbandoned);
+
+            // Call private method
+            const nextPlayerId = (service as any).findNextActivePlayer(mockChannelId, mockCurrentPlayerId);
+
+            // Should return the first player (even though abandoned) as a last resort
+            expect(nextPlayerId).toBe(mockCurrentPlayerId);
         });
 
         it('should return null if there is only one player', () => {
@@ -460,6 +568,104 @@ describe('TurnTransitionService', () => {
 
             // Verify no actions were reset
             expect(playerManager.updateActionsPerRound).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('executePlayerTurnChange', () => {
+        it('should update session and emit events', () => {
+            // Call private method
+            const result = (service as any).executePlayerTurnChange(mockChannelId, mockNextPlayerId);
+
+            expect(result).toBe(true);
+
+            // Verify session was updated
+            expect(sessionOrchestrator.updateSession).toHaveBeenCalled();
+
+            // Verify events were emitted
+            expect(eventBus.emit).toHaveBeenCalledWith(
+                TimerEventType.InternalTimerReset,
+                expect.objectContaining({
+                    channelId: mockChannelId,
+                    newTime: GAME_SESSION_CONSTANTS.defaultTurnTimeSeconds,
+                }),
+            );
+
+            expect(eventBus.emit).toHaveBeenCalledWith(
+                GameTurnEventType.CurrentPlayerChanged,
+                expect.objectContaining({
+                    channelId: mockChannelId,
+                    playerId: mockNextPlayerId,
+                }),
+            );
+        });
+
+        it('should emit events when nextPlayerId exists', () => {
+            // Create a mock session with a nextPlayerId
+            const sessionWithNextPlayer = createMockSession();
+            sessionWithNextPlayer.state.nextPlayerId = mockThirdPlayerId;
+
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(sessionWithNextPlayer);
+
+            // Call private method
+            const result = (service as any).executePlayerTurnChange(mockChannelId, mockNextPlayerId);
+
+            expect(result).toBe(true);
+
+            // Verify events were emitted for both current and next player changes
+            expect(eventBus.emit).toHaveBeenCalledWith(
+                GameTurnEventType.CurrentPlayerChanged,
+                expect.objectContaining({
+                    channelId: mockChannelId,
+                    playerId: mockNextPlayerId,
+                }),
+            );
+
+            expect(eventBus.emit).toHaveBeenCalledWith(
+                GameTurnEventType.NextPlayerChanged,
+                expect.objectContaining({
+                    channelId: mockChannelId,
+                    playerId: mockThirdPlayerId,
+                }),
+            );
+        });
+
+        it('should not emit next player event when nextPlayerId is falsy', () => {
+            // Create a session with no next player ID
+            const sessionWithNoNextPlayer = {
+                ...createMockSession(),
+                state: {
+                    ...createMockSession().state,
+                    nextPlayerId: '', // Empty string should be treated as falsy
+                },
+            };
+
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(sessionWithNoNextPlayer);
+
+            // Need to mock updateNextPlayer to avoid it emitting a next player event
+            jest.spyOn(service, 'updateNextPlayer').mockImplementation(() => false);
+
+            // Clear mocks before the test to avoid counting previous calls
+            jest.clearAllMocks();
+
+            // Call private method
+            (service as any).executePlayerTurnChange(mockChannelId, mockNextPlayerId);
+
+            // Get all emitted events for NextPlayerChanged type only
+            const nextPlayerChangedEvents = jest.mocked(eventBus.emit).mock.calls.filter((call) => call[0] === GameTurnEventType.NextPlayerChanged);
+
+            // Should not have any NextPlayerChanged events since we mocked updateNextPlayer to return false,
+            // and the nextPlayerId in the session is an empty string (falsy)
+            expect(nextPlayerChangedEvents.length).toBe(0);
+        });
+
+        it('should return false if session does not exist', () => {
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValueOnce(undefined);
+
+            // Call private method
+            const result = (service as any).executePlayerTurnChange(mockChannelId, mockNextPlayerId);
+
+            expect(result).toBe(false);
+            expect(sessionOrchestrator.updateSession).not.toHaveBeenCalled();
         });
     });
 });

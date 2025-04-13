@@ -10,10 +10,10 @@ import { PlayerManager } from '@app/modules/live-session/services/player-manager
 import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
-export class PlayerInventoryDropService implements OnModuleInit {
+export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy {
     private readonly subscriberId = 'player-inventory-drop-service';
     private readonly logger = new Logger(PlayerInventoryDropService.name);
 
@@ -25,6 +25,10 @@ export class PlayerInventoryDropService implements OnModuleInit {
 
     onModuleInit(): void {
         this.setupEventListeners();
+    }
+
+    onModuleDestroy(): void {
+        this.eventBus.unsubscribeAll(this.subscriberId);
     }
 
     private setupEventListeners(): void {

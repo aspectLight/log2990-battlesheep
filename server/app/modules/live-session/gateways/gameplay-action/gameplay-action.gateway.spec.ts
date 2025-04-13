@@ -1703,6 +1703,39 @@ describe('GameplayActionGateway', () => {
             // Assert - Verify the function returned without calling eventBus.emit
             expect(emitSpy).not.toHaveBeenCalledWith(WorldGridEventType.BoardChanged, expect.any(Object));
         });
+
+        // New test for the happy path of handleToggleDoor
+        it('should toggle a door when terrain[row] and terrain[row][col] both exist', () => {
+            // Arrange
+            const mockTile = { position: mockPosition, type: TileType.Door, doorState: DoorState.Open };
+            const mockSession: Partial<LiveSession> = {
+                channelId: mockChannelId,
+                state: { currentTurnPlayerId: mockPlayerId } as any,
+                worldMap: {
+                    terrain: [
+                        [], // row 0
+                        [null, mockTile], // row 1, with tile at col 1
+                    ],
+                    size: GameSize.Small,
+                    objects: [],
+                },
+            };
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession as LiveSession);
+            const emitSpy = jest.spyOn(eventBus, 'emit');
+
+            // Act
+            (gateway as any).handleToggleDoor(mockChannelId, mockPosition); // target {row: 1, col: 1}
+
+            // Assert
+            // Explicitly check that the tile object was accessed and modified
+            expect(mockTile.doorState).toBe(DoorState.Closed); // State should be toggled
+            expect(emitSpy).toHaveBeenCalledWith(
+                WorldGridEventType.BoardChanged,
+                expect.objectContaining({
+                    targetElement: expect.objectContaining({ doorState: DoorState.Closed }),
+                }),
+            );
+        });
     });
 
     describe('initializeCombatAndNotifyClients - explicit socket optional chaining test', () => {
@@ -1853,6 +1886,26 @@ describe('GameplayActionGateway', () => {
             // Verify the server.to was called with exactly this ID (proving line 74 was executed)
             expect(toSpy).toHaveBeenCalledWith(mockSocketValue);
             expect(toSpy).toHaveBeenCalledTimes(1);
+        });
+
+        // New test specifically for the if (socketId) block
+        it('should execute server.to(socketId).emit when socketId is truthy', () => {
+            // Arrange
+            const mockNewValue = 2;
+            jest.spyOn(clientRoomMapping, 'getClientSocketId').mockReturnValue(mockSocketId);
+            const serverEmitSpy = jest.spyOn(server.to(mockSocketId), 'emit');
+
+            // Act
+            (gateway as any).emitActionsPerRoundChanged(mockChannelId, mockPlayerId, mockNewValue);
+
+            // Assert
+            expect(clientRoomMapping.getClientSocketId).toHaveBeenCalledWith(mockPlayerId);
+            expect(server.to).toHaveBeenCalledWith(mockSocketId);
+            expect(serverEmitSpy).toHaveBeenCalledWith(PlayerSocketEvent.ActionsPerRoundChanged, {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                newValue: mockNewValue,
+            });
         });
     });
 

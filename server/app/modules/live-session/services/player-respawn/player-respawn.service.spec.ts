@@ -100,7 +100,7 @@ describe('PlayerRespawnService', () => {
                 size: GameSize.Medium,
                 numberOfPlayers: includePlayer ? 1 : 0,
             },
-        } as LiveSession;
+        } as unknown as LiveSession;
     };
 
     beforeEach(async () => {
@@ -201,8 +201,28 @@ describe('PlayerRespawnService', () => {
             // Create a new mock session with participant that has no spawnPoint
             const mockSessionNoSpawn = createMockSession(false);
             const participantWithoutSpawn = {
-                ...mockParticipant,
+                id: 'player1',
+                name: 'Player 1',
+                avatar: Avatar.BlueWarrior,
+                position: { row: 0, col: 0 },
+                attributeModifier: Attribute.Attack,
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 5,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: false,
+                combatsWon: 0,
+                actionsPerRound: 2,
                 spawnPoint: undefined,
+                inventory: [],
             };
             mockSessionNoSpawn.participants = [participantWithoutSpawn];
 

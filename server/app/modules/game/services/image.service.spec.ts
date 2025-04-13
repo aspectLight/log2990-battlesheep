@@ -1,53 +1,55 @@
 import { ImageService } from '@app/modules/game/services/image.service';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'fs/promises';
 
-// Mock setup
-jest.mock('path');
+// Mock implementations
+jest.mock('path', () => ({
+    resolve: jest.fn(() => '/mocked/path'),
+    join: jest.fn((...args) => args.join('/')),
+}));
+
 jest.mock('uuid', () => ({
     v4: jest.fn(() => 'mocked-uuid'),
 }));
 
-// Mock fs module with proper promises support
-jest.mock('fs', () => ({
-    // We keep existsSync only if it's used elsewhere, otherwise remove
-    // existsSync: jest.fn(),
-    // mkdirSync: jest.fn(), // Removed sync version
-    promises: {
-        writeFile: jest.fn(),
-        unlink: jest.fn(),
-        access: jest.fn(), // Added async access mock
-        mkdir: jest.fn(), // Added async mkdir mock
-    },
+// Mock fs/promises
+jest.mock('fs/promises', () => ({
+    writeFile: jest.fn().mockResolvedValue(undefined),
+    unlink: jest.fn().mockResolvedValue(undefined),
+    mkdir: jest.fn().mockResolvedValue(undefined),
 }));
 
-describe('ImageService', () => {
-    let service: ImageService;
+// Create a test implementation of the service to expose private methods
+class TestImageService extends ImageService {
+    getMockUploadDir(): string {
+        return '/mocked/path/uploads/images';
+    }
+
+    async testEnsureUploadDirectory(): Promise<void> {
+        return this['ensureUploadDirectory']();
+    }
+
+    testEnsureCorrectExtension(filename: string): string {
+        return this['ensureCorrectExtension'](filename);
+    }
+}
+
+fdescribe('ImageService', () => {
+    let service: TestImageService;
     let configService: ConfigService;
 
     // Mock data
     const mockServerUrl = 'http://localhost:3000';
     const mockBase64Image = 'data:image/jpeg;base64,mockImageData';
-    const mockUploadDir = '/mocked/path/uploads/images';
 
     beforeEach(async () => {
+        // Clear all mocks
         jest.clearAllMocks();
-
-        // Setup path mock
-        (path.resolve as jest.Mock).mockReturnValue('/mocked/path');
-        (path.join as jest.Mock).mockImplementation((...args) => args.join('/'));
-
-        // Setup fs promises mock - Default to success/directory exists
-        (fs.promises.writeFile as jest.Mock).mockResolvedValue(undefined);
-        (fs.promises.unlink as jest.Mock).mockResolvedValue(undefined);
-        (fs.promises.access as jest.Mock).mockResolvedValue(undefined); // Default: Dir exists
-        (fs.promises.mkdir as jest.Mock).mockResolvedValue(undefined);
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
-                ImageService,
+                TestImageService,
                 {
                     provide: ConfigService,
                     useValue: {
@@ -60,87 +62,66 @@ describe('ImageService', () => {
             ],
         }).compile();
 
-        service = module.get<ImageService>(ImageService);
+        service = module.get<TestImageService>(TestImageService);
         configService = module.get<ConfigService>(ConfigService);
 
-        // Spy on the logger after service instantiation
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        jest.spyOn((service as any).logger, 'log').mockImplementation(() => {
-            /* do nothing */
-        });
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        jest.spyOn((service as any).logger, 'error').mockImplementation(() => {
-            /* do nothing */
-        });
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        jest.spyOn((service as any).logger, 'warn').mockImplementation(() => {
-            /* do nothing */
-        });
-    });
-
-    afterEach(() => {
-        jest.restoreAllMocks(); // Use restoreAllMocks to clean up spies
+        // Mock the logger methods
+        jest.spyOn(service['logger'], 'log').mockImplementation(jest.fn());
+        jest.spyOn(service['logger'], 'error').mockImplementation(jest.fn());
+        jest.spyOn(service['logger'], 'warn').mockImplementation(jest.fn());
     });
 
     it('should be defined', () => {
         expect(service).toBeDefined();
     });
 
-    // Tests related to constructor are now testing onModuleInit
-    describe('onModuleInit (ensureUploadDirectory)', () => {
-        it('should create upload directory if it does not exist', async () => {
-            // Arrange: Simulate directory not existing
-            const accessError = new Error('ENOENT: no such file or directory') as NodeJS.ErrnoException;
-            accessError.code = 'ENOENT';
-            (fs.promises.access as jest.Mock).mockRejectedValueOnce(accessError);
-
-            // Act: Trigger the initialization logic
-            await service.onModuleInit();
-
-            // Assert
-            expect(fs.promises.access).toHaveBeenCalledWith(mockUploadDir);
-            expect(fs.promises.mkdir).toHaveBeenCalledWith(mockUploadDir, { recursive: true });
-        });
-
-        it('should not create upload directory if it already exists', async () => {
-            // Arrange: Default mock behavior (access resolves)
+    describe('onModuleInit', () => {
+        it('should call ensureUploadDirectory', async () => {
+            // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const spy = jest.spyOn(service as any, 'ensureUploadDirectory');
 
             // Act
             await service.onModuleInit();
 
             // Assert
-            expect(fs.promises.access).toHaveBeenCalledWith(mockUploadDir);
-            expect(fs.promises.mkdir).not.toHaveBeenCalled();
+            expect(spy).toHaveBeenCalled();
+        });
+    });
+
+    describe('ensureUploadDirectory', () => {
+        it('should create directory if it does not exist', async () => {
+            // Act
+            await service.testEnsureUploadDirectory();
+
+            // Assert
+            expect(fs.mkdir).toHaveBeenCalledWith(service.getMockUploadDir(), { recursive: true });
+            expect(service['logger'].log).toHaveBeenCalled();
         });
 
-        it('should throw an error if directory creation fails', async () => {
-            // Arrange: Simulate directory not existing and mkdir failing
-            const accessError = new Error('ENOENT: no such file or directory') as NodeJS.ErrnoException;
-            accessError.code = 'ENOENT';
-            (fs.promises.access as jest.Mock).mockRejectedValueOnce(accessError);
-            const mockMkdirError = new Error('Failed to create directory');
-            (fs.promises.mkdir as jest.Mock).mockRejectedValueOnce(mockMkdirError);
+        it('should throw error if mkdir fails', async () => {
+            // Arrange
+            const mockError = new Error('Failed to create directory');
+            (fs.mkdir as jest.Mock).mockRejectedValueOnce(mockError);
 
             // Act & Assert
-            await expect(service.onModuleInit()).rejects.toThrow('Failed to create directory');
-            expect(fs.promises.access).toHaveBeenCalledWith(mockUploadDir);
-            expect(fs.promises.mkdir).toHaveBeenCalledWith(mockUploadDir, { recursive: true });
+            await expect(service.testEnsureUploadDirectory()).rejects.toThrow(mockError);
+            expect(service['logger'].error).toHaveBeenCalled();
         });
 
-        it('should throw an error if accessing the directory fails for reasons other than ENOENT', async () => {
-            // Arrange: Simulate a different access error
-            const accessError = new Error('Permission denied');
-            (fs.promises.access as jest.Mock).mockRejectedValueOnce(accessError);
+        it('should handle non-Error exceptions', async () => {
+            // Arrange
+            const nonError = 'Not an error object';
+            (fs.mkdir as jest.Mock).mockRejectedValueOnce(nonError);
 
             // Act & Assert
-            await expect(service.onModuleInit()).rejects.toThrow('Permission denied');
-            expect(fs.promises.access).toHaveBeenCalledWith(mockUploadDir);
-            expect(fs.promises.mkdir).not.toHaveBeenCalled();
+            await expect(service.testEnsureUploadDirectory()).rejects.toBe(nonError);
+            expect(service['logger'].error).toHaveBeenCalledWith(expect.stringContaining('Unknown error occurred'));
         });
     });
 
     describe('saveImage', () => {
-        it('should save a new image and return the filename', async () => {
+        it('should save new image with generated filename', async () => {
             // Arrange
             const expectedFilename = 'mocked-uuid.jpeg';
 
@@ -148,11 +129,12 @@ describe('ImageService', () => {
             const result = await service.saveImage(mockBase64Image);
 
             // Assert
-            expect(fs.promises.writeFile).toHaveBeenCalledWith(`${mockUploadDir}/${expectedFilename}`, expect.any(Buffer));
             expect(result).toBe(expectedFilename);
+            expect(fs.writeFile).toHaveBeenCalledWith(`${service.getMockUploadDir()}/${expectedFilename}`, expect.any(Buffer));
+            expect(service['logger'].log).toHaveBeenCalled();
         });
 
-        it('should update an existing image if imageId is provided', async () => {
+        it('should update existing image keeping filename', async () => {
             // Arrange
             const existingImageId = 'existing-image.jpeg';
 
@@ -160,11 +142,11 @@ describe('ImageService', () => {
             const result = await service.saveImage(mockBase64Image, existingImageId);
 
             // Assert
-            expect(fs.promises.writeFile).toHaveBeenCalledWith(`${mockUploadDir}/${existingImageId}`, expect.any(Buffer));
             expect(result).toBe(existingImageId);
+            expect(fs.writeFile).toHaveBeenCalledWith(`${service.getMockUploadDir()}/${existingImageId}`, expect.any(Buffer));
         });
 
-        it('should ensure the correct extension is used', async () => {
+        it('should correct file extension when saving', async () => {
             // Arrange
             const existingImageId = 'existing-image.png';
             const expectedFilename = 'existing-image.jpeg';
@@ -173,8 +155,8 @@ describe('ImageService', () => {
             const result = await service.saveImage(mockBase64Image, existingImageId);
 
             // Assert
-            expect(fs.promises.writeFile).toHaveBeenCalledWith(`${mockUploadDir}/${expectedFilename}`, expect.any(Buffer));
             expect(result).toBe(expectedFilename);
+            expect(fs.writeFile).toHaveBeenCalledWith(`${service.getMockUploadDir()}/${expectedFilename}`, expect.any(Buffer));
         });
 
         it('should add extension if none exists', async () => {
@@ -186,32 +168,33 @@ describe('ImageService', () => {
             const result = await service.saveImage(mockBase64Image, existingImageId);
 
             // Assert
-            expect(fs.promises.writeFile).toHaveBeenCalledWith(`${mockUploadDir}/${expectedFilename}`, expect.any(Buffer));
             expect(result).toBe(expectedFilename);
+            expect(fs.writeFile).toHaveBeenCalledWith(`${service.getMockUploadDir()}/${expectedFilename}`, expect.any(Buffer));
         });
 
-        it('should throw an error if image saving fails', async () => {
+        it('should handle error when saving image fails', async () => {
             // Arrange
-            const mockError = new Error('Failed to save image');
-            (fs.promises.writeFile as jest.Mock).mockRejectedValueOnce(mockError);
+            const mockError = new Error('Failed to save');
+            (fs.writeFile as jest.Mock).mockRejectedValueOnce(mockError);
 
             // Act & Assert
-            await expect(service.saveImage(mockBase64Image)).rejects.toThrow('Failed to save image');
+            await expect(service.saveImage(mockBase64Image)).rejects.toThrow(mockError);
+            expect(service['logger'].error).toHaveBeenCalled();
         });
 
-        it('should handle a non-error unknown error when saving image', async () => {
+        it('should handle non-Error objects when saving fails', async () => {
             // Arrange
-            const nonError = 'Not an error instance';
-            (fs.promises.writeFile as jest.Mock).mockRejectedValueOnce(nonError);
+            const nonError = 'Not an error object';
+            (fs.writeFile as jest.Mock).mockRejectedValueOnce(nonError);
 
             // Act & Assert
-            // The service re-throws the original error
             await expect(service.saveImage(mockBase64Image)).rejects.toBe(nonError);
+            expect(service['logger'].error).toHaveBeenCalledWith(expect.stringContaining('Unknown error occurred'));
         });
     });
 
     describe('deleteImage', () => {
-        it('should call unlink to delete an image', async () => {
+        it('should delete image and log success', async () => {
             // Arrange
             const imageId = 'image-to-delete.jpeg';
 
@@ -219,72 +202,64 @@ describe('ImageService', () => {
             await service.deleteImage(imageId);
 
             // Assert
-            expect(fs.promises.unlink).toHaveBeenCalledWith(`${mockUploadDir}/${imageId}`);
-        });
-
-        it('should log a warning and not throw if unlink fails with ENOENT (file not found)', async () => {
-            // Arrange
-            const imageId = 'non-existent-image.jpeg';
-            const unlinkError = new Error('ENOENT: no such file or directory') as NodeJS.ErrnoException;
-            unlinkError.code = 'ENOENT';
-            (fs.promises.unlink as jest.Mock).mockRejectedValueOnce(unlinkError);
-
-            // Act
-            await service.deleteImage(imageId);
-
-            // Assert
-            expect(fs.promises.unlink).toHaveBeenCalledWith(`${mockUploadDir}/${imageId}`);
-            expect((service as unknown as { logger: { warn: jest.Mock } }).logger.warn).toHaveBeenCalledWith(
-                `Image file not found for deletion: ${imageId}`,
-            );
-            await expect(service.deleteImage(imageId)).resolves.not.toThrow();
+            expect(fs.unlink).toHaveBeenCalledWith(`${service.getMockUploadDir()}/${imageId}`);
+            expect(service['logger'].log).toHaveBeenCalledWith(`Image deleted successfully: ${imageId}`);
         });
 
         it('should do nothing if imageId is empty', async () => {
+            // Act
+            await service.deleteImage('');
+
+            // Assert
+            expect(fs.unlink).not.toHaveBeenCalled();
+        });
+
+        it('should log warning when file not found', async () => {
             // Arrange
-            const imageId = '';
+            const imageId = 'non-existent.jpeg';
+            const error = new Error('ENOENT') as NodeJS.ErrnoException;
+            error.code = 'ENOENT';
+            (fs.unlink as jest.Mock).mockRejectedValueOnce(error);
 
             // Act
             await service.deleteImage(imageId);
 
             // Assert
-            expect(fs.promises.unlink).not.toHaveBeenCalled();
+            expect(fs.unlink).toHaveBeenCalled();
+            expect(service['logger'].warn).toHaveBeenCalledWith(`Image file not found for deletion: ${imageId}`);
         });
 
-        it('should log error and not throw if deletion fails with other errors', async () => {
+        it('should log error but not throw for other errors', async () => {
             // Arrange
-            const imageId = 'image-to-delete.jpeg';
-            const mockError = new Error('Permission denied');
-            (fs.promises.unlink as jest.Mock).mockRejectedValueOnce(mockError);
-
-            // Act & Assert
-            await expect(service.deleteImage(imageId)).resolves.not.toThrow();
-            expect(fs.promises.unlink).toHaveBeenCalledWith(`${mockUploadDir}/${imageId}`);
-            expect((service as unknown as { logger: { error: jest.Mock } }).logger.error).toHaveBeenCalledWith(
-                `Failed to delete image: ${mockError.message}`,
-            );
-        });
-
-        it('should handle a non-error unknown error when deleting image', async () => {
-            // Arrange
-            const imageId = 'image-to-delete.jpeg';
-            const nonError = 'Some random string error';
-            (fs.promises.unlink as jest.Mock).mockRejectedValueOnce(nonError);
+            const imageId = 'permission-denied.jpeg';
+            const error = new Error('Permission denied');
+            (fs.unlink as jest.Mock).mockRejectedValueOnce(error);
 
             // Act
             await service.deleteImage(imageId);
 
             // Assert
-            expect(fs.promises.unlink).toHaveBeenCalledWith(`${mockUploadDir}/${imageId}`);
-            expect((service as unknown as { logger: { error: jest.Mock } }).logger.error).toHaveBeenCalledWith(
-                'Failed to delete image: Unknown error occurred',
-            );
-            await expect(service.deleteImage(imageId)).resolves.not.toThrow();
+            expect(fs.unlink).toHaveBeenCalled();
+            expect(service['logger'].error).toHaveBeenCalledWith(`Failed to delete image: ${error.message}`);
+        });
+
+        it('should handle non-Error objects when deletion fails', async () => {
+            // Arrange
+            const imageId = 'weird-error.jpeg';
+            const nonError = 'Not an error object';
+            (fs.unlink as jest.Mock).mockRejectedValueOnce(nonError);
+
+            // Act
+            await service.deleteImage(imageId);
+
+            // Assert
+            expect(fs.unlink).toHaveBeenCalled();
+            expect(service['logger'].error).toHaveBeenCalledWith('Failed to delete image: Unknown error occurred');
         });
     });
 
     describe('getImageUrl', () => {
-        it('should return the complete URL for an image', () => {
+        it('should return complete URL for an image', () => {
             // Arrange
             const imageId = 'test-image.jpeg';
             const expectedUrl = `${mockServerUrl}/uploads/images/${imageId}`;
@@ -293,23 +268,51 @@ describe('ImageService', () => {
             const result = service.getImageUrl(imageId);
 
             // Assert
-            expect(configService.get).toHaveBeenCalledWith('SERVER_URL');
             expect(result).toBe(expectedUrl);
+            expect(configService.get).toHaveBeenCalledWith('SERVER_URL');
         });
 
         it('should return empty string if imageId is empty', () => {
-            // Arrange
-            const imageId = '';
-
             // Act
-            const result = service.getImageUrl(imageId);
+            const result = service.getImageUrl('');
 
             // Assert
-            expect(configService.get).not.toHaveBeenCalled();
             expect(result).toBe('');
+            expect(configService.get).not.toHaveBeenCalled();
         });
     });
 
-    // ensureCorrectExtension is implicitly tested via saveImage tests
-    // No need for separate tests unless its logic becomes complex
+    describe('ensureCorrectExtension', () => {
+        it('should keep filename with correct extension', () => {
+            // Act
+            const result = service.testEnsureCorrectExtension('test.jpeg');
+
+            // Assert
+            expect(result).toBe('test.jpeg');
+        });
+
+        it('should handle uppercase extension', () => {
+            // Act
+            const result = service.testEnsureCorrectExtension('test.JPEG');
+
+            // Assert
+            expect(result).toBe('test.JPEG');
+        });
+
+        it('should replace wrong extension', () => {
+            // Act
+            const result = service.testEnsureCorrectExtension('test.png');
+
+            // Assert
+            expect(result).toBe('test.jpeg');
+        });
+
+        it('should add extension if missing', () => {
+            // Act
+            const result = service.testEnsureCorrectExtension('test');
+
+            // Assert
+            expect(result).toBe('test.jpeg');
+        });
+    });
 });
