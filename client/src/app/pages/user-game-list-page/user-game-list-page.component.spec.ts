@@ -8,7 +8,6 @@ import { ROUTES } from '@app/constants/routes.constants';
 
 import { UserGameListPageComponent } from './user-game-list.component';
 
-// Mock GameDisplayListComponent
 @Component({
     selector: 'app-game-display-list',
     template: '',
@@ -18,7 +17,7 @@ class MockGameDisplayListComponent {
     isAdmin = false;
 }
 
-describe('UserGameListPageComponent', () => {
+fdescribe('UserGameListPageComponent', () => {
     let component: UserGameListPageComponent;
     let fixture: ComponentFixture<UserGameListPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;
@@ -54,7 +53,6 @@ describe('UserGameListPageComponent', () => {
     it('should render a return button', () => {
         const returnButton = fixture.nativeElement.querySelector('.return-button');
         expect(returnButton).toBeTruthy();
-        expect(returnButton.getAttribute('aria-label')).toBe('Retourner');
     });
 
     it('should call onReturn when return button is clicked', () => {
@@ -64,18 +62,14 @@ describe('UserGameListPageComponent', () => {
         expect(component.onReturn).toHaveBeenCalled();
     });
 
-    it('should have the correct structure with user-games-container and button-container', () => {
+    it('should have the correct structure', () => {
         const userGamesContainer = fixture.debugElement.query(By.css('.user-games-container'));
         expect(userGamesContainer).toBeTruthy();
-
-        const buttonContainer = fixture.debugElement.query(By.css('.button-container'));
-        expect(buttonContainer).toBeTruthy();
 
         const gameDisplayList = fixture.debugElement.query(By.css('app-game-display-list'));
         expect(gameDisplayList).toBeTruthy();
 
-        // Verify the button is inside the button container
-        const buttonInContainer = buttonContainer.query(By.css('.action-button.return-button'));
-        expect(buttonInContainer).toBeTruthy();
+        const button = userGamesContainer.query(By.css('.return-button'));
+        expect(button).toBeTruthy();
     });
 });

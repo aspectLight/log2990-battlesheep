@@ -194,12 +194,12 @@
 
 //             // Setup the mock to return an error without using throwError
 //             gameManagerMock.getGame.and.returnValue({
-//                 subscribe: (callbacks: unknown) => {
+//                 subscribe: (callbacks: any) => {
 //                     if (callbacks.error) {
 //                         callbacks.error(new Error('Network error'));
 //                     }
 //                 },
-//             } as unknown);
+//             } as any);
 
 //             // Call the method
 //             service.reloadExistingGame();
