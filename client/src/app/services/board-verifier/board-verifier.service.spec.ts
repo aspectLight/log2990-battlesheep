@@ -9,6 +9,14 @@ import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { BoardVerifierService } from './board-verifier.service';
 
+// Constants to avoid magic numbers
+const GRID_SIZE_3X3 = 9;
+const GRID_SIZE_2X2 = 4;
+const SURFACE_TILES_5 = 5;
+const SURFACE_TILES_4 = 4;
+const SURFACE_TILES_3 = 3;
+const SURFACE_TILES_6 = 6;
+
 fdescribe('BoardVerifierService', () => {
     let service: BoardVerifierService;
 
@@ -187,70 +195,83 @@ fdescribe('BoardVerifierService', () => {
     describe('Surface Requirements', () => {
         it('should verify surface requirements', () => {
             // Create a grid with different surface configurations
-            const createGrid = (surfaceTileCount: number, totalTiles: number): CanvasTile[][] => {
-                const size = Math.ceil(Math.sqrt(totalTiles));
+            const createFixedGrid = (surfaceCount: number, totalSize: number): CanvasTile[][] => {
+                // Make a grid where we know exactly how many surface tiles exist
+                const size = Math.floor(Math.sqrt(totalSize));
                 const tiles: CanvasTile[][] = Array(size)
                     .fill(null)
                     .map((unused, r) =>
                         Array(size)
                             .fill(null)
                             .map((unused2, c) => ({
-                                type: TileType.Water, // Non-surface by default
+                                // All tiles are non-surface by default
+                                type: TileType.Wall,
                                 position: { row: r, col: c },
                             })),
                     );
 
-                // Set some tiles to surface types
+                // Set exactly the required number of tiles to surface type
                 let count = 0;
-                for (const row of tiles) {
-                    for (const tile of row) {
-                        if (count < surfaceTileCount) {
-                            tile.type = TileType.Grass; // Surface type
-                            count++;
-                        } else {
-                            break;
-                        }
+                for (let r = 0; r < size && count < surfaceCount; r++) {
+                    for (let c = 0; c < size && count < surfaceCount; c++) {
+                        tiles[r][c].type = TileType.Grass;
+                        count++;
                     }
-                    if (count >= surfaceTileCount) break;
                 }
 
                 return tiles;
             };
 
-            // Test constants
-            const GRID_SIZE_9 = 9;
-            const GRID_SIZE_8 = 8;
-            const SURFACE_TILES_5 = 5;
-            const SURFACE_TILES_4 = 4;
+            // Test case 1: More than half of tiles are surface (pass)
+            // For a 3x3 grid (9 tiles), 5 surface tiles is > 50%
+            const grid5of9 = createFixedGrid(SURFACE_TILES_5, GRID_SIZE_3X3);
+            expect(grid5of9.length * grid5of9[0].length).toBe(GRID_SIZE_3X3);
+            const result1 = service.verifySurfaceRequirements(grid5of9);
+            expect(result1).toBeTrue();
 
-            // More than half surface tiles (pass)
-            expect(service.verifySurfaceRequirements(createGrid(SURFACE_TILES_5, GRID_SIZE_9))).toBeTrue();
+            // Test case 2: Exactly half the tiles are surface (fail)
+            // For a 2x2 grid (4 tiles), 2 surface tiles is exactly 50%
+            const grid2of4 = createFixedGrid(2, GRID_SIZE_2X2);
+            expect(grid2of4.length * grid2of4[0].length).toBe(GRID_SIZE_2X2);
+            const result2 = service.verifySurfaceRequirements(grid2of4);
+            expect(result2).toBeFalse();
 
-            // Exactly half surface tiles (fail)
-            expect(service.verifySurfaceRequirements(createGrid(SURFACE_TILES_4, GRID_SIZE_8))).toBeFalse();
+            // Test case 3: Less than half the tiles are surface (fail)
+            // For a 3x3 grid (9 tiles), 4 surface tiles is < 50%
+            const grid4of9 = createFixedGrid(SURFACE_TILES_4, GRID_SIZE_3X3);
+            expect(grid4of9.length * grid4of9[0].length).toBe(GRID_SIZE_3X3);
+            const result3 = service.verifySurfaceRequirements(grid4of9);
+            expect(result3).toBeFalse();
 
-            // Less than half surface tiles (fail)
-            expect(service.verifySurfaceRequirements(createGrid(SURFACE_TILES_4, GRID_SIZE_9))).toBeFalse();
+            // Test case 4: Mixed tile types
+            const mixedGrid = createFixedGrid(0, GRID_SIZE_3X3); // Start with all walls
 
-            // Test with different tile types
-            const mixedGrid = createGrid(0, GRID_SIZE_9);
-            // Set some tiles to different types
+            // Specifically add known surface and non-surface tiles
+            // Add surface tiles (3 total)
             mixedGrid[0][0].type = TileType.Grass; // Surface
             mixedGrid[0][1].type = TileType.Ice; // Surface
             mixedGrid[0][2].type = TileType.Door; // Surface
             mixedGrid[0][2].doorState = DoorState.Closed;
+
+            // Add non-surface tiles (6 total - already set as Wall)
             mixedGrid[1][0].type = TileType.Wall; // Non-surface
-            mixedGrid[1][1].type = TileType.Water; // Non-surface
+            mixedGrid[1][1].type = TileType.Wall; // Non-surface
 
-            // 3 surface tiles out of 9 (fail)
-            expect(service.verifySurfaceRequirements(mixedGrid)).toBeFalse();
+            // 3 surface tiles out of 9 total (3/9 = 33.3% < 50%)
+            const totalCount = mixedGrid.length * mixedGrid[0].length;
+            expect(SURFACE_TILES_3).toBeLessThan(totalCount / 2);
+            const result4 = service.verifySurfaceRequirements(mixedGrid);
+            expect(result4).toBeFalse();
 
-            // Change more tiles to surface types to pass
-            mixedGrid[1][2].type = TileType.Grass;
-            mixedGrid[2][0].type = TileType.Grass;
-            mixedGrid[2][1].type = TileType.Grass;
-            // 6 surface tiles out of 9 (pass)
-            expect(service.verifySurfaceRequirements(mixedGrid)).toBeTrue();
+            // Add more surface tiles to pass
+            mixedGrid[1][2].type = TileType.Grass; // Surface
+            mixedGrid[2][0].type = TileType.Grass; // Surface
+            mixedGrid[2][1].type = TileType.Grass; // Surface
+
+            // Now 6 surface tiles out of 9 (6/9 = 66.7% > 50%)
+            expect(SURFACE_TILES_6).toBeGreaterThan(totalCount / 2);
+            const result5 = service.verifySurfaceRequirements(mixedGrid);
+            expect(result5).toBeTrue();
         });
     });
 

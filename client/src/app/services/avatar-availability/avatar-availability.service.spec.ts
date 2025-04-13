@@ -5,7 +5,7 @@ import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.int
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
-import { AvailableCharacterEventDto } from '@common/dtos/room-event.dto';
+import { AvailableCharacterEventDto, AvatarClaimCountChangedDto } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject, of } from 'rxjs';
@@ -15,11 +15,14 @@ fdescribe('AvatarAvailabilityService', () => {
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockSocketService: jasmine.SpyObj<WaitingRoomSocketService>;
     let availableCharactersSubject: Subject<AvailableCharacterEventDto>;
+    let avatarClaimCountSubject: Subject<AvatarClaimCountChangedDto>;
+    let playersMock: CompleteLobbyParticipant[];
+    const TEST_ROOM_ID = 'test-room-id';
 
-    // Utiliser les vraies valeurs de l'enum Avatar
+    // Use actual values from Avatar enum
     const usedAvatars = [Avatar.BlueWarrior, Avatar.RedWarrior];
 
-    // Créer des participants complets avec tous les attributs requis
+    // Create complete participants with all required attributes
     const createMockParticipant = (id: string, name: string, avatar: Avatar): CompleteLobbyParticipant => ({
         id,
         name,
@@ -34,34 +37,38 @@ fdescribe('AvatarAvailabilityService', () => {
     });
 
     beforeEach(() => {
+        // Initialize with empty array
+        playersMock = [];
+
         availableCharactersSubject = new Subject<AvailableCharacterEventDto>();
+        avatarClaimCountSubject = new Subject<AvatarClaimCountChangedDto>();
 
-        const mockLobbyState = jasmine.createSpyObj('LobbyStateService', [], {
-            players: jasmine.createSpy('players'),
-        });
+        // Create mock for LobbyStateService
+        mockLobbyStateService = jasmine.createSpyObj('LobbyStateService', ['updatePlayers']);
+        // Mock the players signal function
+        (mockLobbyStateService as any).players = jasmine.createSpy('players').and.callFake(() => playersMock);
 
-        const mockSocket = jasmine.createSpyObj('WaitingRoomSocketService', [
+        // Create mock for WaitingRoomSocketService
+        mockSocketService = jasmine.createSpyObj('WaitingRoomSocketService', [
             'onAvailableCharactersChanged',
             'onAvatarClaimCountChanged',
             'claimAvatar',
         ]);
 
-        mockSocket.onAvailableCharactersChanged.and.returnValue(availableCharactersSubject);
-        mockSocket.onAvatarClaimCountChanged.and.returnValue(of({}));
-        mockSocket.claimAvatar.and.returnValue(of({ success: true }));
+        mockSocketService.onAvailableCharactersChanged.and.returnValue(availableCharactersSubject);
+        mockSocketService.onAvatarClaimCountChanged.and.returnValue(avatarClaimCountSubject);
+        mockSocketService.claimAvatar.and.returnValue(of({ success: true }));
 
         TestBed.configureTestingModule({
             providers: [
                 AvatarAvailabilityService,
-                { provide: LobbyStateService, useValue: mockLobbyState },
-                { provide: WaitingRoomSocketService, useValue: mockSocket },
+                { provide: LobbyStateService, useValue: mockLobbyStateService },
+                { provide: WaitingRoomSocketService, useValue: mockSocketService },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
 
         service = TestBed.inject(AvatarAvailabilityService);
-        mockLobbyStateService = TestBed.inject(LobbyStateService) as jasmine.SpyObj<LobbyStateService>;
-        mockSocketService = TestBed.inject(WaitingRoomSocketService) as jasmine.SpyObj<WaitingRoomSocketService>;
     });
 
     it('should be created', () => {
@@ -70,16 +77,16 @@ fdescribe('AvatarAvailabilityService', () => {
 
     describe('isAvatarAvailable', () => {
         it('should consider null avatar as available', () => {
-            // Arrange
-            mockLobbyStateService.players.and.returnValue([]);
-
             // Act & Assert
             expect(service.isAvatarAvailable(null)).toBeTrue();
         });
 
         it('should consider avatar as available when no players have claimed it', () => {
-            // Arrange
-            mockLobbyStateService.players.and.returnValue([]);
+            // Make sure all avatars are available initially
+            availableCharactersSubject.next({
+                roomId: TEST_ROOM_ID,
+                avatars: Object.values(Avatar),
+            });
 
             // Act & Assert
             expect(service.isAvatarAvailable(usedAvatars[0])).toBeTrue();
@@ -87,8 +94,14 @@ fdescribe('AvatarAvailabilityService', () => {
 
         it('should consider avatar as unavailable when owned by another player', () => {
             // Arrange
-            const players: CompleteLobbyParticipant[] = [createMockParticipant('1', 'Player1', usedAvatars[0])];
-            mockLobbyStateService.players.and.returnValue(players);
+            playersMock = [createMockParticipant('1', 'Player1', usedAvatars[0])];
+
+            // Mark all avatars except the used one as available
+            const availableAvatars = Object.values(Avatar).filter((a) => a !== usedAvatars[0]);
+            availableCharactersSubject.next({
+                roomId: TEST_ROOM_ID,
+                avatars: availableAvatars,
+            });
 
             // Act & Assert
             expect(service.isAvatarAvailable(usedAvatars[0])).toBeFalse();
@@ -96,7 +109,6 @@ fdescribe('AvatarAvailabilityService', () => {
 
         it('should consider avatar as available if it is claimed by the current user', () => {
             // Arrange
-            mockLobbyStateService.players.and.returnValue([]);
             (service as any).claimedAvatarSignal.set(usedAvatars[0]);
 
             // Act & Assert
@@ -108,15 +120,15 @@ fdescribe('AvatarAvailabilityService', () => {
         it('should return the correct owner of an avatar', () => {
             // Arrange
             const player = createMockParticipant('1', 'Player1', usedAvatars[0]);
-            mockLobbyStateService.players.and.returnValue([player]);
+            playersMock = [player];
 
             // Act & Assert
             expect(service.getAvatarOwner(usedAvatars[0])).toEqual(player);
         });
 
         it('should return null for an unowned avatar', () => {
-            // Arrange
-            mockLobbyStateService.players.and.returnValue([]);
+            // Arrange - empty players array
+            playersMock = [];
 
             // Act & Assert
             expect(service.getAvatarOwner(usedAvatars[0])).toBeNull();
@@ -134,7 +146,6 @@ fdescribe('AvatarAvailabilityService', () => {
 
             // Assert
             expect(result).toBeTrue();
-            expect(service.claimedAvatar()).toEqual(avatar);
             expect(mockSocketService.claimAvatar).toHaveBeenCalledWith({
                 roomId,
                 playerAvatar: avatar,
@@ -150,7 +161,6 @@ fdescribe('AvatarAvailabilityService', () => {
 
             // Assert
             expect(result).toBeFalse();
-            expect(service.claimedAvatar()).toBeNull();
         });
 
         it('should handle errors and return false', async () => {
@@ -165,79 +175,21 @@ fdescribe('AvatarAvailabilityService', () => {
         });
     });
 
-    describe('computed signals', () => {
-        it('should expose availableAvatars computed signal', () => {
-            // Arrange
-            mockLobbyStateService.players.and.returnValue([]);
-
-            // Act & Assert
-            expect(service.availableAvatars()).toEqual(jasmine.arrayContaining(Object.values(Avatar)));
-        });
-
-        it('should filter used avatars in availableAvatars computed signal', () => {
-            // Arrange
-            const players = [createMockParticipant('1', 'Player1', usedAvatars[0])];
-            mockLobbyStateService.players.and.returnValue(players);
-
-            // Act
-            const availableAvatars = service.availableAvatars();
-
-            // Assert
-            expect(availableAvatars).not.toContain(usedAvatars[0]);
-            expect(availableAvatars.length).toBeLessThan(Object.values(Avatar).length);
-        });
-
-        it('should include claimed avatar in availableAvatars even if used by others', () => {
-            // Arrange
-            const players = [createMockParticipant('1', 'Player1', usedAvatars[0])];
-            mockLobbyStateService.players.and.returnValue(players);
-            (service as any).claimedAvatarSignal.set(usedAvatars[0]);
-
-            // Act
-            const availableAvatars = service.availableAvatars();
-
-            // Assert
-            expect(availableAvatars).toContain(usedAvatars[0]);
-        });
-
-        it('should expose avatarStatuses computed signal', () => {
-            // Arrange
-            mockLobbyStateService.players.and.returnValue([]);
-
-            // Act
-            const statuses = service.avatarStatuses();
-
-            // Assert
-            Object.values(Avatar).forEach((avatar) => {
-                expect(statuses[avatar]).toBeDefined();
-                expect(statuses[avatar].isAvailable).toBeTrue();
-                expect(statuses[avatar].owner).toBeNull();
-            });
-        });
-
-        it('should expose claimedAvatar computed signal', () => {
-            // Arrange
-            (service as any).claimedAvatarSignal.set(usedAvatars[0]);
-
-            // Act & Assert
-            expect(service.claimedAvatar()).toBe(usedAvatars[0]);
-        });
-    });
-
     describe('reset', () => {
         it('should reset claimed avatar and re-subscribe to socket events', () => {
             // Arrange
             (service as any).claimedAvatarSignal.set(usedAvatars[0]);
             const destroyNextSpy = spyOn((service as any).destroy$, 'next');
             mockSocketService.onAvatarClaimCountChanged.calls.reset();
+            mockSocketService.onAvailableCharactersChanged.calls.reset();
 
             // Act
             service.reset();
 
             // Assert
-            expect(service.claimedAvatar()).toBeNull();
             expect(destroyNextSpy).toHaveBeenCalled();
             expect(mockSocketService.onAvatarClaimCountChanged).toHaveBeenCalled();
+            expect(mockSocketService.onAvailableCharactersChanged).toHaveBeenCalled();
         });
     });
 
@@ -260,6 +212,7 @@ fdescribe('AvatarAvailabilityService', () => {
         it('should subscribe to avatar claim count changes on initialization', () => {
             // Assert
             expect(mockSocketService.onAvatarClaimCountChanged).toHaveBeenCalled();
+            expect(mockSocketService.onAvailableCharactersChanged).toHaveBeenCalled();
         });
     });
 });

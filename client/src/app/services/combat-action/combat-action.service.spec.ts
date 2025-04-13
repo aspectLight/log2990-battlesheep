@@ -23,6 +23,12 @@ fdescribe('CombatActionService', () => {
     let combatStateMock: jasmine.SpyObj<CombatStateService>;
     let destroyRefMock: jasmine.SpyObj<DestroyRef>;
 
+    // Constants
+    const MOCK_PLAYER_ID = 'player-123';
+    const MOCK_CHANNEL_ID = 'channel-456';
+    const MOCK_TURN_DURATION = 30;
+    const MOCK_TIMER_REMAINING = 15;
+
     // Subjects to simulate socket events
     let combatInitializedSubject: Subject<CombatInitializedEventDto>;
     let combatTurnSubject: Subject<CombatTurnEventDto>;
@@ -33,15 +39,13 @@ fdescribe('CombatActionService', () => {
     let socketIdSubject: Subject<string | null>;
 
     // Mock data
-    const mockPlayerId = 'player-123';
-    const mockChannelId = 'channel-456';
     const mockCombatState = {
         attackerId: 'attacker123',
         defenderId: 'defender456',
         currentAttackerId: 'attacker123',
-        channelId: mockChannelId,
-        turnTimeRemaining: 30,
-        turnDuration: 30,
+        channelId: MOCK_CHANNEL_ID,
+        turnTimeRemaining: MOCK_TURN_DURATION,
+        turnDuration: MOCK_TURN_DURATION,
         evasionAttemptsLeft: { attacker123: 2, defender456: 2 },
     };
 
@@ -93,7 +97,7 @@ fdescribe('CombatActionService', () => {
         combatSocketMock.getSocketId$.and.returnValue(socketIdSubject.asObservable());
 
         combatStateMock.combatState.and.returnValue(mockCombatState);
-        combatStateMock.playerId.and.returnValue(mockPlayerId);
+        combatStateMock.playerId.and.returnValue(MOCK_PLAYER_ID);
         combatStateMock.hasPerformedAction.and.returnValue(false);
 
         TestBed.configureTestingModule({
@@ -130,7 +134,7 @@ fdescribe('CombatActionService', () => {
             service.performCombatAction(CombatAction.Attack);
 
             // Assert
-            expect(combatSocketMock.performCombatAction).toHaveBeenCalledWith(CombatAction.Attack, mockPlayerId, mockChannelId);
+            expect(combatSocketMock.performCombatAction).toHaveBeenCalledWith(CombatAction.Attack, MOCK_PLAYER_ID, MOCK_CHANNEL_ID);
             expect(combatStateMock.setHasPerformedAction).toHaveBeenCalledWith(true);
         });
 
@@ -179,8 +183,8 @@ fdescribe('CombatActionService', () => {
                 defenderId: 'defender456',
                 currentAttackerId: 'attacker123',
                 channelId: 'channel456',
-                turnTimeRemaining: 30,
-                turnDuration: 30,
+                turnTimeRemaining: MOCK_TURN_DURATION,
+                turnDuration: MOCK_TURN_DURATION,
                 evasionAttemptsLeft: { attacker123: 2, defender456: 2 },
             };
 
@@ -199,8 +203,8 @@ fdescribe('CombatActionService', () => {
                 defenderId: 'defender456',
                 currentAttackerId: 'defender456', // Switched roles
                 channelId: 'channel456',
-                turnTimeRemaining: 30,
-                turnDuration: 30,
+                turnTimeRemaining: MOCK_TURN_DURATION,
+                turnDuration: MOCK_TURN_DURATION,
                 evasionAttemptsLeft: { attacker123: 1, defender456: 2 },
             };
 
@@ -215,7 +219,7 @@ fdescribe('CombatActionService', () => {
         it('should handle combat action completed event for player action', () => {
             // Arrange
             const actionCompletedEvent: CombatActionCompletedEventDto = {
-                attackerId: mockPlayerId,
+                attackerId: MOCK_PLAYER_ID,
                 defenderId: 'defender-456',
                 channelId: 'channel-456',
                 actionTaken: CombatAction.Attack,
@@ -239,7 +243,7 @@ fdescribe('CombatActionService', () => {
             // Arrange
             const actionCompletedEvent: CombatActionCompletedEventDto = {
                 attackerId: 'opponent-123',
-                defenderId: mockPlayerId,
+                defenderId: MOCK_PLAYER_ID,
                 channelId: 'channel-456',
                 actionTaken: CombatAction.Attack,
                 isSuccessful: true,
@@ -279,14 +283,14 @@ fdescribe('CombatActionService', () => {
             // Arrange
             const timerUpdateEvent: CombatTimerUpdateDto = {
                 channelId: 'channel-456',
-                turnTimeRemaining: 15,
+                turnTimeRemaining: MOCK_TIMER_REMAINING,
             };
 
             // Act
             combatTimerUpdateSubject.next(timerUpdateEvent);
 
             // Assert
-            expect(combatStateMock.updateTurnTimeRemaining).toHaveBeenCalledWith(15);
+            expect(combatStateMock.updateTurnTimeRemaining).toHaveBeenCalledWith(MOCK_TIMER_REMAINING);
         });
 
         it('should handle evasion attempts updated event', () => {

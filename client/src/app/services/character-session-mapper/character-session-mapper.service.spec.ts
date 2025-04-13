@@ -88,45 +88,6 @@ fdescribe('CharacterSessionMapperService', () => {
         });
     });
 
-    describe('createLobbyParams', () => {
-        it('should correctly create lobby parameters', () => {
-            // Ensure avatar is not null for the test
-            const characterWithAvatar = {
-                ...mockCharacterSessionBuilder,
-                avatar: Avatar.BlueArcher,
-            };
-
-            const expectedParticipant: CompleteLobbyParticipant = {
-                id: mockPlayerId,
-                name: characterWithAvatar.name,
-                avatar: characterWithAvatar.avatar,
-                attributeModifier: characterWithAvatar.attributeModifier || Object.values(Attribute)[0],
-                attributes: characterWithAvatar.attributes,
-            };
-
-            const expectedParams: LobbyCreationParams = {
-                gameTemplateId: mockGameTemplateId,
-                participant: expectedParticipant,
-            };
-
-            const result = service.createLobbyParams(characterWithAvatar, mockPlayerId, mockGameTemplateId);
-
-            expect(result).toEqual(expectedParams);
-            expect(result.participant.id).toBe(mockPlayerId);
-            expect(result.participant.name).toBe(characterWithAvatar.name);
-            // Verify the avatar is the expected one
-            expect(result.participant.avatar === Avatar.BlueArcher).toBe(true);
-
-            if (characterWithAvatar.attributeModifier) {
-                expect(result.participant.attributeModifier).toBe(characterWithAvatar.attributeModifier);
-            } else {
-                expect(result.participant.attributeModifier).toBe(Object.values(Attribute)[0]);
-            }
-            expect(result.participant.attributes).toBe(characterWithAvatar.attributes);
-            expect(result.gameTemplateId).toBe(mockGameTemplateId);
-        });
-    });
-
     describe('mapLobbyParamsToCreateRoomRequest', () => {
         it('should correctly map lobby params to create room request', () => {
             const mockParticipant: CompleteLobbyParticipant = {

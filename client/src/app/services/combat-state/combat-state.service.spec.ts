@@ -11,6 +11,13 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { CombatStateService } from './combat-state.service';
 
+// Constants to avoid magic numbers
+const TEST_TICK_BUFFER = 100;
+const TEST_TIME_REMAINING = 15;
+const FULL_HEALTH = 100;
+const DEFENDER_HEALTH = 80;
+const TURN_DURATION = 30;
+
 fdescribe('CombatStateService', () => {
     let service: CombatStateService;
     let gamePlayerServiceMock: jasmine.SpyObj<GamePlayerService>;
@@ -20,8 +27,8 @@ fdescribe('CombatStateService', () => {
         attackerId: 'attacker123',
         defenderId: 'defender456',
         currentAttackerId: 'attacker123',
-        turnTimeRemaining: 30,
-        turnDuration: 30,
+        turnTimeRemaining: TURN_DURATION,
+        turnDuration: TURN_DURATION,
         evasionAttemptsLeft: { attacker123: 2, defender456: 2 },
     };
 
@@ -40,13 +47,13 @@ fdescribe('CombatStateService', () => {
             position: { row: 1, col: 1 },
             spawnPoint: { row: 0, col: 0 },
             attributes: {
-                [Attribute.Health]: 100,
+                [Attribute.Health]: FULL_HEALTH,
                 [Attribute.Speed]: 5,
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 8,
             },
             maxAttributes: {
-                [Attribute.Health]: 100,
+                [Attribute.Health]: FULL_HEALTH,
                 [Attribute.Speed]: 5,
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 8,
@@ -63,13 +70,13 @@ fdescribe('CombatStateService', () => {
             position: { row: 2, col: 2 },
             spawnPoint: { row: 5, col: 5 },
             attributes: {
-                [Attribute.Health]: 80,
+                [Attribute.Health]: DEFENDER_HEALTH,
                 [Attribute.Speed]: 4,
                 [Attribute.Attack]: 8,
                 [Attribute.Defense]: 6,
             },
             maxAttributes: {
-                [Attribute.Health]: 100,
+                [Attribute.Health]: FULL_HEALTH,
                 [Attribute.Speed]: 4,
                 [Attribute.Attack]: 8,
                 [Attribute.Defense]: 6,
@@ -133,7 +140,7 @@ fdescribe('CombatStateService', () => {
             service.setActionResult(mockActionResult);
 
             // Assert
-            expect(service.lastActionResult()).toEqual(mockActionResult);
+            expect((service as any).lastActionResult()).toEqual(mockActionResult);
         });
 
         it('should clear the action result after the display duration', fakeAsync(() => {
@@ -144,7 +151,7 @@ fdescribe('CombatStateService', () => {
             tick(ACTION_RESULT_DISPLAY_DURATION);
 
             // Assert
-            expect(service.lastActionResult()).toBeNull();
+            expect((service as any).lastActionResult()).toBeNull();
         }));
 
         it('should clear any existing timeout when setting a new action result', fakeAsync(() => {
@@ -162,13 +169,13 @@ fdescribe('CombatStateService', () => {
             tick(ACTION_RESULT_DISPLAY_DURATION / 2);
 
             // The new result should still be there
-            expect(service.lastActionResult()).toEqual(newResult);
+            expect((service as any).lastActionResult()).toEqual(newResult);
 
             // Advance to complete duration
             tick(ACTION_RESULT_DISPLAY_DURATION / 2);
 
             // Now it should be cleared
-            expect(service.lastActionResult()).toBeNull();
+            expect((service as any).lastActionResult()).toBeNull();
         }));
     });
 
@@ -181,7 +188,7 @@ fdescribe('CombatStateService', () => {
             service.clearLastActionResult();
 
             // Assert
-            expect(service.lastActionResult()).toBeNull();
+            expect((service as any).lastActionResult()).toBeNull();
         });
 
         it('should clear any existing timeout', fakeAsync(() => {
@@ -191,11 +198,11 @@ fdescribe('CombatStateService', () => {
             // Act - clear it immediately
             service.clearLastActionResult();
 
-            // Advance past display duration
-            tick(ACTION_RESULT_DISPLAY_DURATION + 100);
+            // Advance past display duration with buffer
+            tick(ACTION_RESULT_DISPLAY_DURATION + TEST_TICK_BUFFER);
 
             // Assert - should still be null (no double-clearing)
-            expect(service.lastActionResult()).toBeNull();
+            expect((service as any).lastActionResult()).toBeNull();
         }));
     });
 
@@ -205,7 +212,7 @@ fdescribe('CombatStateService', () => {
             service.setCombatEndReason(CombatEndReasonType.PlayerVictory);
 
             // Assert
-            expect(service.combatEndReason()).toEqual(CombatEndReasonType.PlayerVictory);
+            expect((service as any).combatEndReason()).toEqual(CombatEndReasonType.PlayerVictory);
         });
 
         it('should allow setting combat end reason to null', () => {
@@ -216,7 +223,7 @@ fdescribe('CombatStateService', () => {
             service.setCombatEndReason(null);
 
             // Assert
-            expect(service.combatEndReason()).toBeNull();
+            expect((service as any).combatEndReason()).toBeNull();
         });
     });
 
@@ -247,11 +254,11 @@ fdescribe('CombatStateService', () => {
             service.updateCombatState(mockCombatState);
 
             // Act
-            service.updateTurnTimeRemaining(15);
+            service.updateTurnTimeRemaining(TEST_TIME_REMAINING);
 
             // Assert
             const updatedState = service.combatState();
-            expect(updatedState?.turnTimeRemaining).toEqual(15);
+            expect(updatedState?.turnTimeRemaining).toEqual(TEST_TIME_REMAINING);
 
             // Make sure other properties are unchanged
             expect(updatedState?.attackerId).toEqual(mockCombatState.attackerId);
@@ -263,7 +270,7 @@ fdescribe('CombatStateService', () => {
 
         it('should do nothing if combat state is null', () => {
             // Act
-            service.updateTurnTimeRemaining(15);
+            service.updateTurnTimeRemaining(TEST_TIME_REMAINING);
 
             // Assert - no errors, state remains null
             expect(service.combatState()).toBeNull();
@@ -282,7 +289,7 @@ fdescribe('CombatStateService', () => {
 
             // Assert
             expect(service.combatState()).toBeNull();
-            expect(service.lastActionResult()).toBeNull();
+            expect((service as any).lastActionResult()).toBeNull();
             expect(service.hasPerformedAction()).toBeFalse();
         });
 
@@ -293,11 +300,11 @@ fdescribe('CombatStateService', () => {
             // Act - reset state
             service.resetCombatState();
 
-            // Advance past display duration
-            tick(ACTION_RESULT_DISPLAY_DURATION + 100);
+            // Advance past display duration with buffer
+            tick(ACTION_RESULT_DISPLAY_DURATION + TEST_TICK_BUFFER);
 
             // Assert - should still be null (timeout was cleared)
-            expect(service.lastActionResult()).toBeNull();
+            expect((service as any).lastActionResult()).toBeNull();
         }));
     });
 
@@ -463,8 +470,8 @@ fdescribe('CombatStateService', () => {
                 expect(attacker?.id).toEqual('attacker123');
                 expect(attacker?.name).toEqual('Attacker');
                 expect(attacker?.avatar).toEqual(Avatar.BlueWarrior);
-                expect(attacker?.health).toEqual(100);
-                expect(attacker?.maxHealth).toEqual(100);
+                expect(attacker?.health).toEqual(FULL_HEALTH);
+                expect(attacker?.maxHealth).toEqual(FULL_HEALTH);
             });
 
             it('should return defender participant when defender exists', () => {
@@ -476,8 +483,8 @@ fdescribe('CombatStateService', () => {
                 expect(defender?.id).toEqual('defender456');
                 expect(defender?.name).toEqual('Defender');
                 expect(defender?.avatar).toEqual(Avatar.RedWarrior);
-                expect(defender?.health).toEqual(80);
-                expect(defender?.maxHealth).toEqual(100);
+                expect(defender?.health).toEqual(DEFENDER_HEALTH);
+                expect(defender?.maxHealth).toEqual(FULL_HEALTH);
             });
 
             it('should return null for attacker when combat state is null', () => {
@@ -559,7 +566,7 @@ fdescribe('CombatStateService', () => {
         describe('turnTimeRemaining', () => {
             it('should return correct turn time remaining', () => {
                 // Act & Assert
-                expect(service.turnTimeRemaining()).toEqual(30);
+                expect(service.turnTimeRemaining()).toEqual(TURN_DURATION);
             });
 
             it('should return 0 when combat state is null', () => {
@@ -574,7 +581,7 @@ fdescribe('CombatStateService', () => {
         describe('turnDuration', () => {
             it('should return correct turn duration', () => {
                 // Act & Assert
-                expect(service.turnDuration()).toEqual(30);
+                expect(service.turnDuration()).toEqual(TURN_DURATION);
             });
 
             it('should return 0 when combat state is null', () => {

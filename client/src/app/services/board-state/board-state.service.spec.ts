@@ -143,18 +143,16 @@ fdescribe('BoardStateService', () => {
         expect(state.items).toEqual([]);
     });
 
-    it('should get config or default', () => {
-        // First test with initialized config
-        let config = service.getConfigOrDefault();
-        expect(config).toBeTruthy();
-        expect(config.gameSize).toBe(GameSize.Small);
+    it('should use default config values when service is not initialized', () => {
+        // First verify initialized state
+        expect(service.isInitialized()).toBeTrue();
+        expect(service.gameSize()).toBe(GameSize.Small);
 
-        // Then reset and test for default
+        // Then reset and test for default behavior using public properties/methods
         service.reset();
-        config = service.getConfigOrDefault();
-        expect(config).toBeTruthy();
-        expect(config.gameSize).toBe(GameSize.Small);
-        expect(config.gameMode).toBe(GameMode.Classic);
+        expect(service.isInitialized()).toBeFalse();
+        expect(service.gameSize()).toBe(GameSize.Small);
+        expect(service.getGridSize()).toBe(GAME_SIZE_MAP[GameSize.Small]);
     });
 
     it('should correctly report initialization state', () => {

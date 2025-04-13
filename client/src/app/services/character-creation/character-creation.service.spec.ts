@@ -35,19 +35,12 @@ fdescribe('CharacterCreationService', () => {
     let lobbyFacadeMock: jasmine.SpyObj<LobbyFacadeService>;
 
     // Mock signals
-    const isCharacterLockedSignal = signal(false);
     const isCharacterValidSignal = signal(true);
     const errorMessageSignal = signal<string | null>(null);
     const isLoadingSignal = signal(false);
-    const isAvatarTakenSignal = signal(false);
-    const canCreateCharacterSignal = signal(true);
-    const isCharacterConfirmedSignal = signal(false);
     const userRoleSignal = signal(UserRole.Creator);
-    const hasRoomSignal = signal(false);
     const sessionErrorMessageSignal = signal<string | null>(null);
     const sessionLoadingSignal = signal(false);
-    const errorReasonSignal = signal<string | null>(null);
-    const roomStatusTypeSignal = signal<RoomStatusType | null>(null);
     const isRoomFullSignal = signal(false);
     const isRoomLockedSignal = signal(false);
     const isRoomAvailableSignal = signal(true);
@@ -57,15 +50,11 @@ fdescribe('CharacterCreationService', () => {
 
         characterConfirmationMock = jasmine.createSpyObj(
             'CharacterConfirmationService',
-            ['confirmCharacter', 'lockCharacter', 'getCurrentCharacter', 'getCharacterCreationParams', 'resetState'],
+            ['lockCharacter', 'getCurrentCharacter', 'getCharacterCreationParams', 'resetState'],
             {
-                isCharacterLocked: isCharacterLockedSignal,
                 isCharacterValid: isCharacterValidSignal,
                 errorMessage: errorMessageSignal,
                 isLoading: isLoadingSignal,
-                isAvatarTaken: isAvatarTakenSignal,
-                canCreateCharacter: canCreateCharacterSignal,
-                isCharacterConfirmed: isCharacterConfirmedSignal,
             },
         );
 
@@ -73,10 +62,8 @@ fdescribe('CharacterCreationService', () => {
             'SessionStateService',
             [
                 'getCurrentPlayerId',
-                'getRoomId',
                 'getNavigationRequests',
                 'getReturnRoute',
-                'getWaitingRoomRoute',
                 'setSessionLoading',
                 'setSessionError',
                 'setErrorReason',
@@ -85,15 +72,12 @@ fdescribe('CharacterCreationService', () => {
             ],
             {
                 userRole: userRoleSignal,
-                hasRoom: hasRoomSignal,
                 sessionErrorMessage: sessionErrorMessageSignal,
                 sessionLoading: sessionLoadingSignal,
-                errorReason: errorReasonSignal,
             },
         );
 
         roomStatusMock = jasmine.createSpyObj('RoomStatusService', ['setRoomStatus', 'clearRoomStatus'], {
-            roomStatusType: roomStatusTypeSignal,
             isRoomFull: isRoomFullSignal,
             isRoomLocked: isRoomLockedSignal,
             isRoomAvailable: isRoomAvailableSignal,
@@ -132,10 +116,6 @@ fdescribe('CharacterCreationService', () => {
     });
 
     describe('getters', () => {
-        it('should return isCharacterLocked from characterConfirmation', () => {
-            expect(service.isCharacterLocked).toBe(isCharacterLockedSignal);
-        });
-
         it('should return isCharacterValid from characterConfirmation', () => {
             expect(service.isCharacterValid).toBe(isCharacterValidSignal);
         });
@@ -148,24 +128,8 @@ fdescribe('CharacterCreationService', () => {
             expect(service.isLoading).toBe(isLoadingSignal);
         });
 
-        it('should return isAvatarTaken from characterConfirmation', () => {
-            expect(service.isAvatarTaken).toBe(isAvatarTakenSignal);
-        });
-
-        it('should return canCreateCharacter from characterConfirmation', () => {
-            expect(service.canCreateCharacter).toBe(canCreateCharacterSignal);
-        });
-
-        it('should return isCharacterConfirmed from characterConfirmation', () => {
-            expect(service.isCharacterConfirmed).toBe(isCharacterConfirmedSignal);
-        });
-
         it('should return userRole from sessionState', () => {
             expect(service.userRole).toBe(userRoleSignal);
-        });
-
-        it('should return hasRoom from sessionState', () => {
-            expect(service.hasRoom).toBe(hasRoomSignal);
         });
 
         it('should return sessionErrorMessage from sessionState', () => {
@@ -174,14 +138,6 @@ fdescribe('CharacterCreationService', () => {
 
         it('should return sessionLoading from sessionState', () => {
             expect(service.sessionLoading).toBe(sessionLoadingSignal);
-        });
-
-        it('should return errorReason from sessionState', () => {
-            expect(service.errorReason).toBe(errorReasonSignal);
-        });
-
-        it('should return roomStatusType from roomStatus', () => {
-            expect(service.roomStatusType).toBe(roomStatusTypeSignal);
         });
 
         it('should return isRoomFull from roomStatus', () => {
@@ -198,11 +154,6 @@ fdescribe('CharacterCreationService', () => {
     });
 
     describe('utility methods', () => {
-        it('should get roomId from sessionState', () => {
-            sessionStateMock.getRoomId.and.returnValue('test-room-id');
-            expect(service.roomId).toBe(sessionStateMock.getRoomId());
-        });
-
         it('should delegate getNavigationRequests to sessionState', () => {
             const mockObservable = of({ route: 'test-route' } as NavigationRequest);
             sessionStateMock.getNavigationRequests.and.returnValue(mockObservable);
@@ -218,12 +169,6 @@ fdescribe('CharacterCreationService', () => {
             sessionStateMock.getReturnRoute.and.returnValue(ROUTES.games);
             expect(service.getReturnRoute()).toBe(ROUTES.games);
             expect(sessionStateMock.getReturnRoute).toHaveBeenCalled();
-        });
-
-        it('should delegate getWaitingRoomRoute to sessionState', () => {
-            sessionStateMock.getWaitingRoomRoute.and.returnValue(ROUTES.waitingRoom);
-            expect(service.getWaitingRoomRoute()).toBe(ROUTES.waitingRoom);
-            expect(sessionStateMock.getWaitingRoomRoute).toHaveBeenCalled();
         });
 
         it('should delegate setRoomStatus to roomStatus', () => {
@@ -363,18 +308,6 @@ fdescribe('CharacterCreationService', () => {
             expect(sessionStateMock.setSessionLoading).toHaveBeenCalledWith(false);
             expect(sessionStateMock.setSessionError).toHaveBeenCalledWith(error.message);
             expect(sessionStateMock.processErrorReason).toHaveBeenCalledWith(error.message);
-        });
-    });
-
-    describe('confirmCharacter', () => {
-        it('should delegate to characterConfirmation.confirmCharacter', () => {
-            characterConfirmationMock.confirmCharacter.and.returnValue(of(true));
-
-            let result: boolean | undefined;
-            service.confirmCharacter().subscribe((res) => (result = res));
-
-            expect(characterConfirmationMock.confirmCharacter).toHaveBeenCalled();
-            expect(result).toBeTrue();
         });
     });
 

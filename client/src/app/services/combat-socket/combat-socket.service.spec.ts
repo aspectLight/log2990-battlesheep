@@ -35,9 +35,9 @@ fdescribe('CombatSocketService', () => {
         socketClientMock = jasmine.createSpyObj('SocketClientService', ['send', 'on', 'getSocketId$']);
         socketClientMock.getSocketId$.and.returnValue(socketIdSubject.asObservable());
 
-        // Setup socket.on to handle each event - using any to avoid type issues
-        socketClientMock.on.and.callFake((event: any, callback: any) => {
-            // Implementation will be added in tests
+        // Setup socket.on with noop implementation - real implementations added in tests
+        socketClientMock.on.and.callFake(() => {
+            // No operation - implementations will be added in tests
         });
 
         TestBed.configureTestingModule({

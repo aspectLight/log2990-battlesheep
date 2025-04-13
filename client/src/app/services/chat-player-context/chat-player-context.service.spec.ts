@@ -101,27 +101,25 @@ fdescribe('ChatPlayerContextService', () => {
         expect(service).toBeTruthy();
     });
 
-    describe('isInGame', () => {
-        it('should return false by default', () => {
-            expect(service.isInGame()).toBe(false);
-        });
-
-        it('should return true when in game mode', () => {
-            service.setGameMode(true);
-            expect(service.isInGame()).toBe(true);
-        });
-    });
-
     describe('setGameMode', () => {
-        it('should set game mode to true', () => {
-            service.setGameMode(true);
-            expect(service.isInGame()).toBe(true);
+        it('should use lobby channel ID when in lobby mode', () => {
+            service.setGameMode(false);
+            expect(service.getChannelId()).toBe('lobby-123');
         });
 
-        it('should set game mode to false', () => {
+        it('should use game channel ID when in game mode', () => {
             service.setGameMode(true);
+            expect(service.getChannelId()).toBe('mock-game-id');
+        });
+
+        it('should switch between lobby and game modes correctly', () => {
+            // First set to game mode
+            service.setGameMode(true);
+            expect(service.getChannelId()).toBe('mock-game-id');
+
+            // Then switch back to lobby mode
             service.setGameMode(false);
-            expect(service.isInGame()).toBe(false);
+            expect(service.getChannelId()).toBe('lobby-123');
         });
     });
 

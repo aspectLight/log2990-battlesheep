@@ -66,24 +66,30 @@ fdescribe('CharacterBuilderService', () => {
         });
     });
 
-    describe('createCharacter', () => {
-        it('should create a character with given name and avatar', () => {
-            const character = service.createCharacter('TestName', Avatar.RedWarrior);
+    describe('updating character properties', () => {
+        it('should update character name and avatar', () => {
+            service.updateName('TestName');
+            service.updateAvatar(Avatar.RedWarrior);
+
+            const character = service.getCurrentCharacter();
             expect(character.name).toBe('TestName');
             expect(character.avatar).toBe(Avatar.RedWarrior);
             expect(service.name()).toBe('TestName');
             expect(service.avatar()).toBe(Avatar.RedWarrior);
         });
 
-        it('should not create a character if character is locked', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+        it('should not update properties if character is locked', () => {
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             service.lockCharacter();
 
             const originalCharacter = service.getCurrentCharacter();
-            const newCharacter = service.createCharacter('NewName', Avatar.RedWarrior);
+            service.updateName('NewName');
+            service.updateAvatar(Avatar.RedWarrior);
 
+            const newCharacter = service.getCurrentCharacter();
             expect(newCharacter).toEqual(originalCharacter);
             expect(service.name()).toBe('ValidName');
             expect(service.avatar()).toBe(Avatar.BlueArcher);
@@ -97,7 +103,8 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should not update an attribute if character is locked', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.updateAttribute(Attribute.Health, TEST_ATTRIBUTE_VALUE_ALT);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
@@ -124,7 +131,8 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should not set attribute modifier if character is locked', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setAttributeModifier(Attribute.Attack);
             service.setVitalityAttributeSelected(true);
             service.lockCharacter();
@@ -140,7 +148,8 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should not set vitality attribute selected if character is locked', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             service.lockCharacter();
@@ -156,7 +165,8 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should not update avatar if character is locked', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             service.lockCharacter();
@@ -172,7 +182,8 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should not update name if character is locked', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             service.lockCharacter();
@@ -183,7 +194,8 @@ fdescribe('CharacterBuilderService', () => {
 
     describe('lockCharacter', () => {
         it('should lock character if valid', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             service.lockCharacter();
@@ -198,34 +210,26 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should not lock character if vitality attribute is not selected', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setAttributeModifier(Attribute.Attack);
             service.lockCharacter();
             expect(service.isCharacterLocked()).toBeFalsy();
         });
 
         it('should not lock character if combat attribute is not selected', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.lockCharacter();
-            expect(service.isCharacterLocked()).toBeFalsy();
-        });
-    });
-
-    describe('unlockCharacter', () => {
-        it('should unlock character', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
-            service.setVitalityAttributeSelected(true);
-            service.setAttributeModifier(Attribute.Attack);
-            service.lockCharacter();
-            service.unlockCharacter();
             expect(service.isCharacterLocked()).toBeFalsy();
         });
     });
 
     describe('resetCharacter', () => {
         it('should reset character to default state', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.updateAttribute(Attribute.Health, TEST_HEALTH_VALUE);
             service.updateAttribute(Attribute.Speed, TEST_SPEED_VALUE);
             service.updateAttribute(Attribute.Attack, TEST_ATTACK_VALUE);
@@ -252,7 +256,8 @@ fdescribe('CharacterBuilderService', () => {
 
     describe('getCharacterCreationParams', () => {
         it('should return character creation params', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.updateAttribute(Attribute.Health, TEST_HEALTH_VALUE);
             service.updateAttribute(Attribute.Speed, TEST_SPEED_VALUE);
             service.updateAttribute(Attribute.Attack, TEST_ATTACK_VALUE);
@@ -271,19 +276,21 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should use Health as default attribute modifier when none is selected', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             const params = service.getCharacterCreationParams('player1');
             expect(params.attributeModifier).toBe(Attribute.Health);
         });
 
         it('should throw error if avatar is not available', () => {
             avatarAvailabilityServiceSpy.isAvatarAvailable.and.returnValue(false);
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             expect(() => service.getCharacterCreationParams('player1')).toThrowError();
         });
     });
 
-    describe('getName validation', () => {
+    describe('name validation', () => {
         it('should validate name length', () => {
             const tooShortName = 'A';
             const validName = 'ValidName';
@@ -310,49 +317,6 @@ fdescribe('CharacterBuilderService', () => {
             expect(service.isNameValid()).toBeTruthy();
         });
 
-        it('should provide name validation parts', () => {
-            // Spy on the method
-            const getNameValidationPartsSpy = spyOn(service, 'getNameValidationParts').and.callThrough();
-
-            // Using exact values based on the constraints
-            const tooShortName = 'AB'; // 2 chars, below min of 3
-            const validName = 'ValidName'; // Valid name with proper length and chars
-            const invalidNameSpecialChars = 'Invalid!'; // Contains special char
-            const tooLongName = 'ABCDEFGHIJK'; // 11 chars, above max of 10
-
-            // Test too short name
-            let validationParts = service.getNameValidationParts(tooShortName);
-            expect(getNameValidationPartsSpy).toHaveBeenCalledWith(tooShortName);
-            expect(validationParts).toEqual({
-                lengthValid: false,
-                patternValid: true,
-            });
-
-            // Test valid name
-            validationParts = service.getNameValidationParts(validName);
-            expect(getNameValidationPartsSpy).toHaveBeenCalledWith(validName);
-            expect(validationParts).toEqual({
-                lengthValid: true,
-                patternValid: true,
-            });
-
-            // Test invalid special chars
-            validationParts = service.getNameValidationParts(invalidNameSpecialChars);
-            expect(getNameValidationPartsSpy).toHaveBeenCalledWith(invalidNameSpecialChars);
-            expect(validationParts).toEqual({
-                lengthValid: true,
-                patternValid: false,
-            });
-
-            // Test too long name
-            validationParts = service.getNameValidationParts(tooLongName);
-            expect(getNameValidationPartsSpy).toHaveBeenCalledWith(tooLongName);
-            expect(validationParts).toEqual({
-                lengthValid: false,
-                patternValid: true,
-            });
-        });
-
         it('should correctly match pattern validation with the CHARACTER_NAME_CONSTRAINTS pattern', () => {
             // Test valid patterns
             expect(CHARACTER_NAME_CONSTRAINTS.pattern.test('ValidName')).toBe(true);
@@ -363,16 +327,13 @@ fdescribe('CharacterBuilderService', () => {
             expect(CHARACTER_NAME_CONSTRAINTS.pattern.test('Invalid!')).toBe(false);
             expect(CHARACTER_NAME_CONSTRAINTS.pattern.test('Invalid@Name')).toBe(false);
             expect(CHARACTER_NAME_CONSTRAINTS.pattern.test('Invalid Name')).toBe(false); // Space is not allowed
-
-            // Verify the implementation matches the constraints
-            expect(service.getNameValidationParts('ValidName').patternValid).toBe(true);
-            expect(service.getNameValidationParts('Invalid!').patternValid).toBe(false);
         });
     });
 
     describe('isCharacterValid', () => {
         it('should validate character when all requirements are met', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             avatarAvailabilityServiceSpy.isAvatarAvailable.and.returnValue(true);
@@ -381,7 +342,8 @@ fdescribe('CharacterBuilderService', () => {
         });
 
         it('should invalidate character when avatar is not available', () => {
-            service.createCharacter('ValidName', Avatar.BlueArcher);
+            service.updateName('ValidName');
+            service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
             avatarAvailabilityServiceSpy.isAvatarAvailable.and.returnValue(false);

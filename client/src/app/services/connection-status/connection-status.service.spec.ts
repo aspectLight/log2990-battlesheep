@@ -5,6 +5,7 @@ import { CONNECTION_ERROR_MESSAGES } from '@app/constants/network-errors.constan
 import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/network-socket.constants';
 import { ConnectionState } from '@app/enums/session.enum';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+import { firstValueFrom } from 'rxjs';
 import { ConnectionStatusService } from './connection-status.service';
 
 fdescribe('ConnectionStatusService', () => {
@@ -27,7 +28,7 @@ fdescribe('ConnectionStatusService', () => {
     });
 
     it('should initialize with connecting state', () => {
-        expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Connecting);
+        expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Connecting);
     });
 
     it('should return if socket is connected', () => {
@@ -46,57 +47,64 @@ fdescribe('ConnectionStatusService', () => {
         expect(service.getSocketId()).toBe(null);
     });
 
-    it('should return connection status subject', () => {
+    it('should return connection status subject', async () => {
+        // Arrange
+        const expectedValue = { state: ConnectionState.Connecting };
+
+        // Act
         const result = service.getConnectionStatus();
-        expect(result).toBe(service.connectionStatus$);
+        const emittedValue = await firstValueFrom(result);
+
+        // Assert
+        expect(emittedValue).toEqual(expectedValue);
     });
 
     describe('initializeSocketConnection', () => {
         it('should update state to connected if socket is already alive', () => {
             socketClientSpy.isSocketAlive.and.returnValue(true);
 
-            service.initializeSocketConnection();
+            (service as any).initializeSocketConnection();
 
-            expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Connected);
+            expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Connected);
             expect(socketClientSpy.connect).not.toHaveBeenCalled();
         });
 
         it('should connect socket if not alive', () => {
             socketClientSpy.isSocketAlive.and.returnValue(false);
 
-            service.initializeSocketConnection();
+            (service as any).initializeSocketConnection();
 
-            expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Connecting);
+            expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Connecting);
             expect(socketClientSpy.connect).toHaveBeenCalled();
         });
 
         it('should set state to connected if socket becomes alive after timeout', fakeAsync(() => {
             socketClientSpy.isSocketAlive.and.returnValues(false, true);
 
-            service.initializeSocketConnection();
+            (service as any).initializeSocketConnection();
             tick(SOCKET_CONNECTION_TIMEOUTS.connectionAttempt);
 
-            expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Connected);
+            expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Connected);
         }));
 
         it('should set state to disconnected if socket fails to connect', fakeAsync(() => {
             socketClientSpy.isSocketAlive.and.returnValues(false, false);
 
-            service.initializeSocketConnection();
+            (service as any).initializeSocketConnection();
             tick(SOCKET_CONNECTION_TIMEOUTS.connectionAttempt);
 
-            expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Disconnected);
-            expect(service.connectionStatus$.getValue().errorMessage).toBe(CONNECTION_ERROR_MESSAGES.connectionFailure);
+            expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Disconnected);
+            expect((service as any).connectionStatus$.getValue().errorMessage).toBe(CONNECTION_ERROR_MESSAGES.connectionFailure);
         }));
 
         it('should handle errors during connection attempt', () => {
             socketClientSpy.isSocketAlive.and.returnValue(false);
             socketClientSpy.connect.and.throwError('Connection error');
 
-            service.initializeSocketConnection();
+            (service as any).initializeSocketConnection();
 
-            expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Disconnected);
-            expect(service.connectionStatus$.getValue().errorMessage).toBe(CONNECTION_ERROR_MESSAGES.connectionFailure);
+            expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Disconnected);
+            expect((service as any).connectionStatus$.getValue().errorMessage).toBe(CONNECTION_ERROR_MESSAGES.connectionFailure);
         });
 
         it('should clear timeout on new initialization', fakeAsync(() => {
@@ -108,10 +116,10 @@ fdescribe('ConnectionStatusService', () => {
             try {
                 // First call will set a timeout
                 socketClientSpy.isSocketAlive.and.returnValue(false);
-                service.initializeSocketConnection();
+                (service as any).initializeSocketConnection();
 
                 // Second call should clear the timeout from the first call
-                service.initializeSocketConnection();
+                (service as any).initializeSocketConnection();
 
                 // Verify clearTimeout was called
                 expect(clearTimeoutSpy).toHaveBeenCalled();
@@ -124,12 +132,12 @@ fdescribe('ConnectionStatusService', () => {
 
     describe('reconnectToSocketServer', () => {
         it('should reset state to connecting and initialize connection', () => {
-            spyOn(service, 'initializeSocketConnection');
+            spyOn<any>(service, 'initializeSocketConnection');
 
             service.reconnectToSocketServer();
 
-            expect(service.connectionStatus$.getValue().state).toBe(ConnectionState.Connecting);
-            expect(service.initializeSocketConnection).toHaveBeenCalled();
+            expect((service as any).connectionStatus$.getValue().state).toBe(ConnectionState.Connecting);
+            expect((service as any).initializeSocketConnection).toHaveBeenCalled();
         });
     });
 
@@ -137,7 +145,7 @@ fdescribe('ConnectionStatusService', () => {
         it('should clear timeout and complete observables', fakeAsync(() => {
             // Setup a timeout
             socketClientSpy.isSocketAlive.and.returnValue(false);
-            service.initializeSocketConnection();
+            (service as any).initializeSocketConnection();
 
             // Spy on complete methods
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -151,7 +159,7 @@ fdescribe('ConnectionStatusService', () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (service as any)['destroy$'].complete = destroyCompleteSpy;
 
-            const statusCompleteSpy = spyOn(service.connectionStatus$, 'complete');
+            const statusCompleteSpy = spyOn((service as any).connectionStatus$, 'complete');
 
             // Call ngOnDestroy
             service.ngOnDestroy();
