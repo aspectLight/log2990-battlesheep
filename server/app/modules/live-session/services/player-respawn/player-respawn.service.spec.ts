@@ -9,7 +9,7 @@ import { PlayerRespawnService } from '@app/modules/live-session/services/player-
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Test, TestingModule } from '@nestjs/testing';
 
 // Constants to address magic number warnings
@@ -59,7 +59,13 @@ describe('PlayerRespawnService', () => {
         inventory: [],
     };
 
-    const mockTile = (type: TileType): TerrainTile => ({ type, position: { row: 0, col: 0 } });
+    const mockTile = (type: TileType): TerrainTile => {
+        const tile: TerrainTile = { type, position: { row: 0, col: 0 } };
+        if (type === TileType.Door) {
+            tile.doorState = DoorState.Closed;
+        }
+        return tile;
+    };
 
     const createMockSession = (includePlayer = true, includeWorldMap = true): LiveSession => {
         const mockTerrain = Array(MAP_SIZE)
