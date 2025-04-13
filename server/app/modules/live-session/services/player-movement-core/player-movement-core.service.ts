@@ -82,7 +82,7 @@ export class PlayerMovementCoreService {
         if (!session) {
             return [];
         }
-        
+
         const player = this.playerManager.getPlayer(session.channelId, playerId);
         if (!player) {
             return [];

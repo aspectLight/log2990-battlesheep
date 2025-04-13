@@ -281,7 +281,7 @@ describe('LiveSessionFactory', () => {
         it('should handle initializing empty participants array', () => {
             const result = service['createParticipantsWithSpawns']({
                 initialStates: [],
-                availableSpawnPoints: []
+                availableSpawnPoints: [],
             });
             expect(result.participants).toEqual([]);
             expect(result.usedSpawnPoints).toEqual([]);

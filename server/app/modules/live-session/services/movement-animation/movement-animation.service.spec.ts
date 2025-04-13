@@ -1,4 +1,12 @@
-import { MovementCompletedEvent, PlayerAttributesUpdatedEvent, PlayerInventoryFullEvent, PlayerItemPickupEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable max-lines */
+import {
+    MovementCompletedEvent,
+    PlayerAttributesUpdatedEvent,
+    PlayerInventoryFullEvent,
+    PlayerItemPickupEvent,
+    PlayerPositionUpdatedEvent,
+} from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
@@ -35,12 +43,12 @@ describe('MovementAnimationService', () => {
             updatePosition: jest.fn(),
             updateMovementPoints: jest.fn(),
             getPlayer: jest.fn(),
-        } as unknown as jest.Mocked<PlayerManager>;
+        } as any as jest.Mocked<PlayerManager>;
 
         eventBus = {
             emit: jest.fn(),
             on: jest.fn(),
-        } as unknown as jest.Mocked<EventBusService>;
+        } as any as jest.Mocked<EventBusService>;
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -358,21 +366,21 @@ describe('MovementAnimationService', () => {
                 service['playerPathCostsMap'],
                 'get',
             );
-            
+
             // Mock a valid path data but we'll call processMovementStep with an out-of-bounds index
             playerPathCostsMapGetSpy.mockReturnValue({
                 path: mockPath,
                 stepCosts: mockStepCosts,
                 totalCost: 3,
             });
-            
+
             // @ts-ignore: Access private method for testing
             const processMovementStepSpy = jest.spyOn(service, 'processMovementStep' as any);
-            
+
             // Act: Call the private method directly with an out-of-bounds index
             // @ts-ignore: Call private method for testing
             service['processMovementStep'](mockChannelId, mockPlayerId, mockPath.length + 1, mockInitialSpeed);
-            
+
             // Assert: The executeMovementStep method should not be called
             expect(processMovementStepSpy).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockPath.length + 1, mockInitialSpeed);
             expect(playerManager.updatePosition).not.toHaveBeenCalled();
@@ -385,7 +393,7 @@ describe('MovementAnimationService', () => {
             // eslint-disable-next-line @typescript-eslint/no-magic-numbers, @typescript-eslint/no-empty-function
             const mockTimeout = setTimeout(() => {}, 1000);
             const timerKey = `${mockChannelId}-${mockPlayerId}`;
-            
+
             // @ts-ignore: Access private property for testing
             service['playerMoveTimers'].set(timerKey, mockTimeout);
             // @ts-ignore: Access private property for testing
@@ -416,7 +424,7 @@ describe('MovementAnimationService', () => {
             const mockTimeout = setTimeout(() => {}, 1000);
             const timerKey = `${mockChannelId}-${mockPlayerId}`;
             const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout');
-            
+
             // @ts-ignore: Access private property for testing
             service['playerMoveTimers'].set(timerKey, mockTimeout);
 
@@ -433,7 +441,7 @@ describe('MovementAnimationService', () => {
         it('should clean up and return false when player has path costs but no timer', () => {
             // Arrange
             const timerKey = `${mockChannelId}-${mockPlayerId}`;
-            
+
             // @ts-ignore: Access private property for testing
             service['playerPathCostsMap'].set(timerKey, {
                 path: mockPath,
@@ -479,19 +487,11 @@ describe('MovementAnimationService', () => {
         it('should set up event listeners', () => {
             // Act
             service.onModuleInit();
-            
+
             // Assert
             expect(eventBus.on).toHaveBeenCalledTimes(2);
-            expect(eventBus.on).toHaveBeenCalledWith(
-                PlayerEventType.ItemPickup,
-                expect.any(Function),
-                'movement-animation-service'
-            );
-            expect(eventBus.on).toHaveBeenCalledWith(
-                PlayerEventType.InventoryFull,
-                expect.any(Function),
-                'movement-animation-service'
-            );
+            expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.ItemPickup, expect.any(Function), 'movement-animation-service');
+            expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.InventoryFull, expect.any(Function), 'movement-animation-service');
         });
     });
 
@@ -508,22 +508,22 @@ describe('MovementAnimationService', () => {
                 }
                 return { unsubscribe: jest.fn() };
             });
-            
+
             // Initialize the service which sets up the event handlers
             service.onModuleInit();
-            
+
             // Set up spies
             jest.spyOn(service, 'isPlayerMoving');
             jest.spyOn(service, 'cancelExistingMovement');
             jest.spyOn(service, 'emitMovementCompleted');
-            
+
             // Mock player manager
             playerManager.getPlayer.mockReturnValue({
                 id: mockPlayerId,
                 position: mockPosition,
             } as any);
         });
-        
+
         it('should handle item pickup events for moving players', () => {
             // Arrange
             const event: PlayerItemPickupEvent = {
@@ -533,21 +533,21 @@ describe('MovementAnimationService', () => {
                 itemType: ItemType.Potion,
                 position: mockPosition,
             };
-            
+
             // Mock player is moving
             jest.spyOn(service, 'isPlayerMoving').mockReturnValue(true);
-            
+
             // Act
             // @ts-ignore: Call private event handler directly
             service['itemPickupHandler'](event);
-            
+
             // Assert
             expect(service.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(service.cancelExistingMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(service.emitMovementCompleted).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockPosition);
         });
-        
+
         it('should handle inventory full events for moving players', () => {
             // Arrange
             const event: PlayerInventoryFullEvent = {
@@ -558,21 +558,21 @@ describe('MovementAnimationService', () => {
                 newItemType: ItemType.Booster,
                 position: mockPosition,
             };
-            
+
             // Mock player is moving
             jest.spyOn(service, 'isPlayerMoving').mockReturnValue(true);
-            
+
             // Act
             // @ts-ignore: Call private event handler directly
             service['inventoryFullHandler'](event);
-            
+
             // Assert
             expect(service.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(service.cancelExistingMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(service.emitMovementCompleted).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockPosition);
         });
-        
+
         it('should not cancel movement if player is not moving', () => {
             // Arrange
             const event: PlayerItemPickupEvent = {
@@ -582,20 +582,20 @@ describe('MovementAnimationService', () => {
                 itemType: ItemType.Potion,
                 position: mockPosition,
             };
-            
+
             // Mock player is not moving
             jest.spyOn(service, 'isPlayerMoving').mockReturnValue(false);
-            
+
             // Act
             // @ts-ignore: Call private event handler directly
             service['itemPickupHandler'](event);
-            
+
             // Assert
             expect(service.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(service.cancelExistingMovement).not.toHaveBeenCalled();
             expect(service.emitMovementCompleted).not.toHaveBeenCalled();
         });
-        
+
         it('should not emit movement completed if player is null', () => {
             // Arrange
             const event: PlayerItemPickupEvent = {
@@ -605,15 +605,15 @@ describe('MovementAnimationService', () => {
                 itemType: ItemType.Potion,
                 position: mockPosition,
             };
-            
+
             // Mock player is moving but getPlayer returns null
             jest.spyOn(service, 'isPlayerMoving').mockReturnValue(true);
             playerManager.getPlayer.mockReturnValue(null);
-            
+
             // Act
             // @ts-ignore: Call private event handler directly
             service['itemPickupHandler'](event);
-            
+
             // Assert
             expect(service.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(service.cancelExistingMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId);

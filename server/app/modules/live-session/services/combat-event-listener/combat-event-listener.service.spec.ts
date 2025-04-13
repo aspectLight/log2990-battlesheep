@@ -1,11 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { DiceRoll } from '@app/modules/live-session/events/event-models';
-import {
-    CombatAttackMissEvent,
-    CombatAttackSuccessEvent,
-    CombatEvasionFailureEvent,
-    CombatEvasionSuccessEvent,
-} from '@app/modules/live-session/events/event-payloads';
+import { CombatAttackSuccessEvent, CombatEvasionSuccessEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType } from '@app/modules/live-session/events/event-types';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat-lifecycle/combat-lifecycle.service';
@@ -31,9 +26,7 @@ describe('CombatEventListenerService', () => {
 
     // Mock dice rolls
     const mockDiceRoll6: DiceRoll = { value: 6, sides: 6 };
-    const mockDiceRoll5: DiceRoll = { value: 5, sides: 6 };
     const mockDiceRoll3: DiceRoll = { value: 3, sides: 6 };
-    const mockDiceRoll2: DiceRoll = { value: 2, sides: 6 };
 
     // Mock event payloads
     const mockAttackSuccessEvent: CombatAttackSuccessEvent = {
@@ -48,29 +41,8 @@ describe('CombatEventListenerService', () => {
         defenderTotal: 7,
     };
 
-    const mockAttackMissEvent: CombatAttackMissEvent = {
-        type: CombatEventType.AttackMiss,
-        channelId: CHANNEL_ID,
-        attackerId: ATTACKER_ID,
-        defenderId: DEFENDER_ID,
-        actionType: CombatActionType.Manual,
-        attackerRoll: mockDiceRoll2,
-        defenderRoll: mockDiceRoll5,
-        attackerTotal: 7,
-        defenderTotal: 9,
-    };
-
     const mockEvasionSuccessEvent: CombatEvasionSuccessEvent = {
         type: CombatEventType.EvasionSuccess,
-        channelId: CHANNEL_ID,
-        attackerId: ATTACKER_ID,
-        defenderId: DEFENDER_ID,
-        playerId: DEFENDER_ID,
-        actionType: CombatActionType.Manual,
-    };
-
-    const mockEvasionFailureEvent: CombatEvasionFailureEvent = {
-        type: CombatEventType.EvasionFailure,
         channelId: CHANNEL_ID,
         attackerId: ATTACKER_ID,
         defenderId: DEFENDER_ID,

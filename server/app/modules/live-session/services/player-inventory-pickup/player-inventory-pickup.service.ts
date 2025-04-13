@@ -7,6 +7,7 @@ import {
     PlayerPositionUpdatedEvent,
 } from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, WorldGridEventType } from '@app/modules/live-session/events/event-types';
+import { SwapInventoryItemParams } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { WorldObject } from '@app/modules/live-session/models/world-map.model';
@@ -16,7 +17,6 @@ import { BoardChangeOperation } from '@common/dtos/board-event.dto';
 import { PlayerInventoryChoiceResponseDto } from '@common/dtos/player-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { Injectable } from '@nestjs/common';
-import { SwapInventoryItemParams } from '../../interfaces/game-mechanics.interfaces';
 
 @Injectable()
 export class PlayerItemPickupService {

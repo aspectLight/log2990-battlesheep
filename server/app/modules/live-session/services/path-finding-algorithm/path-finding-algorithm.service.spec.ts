@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-empty-function */
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ShortestPathParams } from '@app/modules/live-session/interfaces/movement.interface';
@@ -423,7 +424,7 @@ describe('PathFindingAlgorithmService', () => {
             const startPositionKey = '0,0';
             const visitedPosition: GridCoordinate = { row: 1, col: 1 };
             const visitedPositionKey = '1,1';
-            
+
             // Direct replacement of shouldSkipPosition to trace execution
             let continueExecuted = false;
             const originalShouldSkipPosition = service['shouldSkipPosition'];
@@ -434,7 +435,7 @@ describe('PathFindingAlgorithmService', () => {
                 }
                 return false;
             };
-            
+
             // Create pathfinding data with a queue that will trigger our overridden shouldSkipPosition
             const testPathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>([visitedPositionKey]),
@@ -449,11 +450,11 @@ describe('PathFindingAlgorithmService', () => {
             };
 
             pathAnalyzer.getPositionKey.mockReturnValue(visitedPositionKey);
-            
+
             // Spy on functions that would be called after the continue statement
             const exploreNeighborsSpy = jest.spyOn(service as any, 'exploreNeighbors');
             pathAnalyzer.isSamePosition.mockClear();
-            
+
             try {
                 // Act
                 const result = (service as any).runDijkstra({
@@ -462,7 +463,7 @@ describe('PathFindingAlgorithmService', () => {
                     terrainContext,
                     pathfindingData: testPathfindingData,
                 });
-    
+
                 // Assert
                 expect(continueExecuted).toBe(true); // Our replacement function verified continue was triggered
                 expect(exploreNeighborsSpy).not.toHaveBeenCalled(); // Not called due to continue
@@ -473,14 +474,14 @@ describe('PathFindingAlgorithmService', () => {
                 service['shouldSkipPosition'] = originalShouldSkipPosition;
             }
         });
-        
+
         it('should skip processing when shouldSkipPosition returns true to test line 142 continue', () => {
             // Arrange
             const startPosition: GridCoordinate = { row: 0, col: 0 };
             const startPositionKey = '0,0';
             const visitedPosition: GridCoordinate = { row: 1, col: 1 };
             const visitedPositionKey = '1,1';
-            
+
             // Create a pathfinding data object with a queue containing only one position
             // that should be skipped by the continue statement
             const pathfindingDataWithSkippablePosition: PathfindingData = {
@@ -497,16 +498,16 @@ describe('PathFindingAlgorithmService', () => {
 
             // Mock getPositionKey to return our visitedPositionKey
             pathAnalyzer.getPositionKey.mockReturnValue(visitedPositionKey);
-            
+
             // Mock shouldSkipPosition to return true to ensure the continue statement is executed
             const shouldSkipPositionSpy = jest.spyOn(service as any, 'shouldSkipPosition');
             shouldSkipPositionSpy.mockReturnValue(true);
-            
+
             // Create spies on functions that would be called AFTER the continue statement
             // to verify they are NOT called when the continue statement is executed
             const exploreNeighborsSpy = jest.spyOn(service as any, 'exploreNeighbors');
             pathAnalyzer.isSamePosition.mockClear();
-            
+
             // Act - Run the function with our test data
             const result = (service as any).runDijkstra({
                 start: startPosition,
@@ -518,15 +519,15 @@ describe('PathFindingAlgorithmService', () => {
             // Assert
             // 1. Verify shouldSkipPosition was called with the correct parameters
             expect(shouldSkipPositionSpy).toHaveBeenCalledWith(
-                visitedPositionKey, 
+                visitedPositionKey,
                 visitedPositionKey, // Fix: In the actual implementation, this is visitedPositionKey, not startPositionKey
-                pathfindingDataWithSkippablePosition.visitedPositions
+                pathfindingDataWithSkippablePosition.visitedPositions,
             );
-            
+
             // 2. Verify the functions that would be called after the continue statement are NOT called
             expect(exploreNeighborsSpy).not.toHaveBeenCalled(); // Not called due to continue statement
             expect(pathAnalyzer.isSamePosition).not.toHaveBeenCalled(); // Not called due to continue statement
-            
+
             // 3. Verify the expected result
             expect(result).toBe(false); // No path found since we skip the only item in the queue
         });
@@ -555,22 +556,23 @@ describe('PathFindingAlgorithmService', () => {
             };
 
             // Mock the path analyzer methods
-            pathAnalyzer.getPositionKey
-                .mockImplementation((pos) => `${pos.row},${pos.col}`);
-            
+            pathAnalyzer.getPositionKey.mockImplementation((pos) => `${pos.row},${pos.col}`);
+
             pathAnalyzer.isValidPositionForPath.mockReturnValue(true);
             pathAnalyzer.getTileCost.mockReturnValue(1);
 
             // Implement the updateNeighborCost functionality directly to bypass the mocking issues
             const updateNeighborCostSpy = jest.spyOn(service as any, 'updateNeighborCost');
             updateNeighborCostSpy.mockImplementation((params: any) => {
+                // eslint-disable-next-line @typescript-eslint/no-shadow
                 const { costParams, pathfindingData, costToReach, previousPosition } = params;
+                // eslint-disable-next-line @typescript-eslint/no-shadow
                 const { nextPos, currentCost, currentPos } = costParams;
                 const nextKey = `${nextPos.row},${nextPos.col}`;
-                
+
                 // Simulate the tileCost calculation (adding 1)
                 const totalCost = currentCost + 1;
-                
+
                 // Update the datastructures exactly as the real method would
                 costToReach.set(nextKey, totalCost);
                 previousPosition.set(nextKey, currentPos);
@@ -737,7 +739,7 @@ describe('PathFindingAlgorithmService', () => {
             // Mock the path analyzer methods
             pathAnalyzer.getPositionKey.mockReturnValue('-9,1'); // Key for position outside bounds
             pathAnalyzer.isValidPositionForPath.mockReturnValue(true);
-            
+
             // Act
             (service as any).exploreNeighbors({
                 currentPos,
@@ -746,11 +748,11 @@ describe('PathFindingAlgorithmService', () => {
                 terrainContext,
                 pathfindingData,
             });
-            
+
             // Assert
             expect(pathfindingData.queue.length).toBe(0); // No items added to queue
         });
-        
+
         it('should handle when we try to access an invalid index in the terrain array', () => {
             // Arrange
             const currentPos: GridCoordinate = { row: 1, col: 1 };
@@ -761,8 +763,8 @@ describe('PathFindingAlgorithmService', () => {
 
             // Create terrain with missing tile
             const incompleteTerrain = [...mockTerrain];
-            incompleteTerrain[1] = incompleteTerrain[1].filter(tile => tile.position.col !== 1);
-            
+            incompleteTerrain[1] = incompleteTerrain[1].filter((tile) => tile.position.col !== 1);
+
             const terrainContext: TerrainContext = {
                 terrain: incompleteTerrain,
                 objects: mockObjects,
@@ -778,7 +780,7 @@ describe('PathFindingAlgorithmService', () => {
             // Mock the path analyzer methods
             pathAnalyzer.getPositionKey.mockReturnValue('1,1');
             pathAnalyzer.isValidPositionForPath.mockReturnValue(true);
-            
+
             // Act
             (service as any).exploreNeighbors({
                 currentPos,
@@ -787,7 +789,7 @@ describe('PathFindingAlgorithmService', () => {
                 terrainContext,
                 pathfindingData,
             });
-            
+
             // Assert
             expect(pathfindingData.queue.length).toBe(0); // No items added to queue
         });
@@ -803,16 +805,12 @@ describe('PathFindingAlgorithmService', () => {
             // Use an irregular terrain array with missing rows to test when terrain[nextPos.row] is undefined
             const irregularTerrain = [
                 // Row 0
-                [
-                    { position: { row: 0, col: 0 }, type: TileType.Grass },
-                ],
+                [{ position: { row: 0, col: 0 }, type: TileType.Grass }],
                 // Row 1
-                [
-                    { position: { row: 1, col: 0 }, type: TileType.Grass },
-                ],
+                [{ position: { row: 1, col: 0 }, type: TileType.Grass }],
                 // Rows 2-5 don't exist in the array
             ];
-            
+
             const terrainContext: TerrainContext = {
                 terrain: irregularTerrain,
                 objects: mockObjects,
@@ -828,7 +826,7 @@ describe('PathFindingAlgorithmService', () => {
             // Mock the path analyzer methods
             pathAnalyzer.getPositionKey.mockReturnValue('6,1'); // Key for position outside bounds
             pathAnalyzer.isValidPositionForPath.mockReturnValue(true); // Let the position pass validation
-            
+
             // Act
             (service as any).exploreNeighbors({
                 currentPos,
@@ -837,7 +835,7 @@ describe('PathFindingAlgorithmService', () => {
                 terrainContext,
                 pathfindingData,
             });
-            
+
             // Assert
             expect(pathfindingData.queue.length).toBe(0); // No items should be added to queue
         });
@@ -853,7 +851,7 @@ describe('PathFindingAlgorithmService', () => {
             // Create a sparse terrain array to test the specific branch condition
             const sparseTerrainArray: TerrainTile[][] = [];
             sparseTerrainArray[1] = []; // Create row 1 but leave it empty
-            
+
             const terrainContext: TerrainContext = {
                 terrain: sparseTerrainArray,
                 objects: [],
@@ -869,10 +867,10 @@ describe('PathFindingAlgorithmService', () => {
             // Mock the path analyzer methods
             pathAnalyzer.getPositionKey.mockReturnValue('1,1');
             pathAnalyzer.isValidPositionForPath.mockReturnValue(true);
-            
+
             // Create a spy to verify the behavior
             const getTileCostSpy = jest.spyOn(pathAnalyzer, 'getTileCost');
-            
+
             // Act - This should trigger the terrain branch condition
             (service as any).exploreNeighbors({
                 currentPos,
@@ -881,7 +879,7 @@ describe('PathFindingAlgorithmService', () => {
                 terrainContext,
                 pathfindingData,
             });
-            
+
             // Assert
             expect(getTileCostSpy).not.toHaveBeenCalled(); // Should not reach this code due to branch condition
             expect(pathfindingData.queue.length).toBe(0); // No items should be added to queue
@@ -974,31 +972,32 @@ describe('PathFindingAlgorithmService', () => {
             const nextPos: GridCoordinate = { row: 1, col: 2 };
             const currentCost = 1;
             const nextKey = '1,2';
-            
+
             const costParams = {
                 nextPos,
                 terrain: mockTerrain,
                 currentCost,
                 currentPos,
             };
-            
+
             const costToReach = new Map<string, number>();
             costToReach.set('1,1', 1);
             // Initial cost for next position is higher
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             costToReach.set(nextKey, 5);
-            
+
             const previousPosition = new Map<string, GridCoordinate>();
-            
+
             const pathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>(),
                 costToReach,
                 previousPosition,
                 queue: [],
             };
-            
+
             pathAnalyzer.getPositionKey.mockReturnValue(nextKey);
             pathAnalyzer.getTileCost.mockReturnValue(1);
-            
+
             // Act
             (service as any).updateNeighborCost({
                 costParams,
@@ -1006,49 +1005,50 @@ describe('PathFindingAlgorithmService', () => {
                 costToReach,
                 previousPosition,
             });
-            
+
             // Assert
             expect(costToReach.get(nextKey)).toBe(2); // Updated to currentCost(1) + tileCost(1)
             expect(previousPosition.get(nextKey)).toEqual(currentPos);
             expect(pathfindingData.queue.length).toBe(1);
             expect(pathfindingData.queue[0]).toEqual({ pos: nextPos, cost: 2 });
         });
-        
+
         it('should not update costs when existing path is shorter', () => {
             // Arrange
             const currentPos: GridCoordinate = { row: 1, col: 1 };
             const nextPos: GridCoordinate = { row: 1, col: 2 };
             const currentCost = 3; // Higher current cost
             const nextKey = '1,2';
-            
+
             const costParams = {
                 nextPos,
                 terrain: mockTerrain,
                 currentCost,
                 currentPos,
             };
-            
+
             const costToReach = new Map<string, number>();
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             costToReach.set('1,1', 3);
             // Existing path is shorter
             costToReach.set(nextKey, 2);
-            
+
             const previousPosition = new Map<string, GridCoordinate>();
             previousPosition.set(nextKey, { row: 0, col: 2 }); // Existing previous position
-            
+
             const pathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>(),
                 costToReach,
                 previousPosition,
                 queue: [],
             };
-            
+
             pathAnalyzer.getPositionKey.mockReturnValue(nextKey);
             pathAnalyzer.getTileCost.mockReturnValue(1);
-            
+
             // Spy on addToQueue to ensure it's not called
             const addToQueueSpy = jest.spyOn(service as any, 'addToQueue');
-            
+
             // Act
             (service as any).updateNeighborCost({
                 costParams,
@@ -1056,43 +1056,43 @@ describe('PathFindingAlgorithmService', () => {
                 costToReach,
                 previousPosition,
             });
-            
+
             // Assert
             expect(costToReach.get(nextKey)).toBe(2); // Unchanged
             expect(previousPosition.get(nextKey)).toEqual({ row: 0, col: 2 }); // Unchanged
             expect(addToQueueSpy).not.toHaveBeenCalled();
         });
-        
+
         it('should set costs when no existing path exists', () => {
             // Arrange
             const currentPos: GridCoordinate = { row: 1, col: 1 };
             const nextPos: GridCoordinate = { row: 1, col: 2 };
             const currentCost = 1;
             const nextKey = '1,2';
-            
+
             const costParams = {
                 nextPos,
                 terrain: mockTerrain,
                 currentCost,
                 currentPos,
             };
-            
+
             const costToReach = new Map<string, number>();
             costToReach.set('1,1', 1);
             // No existing cost for next position
-            
+
             const previousPosition = new Map<string, GridCoordinate>();
-            
+
             const pathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>(),
                 costToReach,
                 previousPosition,
                 queue: [],
             };
-            
+
             pathAnalyzer.getPositionKey.mockReturnValue(nextKey);
             pathAnalyzer.getTileCost.mockReturnValue(1);
-            
+
             // Act
             (service as any).updateNeighborCost({
                 costParams,
@@ -1100,7 +1100,7 @@ describe('PathFindingAlgorithmService', () => {
                 costToReach,
                 previousPosition,
             });
-            
+
             // Assert
             expect(costToReach.get(nextKey)).toBe(2); // Set to currentCost(1) + tileCost(1)
             expect(previousPosition.get(nextKey)).toEqual(currentPos);
@@ -1115,30 +1115,30 @@ describe('PathFindingAlgorithmService', () => {
             const currentPos: GridCoordinate = { row: 1, col: 1 };
             const nextPos: GridCoordinate = { row: 1, col: 2 };
             const currentCost = 1;
-            
+
             const terrainContext: TerrainContext = {
                 terrain: mockTerrain,
                 objects: mockObjects,
             };
-            
+
             const costToReach = new Map<string, number>();
             costToReach.set('1,1', 1);
-            
+
             const previousPosition = new Map<string, GridCoordinate>();
-            
+
             const pathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>(),
                 costToReach,
                 previousPosition,
                 queue: [],
             };
-            
+
             pathAnalyzer.isValidPositionForPath.mockReturnValue(true);
-            
+
             // Mock updateNeighborCost to track its calls
             const updateNeighborCostSpy = jest.spyOn(service as any, 'updateNeighborCost');
             updateNeighborCostSpy.mockImplementation(() => {});
-            
+
             // Act
             (service as any).validateAndAddNeighbor(
                 {
@@ -1153,7 +1153,7 @@ describe('PathFindingAlgorithmService', () => {
                 pathfindingData,
                 mockTerrain,
             );
-            
+
             // Assert
             expect(pathAnalyzer.isValidPositionForPath).toHaveBeenCalledWith({
                 position: nextPos,
@@ -1172,36 +1172,36 @@ describe('PathFindingAlgorithmService', () => {
                 previousPosition,
             });
         });
-        
+
         it('should not add neighbor when position is invalid', () => {
             // Arrange
             const currentPos: GridCoordinate = { row: 1, col: 1 };
             const nextPos: GridCoordinate = { row: 1, col: 2 };
             const currentCost = 1;
-            
+
             const terrainContext: TerrainContext = {
                 terrain: mockTerrain,
                 objects: mockObjects,
             };
-            
+
             const costToReach = new Map<string, number>();
             costToReach.set('1,1', 1);
-            
+
             const previousPosition = new Map<string, GridCoordinate>();
-            
+
             const pathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>(),
                 costToReach,
                 previousPosition,
                 queue: [],
             };
-            
+
             pathAnalyzer.isValidPositionForPath.mockReturnValue(false);
-            
+
             // Mock updateNeighborCost to track its calls
             const updateNeighborCostSpy = jest.spyOn(service as any, 'updateNeighborCost');
             updateNeighborCostSpy.mockImplementation(() => {});
-            
+
             // Act
             (service as any).validateAndAddNeighbor(
                 {
@@ -1216,7 +1216,7 @@ describe('PathFindingAlgorithmService', () => {
                 pathfindingData,
                 mockTerrain,
             );
-            
+
             // Assert
             expect(pathAnalyzer.isValidPositionForPath).toHaveBeenCalledWith({
                 position: nextPos,
@@ -1225,35 +1225,35 @@ describe('PathFindingAlgorithmService', () => {
             });
             expect(updateNeighborCostSpy).not.toHaveBeenCalled();
         });
-        
+
         it('should not call updateNeighborCost when position validation fails', () => {
             // Arrange
             const currentPos: GridCoordinate = { row: 1, col: 1 };
             const nextPos: GridCoordinate = { row: 1, col: 2 };
             const currentCost = 1;
-            
+
             const terrainContext: TerrainContext = {
                 terrain: mockTerrain,
                 objects: mockObjects,
             };
-            
+
             const costToReach = new Map<string, number>();
             costToReach.set('1,1', 1);
-            
+
             const previousPosition = new Map<string, GridCoordinate>();
-            
+
             const pathfindingData: PathfindingData = {
                 visitedPositions: new Set<string>(),
                 costToReach,
                 previousPosition,
                 queue: [],
             };
-            
+
             pathAnalyzer.isValidPositionForPath.mockReturnValue(false);
-            
+
             // Mock updateNeighborCost to track its calls
             const updateNeighborCostSpy = jest.spyOn(service as any, 'updateNeighborCost');
-            
+
             // Act
             (service as any).validateAndAddNeighbor(
                 {
@@ -1268,7 +1268,7 @@ describe('PathFindingAlgorithmService', () => {
                 pathfindingData,
                 mockTerrain,
             );
-            
+
             // Assert
             expect(pathAnalyzer.isValidPositionForPath).toHaveBeenCalledWith({
                 position: nextPos,
@@ -1285,53 +1285,54 @@ describe('PathFindingAlgorithmService', () => {
             const currentKey = 'current';
             const startKey = 'start';
             const visitedPositions = new Set<string>(['current']);
-            
+
             // Act
             const result = (service as any).shouldSkipPosition(currentKey, startKey, visitedPositions);
-            
+
             // Assert
             expect(result).toBe(true);
         });
-        
+
         it('should return false when position is the start position, even if visited', () => {
             // Arrange
             const currentKey = 'start';
             const startKey = 'start';
             const visitedPositions = new Set<string>(['start']);
-            
+
             // Act
             const result = (service as any).shouldSkipPosition(currentKey, startKey, visitedPositions);
-            
+
             // Assert
             expect(result).toBe(false);
         });
-        
+
         it('should return false when position is not visited', () => {
             // Arrange
             const currentKey = 'current';
             const startKey = 'start';
             const visitedPositions = new Set<string>(['other']);
-            
+
             // Act
             const result = (service as any).shouldSkipPosition(currentKey, startKey, visitedPositions);
-            
+
             // Assert
             expect(result).toBe(false);
         });
     });
-    
+
     describe('getDirections', () => {
         it('should return the four cardinal directions', () => {
             // Act
             const directions = (service as any).getDirections();
-            
+
             // Assert
             expect(directions).toEqual([
                 { row: -1, col: 0 }, // Up
-                { row: 0, col: 1 },  // Right
-                { row: 1, col: 0 },  // Down
+                { row: 0, col: 1 }, // Right
+                { row: 1, col: 0 }, // Down
                 { row: 0, col: -1 }, // Left
             ]);
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(directions.length).toBe(4);
         });
     });
@@ -1346,17 +1347,17 @@ describe('PathFindingAlgorithmService', () => {
                 objects: mockObjects,
                 otherPlayers: [],
             };
-            
+
             pathAnalyzer.isSamePosition.mockReturnValue(true);
-            
+
             // Act
             const result = (service as any).isPathValid(params);
-            
+
             // Assert
             expect(result).toBe(true);
             expect(pathAnalyzer.isSamePosition).toHaveBeenCalledWith(mockStart, mockStart);
         });
-        
+
         it('should return false when destination is occupied by a player', () => {
             // Arrange
             const params = {
@@ -1366,19 +1367,19 @@ describe('PathFindingAlgorithmService', () => {
                 objects: mockObjects,
                 otherPlayers: [mockPlayer],
             };
-            
+
             pathAnalyzer.isSamePosition.mockReturnValue(false);
             pathAnalyzer.isPositionOccupiedByPlayer.mockReturnValue(true);
-            
+
             // Act
             const result = (service as any).isPathValid(params);
-            
+
             // Assert
             expect(result).toBe(false);
             expect(pathAnalyzer.isSamePosition).toHaveBeenCalledWith(mockStart, mockDestination);
             expect(pathAnalyzer.isPositionOccupiedByPlayer).toHaveBeenCalledWith(mockDestination, [mockPlayer]);
         });
-        
+
         it('should return true when path is valid', () => {
             // Arrange
             const params = {
@@ -1388,20 +1389,20 @@ describe('PathFindingAlgorithmService', () => {
                 objects: mockObjects,
                 otherPlayers: [],
             };
-            
+
             pathAnalyzer.isSamePosition.mockReturnValue(false);
             pathAnalyzer.isPositionOccupiedByPlayer.mockReturnValue(false);
-            
+
             // Act
             const result = (service as any).isPathValid(params);
-            
+
             // Assert
             expect(result).toBe(true);
             expect(pathAnalyzer.isSamePosition).toHaveBeenCalledWith(mockStart, mockDestination);
             expect(pathAnalyzer.isPositionOccupiedByPlayer).toHaveBeenCalledWith(mockDestination, []);
         });
     });
-    
+
     describe('finalizePathResult', () => {
         it('should return empty path and infinite cost when path is not found', () => {
             // Arrange
@@ -1417,19 +1418,19 @@ describe('PathFindingAlgorithmService', () => {
                 },
                 terrain: mockTerrain,
             };
-            
+
             // Act
             const result = (service as any).finalizePathResult(params);
-            
+
             // Assert
             expect(result).toEqual({ path: [], cost: Infinity });
         });
-        
+
         it('should reconstruct path and calculate cost when path is found', () => {
             // Arrange
             const reconstructedPath = [mockStart, { row: 1, col: 1 }, mockDestination];
             const computedCost = 3;
-            
+
             const params = {
                 found: true,
                 start: mockStart,
@@ -1442,17 +1443,15 @@ describe('PathFindingAlgorithmService', () => {
                 },
                 terrain: mockTerrain,
             };
-            
+
             // Mock the private methods
-            const reconstructPathSpy = jest.spyOn(service as any, 'reconstructPath')
-                .mockReturnValue(reconstructedPath);
-                
-            const calculatePathCostSpy = jest.spyOn(service as any, 'calculatePathCost')
-                .mockReturnValue(computedCost);
-            
+            const reconstructPathSpy = jest.spyOn(service as any, 'reconstructPath').mockReturnValue(reconstructedPath);
+
+            const calculatePathCostSpy = jest.spyOn(service as any, 'calculatePathCost').mockReturnValue(computedCost);
+
             // Act
             const result = (service as any).finalizePathResult(params);
-            
+
             // Assert
             expect(result).toEqual({ path: reconstructedPath, cost: computedCost });
             expect(reconstructPathSpy).toHaveBeenCalledWith({
@@ -1471,15 +1470,15 @@ describe('PathFindingAlgorithmService', () => {
                 terrain: mockTerrain,
                 objects: mockObjects,
             };
-            
+
             const mockObjectMap = new Map<string, WorldObject>();
             mockObjectMap.set('0,0', mockObjects[0]);
-            
+
             pathAnalyzer.createObjectMap.mockReturnValue(mockObjectMap);
-            
+
             // Act
             const result = (service as any).initializeTerrainContext(params);
-            
+
             // Assert
             expect(result).toEqual({
                 terrain: params.terrain,
@@ -1500,12 +1499,12 @@ describe('PathFindingAlgorithmService', () => {
                     objects: mockObjects,
                 },
             };
-            
+
             pathAnalyzer.getPositionKey.mockReturnValue('0,0');
-            
+
             // Act
             const result = (service as any).initializePathfindingData(params);
-            
+
             // Assert
             expect(result.visitedPositions).toBeInstanceOf(Set);
             expect(result.costToReach).toBeInstanceOf(Map);
@@ -1572,10 +1571,10 @@ describe('PathFindingAlgorithmService', () => {
     describe('Additional private function tests', () => {
         it('should test any remaining private functions for coverage', () => {
             // Directly test any functions that aren't being covered by other tests
-            
+
             // Test any remaining private methods directly
             const service1 = new PathFindingAlgorithmService(pathAnalyzer);
-            
+
             // Check if private methods exist
             expect(typeof (service1 as any).validateAndAddNeighbor).toBe('function');
             expect(typeof (service1 as any).updateNeighborCost).toBe('function');

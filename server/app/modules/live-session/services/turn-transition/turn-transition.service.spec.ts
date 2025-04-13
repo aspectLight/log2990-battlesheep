@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
 import { GameTurnEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
@@ -224,9 +225,9 @@ describe('TurnTransitionService', () => {
             };
 
             jest.spyOn(sessionOrchestrator, 'getSession')
-                .mockReturnValueOnce(sessionWithNoNextPlayer)  // First call in advanceToNextPlayer
+                .mockReturnValueOnce(sessionWithNoNextPlayer) // First call in advanceToNextPlayer
                 .mockReturnValueOnce(sessionWithNoNextPlayer); // Second call in executePlayerTurnChange
-            
+
             // Modify updateSession to ensure nextPlayerId stays null
             jest.spyOn(sessionOrchestrator, 'updateSession').mockImplementationOnce((channelId, updateFn) => {
                 updateFn(sessionWithNoNextPlayer);
@@ -242,9 +243,7 @@ describe('TurnTransitionService', () => {
             expect(result).toBe(true);
 
             // Verify NextPlayerChanged event was NOT emitted since nextPlayerId is null
-            const nextPlayerChangedCalls = jest.mocked(eventBus.emit).mock.calls.filter(
-                call => call[0] === GameTurnEventType.NextPlayerChanged
-            );
+            const nextPlayerChangedCalls = jest.mocked(eventBus.emit).mock.calls.filter((call) => call[0] === GameTurnEventType.NextPlayerChanged);
             expect(nextPlayerChangedCalls.length).toBe(0);
         });
 
@@ -261,7 +260,7 @@ describe('TurnTransitionService', () => {
             jest.spyOn(sessionOrchestrator, 'getSession')
                 .mockReturnValueOnce(sessionWithUndefinedNextPlayer)
                 .mockReturnValueOnce(sessionWithUndefinedNextPlayer);
-            
+
             // Modify updateSession to ensure nextPlayerId stays undefined
             jest.spyOn(sessionOrchestrator, 'updateSession').mockImplementationOnce((channelId, updateFn) => {
                 updateFn(sessionWithUndefinedNextPlayer);
@@ -277,9 +276,7 @@ describe('TurnTransitionService', () => {
             expect(result).toBe(true);
 
             // Verify NextPlayerChanged event was NOT emitted since nextPlayerId is undefined
-            const nextPlayerChangedCalls = jest.mocked(eventBus.emit).mock.calls.filter(
-                call => call[0] === GameTurnEventType.NextPlayerChanged
-            );
+            const nextPlayerChangedCalls = jest.mocked(eventBus.emit).mock.calls.filter((call) => call[0] === GameTurnEventType.NextPlayerChanged);
             expect(nextPlayerChangedCalls.length).toBe(0);
         });
 
@@ -413,8 +410,8 @@ describe('TurnTransitionService', () => {
                 ...createMockSession(),
                 participants: [
                     createMockPlayer(mockCurrentPlayerId, true), // Abandoned
-                    createMockPlayer(mockNextPlayerId, true),    // Abandoned
-                    createMockPlayer(mockThirdPlayerId, true),   // Abandoned
+                    createMockPlayer(mockNextPlayerId, true), // Abandoned
+                    createMockPlayer(mockThirdPlayerId, true), // Abandoned
                 ],
             };
 
@@ -638,25 +635,24 @@ describe('TurnTransitionService', () => {
                 ...createMockSession(),
                 state: {
                     ...createMockSession().state,
-                    nextPlayerId: '',  // Empty string should be treated as falsy
+                    nextPlayerId: '', // Empty string should be treated as falsy
                 },
             };
 
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(sessionWithNoNextPlayer);
-            
+
             // Need to mock updateNextPlayer to avoid it emitting a next player event
             jest.spyOn(service, 'updateNextPlayer').mockImplementation(() => false);
-            
+
             // Clear mocks before the test to avoid counting previous calls
             jest.clearAllMocks();
-            
+
             // Call private method
             (service as any).executePlayerTurnChange(mockChannelId, mockNextPlayerId);
 
             // Get all emitted events for NextPlayerChanged type only
-            const nextPlayerChangedEvents = jest.mocked(eventBus.emit).mock.calls
-                .filter(call => call[0] === GameTurnEventType.NextPlayerChanged);
-            
+            const nextPlayerChangedEvents = jest.mocked(eventBus.emit).mock.calls.filter((call) => call[0] === GameTurnEventType.NextPlayerChanged);
+
             // Should not have any NextPlayerChanged events since we mocked updateNextPlayer to return false,
             // and the nextPlayerId in the session is an empty string (falsy)
             expect(nextPlayerChangedEvents.length).toBe(0);

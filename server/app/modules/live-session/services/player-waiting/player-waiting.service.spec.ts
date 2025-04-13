@@ -583,10 +583,10 @@ describe('PlayerWaitingService', () => {
             // Create a lobby with players that don't include our target player
             const mockLobby = createMockLobby([{ id: 'different-id' }]);
             sessionRegistryMock.getAllSessions.mockReturnValue([mockLobby]);
-            
+
             // This should trigger line 113 where playerIndex === -1
             const result = (service as any).validateCharacterCreation(mockCharacterParams);
-            
+
             expect(result).toBe(false);
         });
 
@@ -594,13 +594,13 @@ describe('PlayerWaitingService', () => {
             // Create a lobby with players that don't include our target player
             const mockLobby = createMockLobby([{ id: 'different-id' }]);
             sessionRegistryMock.getAllSessions.mockReturnValue([mockLobby]);
-            
+
             // This test specifically targets line 113 where playerIndex === -1
             const params = { ...mockCharacterParams, playerId: 'nonexistent-id' };
-            
+
             // Call the actual method we want to test
             const result = (service as any).validateCharacterCreation(params);
-            
+
             expect(result).toBe(false);
         });
     });
@@ -643,12 +643,12 @@ describe('PlayerWaitingService', () => {
 
         it('should release avatar when name reservation fails', () => {
             const mockLobby = createMockLobby([mockBasicParticipant]);
-            
+
             // Force nameReserved to be false to hit line 137
             nameManagerMock.reserveName.mockReturnValue(false);
-            
+
             const result = (service as any).performCharacterCreation(mockCharacterParams, mockLobby);
-            
+
             // This should explicitly test the !nameReserved condition in Line 137
             expect(result).toBe(false);
             expect(avatarManagerMock.releaseAvatar).toHaveBeenCalledWith(mockChannelId, mockAvatar);
@@ -658,13 +658,13 @@ describe('PlayerWaitingService', () => {
         it('should properly test nameReserved = false condition', () => {
             // Set up a mock lobby with the basic participant
             const mockLobby = createMockLobby([mockBasicParticipant]);
-            
+
             // Ensure nameReserved is false to hit line 155 (!nameReserved condition)
             nameManagerMock.reserveName.mockReturnValueOnce(false);
-            
+
             // Call the method directly to test the specific condition
             const result = (service as any).performCharacterCreation(mockCharacterParams, mockLobby);
-            
+
             // Verify the expected behavior when nameReserved is false
             expect(result).toBe(false);
             expect(avatarManagerMock.releaseAvatar).toHaveBeenCalledWith(mockChannelId, mockAvatar);
@@ -740,7 +740,7 @@ describe('PlayerWaitingService', () => {
         it('should correctly identify complete participants for resource cleanup', () => {
             // Create a lobby with exactly one basic and one complete participant
             const basicParticipant = { id: 'basic-id' };
-            const completeParticipant = { 
+            const completeParticipant = {
                 id: 'complete-id',
                 name: 'Complete Player',
                 avatar: Avatar.BlueArcher,
@@ -750,18 +750,18 @@ describe('PlayerWaitingService', () => {
                     [Attribute.Defense]: 5,
                     [Attribute.Health]: 100,
                     [Attribute.Speed]: 8,
-                }
+                },
             };
-            
+
             const mockLobby = createMockLobby([basicParticipant, completeParticipant]);
-            
+
             // Set up isCompleteParticipant to specifically identify only the complete participant
             // This is important for hitting line 207 isCompleteParticipant(player) condition
             isCompleteParticipantMock.mockImplementation((p) => p.id === 'complete-id');
-            
+
             // Call the method directly
             const result = (service as any).handleHostRemoval(mockLobby);
-            
+
             // Verify resources are released only for the complete participant
             expect(result).toBe(true);
             expect(avatarManagerMock.releaseAvatar).toHaveBeenCalledTimes(1);
@@ -780,40 +780,40 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
     let sessionRegistryMock: jest.Mocked<SessionRegistryService>;
     let lobbyManagementMock: jest.Mocked<LobbyManagementService>;
     let isCompleteParticipantMock: jest.SpyInstance;
-    
+
     // Test constants
     const mockChannelId = 'test-channel-id';
     const mockPlayerId = 'test-player-id';
     const mockAvatar = Avatar.BlueArcher;
-    
+
     beforeEach(async () => {
         // Create mock for isCompleteParticipant
         isCompleteParticipantMock = jest.spyOn(participantCompletionGuard, 'isCompleteParticipant');
-        
+
         // Set default behavior
         isCompleteParticipantMock.mockImplementation((player) => 'name' in player && 'avatar' in player);
-        
+
         // Create mocks for services
         avatarManagerMock = {
             releaseAvatar: jest.fn().mockReturnValue(true),
         } as unknown as jest.Mocked<AvatarManagerService>;
-        
+
         nameManagerMock = {
             suggestUniqueName: jest.fn().mockImplementation((_, name) => name),
             reserveName: jest.fn().mockReturnValue(true),
             releaseName: jest.fn().mockReturnValue(true),
         } as unknown as jest.Mocked<NameManagerService>;
-        
+
         sessionRegistryMock = {
             getSession: jest.fn(),
             getAllSessions: jest.fn().mockReturnValue([]),
             deleteSession: jest.fn().mockReturnValue(true),
         } as unknown as jest.Mocked<SessionRegistryService>;
-        
+
         lobbyManagementMock = {
             emitRoomLockChanged: jest.fn(),
         } as unknown as jest.Mocked<LobbyManagementService>;
-        
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 PlayerWaitingService,
@@ -823,10 +823,10 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
                 { provide: LobbyManagementService, useValue: lobbyManagementMock },
             ],
         }).compile();
-        
+
         service = module.get<PlayerWaitingService>(PlayerWaitingService);
     });
-    
+
     // Test for Line 113: playerIndex === -1 in validateCharacterCreation
     it('should test Line 113: playerIndex === -1 in validateCharacterCreation', () => {
         // Create a mock lobby where playerId won't be found
@@ -836,12 +836,12 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
             gameTemplateId: 'test-template',
             maxPlayers: 4,
             isLocked: false,
-            players: [{ id: 'different-id' }]
+            players: [{ id: 'different-id' }],
         };
-        
+
         // Ensure findPlayerLobby returns our mock lobby
         sessionRegistryMock.getAllSessions.mockReturnValue([lobby]);
-        
+
         // When we call the private validateCharacterCreation method with a non-existent player ID
         // it should return false when hitting the playerIndex === -1 condition
         const params = {
@@ -853,16 +853,16 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 5,
                 [Attribute.Health]: 100,
-                [Attribute.Speed]: 8
-            }
+                [Attribute.Speed]: 8,
+            },
         };
-        
+
         const result = (service as any).validateCharacterCreation(params);
-        
+
         // The validate method should return false due to Line 113: if (playerIndex === -1)
         expect(result).toBe(false);
     });
-    
+
     // Test for Line 155: !nameReserved in performCharacterCreation
     it('should test Line 155: !nameReserved in performCharacterCreation', () => {
         // Create a mock lobby with the player
@@ -872,12 +872,12 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
             gameTemplateId: 'test-template',
             maxPlayers: 4,
             isLocked: false,
-            players: [{ id: mockPlayerId }]
+            players: [{ id: mockPlayerId }],
         };
-        
+
         // Force nameManager.reserveName to return false
         nameManagerMock.reserveName.mockReturnValue(false);
-        
+
         // Parameters for character creation
         const params = {
             playerId: mockPlayerId,
@@ -888,18 +888,18 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 5,
                 [Attribute.Health]: 100,
-                [Attribute.Speed]: 8
-            }
+                [Attribute.Speed]: 8,
+            },
         };
-        
+
         // When we call performCharacterCreation, it should hit line 155 (!nameReserved)
         const result = (service as any).performCharacterCreation(params, lobby);
-        
+
         // Expect the method to return false and release the avatar
         expect(result).toBe(false);
         expect(avatarManagerMock.releaseAvatar).toHaveBeenCalledWith(mockChannelId, mockAvatar);
     });
-    
+
     // Test for Line 207: if (isCompleteParticipant(player)) in handleHostRemoval
     it('should test Line 207: isCompleteParticipant check in handleHostRemoval', () => {
         // Create a mock lobby with both complete and basic players
@@ -913,25 +913,25 @@ describe('PlayerWaitingService Targeted Line Coverage', () => {
                 [Attribute.Attack]: 10,
                 [Attribute.Defense]: 5,
                 [Attribute.Health]: 100,
-                [Attribute.Speed]: 8
-            }
+                [Attribute.Speed]: 8,
+            },
         };
-        
+
         const lobby = {
             channelId: mockChannelId,
             hostId: 'host-id',
             gameTemplateId: 'test-template',
             maxPlayers: 4,
             isLocked: false,
-            players: [basicPlayer, completePlayer]
+            players: [basicPlayer, completePlayer],
         };
-        
+
         // Configure isCompleteParticipant to return true only for completePlayer
         isCompleteParticipantMock.mockImplementation((p) => p.id === 'complete-id');
-        
+
         // Call handleHostRemoval directly
         const result = (service as any).handleHostRemoval(lobby);
-        
+
         // Verify it processed both players but only released resources for the complete one
         expect(result).toBe(true);
         expect(isCompleteParticipantMock).toHaveBeenCalledTimes(2); // Called for both players

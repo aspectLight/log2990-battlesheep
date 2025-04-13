@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 
@@ -37,13 +38,13 @@ fdescribe('PlayerInventoryDropService', () => {
             [Attribute.Health]: 10,
             [Attribute.Speed]: 5,
             [Attribute.Attack]: 3,
-            [Attribute.Defense]: 2
+            [Attribute.Defense]: 2,
         },
         maxAttributes: {
             [Attribute.Health]: 10,
             [Attribute.Speed]: 5,
             [Attribute.Attack]: 3,
-            [Attribute.Defense]: 2
+            [Attribute.Defense]: 2,
         },
         avatar: Avatar.BlueWarrior,
         attributeModifier: Attribute.Health,
@@ -54,12 +55,14 @@ fdescribe('PlayerInventoryDropService', () => {
         actionsPerRound: 3,
     };
 
-    // Mock terrain 
+    // Mock terrain
     const createMockTerrain = (): TerrainTile[][] => {
         const terrain: TerrainTile[][] = [];
-        
+
+        // eslint-disable-next-line @typescript-eslint/no-magic-numbers
         for (let i = 0; i < 10; i++) {
             const row: TerrainTile[] = [];
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             for (let j = 0; j < 10; j++) {
                 // Create default floor tiles
                 const tile: TerrainTile = {
@@ -83,7 +86,7 @@ fdescribe('PlayerInventoryDropService', () => {
             position: { row: 8, col: 9 },
             doorState: DoorState.Open,
         };
-        
+
         return terrain;
     };
 
@@ -135,10 +138,10 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should initialize event listeners on module init', () => {
             // Arrange
             const setupEventListenersSpy = jest.spyOn(service as any, 'setupEventListeners');
-            
+
             // Act
             service.onModuleInit();
-            
+
             // Assert
             expect(setupEventListenersSpy).toHaveBeenCalled();
         });
@@ -146,74 +149,70 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should setup event listeners for player abandonment and combat ended events', () => {
             // Act
             (service as any).setupEventListeners();
-            
+
             // Assert
             expect(eventBus.on).toHaveBeenCalledTimes(2);
-            expect(eventBus.on).toHaveBeenCalledWith(
-                PlayerAbandonmentType.PlayerAbandoned,
-                expect.any(Function),
-                'player-inventory-drop-service'
-            );
-            expect(eventBus.on).toHaveBeenCalledWith(
-                CombatEventType.CombatEnded,
-                expect.any(Function),
-                'player-inventory-drop-service'
-            );
+            expect(eventBus.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function), 'player-inventory-drop-service');
+            expect(eventBus.on).toHaveBeenCalledWith(CombatEventType.CombatEnded, expect.any(Function), 'player-inventory-drop-service');
         });
 
         it('should unsubscribe all when module is destroyed', () => {
             // Act
             service.onModuleDestroy();
-            
+
             // Assert
             expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('player-inventory-drop-service');
         });
 
         it('should call handlePlayerAbandoned when PlayerAbandoned event is triggered', () => {
             // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const handlePlayerAbandonedSpy = jest.spyOn(service as any, 'handlePlayerAbandoned').mockImplementation(() => {});
             let eventHandler: (event: PlayerAbandonedEvent) => void;
-            
-            jest.spyOn(eventBus, 'on').mockImplementation((eventType, handler, subscriberId) => {
+
+            // eslint-disable-next-line no-unused-vars
+            jest.spyOn(eventBus, 'on').mockImplementation((eventType, handler, _subscriberId) => {
                 if (eventType === PlayerAbandonmentType.PlayerAbandoned) {
                     eventHandler = handler;
                 }
                 return mockSubscription;
             });
-            
+
             // Setup event listeners
             (service as any).setupEventListeners();
-            
+
             // Create a mock event
             const mockEvent: PlayerAbandonedEvent = {
                 type: PlayerAbandonmentType.PlayerAbandoned,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                isCurrentTurnPlayer: false
+                isCurrentTurnPlayer: false,
             };
-            
+
             // Act - Simulate event being triggered
             eventHandler(mockEvent);
-            
+
             // Assert
             expect(handlePlayerAbandonedSpy).toHaveBeenCalledWith(mockEvent);
         });
 
         it('should call handleCombatEnded when CombatEnded event is triggered', () => {
             // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const handleCombatEndedSpy = jest.spyOn(service as any, 'handleCombatEnded').mockImplementation(() => {});
             let eventHandler: (event: CombatEndedEvent) => void;
-            
-            jest.spyOn(eventBus, 'on').mockImplementation((eventType, handler, subscriberId) => {
+
+            // eslint-disable-next-line no-unused-vars
+            jest.spyOn(eventBus, 'on').mockImplementation((eventType, handler, _subscriberId) => {
                 if (eventType === CombatEventType.CombatEnded) {
                     eventHandler = handler;
                 }
                 return mockSubscription;
             });
-            
+
             // Setup event listeners
             (service as any).setupEventListeners();
-            
+
             // Create a mock event
             const mockEvent: CombatEndedEvent = {
                 type: CombatEventType.CombatEnded,
@@ -222,12 +221,12 @@ fdescribe('PlayerInventoryDropService', () => {
                 loserId: mockPlayerId,
                 winnerId: 'winner123',
                 attackerId: 'attacker123',
-                defenderId: mockPlayerId
+                defenderId: mockPlayerId,
             };
-            
+
             // Act - Simulate event being triggered
             eventHandler(mockEvent);
-            
+
             // Assert
             expect(handleCombatEndedSpy).toHaveBeenCalledWith(mockEvent);
         });
@@ -240,14 +239,14 @@ fdescribe('PlayerInventoryDropService', () => {
                 type: PlayerAbandonmentType.PlayerAbandoned,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                isCurrentTurnPlayer: false
+                isCurrentTurnPlayer: false,
             };
             jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
             const dropInventorySpy = jest.spyOn(service as any, 'dropPlayerInventory');
 
             // Act
             (service as any).handlePlayerAbandoned(abandonedEvent);
-            
+
             // Assert
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(dropInventorySpy).not.toHaveBeenCalled();
@@ -259,7 +258,7 @@ fdescribe('PlayerInventoryDropService', () => {
                 type: PlayerAbandonmentType.PlayerAbandoned,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                isCurrentTurnPlayer: false
+                isCurrentTurnPlayer: false,
             };
             const playerWithEmptyInventory = { ...mockPlayer, inventory: [] };
             jest.spyOn(playerManager, 'getPlayer').mockReturnValue(playerWithEmptyInventory as any);
@@ -267,7 +266,7 @@ fdescribe('PlayerInventoryDropService', () => {
 
             // Act
             (service as any).handlePlayerAbandoned(abandonedEvent);
-            
+
             // Assert
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(dropInventorySpy).not.toHaveBeenCalled();
@@ -279,14 +278,15 @@ fdescribe('PlayerInventoryDropService', () => {
                 type: PlayerAbandonmentType.PlayerAbandoned,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                isCurrentTurnPlayer: true
+                isCurrentTurnPlayer: true,
             };
             jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const dropInventorySpy = jest.spyOn(service as any, 'dropPlayerInventory').mockImplementation(() => {});
 
             // Act
             (service as any).handlePlayerAbandoned(abandonedEvent);
-            
+
             // Assert
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(dropInventorySpy).toHaveBeenCalledWith(mockChannelId, mockPlayer);
@@ -303,13 +303,13 @@ fdescribe('PlayerInventoryDropService', () => {
                 loserId: mockPlayerId,
                 winnerId: 'player456',
                 attackerId: 'player456',
-                defenderId: mockPlayerId
+                defenderId: mockPlayerId,
             };
             const dropInventorySpy = jest.spyOn(service as any, 'dropPlayerInventory');
 
             // Act
             (service as any).handleCombatEnded(combatEndedEvent);
-            
+
             // Assert
             expect(dropInventorySpy).not.toHaveBeenCalled();
         });
@@ -323,14 +323,14 @@ fdescribe('PlayerInventoryDropService', () => {
                 loserId: mockPlayerId,
                 winnerId: 'player456',
                 attackerId: 'player456',
-                defenderId: mockPlayerId
+                defenderId: mockPlayerId,
             };
             jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
             const dropInventorySpy = jest.spyOn(service as any, 'dropPlayerInventory');
 
             // Act
             (service as any).handleCombatEnded(combatEndedEvent);
-            
+
             // Assert
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(dropInventorySpy).not.toHaveBeenCalled();
@@ -345,7 +345,7 @@ fdescribe('PlayerInventoryDropService', () => {
                 loserId: mockPlayerId,
                 winnerId: 'player456',
                 attackerId: 'player456',
-                defenderId: mockPlayerId
+                defenderId: mockPlayerId,
             };
             const playerWithEmptyInventory = { ...mockPlayer, inventory: [] };
             jest.spyOn(playerManager, 'getPlayer').mockReturnValue(playerWithEmptyInventory as any);
@@ -353,7 +353,7 @@ fdescribe('PlayerInventoryDropService', () => {
 
             // Act
             (service as any).handleCombatEnded(combatEndedEvent);
-            
+
             // Assert
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(dropInventorySpy).not.toHaveBeenCalled();
@@ -368,14 +368,15 @@ fdescribe('PlayerInventoryDropService', () => {
                 loserId: mockPlayerId,
                 winnerId: 'player456',
                 attackerId: 'player456',
-                defenderId: mockPlayerId
+                defenderId: mockPlayerId,
             };
             jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const dropInventorySpy = jest.spyOn(service as any, 'dropPlayerInventory').mockImplementation(() => {});
 
             // Act
             (service as any).handleCombatEnded(combatEndedEvent);
-            
+
             // Assert
             expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(dropInventorySpy).toHaveBeenCalledWith(mockChannelId, mockPlayer);
@@ -387,10 +388,10 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
             const findValidPositionSpy = jest.spyOn(service as any, 'findValidPositionForItem');
-            
+
             // Act
             (service as any).dropPlayerInventory(mockChannelId, mockPlayer as any);
-            
+
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(findValidPositionSpy).not.toHaveBeenCalled();
@@ -401,10 +402,10 @@ fdescribe('PlayerInventoryDropService', () => {
             const playerWithEmptyInventory = { ...mockPlayer, inventory: [] };
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession as any);
             const findValidPositionSpy = jest.spyOn(service as any, 'findValidPositionForItem');
-            
+
             // Act
             (service as any).dropPlayerInventory(mockChannelId, playerWithEmptyInventory as any);
-            
+
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(findValidPositionSpy).not.toHaveBeenCalled();
@@ -415,11 +416,12 @@ fdescribe('PlayerInventoryDropService', () => {
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession as any);
             const validPosition = { row: 6, col: 6 };
             const findValidPositionSpy = jest.spyOn(service as any, 'findValidPositionForItem').mockReturnValue(validPosition);
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const addItemToWorldSpy = jest.spyOn(service as any, 'addItemToWorld').mockImplementation(() => {});
-            
+
             // Act
             (service as any).dropPlayerInventory(mockChannelId, mockPlayer as any);
-            
+
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(findValidPositionSpy).toHaveBeenCalledTimes(2); // For both items in the inventory
@@ -433,21 +435,20 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession as any);
             // The mock should return null but still be called for each item in the inventory
-            const findValidPositionSpy = jest.spyOn(service as any, 'findValidPositionForItem')
-                .mockReturnValue(null);
-            const addItemToWorldSpy = jest.spyOn(service as any, 'addItemToWorld')
-                .mockImplementation(() => {});
-            
+            const findValidPositionSpy = jest.spyOn(service as any, 'findValidPositionForItem').mockReturnValue(null);
+            // eslint-disable-next-line @typescript-eslint/no-empty-function
+            const addItemToWorldSpy = jest.spyOn(service as any, 'addItemToWorld').mockImplementation(() => {});
+
             // Create a test player with a known inventory of 2 items
-            const testPlayer = { 
+            const testPlayer = {
                 ...mockPlayer,
                 inventory: [ItemType.Potion, ItemType.Bone],
-                id: mockPlayerId
+                id: mockPlayerId,
             };
-            
+
             // Act
             (service as any).dropPlayerInventory(mockChannelId, testPlayer as any);
-            
+
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(findValidPositionSpy).toHaveBeenCalledTimes(2);
@@ -461,10 +462,10 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
             const isValidPositionSpy = jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(true);
-            
+
             // Act
             const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(isValidPositionSpy).toHaveBeenCalledWith(startPos, mockSession.worldMap.terrain, []);
             expect(result).toEqual(startPos);
@@ -474,22 +475,20 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
             const validPos = { row: 1, col: 2 };
-            
-            jest.spyOn(service as any, 'isValidPositionForItem')
-                .mockImplementation((pos) => {
-                    const coordinate = pos as GridCoordinate;
-                    if (coordinate.row === validPos.row && coordinate.col === validPos.col) {
-                        return true;
-                    }
-                    return false;
-                });
-            
-            const getPositionsInRadiusSpy = jest.spyOn(service as any, 'getPositionsInRadius')
-                .mockReturnValue([validPos]);
-            
+
+            jest.spyOn(service as any, 'isValidPositionForItem').mockImplementation((pos) => {
+                const coordinate = pos as GridCoordinate;
+                if (coordinate.row === validPos.row && coordinate.col === validPos.col) {
+                    return true;
+                }
+                return false;
+            });
+
+            const getPositionsInRadiusSpy = jest.spyOn(service as any, 'getPositionsInRadius').mockReturnValue([validPos]);
+
             // Act
             const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(getPositionsInRadiusSpy).toHaveBeenCalledWith(startPos, 1);
             expect(result).toEqual(validPos);
@@ -498,27 +497,26 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should increase search radius until valid position found', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
-            
+
             // Mock no valid position in first radius, valid in second
             jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(false);
-            
+
             jest.spyOn(service as any, 'getPositionsInRadius')
                 .mockImplementationOnce(() => [{ row: 1, col: 2 }])
                 .mockImplementationOnce(() => [{ row: 2, col: 2 }]);
-            
+
             // Only position in radius 2 is valid
-            jest.spyOn(service as any, 'isValidPositionForItem')
-                .mockImplementation((pos) => {
-                    const coordinate = pos as GridCoordinate;
-                    if (coordinate.row === 2 && coordinate.col === 2) {
-                        return true;
-                    }
-                    return false;
-                });
-            
+            jest.spyOn(service as any, 'isValidPositionForItem').mockImplementation((pos) => {
+                const coordinate = pos as GridCoordinate;
+                if (coordinate.row === 2 && coordinate.col === 2) {
+                    return true;
+                }
+                return false;
+            });
+
             // Act
             const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(result).toEqual({ row: 2, col: 2 });
         });
@@ -526,16 +524,16 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return null when no valid position found within max radius', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
-            
+
             // Mock that no position is valid
             jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(false);
-            
+
             // Mock empty array for simplicity
             jest.spyOn(service as any, 'getPositionsInRadius').mockReturnValue([]);
-            
+
             // Act
             const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(result).toBeNull();
         });
@@ -546,10 +544,10 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const outOfBoundsPos = { row: -1, col: 5 };
             const terrain = mockSession.worldMap.terrain;
-            
+
             // Act
             const result = (service as any).isValidPositionForItem(outOfBoundsPos, terrain, []);
-            
+
             // Assert
             expect(result).toBe(false);
         });
@@ -557,13 +555,11 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return false if position already has an item', () => {
             // Arrange
             const position = { row: 2, col: 2 };
-            const objects = [
-                { position: { row: 2, col: 2 }, type: ItemType.Potion }
-            ];
-            
+            const objects = [{ position: { row: 2, col: 2 }, type: ItemType.Potion }];
+
             // Act
             const result = (service as any).isValidPositionForItem(position, mockSession.worldMap.terrain, objects);
-            
+
             // Assert
             expect(result).toBe(false);
         });
@@ -571,10 +567,10 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return false for wall tiles', () => {
             // Arrange
             const wallPosition = { row: 7, col: 7 }; // This is a wall in our mock terrain
-            
+
             // Act
             const result = (service as any).isValidPositionForItem(wallPosition, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(result).toBe(false);
         });
@@ -582,10 +578,10 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return false for closed door tiles', () => {
             // Arrange
             const closedDoorPosition = { row: 8, col: 8 }; // This is a closed door in our mock terrain
-            
+
             // Act
             const result = (service as any).isValidPositionForItem(closedDoorPosition, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(result).toBe(false);
         });
@@ -593,10 +589,10 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return true for open door tiles', () => {
             // Arrange
             const openDoorPosition = { row: 8, col: 9 }; // This is an open door in our mock terrain
-            
+
             // Act
             const result = (service as any).isValidPositionForItem(openDoorPosition, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(result).toBe(true);
         });
@@ -604,10 +600,10 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return true for floor tiles with no items', () => {
             // Arrange
             const floorPosition = { row: 3, col: 3 }; // Regular floor in our mock terrain
-            
+
             // Act
             const result = (service as any).isValidPositionForItem(floorPosition, mockSession.worldMap.terrain, []);
-            
+
             // Assert
             expect(result).toBe(true);
         });
@@ -618,7 +614,7 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const center = { row: 5, col: 5 };
             const radius = 1;
-            
+
             // Expected positions in order of distance (Manhattan distance)
             const expected = [
                 { row: 4, col: 5 }, // top
@@ -626,10 +622,10 @@ fdescribe('PlayerInventoryDropService', () => {
                 { row: 5, col: 6 }, // right
                 { row: 6, col: 5 }, // bottom
             ];
-            
+
             // Act
             const result = (service as any).getPositionsInRadius(center, radius);
-            
+
             // Assert
             expect(result).toEqual(expected);
         });
@@ -638,14 +634,14 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const center = { row: 5, col: 5 };
             const radius = 2;
-            
+
             // Act
             const result = (service as any).getPositionsInRadius(center, radius);
-            
+
             // Assert
             // Should have positions with Manhattan distance ≤ 2
             expect(result.length).toBeGreaterThan(0);
-            
+
             // Check that positions are sorted by Manhattan distance
             let lastDistance = 0;
             for (const pos of result) {
@@ -654,9 +650,9 @@ fdescribe('PlayerInventoryDropService', () => {
                 expect(distance).toBeLessThanOrEqual(radius);
                 lastDistance = distance;
             }
-            
+
             // Check that center is not included
-            expect(result.some(p => p.row === center.row && p.col === center.col)).toBe(false);
+            expect(result.some((p) => p.row === center.row && p.col === center.col)).toBe(false);
         });
     });
 
@@ -665,10 +661,10 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
             const emitSpy = jest.spyOn(eventBus, 'emit');
-            
+
             // Act
             (service as any).addItemToWorld(mockChannelId, ItemType.Potion, mockPosition, mockPlayerId);
-            
+
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(emitSpy).not.toHaveBeenCalled();
@@ -678,36 +674,33 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const mockSessionData = {
                 worldMap: {
-                    objects: []
-                }
+                    objects: [],
+                },
             };
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSessionData as any);
             const emitSpy = jest.spyOn(eventBus, 'emit');
-            
+
             // Act
             (service as any).addItemToWorld(mockChannelId, ItemType.Potion, mockPosition, mockPlayerId);
-            
+
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(mockSessionData.worldMap.objects.length).toBe(1);
             expect(mockSessionData.worldMap.objects[0]).toEqual({
                 type: ItemType.Potion,
-                position: mockPosition
+                position: mockPosition,
             });
-            
-            expect(emitSpy).toHaveBeenCalledWith(
-                WorldGridEventType.BoardChanged,
-                {
-                    type: WorldGridEventType.BoardChanged,
-                    channelId: mockChannelId,
-                    operationType: BoardChangeOperation.Added,
-                    targetElement: {
-                        position: mockPosition,
-                        itemType: ItemType.Potion
-                    },
-                    playerId: mockPlayerId
-                }
-            );
+
+            expect(emitSpy).toHaveBeenCalledWith(WorldGridEventType.BoardChanged, {
+                type: WorldGridEventType.BoardChanged,
+                channelId: mockChannelId,
+                operationType: BoardChangeOperation.Added,
+                targetElement: {
+                    position: mockPosition,
+                    itemType: ItemType.Potion,
+                },
+                playerId: mockPlayerId,
+            });
         });
     });
-}); 
+});

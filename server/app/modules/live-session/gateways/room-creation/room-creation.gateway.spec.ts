@@ -1,4 +1,5 @@
-import * as ParticipantCompletionGuard from '@app/modules/live-session/guards/participant-completion.guard';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable max-lines */
 import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
 import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
@@ -25,6 +26,12 @@ import { RoomCreationGateway } from './room-creation.gateway';
 // Mock the validator
 jest.mock('@app/modules/live-session/validators/room-creation/room-creation.validator');
 
+// Mock the participant completion functions
+jest.mock('@app/modules/live-session/guards/participant-completion.guard', () => ({
+    countCompletedParticipants: jest.fn().mockReturnValue(2),
+    countPendingParticipants: jest.fn().mockReturnValue(1),
+}));
+
 describe('RoomCreationGateway', () => {
     let gateway: RoomCreationGateway;
     let sessionRegistry: SessionRegistryService;
@@ -37,7 +44,7 @@ describe('RoomCreationGateway', () => {
     const mockClient = {
         id: 'client-id',
         join: jest.fn(),
-    } as unknown as Socket;
+    } as any as Socket;
 
     // Mock Data
     const mockCreateRoomRequest: CreateRoomRequestDto = {
@@ -163,7 +170,7 @@ describe('RoomCreationGateway', () => {
         server = {
             to: jest.fn().mockReturnThis(),
             emit: jest.fn(),
-        } as unknown as Server;
+        } as any as Server;
 
         // Set private server property
         Object.defineProperty(gateway, 'server', {
@@ -178,6 +185,7 @@ describe('RoomCreationGateway', () => {
             reason: undefined,
         });
 
+        // Reset mocks
         jest.clearAllMocks();
     });
 
@@ -391,7 +399,6 @@ describe('RoomCreationGateway', () => {
 
             // Act
             const result: VerifyAccessCodeResponseDto = gateway.handleVerifyAccessCode(mockClient, mockVerifyAccessCodeRequest);
-
             // Assert
             expect(result.isValid).toBe(false);
             expect(result.reason).toBe(RoomFailureReason.RoomNotFound);
@@ -401,10 +408,10 @@ describe('RoomCreationGateway', () => {
             // Arrange
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
             // Mock validation result with isValid=true but no roomState
-            (RoomCreationValidator.validateAccessCode as jest.Mock).mockReturnValue({ 
+            (RoomCreationValidator.validateAccessCode as jest.Mock).mockReturnValue({
                 isValid: true,
                 reason: undefined,
-                roomState: undefined
+                roomState: undefined,
             });
 
             // Act
@@ -455,7 +462,7 @@ describe('RoomCreationGateway', () => {
             };
 
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobbyWithPlayers);
-            jest.spyOn(ParticipantCompletionGuard, 'countPendingParticipants').mockReturnValue(1);
+            // No need to mock the functions again here as they're already mocked in beforeEach
 
             // Mock the validator to return a specific player count
             (RoomCreationValidator.validateAccessCode as jest.Mock).mockReturnValue({
@@ -710,7 +717,7 @@ describe('RoomCreationGateway', () => {
             };
 
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobbyWithPlayers);
-            jest.spyOn(ParticipantCompletionGuard, 'countPendingParticipants').mockReturnValue(1);
+            // No need to mock the functions again here as they're already mocked in beforeEach
 
             // Act
             const result = (gateway as any).buildRoomInfo(roomId, playerCount, maxPlayers, isLocked);
@@ -734,7 +741,7 @@ describe('RoomCreationGateway', () => {
             const isLocked = false;
 
             jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
-            jest.spyOn(ParticipantCompletionGuard, 'countPendingParticipants').mockReturnValue(0);
+            // No need to mock the functions again here as they're already mocked in beforeEach
 
             // Act
             const result = (gateway as any).buildRoomInfo(roomId, playerCount, maxPlayers, isLocked);

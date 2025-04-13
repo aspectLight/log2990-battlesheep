@@ -172,34 +172,34 @@ describe('EventBusService', () => {
             const eventType = TimerEventType.TimerUpdated;
             const subscriptionKey = 'edge-case-key';
             const handler = jest.fn();
-            
+
             // Setup: Create a subscription with our key
             service.on(eventType, handler, subscriptionKey);
-            
+
             // Simulate the subscriptions map having our key but returning undefined when get is called
             // by deleting it after the check for existence but before push is called
             const originalSubscriptionsMap = service['subscriptions'];
             const originalGet = Map.prototype.get;
-            
+
             // Mock Map.get to delete the key right after it's checked for existence
-            Map.prototype.get = function(key) {
+            Map.prototype.get = function (key) {
                 if (key === subscriptionKey && this === originalSubscriptionsMap) {
                     // Delete the key to make next get return undefined
                     this.delete(key);
                 }
                 return originalGet.call(this, key);
             };
-            
+
             // Act - this should not throw an error despite the map entry being deleted
             const subscription = service.on(eventType, handler, subscriptionKey);
-            
+
             // Restore original Map.get
             Map.prototype.get = originalGet;
-            
+
             // Assert
             expect(subscription).toBeDefined();
             expect(subscription.unsubscribe).toBeInstanceOf(Function);
-            
+
             // Clean up
             subscription.unsubscribe();
         });

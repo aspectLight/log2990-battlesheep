@@ -1,11 +1,10 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-empty-function */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { MAX_INVENTORY_SIZE, NON_PICKABLE_ITEM_TYPES } from '@app/modules/live-session/constants/item-pickup.constants';
-import {
-    PlayerInventoryChoiceEvent,
-    PlayerPositionUpdatedEvent
-} from '@app/modules/live-session/events/event-payloads';
+import { PlayerInventoryChoiceEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, WorldGridEventType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
@@ -39,13 +38,13 @@ fdescribe('PlayerItemPickupService', () => {
             [Attribute.Health]: 10,
             [Attribute.Speed]: 5,
             [Attribute.Attack]: 3,
-            [Attribute.Defense]: 2
+            [Attribute.Defense]: 2,
         },
         maxAttributes: {
             [Attribute.Health]: 10,
             [Attribute.Speed]: 5,
             [Attribute.Attack]: 3,
-            [Attribute.Defense]: 2
+            [Attribute.Defense]: 2,
         },
         avatar: Avatar.BlueWarrior,
         attributeModifier: Attribute.Health,
@@ -99,11 +98,7 @@ fdescribe('PlayerItemPickupService', () => {
     describe('initialization', () => {
         it('should subscribe to position updated events on construction', () => {
             // Assert
-            expect(eventBus.on).toHaveBeenCalledWith(
-                PlayerEventType.PositionUpdated,
-                expect.any(Function),
-                'player-item-pickup-service',
-            );
+            expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function), 'player-item-pickup-service');
         });
 
         it('should set up event listeners and pass the event handling function', () => {
@@ -528,9 +523,7 @@ fdescribe('PlayerItemPickupService', () => {
 
             it('should return empty array when no items at position', () => {
                 // Arrange
-                const objects = [
-                    { position: { row: 6, col: 6 }, type: ItemType.Bone },
-                ];
+                const objects = [{ position: { row: 6, col: 6 }, type: ItemType.Bone }];
                 const position = { row: 5, col: 5 };
 
                 // Act
@@ -770,12 +763,7 @@ fdescribe('PlayerItemPickupService', () => {
 
                 // Assert
                 expect(mockSessionData.worldMap.objects.length).toBe(0);
-                expect(emitBoardChangedEventSpy).toHaveBeenCalledWith(
-                    mockChannelId,
-                    mockWorldObject,
-                    BoardChangeOperation.Removed,
-                    mockPlayerId,
-                );
+                expect(emitBoardChangedEventSpy).toHaveBeenCalledWith(mockChannelId, mockWorldObject, BoardChangeOperation.Removed, mockPlayerId);
             });
         });
 
@@ -797,9 +785,7 @@ fdescribe('PlayerItemPickupService', () => {
 
             it('should return -1 when item not found', () => {
                 // Arrange
-                const objects = [
-                    { position: { row: 5, col: 5 }, type: ItemType.Potion },
-                ];
+                const objects = [{ position: { row: 5, col: 5 }, type: ItemType.Potion }];
                 const item = { position: { row: 6, col: 6 }, type: ItemType.Bone };
 
                 // Act
@@ -811,9 +797,7 @@ fdescribe('PlayerItemPickupService', () => {
 
             it('should return -1 when position matches but type does not', () => {
                 // Arrange
-                const objects = [
-                    { position: { row: 5, col: 5 }, type: ItemType.Potion },
-                ];
+                const objects = [{ position: { row: 5, col: 5 }, type: ItemType.Potion }];
                 const item = { position: { row: 5, col: 5 }, type: ItemType.Bone };
 
                 // Act
@@ -830,12 +814,7 @@ fdescribe('PlayerItemPickupService', () => {
                 const emitSpy = jest.spyOn(eventBus, 'emit');
 
                 // Act
-                (service as any).emitBoardChangedEvent(
-                    mockChannelId,
-                    mockWorldObject,
-                    BoardChangeOperation.Added,
-                    mockPlayerId,
-                );
+                (service as any).emitBoardChangedEvent(mockChannelId, mockWorldObject, BoardChangeOperation.Added, mockPlayerId);
 
                 // Assert
                 expect(emitSpy).toHaveBeenCalledWith(
@@ -876,4 +855,4 @@ fdescribe('PlayerItemPickupService', () => {
             });
         });
     });
-}); 
+});

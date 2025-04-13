@@ -93,13 +93,11 @@ fdescribe('PlayerItemPickupGateway', () => {
             // Arrange
             const eventSubscriptions = new Set();
             Object.defineProperty(gateway, 'eventSubscriptions', { value: eventSubscriptions });
-            
+
             // Mock the EventBusService.on to return a new subscription object for each call
             const mockSubscription1 = { unsubscribe: jest.fn() };
             const mockSubscription2 = { unsubscribe: jest.fn() };
-            jest.spyOn(eventBus, 'on')
-                .mockReturnValueOnce(mockSubscription1)
-                .mockReturnValueOnce(mockSubscription2);
+            jest.spyOn(eventBus, 'on').mockReturnValueOnce(mockSubscription1).mockReturnValueOnce(mockSubscription2);
 
             // Act
             (gateway as any).setupEventSubscriptions();
@@ -123,14 +121,14 @@ fdescribe('PlayerItemPickupGateway', () => {
                 position: mockPosition,
                 playerId: 'should-be-ignored', // This should be ignored as the gateway uses client.id
             };
-            
+
             const mockResponse = {
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
                 updatedItems: [ItemType.Potion],
                 success: true,
             };
-            
+
             jest.spyOn(playerItemPickupService, 'handlePlayerInventoryChoice').mockReturnValue(mockResponse);
 
             // Act
@@ -215,7 +213,7 @@ fdescribe('PlayerItemPickupGateway', () => {
             const mockEventSub1 = { unsubscribe: jest.fn() };
             const mockEventSub2 = { unsubscribe: jest.fn() };
             const eventSubscriptions = new Set([mockEventSub1, mockEventSub2]);
-            
+
             Object.defineProperty(gateway, 'eventSubscriptions', { value: eventSubscriptions });
 
             // Act
@@ -228,4 +226,4 @@ fdescribe('PlayerItemPickupGateway', () => {
             expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('player-item-pickup-gateway');
         });
     });
-}); 
+});

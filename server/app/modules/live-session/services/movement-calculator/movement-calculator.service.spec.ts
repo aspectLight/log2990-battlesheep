@@ -1,10 +1,7 @@
+/* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { WorldMapContext } from '@app/modules/live-session/interfaces/game-structure.interfaces';
-import {
-    CandidatePositionParams,
-    MovementCalculationParams,
-    PathFindParams,
-} from '@app/modules/live-session/interfaces/movement.interface';
+import { CandidatePositionParams, MovementCalculationParams, PathFindParams } from '@app/modules/live-session/interfaces/movement.interface';
 import { MovementOptions } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
@@ -254,7 +251,7 @@ describe('MovementCalculatorService', () => {
             // Arrange
             const candidates = [mockStartPosition, { row: 2, col: 2 }];
             const options: MovementOptions = { maxPoints: 5 };
-            
+
             // Create a test parameter matching the actual method signature
             const params = {
                 mapContext: mockMapContext,
@@ -281,7 +278,7 @@ describe('MovementCalculatorService', () => {
                 { row: 3, col: 3 },
             ];
             const options: MovementOptions = { maxPoints: 5, avoidPlayers: [mockPlayer] };
-            
+
             // Create a test parameter matching the actual method signature
             const params = {
                 mapContext: mockMapContext,
@@ -313,7 +310,7 @@ describe('MovementCalculatorService', () => {
                 { row: 3, col: 3 },
             ];
             const options: MovementOptions = { maxPoints: 1 }; // Only allow 1 movement point
-            
+
             // Create a test parameter matching the actual method signature
             const params = {
                 mapContext: mockMapContext,
@@ -346,7 +343,7 @@ describe('MovementCalculatorService', () => {
                 { row: 3, col: 3 }, // Distance more than 1
             ];
             const options: MovementOptions = { maxPoints: 1 }; // Only allow 1 movement point
-            
+
             // Create a test parameter matching the actual method signature
             const params = {
                 mapContext: mockMapContext,
@@ -359,6 +356,7 @@ describe('MovementCalculatorService', () => {
             jest.spyOn(service, 'findPath').mockImplementation((pathParams) => {
                 if (pathParams.end.row === 1 && pathParams.end.col === 2) {
                     return { path: [mockStartPosition, { row: 1, col: 2 }], cost: 1 }; // Within maxPoints
+                    // eslint-disable-next-line @typescript-eslint/no-magic-numbers
                 } else if (pathParams.end.row === 3 && pathParams.end.col === 3) {
                     return { path: mockPath, cost: 2 }; // Exceeds maxPoints
                 } else {

@@ -217,7 +217,7 @@ describe('TurnConditionService', () => {
         it('should handle current player abandonment when session does not exist', () => {
             // Mock session not found for this specific test
             jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValueOnce(undefined);
-            
+
             // Prepare abandonment event for current player
             const abandonmentEvent: PlayerAbandonedEvent = {
                 type: PlayerAbandonmentType.PlayerAbandoned,
@@ -225,10 +225,10 @@ describe('TurnConditionService', () => {
                 playerId: mockPlayerId,
                 isCurrentTurnPlayer: true,
             };
-            
+
             // Call private method directly
             (service as any).handleCurrentPlayerAbandonment(abandonmentEvent);
-            
+
             // Verify no timer adjustments were made
             expect(eventBus.emit).not.toHaveBeenCalled();
         });
@@ -338,10 +338,10 @@ describe('TurnConditionService', () => {
         it('should directly test adjustTimerForAbandonedPlayer when time equals threshold', () => {
             // Call private method directly with a time exactly at threshold
             const exactThreshold = TIMER_CONSTANTS.transitionThresholdSec;
-            
+
             // Reset previous calls to ensure clean test
             jest.clearAllMocks();
-            
+
             // Call the method with the exact threshold value
             (service as any).adjustTimerForAbandonedPlayer(mockChannelId, exactThreshold);
 

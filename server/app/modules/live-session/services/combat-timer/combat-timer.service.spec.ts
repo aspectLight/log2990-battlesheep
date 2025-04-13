@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-magic-numbers */
+/* eslint-disable @typescript-eslint/ban-types */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { CombatTimerExpiredEvent, CombatTimerUpdateEvent } from '@app/modules/live-session/events/event-payloads';
 import { TimerEventType } from '@app/modules/live-session/events/event-types';
 import { CombatState } from '@app/modules/live-session/models/combat.model';
@@ -6,18 +10,6 @@ import { CombatOrchestratorService } from '@app/modules/live-session/services/co
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CombatTimerService } from './combat-timer.service';
-
-// Define the private interface for service for testing purposes
-interface CombatTimerServicePrivate {
-    timers: Record<string, NodeJS.Timeout>;
-    tickTimer(channelId: string, attackerId: string, defenderId: string): void;
-    determineTurnDuration(combat: CombatState): number;
-    decrementTimeRemaining(channelId: string, attackerId: string, defenderId: string, combat: CombatState): number;
-    emitTimerUpdateEvent(channelId: string, turnTimeRemaining: number): void;
-    handleTimerExpiration(channelId: string, attackerId: string, defenderId: string): void;
-    emitTimerExpiredEvent(channelId: string, attackerId: string, defenderId: string): void;
-    setupNextTurn(channelId: string, attackerId: string, defenderId: string): void;
-}
 
 describe('CombatTimerService', () => {
     let service: CombatTimerService;
@@ -62,7 +54,7 @@ describe('CombatTimerService', () => {
         // Create mocks for all dependencies
         eventBusMock = {
             emit: jest.fn(),
-        } as unknown as jest.Mocked<EventBusService>;
+        } as any as jest.Mocked<EventBusService>;
 
         combatOrchestratorMock = {
             generateCombatKey: jest.fn().mockImplementation((channelId, attackerId) => {
@@ -72,12 +64,12 @@ describe('CombatTimerService', () => {
                 return COMBAT_KEY;
             }),
             getCombat: jest.fn().mockReturnValue(mockCombatState),
-        } as unknown as jest.Mocked<CombatOrchestratorService>;
+        } as any as jest.Mocked<CombatOrchestratorService>;
 
         combatManagerMock = {
             updateTurnDuration: jest.fn(),
             updateTurnTimeRemaining: jest.fn(),
-        } as unknown as jest.Mocked<CombatManager>;
+        } as any as jest.Mocked<CombatManager>;
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -255,13 +247,13 @@ describe('CombatTimerService', () => {
         it('should handle case with no timers', () => {
             // Make sure there are no timers
             service.cleanupAllTimers();
-            
+
             // Clear mocks
             jest.clearAllMocks();
-            
+
             // Call again with no timers to clean up
             service.cleanupAllTimers();
-            
+
             // No assertions needed - just verifying it doesn't throw an error
         });
     });
@@ -303,10 +295,10 @@ describe('CombatTimerService', () => {
             // Arrange
             combatOrchestratorMock.getCombat.mockReturnValueOnce(mockCombatState);
             jest.spyOn(service as any, 'determineTurnDuration').mockReturnValueOnce(STANDARD_TURN_DURATION);
-            
+
             // Act
             (service as any).setupNextTurn(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Assert
             expect(combatOrchestratorMock.getCombat).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
             expect(combatManagerMock.updateTurnDuration).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID, STANDARD_TURN_DURATION);
@@ -325,33 +317,23 @@ describe('CombatTimerService', () => {
                 },
             };
             jest.clearAllMocks();
-            
+
             // Act
-            const result = (service as any).decrementTimeRemaining(
-                CHANNEL_ID, 
-                ATTACKER_ID, 
-                DEFENDER_ID, 
-                mockCombatWithTime
-            );
-            
+            const result = (service as any).decrementTimeRemaining(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID, mockCombatWithTime);
+
             // Assert
             expect(result).toBe(expectedTime);
-            expect(combatManagerMock.updateTurnTimeRemaining).toHaveBeenCalledWith(
-                CHANNEL_ID, 
-                ATTACKER_ID, 
-                DEFENDER_ID, 
-                expectedTime
-            );
+            expect(combatManagerMock.updateTurnTimeRemaining).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID, expectedTime);
         });
 
         it('should emit timer update event with correct payload', () => {
             // Arrange
             const turnTimeRemaining = 3;
             jest.clearAllMocks();
-            
+
             // Act
             (service as any).emitTimerUpdateEvent(CHANNEL_ID, turnTimeRemaining);
-            
+
             // Assert
             const expectedUpdateEvent: CombatTimerUpdateEvent = {
                 type: TimerEventType.CombatTimerUpdate,
@@ -366,10 +348,10 @@ describe('CombatTimerService', () => {
             jest.clearAllMocks();
             jest.spyOn(service as any, 'emitTimerExpiredEvent');
             jest.spyOn(service as any, 'setupNextTurn');
-            
+
             // Act
             (service as any).handleTimerExpiration(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Assert
             expect((service as any).emitTimerExpiredEvent).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
             expect((service as any).setupNextTurn).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
@@ -384,22 +366,21 @@ describe('CombatTimerService', () => {
                     turnTimeRemaining: 2, // Will become 1 after decrement
                 },
             };
-            
+
             combatOrchestratorMock.getCombat.mockReturnValueOnce(mockCombatWithTime);
-            
+
             // Create spies
-            const decrementSpy = jest.spyOn(service as any, 'decrementTimeRemaining')
-                .mockReturnValueOnce(1); // Return 1 to avoid triggering expiration
-            
+            const decrementSpy = jest.spyOn(service as any, 'decrementTimeRemaining').mockReturnValueOnce(1); // Return 1 to avoid triggering expiration
+
             const emitUpdateSpy = jest.spyOn(service as any, 'emitTimerUpdateEvent');
-            
+
             // Act
             (service as any).tickTimer(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Assert
             expect(decrementSpy).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID, mockCombatWithTime);
             expect(emitUpdateSpy).toHaveBeenCalledWith(CHANNEL_ID, 1);
-            
+
             // Cleanup
             decrementSpy.mockRestore();
             emitUpdateSpy.mockRestore();
@@ -414,22 +395,21 @@ describe('CombatTimerService', () => {
                     turnTimeRemaining: 1, // Will become 0 after decrement
                 },
             };
-            
+
             combatOrchestratorMock.getCombat.mockReturnValueOnce(mockCombatWithTime);
-            
+
             // Create spies
-            const decrementSpy = jest.spyOn(service as any, 'decrementTimeRemaining')
-                .mockReturnValueOnce(0); // Return 0 to trigger expiration
-            
+            const decrementSpy = jest.spyOn(service as any, 'decrementTimeRemaining').mockReturnValueOnce(0); // Return 0 to trigger expiration
+
             const handleExpirationSpy = jest.spyOn(service as any, 'handleTimerExpiration');
-            
+
             // Act
             (service as any).tickTimer(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Assert
             expect(decrementSpy).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID, mockCombatWithTime);
             expect(handleExpirationSpy).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Cleanup
             decrementSpy.mockRestore();
             handleExpirationSpy.mockRestore();
@@ -439,16 +419,16 @@ describe('CombatTimerService', () => {
             // Arrange
             combatOrchestratorMock.getCombat.mockReturnValueOnce(null);
             const stopTimerSpy = jest.spyOn(service, 'stopTimer');
-            
+
             // Act
             (service as any).setupNextTurn(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Assert
             expect(combatOrchestratorMock.getCombat).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
             expect(stopTimerSpy).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
             expect(combatManagerMock.updateTurnDuration).not.toHaveBeenCalled();
             expect(combatManagerMock.updateTurnTimeRemaining).not.toHaveBeenCalled();
-            
+
             // Cleanup
             stopTimerSpy.mockRestore();
         });
@@ -457,14 +437,14 @@ describe('CombatTimerService', () => {
             // Arrange
             combatOrchestratorMock.getCombat.mockReturnValueOnce(null);
             const stopTimerSpy = jest.spyOn(service, 'stopTimer');
-            
+
             // Act
             (service as any).tickTimer(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Assert
             expect(combatOrchestratorMock.getCombat).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
             expect(stopTimerSpy).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Cleanup
             stopTimerSpy.mockRestore();
         });
@@ -501,20 +481,20 @@ describe('CombatTimerService', () => {
         it('should handle clearing an empty timer object properly', () => {
             // Create a timer just to ensure the key exists
             service.startTimer(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Mock setup
             const originalClearInterval = global.clearInterval;
             let clearIntervalCalled = false;
-            
+
             // Replace clearInterval to verify it's called
             global.clearInterval = jest.fn(() => {
                 clearIntervalCalled = true;
             });
-            
+
             try {
                 // Stop the timer
                 const result = service.stopTimer(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-                
+
                 // Assert
                 expect(result).toBe(true);
                 expect(clearIntervalCalled).toBe(true);
@@ -530,12 +510,12 @@ describe('CombatTimerService', () => {
             // Arrange
             const incompleteCombat = {
                 ...mockCombatState,
-                evasionAttemptsLeft: {}
+                evasionAttemptsLeft: {},
             };
-            
+
             // Act
             const result = (service as any).determineTurnDuration(incompleteCombat);
-            
+
             // Assert
             expect(result).toBe(NO_EVASION_TURN_DURATION); // Should default to no evasion
         });
@@ -545,29 +525,29 @@ describe('CombatTimerService', () => {
         it('should directly call tickTimer with correct parameters', () => {
             // Mock tickTimer to verify it's called by the callback
             const tickTimerSpy = jest.spyOn(service as any, 'tickTimer');
-            
+
             // Simulate storing the callback
             let callbackFunction: Function;
             jest.spyOn(global, 'setInterval').mockImplementationOnce((cb: any) => {
                 callbackFunction = cb;
-                return 12345 as unknown as NodeJS.Timeout;
+                return 12345 as any as NodeJS.Timeout;
             });
-            
+
             // Start the timer, which will capture our callback
             service.startTimer(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Make sure the callback was captured
             expect(callbackFunction!).toBeDefined();
-            
+
             // Reset the spy to verify the next call
             tickTimerSpy.mockClear();
-            
+
             // Manually execute the callback function
             callbackFunction!();
-            
+
             // Verify tickTimer was called with correct parameters
             expect(tickTimerSpy).toHaveBeenCalledWith(CHANNEL_ID, ATTACKER_ID, DEFENDER_ID);
-            
+
             // Cleanup
             tickTimerSpy.mockRestore();
         });

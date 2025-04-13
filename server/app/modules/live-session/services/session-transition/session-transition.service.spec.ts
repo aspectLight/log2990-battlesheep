@@ -298,11 +298,11 @@ describe('SessionTransitionService', () => {
         it('should handle session with no currentTurnPlayerId defined', () => {
             const sessionWithoutCurrentTurnId = {
                 ...mockLiveSession,
-                state: { ...mockLiveSession.state, currentTurnPlayerId: null }
+                state: { ...mockLiveSession.state, currentTurnPlayerId: null },
             };
 
             const result = service.getSessionDto(sessionWithoutCurrentTurnId);
-            
+
             expect(result).toBeDefined();
             expect(result.state.currentTurnPlayerId).toBe(mockParticipants[0].id);
         });
@@ -310,11 +310,11 @@ describe('SessionTransitionService', () => {
         it('should handle session with no participants', () => {
             const sessionWithoutParticipants = {
                 ...mockLiveSession,
-                participants: []
+                participants: [],
             };
 
             const result = service.getSessionDto(sessionWithoutParticipants);
-            
+
             expect(result).toBeDefined();
             expect(result.participants).toEqual([]);
         });
@@ -323,27 +323,24 @@ describe('SessionTransitionService', () => {
             const sessionWithNoData = {
                 ...mockLiveSession,
                 state: { ...mockLiveSession.state, currentTurnPlayerId: null },
-                participants: []
+                participants: [],
             };
 
             const result = service.getSessionDto(sessionWithNoData);
-            
+
             expect(result).toBeDefined();
             expect(result.state.currentTurnPlayerId).toBe('');
             expect(result.participants).toEqual([]);
         });
-        
+
         it('should handle participant with abandoned status', () => {
             const sessionWithAbandonedPlayer = {
                 ...mockLiveSession,
-                participants: [
-                    { ...mockParticipants[0], hasAbandoned: true },
-                    mockParticipants[1]
-                ]
+                participants: [{ ...mockParticipants[0], hasAbandoned: true }, mockParticipants[1]],
             };
 
             const result = service.getSessionDto(sessionWithAbandonedPlayer);
-            
+
             expect(result).toBeDefined();
             expect(result.participants[0].hasAbandoned).toBe(true);
             expect(result.state.activeParticipantCount).toBe(1);
@@ -362,7 +359,7 @@ describe('SessionTransitionService', () => {
                 expect(result.success).toBe(false);
             });
         });
-        
+
         describe('executeCleanup', () => {
             it('should catch and handle errors during cleanup', async () => {
                 // Mock one of the services to throw an error
@@ -381,7 +378,7 @@ describe('SessionTransitionService', () => {
                 // Setup to access the private method and inject socket error
                 const mockServerWithError = {
                     in: jest.fn().mockReturnThis(),
-                    fetchSockets: jest.fn().mockRejectedValue(new Error('Socket fetch error'))
+                    fetchSockets: jest.fn().mockRejectedValue(new Error('Socket fetch error')),
                 } as unknown as Server;
 
                 jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);

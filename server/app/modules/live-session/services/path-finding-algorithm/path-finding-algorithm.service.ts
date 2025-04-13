@@ -201,10 +201,8 @@ export class PathFindingAlgorithmService {
                 continue;
             }
 
-            const tile = terrain[nextPos.row] && terrain[nextPos.row][nextPos.col] 
-                ? terrain[nextPos.row][nextPos.col] 
-                : null;
-            
+            const tile = terrain[nextPos.row] && terrain[nextPos.row][nextPos.col] ? terrain[nextPos.row][nextPos.col] : null;
+
             if (!tile) {
                 continue;
             }

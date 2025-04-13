@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
     DestinationValidationParams,
     PathValidationParams,
@@ -383,14 +385,14 @@ describe('PathAnalyzerService', () => {
         it('should correctly handle positions that fail multiple validation checks', () => {
             // Arrange - A position that is both out of bounds and would be occupied by a player
             const outOfBoundsPos: GridCoordinate = { row: 10, col: 10 };
-            
+
             // Create a player at the out of bounds position (though this wouldn't normally happen)
             const mockPlayerAtBadPos: SessionParticipant = {
                 id: 'badPlayer',
                 position: outOfBoundsPos,
                 hasAbandoned: false,
             } as SessionParticipant;
-            
+
             const params: PositionValidationParams = {
                 position: outOfBoundsPos,
                 terrainContext: mockTerrainContext,
@@ -408,7 +410,7 @@ describe('PathAnalyzerService', () => {
             expect(result).toBe(false);
             expect(isOutOfBoundsSpy).toHaveBeenCalled();
             expect(isPositionOccupiedSpy).not.toHaveBeenCalled(); // Should not be called as we fail early
-            
+
             // Clean up
             isOutOfBoundsSpy.mockRestore();
             isPositionOccupiedSpy.mockRestore();

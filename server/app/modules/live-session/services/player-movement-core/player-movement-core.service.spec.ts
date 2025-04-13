@@ -110,29 +110,29 @@ describe('PlayerMovementCoreService', () => {
 
     beforeEach(async () => {
         jest.clearAllMocks();
-        
+
         // Create mocks for dependencies
         orchestratorMock = {
             getSession: jest.fn(),
         } as unknown as jest.Mocked<LiveSessionOrchestrator>;
-        
+
         playerManagerMock = {
             getPlayer: jest.fn(),
             updatePosition: jest.fn(),
             updateAttributes: jest.fn(),
         } as unknown as jest.Mocked<PlayerManager>;
-        
+
         movementCalculatorMock = {
             calculatePossibleMoves: jest.fn(),
             findPath: jest.fn(),
         } as unknown as jest.Mocked<MovementCalculatorService>;
-        
+
         pathAnalyzerMock = {
             isValidDestination: jest.fn(),
             isPathValid: jest.fn(),
             isValidTeleportDestination: jest.fn(),
         } as unknown as jest.Mocked<PathAnalyzerService>;
-        
+
         // Configure testing module
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -143,7 +143,7 @@ describe('PlayerMovementCoreService', () => {
                 { provide: PathAnalyzerService, useValue: pathAnalyzerMock },
             ],
         }).compile();
-        
+
         service = module.get<PlayerMovementCoreService>(PlayerMovementCoreService);
 
         // Mock logger to avoid console output during tests
@@ -162,7 +162,7 @@ describe('PlayerMovementCoreService', () => {
         it('should return empty array if session not found', () => {
             // Setup
             // Don't need to mock anything here as we're testing null session handling
-            
+
             // Execute
             // Directly pass null to the method instead of using orchestratorMock
             const result = service.calculatePossibleMoves(null, mockPlayerId);
@@ -188,16 +188,16 @@ describe('PlayerMovementCoreService', () => {
             const mockPlayer = createMockPlayer(mockPlayerId);
             mockPlayer.attributes[Attribute.Speed] = 0;
             const mockSession = createMockSession([mockPlayer]);
-            
+
             // This was missing - need to explicitly mock getPlayer to return our mockPlayer
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
-            
+
             // Act
             const result = service.calculatePossibleMoves(mockSession, mockPlayerId);
-            
+
             // Expect movementCalculator not to be called since player has no movement points
             expect(movementCalculatorMock.calculatePossibleMoves).not.toHaveBeenCalled();
-            
+
             // Assert
             expect(result).toEqual([]);
         });
@@ -207,7 +207,7 @@ describe('PlayerMovementCoreService', () => {
             const mockSession = createMockSession();
             const mockPlayer = createMockPlayer(mockPlayerId);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
-            
+
             const expectedMoves: GridCoordinate[] = [
                 { row: 4, col: 5 },
                 { row: 5, col: 6 },

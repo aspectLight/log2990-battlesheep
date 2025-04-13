@@ -25,10 +25,9 @@ describe('PlayerManager', () => {
     const mockNewPosition: GridCoordinate = { row: 6, col: 7 };
 
     // Attribute values
-    const INITIAL_ATTACK = 10;
+
     const ATTACK_INCREASE = 15;
     const MAX_ATTACK = 20;
-    const INITIAL_DEFENSE = 10;
     const INITIAL_HEALTH = 100;
     const HEALTH_DECREASE = 50;
     const NEW_MOVEMENT_POINTS = 3;

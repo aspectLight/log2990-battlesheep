@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server } from 'socket.io';
@@ -375,17 +376,15 @@ describe('PlayerAttributeGateway', () => {
             };
 
             // Mock the LiveSessionOrchestrator getSession
-            const sessionOrchestratorSpy = jest.spyOn(gateway['sessionOrchestrator'], 'getSession')
-                .mockReturnValue(mockSession as any);
+            const sessionOrchestratorSpy = jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
 
             // Mock the PlayerManager getPlayer to return different players
-            jest.spyOn(playerManager, 'getPlayer')
-                .mockImplementation((channelId, playerId) => {
-                    if (playerId === mockPlayerId) return mockCurrentPlayer as any;
-                    if (playerId === 'player2') return mockPlayer2 as any;
-                    if (playerId === 'player3') return mockPlayer3 as any;
-                    return null;
-                });
+            jest.spyOn(playerManager, 'getPlayer').mockImplementation((channelId, playerId) => {
+                if (playerId === mockPlayerId) return mockCurrentPlayer as any;
+                if (playerId === 'player2') return mockPlayer2 as any;
+                if (playerId === 'player3') return mockPlayer3 as any;
+                return null;
+            });
 
             // Mock updateAttributes to return true for successful updates
             jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(true);
@@ -401,12 +400,12 @@ describe('PlayerAttributeGateway', () => {
             // Assert
             // Should get the session
             expect(sessionOrchestratorSpy).toHaveBeenCalledWith(mockChannelId);
-            
+
             // Should update player2's speed
             expect(playerManager.updateAttributes).toHaveBeenCalledWith(mockChannelId, 'player2', {
                 [Attribute.Speed]: 2, // Difference between max (5) and current (3)
             });
-            
+
             // Should broadcast the update for player2
             expect(server.to).toHaveBeenCalledWith(mockChannelId);
             expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
@@ -415,7 +414,7 @@ describe('PlayerAttributeGateway', () => {
                 attributeType: Attribute.Speed,
                 newValue: 5,
             });
-            
+
             // Should NOT update player3 (abandoned player)
             expect(playerManager.updateAttributes).not.toHaveBeenCalledWith(mockChannelId, 'player3', expect.anything());
         });
@@ -444,7 +443,7 @@ describe('PlayerAttributeGateway', () => {
 
             // Mock session not found
             jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(null);
-            
+
             // First call to getPlayer (for resetCurrentPlayerAttributes)
             jest.spyOn(playerManager, 'getPlayer').mockReturnValueOnce(mockPlayer as any);
 
@@ -494,12 +493,10 @@ describe('PlayerAttributeGateway', () => {
             };
 
             // Mock the services
-            jest.spyOn(gateway['sessionOrchestrator'], 'getSession')
-                .mockReturnValue(mockSession as any);
-            
-            jest.spyOn(playerManager, 'getPlayer')
-                .mockReturnValue(mockPlayer as any);
-            
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+
             // Mock updateAttributes to return false (update failed)
             jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(false);
 
@@ -516,7 +513,7 @@ describe('PlayerAttributeGateway', () => {
             expect(playerManager.updateAttributes).toHaveBeenCalledWith(mockChannelId, 'player2', {
                 [Attribute.Speed]: 2,
             });
-            
+
             // Should not broadcast because update failed
             expect(server.to).not.toHaveBeenCalledWith(mockChannelId);
         });
@@ -553,11 +550,9 @@ describe('PlayerAttributeGateway', () => {
             };
 
             // Mock the services
-            jest.spyOn(gateway['sessionOrchestrator'], 'getSession')
-                .mockReturnValue(mockSession as any);
-            
-            jest.spyOn(playerManager, 'getPlayer')
-                .mockReturnValue(mockPlayer as any);
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
 
             // Get the event handler
             gateway.onModuleInit();
@@ -586,12 +581,10 @@ describe('PlayerAttributeGateway', () => {
             };
 
             // Mock the services
-            jest.spyOn(gateway['sessionOrchestrator'], 'getSession')
-                .mockReturnValue(mockSession as any);
-            
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
             // Player is not found
-            jest.spyOn(playerManager, 'getPlayer')
-                .mockReturnValue(null);
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
 
             // Get the event handler
             gateway.onModuleInit();

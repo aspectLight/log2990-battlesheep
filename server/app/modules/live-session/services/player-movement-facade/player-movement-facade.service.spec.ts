@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { PlayerEventType } from '@app/modules/live-session/events/event-types';
 import { MovementPathValidationResult } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
@@ -293,7 +294,7 @@ describe('PlayerMovementFacadeService', () => {
 
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerMovementCoreMock.validateAndCalculateMovementPath.mockReturnValue(pathValidationResult);
-            
+
             // Mock the private method to return an empty array
             jest.spyOn(service as any, 'calculateStepCosts').mockReturnValue([]);
 
@@ -320,7 +321,7 @@ describe('PlayerMovementFacadeService', () => {
 
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerMovementCoreMock.validateAndCalculateMovementPath.mockReturnValue(pathValidationResult);
-            
+
             // Mock the private method to return null
             jest.spyOn(service as any, 'calculateStepCosts').mockReturnValue(null);
 
@@ -348,21 +349,21 @@ describe('PlayerMovementFacadeService', () => {
             // Verify
             expect(result).toBe(false);
         });
-        
+
         it('should cancel existing movement if player is already moving', () => {
             // Setup
             const mockSession = createMockSessionWithDebug(false);
             const mockPlayer = createMockParticipant(mockPlayerId, mockPosition);
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             movementAnimationMock.isPlayerMoving.mockReturnValue(true);
-            
+
             // Add a player to the session
             mockSession.participants = [mockPlayer];
-            
+
             // Execute
             service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
-            
+
             // Verify
             expect(movementAnimationMock.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
             expect(movementAnimationMock.cancelExistingMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
@@ -370,8 +371,8 @@ describe('PlayerMovementFacadeService', () => {
                 PlayerEventType.MovementCompleted,
                 expect.objectContaining({
                     playerId: mockPlayerId,
-                    finalPosition: mockPosition
-                })
+                    finalPosition: mockPosition,
+                }),
             );
         });
     });
@@ -419,11 +420,11 @@ describe('PlayerMovementFacadeService', () => {
             const path = [
                 { row: 0, col: 0 },
                 { row: 1, col: 1 },
-                { row: 2, col: 2 }
+                { row: 2, col: 2 },
             ];
             const mockSession = createMockSessionWithDebug(false);
             const mockTile = createMockTerrainTile(1, 1);
-            
+
             orchestratorMock.getSession.mockReturnValue(mockSession);
             gridPositionMock.getTileAt.mockReturnValue(mockTile);
             gridPositionMock.getTileCost.mockReturnValue(2);
