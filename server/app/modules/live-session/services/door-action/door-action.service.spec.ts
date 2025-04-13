@@ -43,6 +43,7 @@ describe('DoorActionService', () => {
                 combatsWon: 0,
                 hasAbandoned: false,
                 actionsPerRound: 1,
+                inventory: [],
             };
         };
 

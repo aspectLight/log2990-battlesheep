@@ -4,7 +4,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server } from 'socket.io';
 
-import { REQUIRED_COMBAT_WINS } from '@app/modules/live-session/constants/game-state.constants';
+import { REQUIRED_COMBAT_WINS } from '@app/modules/live-session/constants/combat.constants';
 import { CombatWinsUpdatedEvent, GameEndedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType, GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
 import { LiveSession } from '@app/modules/live-session/models/session.model';

@@ -39,9 +39,9 @@ export class CombatTimerService implements OnModuleDestroy {
         this.combatManager.updateTurnDuration(channelId, attackerId, defenderId, duration);
         this.combatManager.updateTurnTimeRemaining(channelId, attackerId, defenderId, startTime);
 
-        this.timers[combatKey] = setInterval(() => {
-            this.tickTimer(channelId, attackerId, defenderId);
-        }, COMBAT_TIMER_CONSTANTS.tickIntervalMs);
+        const tickCallback = () => this.tickTimer(channelId, attackerId, defenderId);
+        
+        this.timers[combatKey] = setInterval(tickCallback, COMBAT_TIMER_CONSTANTS.tickIntervalMs);
 
         return true;
     }

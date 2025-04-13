@@ -79,6 +79,10 @@ export class PlayerMovementCoreService {
     }
 
     calculatePossibleMoves(session: LiveSession, playerId: string): GridCoordinate[] {
+        if (!session) {
+            return [];
+        }
+        
         const player = this.playerManager.getPlayer(session.channelId, playerId);
         if (!player) {
             return [];
@@ -88,6 +92,10 @@ export class PlayerMovementCoreService {
             maxPoints: player.attributes[Attribute.Speed],
             avoidPlayers: session.participants.filter((p) => p.id !== playerId && !p.hasAbandoned),
         };
+
+        if (movementOptions.maxPoints <= 0) {
+            return [];
+        }
 
         const mapContext = {
             terrain: session.worldMap.terrain,

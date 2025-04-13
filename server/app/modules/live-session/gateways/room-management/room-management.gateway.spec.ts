@@ -586,4 +586,100 @@ describe('RoomManagementGateway', () => {
             expect(mockServer.emit).not.toHaveBeenCalled();
         });
     });
+
+    describe('handleClientDisconnect', () => {
+        it('should handle the case when lobby exists but isInLiveMode is true', () => {
+            // Arrange
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLiveLobby);
+            
+            // Act
+            (gateway as any).handleClientDisconnect(mockPlayerId, mockRoomId);
+            
+            // Assert
+            expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
+            // Should return early and not call these methods
+            expect(waitingRoomService.removePlayer).not.toHaveBeenCalled();
+            expect(mockServer.to).not.toHaveBeenCalled();
+        });
+
+        it('should do nothing when lobby is null', () => {
+            // Arrange
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(null);
+            
+            // Act
+            (gateway as any).handleClientDisconnect(mockPlayerId, mockRoomId);
+            
+            // Assert
+            expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
+            // Should return early and not call these methods
+            expect(waitingRoomService.removePlayer).not.toHaveBeenCalled();
+            expect(mockServer.to).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('kickPlayer', () => {
+        it('should return false when waitingRoomService.removePlayer returns falsy', () => {
+            // Arrange
+            jest.spyOn(waitingRoomService, 'removePlayer').mockReturnValue(false);
+            
+            // Act
+            const result = (gateway as any).kickPlayer(mockPlayerId, mockRoomId);
+            
+            // Assert
+            expect(waitingRoomService.removePlayer).toHaveBeenCalledWith({ id: mockPlayerId });
+            expect(result).toBe(false);
+            // Verify that none of the following methods were called
+            expect(mockServer.to).not.toHaveBeenCalled();
+            expect(clientRoomMapping.removeClientRoomMapping).not.toHaveBeenCalled();
+        });
+
+        it('should return false when waitingRoomService.removePlayer returns null', () => {
+            // Arrange
+            jest.spyOn(waitingRoomService, 'removePlayer').mockReturnValue(null);
+            
+            // Act
+            const result = (gateway as any).kickPlayer(mockPlayerId, mockRoomId);
+            
+            // Assert
+            expect(waitingRoomService.removePlayer).toHaveBeenCalledWith({ id: mockPlayerId });
+            expect(result).toBe(false);
+            // Verify that none of the following methods were called
+            expect(mockServer.to).not.toHaveBeenCalled();
+            expect(clientRoomMapping.removeClientRoomMapping).not.toHaveBeenCalled();
+        });
+
+        it('should return false when waitingRoomService.removePlayer returns undefined', () => {
+            // Arrange
+            jest.spyOn(waitingRoomService, 'removePlayer').mockReturnValue(undefined);
+            
+            // Act
+            const result = (gateway as any).kickPlayer(mockPlayerId, mockRoomId);
+            
+            // Assert
+            expect(waitingRoomService.removePlayer).toHaveBeenCalledWith({ id: mockPlayerId });
+            expect(result).toBe(false);
+            // Verify that none of the following methods were called
+            expect(mockServer.to).not.toHaveBeenCalled();
+            expect(clientRoomMapping.removeClientRoomMapping).not.toHaveBeenCalled();
+        });
+
+        it('should handle correctly when player socket is not found', () => {
+            // Arrange
+            jest.spyOn(waitingRoomService, 'removePlayer').mockReturnValue(true);
+            mockSockets.delete(mockPlayerId); // Remove the player socket
+            
+            // Act
+            const result = (gateway as any).kickPlayer(mockPlayerId, mockRoomId);
+            
+            // Assert
+            expect(waitingRoomService.removePlayer).toHaveBeenCalledWith({ id: mockPlayerId });
+            expect(result).toBe(true);
+            expect(clientRoomMapping.removeClientRoomMapping).toHaveBeenCalledWith(mockPlayerId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockPlayerId);
+            expect(mockServer.emit).toHaveBeenCalledWith(
+                WaitingRoomEvent.PlayerKickedNotification, 
+                { roomId: mockRoomId, playerId: mockPlayerId }
+            );
+        });
+    });
 });

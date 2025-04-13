@@ -1,4 +1,4 @@
-import { CharacterCreationParams } from '@app/modules/live-session/interfaces/character.interface';
+import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
 import { LobbyCreationParams } from '@app/modules/live-session/models/lobby';
 import { LobbyManagementService } from '@app/modules/live-session/services/lobby-management/lobby-management.service';
 import { PlayerWaitingService } from '@app/modules/live-session/services/player-waiting/player-waiting.service';

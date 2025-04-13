@@ -42,6 +42,7 @@ describe('CombatFactory', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockDefender: SessionParticipant = {
@@ -66,6 +67,7 @@ describe('CombatFactory', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     beforeEach(async () => {

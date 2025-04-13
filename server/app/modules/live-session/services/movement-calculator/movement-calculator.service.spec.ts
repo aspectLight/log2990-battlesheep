@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { WorldMapContext } from '@app/modules/live-session/interfaces/game-structure.interfaces';
 import {
     CandidatePositionParams,
     MovementCalculationParams,
-    MovementOptions,
     PathFindParams,
-    PositionValidationParams,
 } from '@app/modules/live-session/interfaces/movement.interface';
-import { WorldMapContext } from '@app/modules/live-session/interfaces/world-map-context.interface';
+import { MovementOptions } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
@@ -251,11 +250,13 @@ describe('MovementCalculatorService', () => {
     });
 
     describe('validatePositions', () => {
-        it('should filter out positions that are the same as start', () => {
+        it('should return positions that are valid for movement', () => {
             // Arrange
             const candidates = [mockStartPosition, { row: 2, col: 2 }];
             const options: MovementOptions = { maxPoints: 5 };
-            const params: PositionValidationParams = {
+            
+            // Create a test parameter matching the actual method signature
+            const params = {
                 mapContext: mockMapContext,
                 candidates,
                 start: mockStartPosition,
@@ -272,32 +273,35 @@ describe('MovementCalculatorService', () => {
             expect(result).toEqual([{ row: 2, col: 2 }]);
         });
 
-        it('should filter out positions occupied by other players when avoidPlayers is true', () => {
+        it('should filter out positions occupied by other players when avoidPlayers is set', () => {
             // Arrange
             const candidates = [
-                { row: 2, col: 2 },
+                mockStartPosition,
+                { row: 2, col: 2 }, // Position of the player we want to avoid
                 { row: 3, col: 3 },
             ];
             const options: MovementOptions = { maxPoints: 5, avoidPlayers: [mockPlayer] };
-            const params: PositionValidationParams = {
+            
+            // Create a test parameter matching the actual method signature
+            const params = {
                 mapContext: mockMapContext,
                 candidates,
                 start: mockStartPosition,
                 options,
             };
 
-            // eslint-disable-next-line no-unused-vars
-            gridPosition.isPositionOccupied.mockImplementation((pos, players) => {
-                return pos.row === 2 && pos.col === 2; // The position of mockPlayer
-            });
-
             // Mock findPath to return a valid path for any input
             jest.spyOn(service, 'findPath').mockReturnValue({ path: mockPath, cost: 2 });
+
+            // Mock isPositionOccupied to return true only for the player's position
+            gridPosition.isPositionOccupied.mockImplementation((pos) => {
+                return pos.row === 2 && pos.col === 2; // Only true for player position
+            });
 
             // Act - Using type assertion to access private method
             const result = (service as any).validatePositions(params);
 
-            // Assert
+            // Assert - We expect only positions that aren't occupied by players
             expect(result).toEqual([{ row: 3, col: 3 }]);
             expect(gridPosition.isPositionOccupied).toHaveBeenCalledWith({ row: 2, col: 2 }, [mockPlayer]);
         });
@@ -309,7 +313,9 @@ describe('MovementCalculatorService', () => {
                 { row: 3, col: 3 },
             ];
             const options: MovementOptions = { maxPoints: 1 }; // Only allow 1 movement point
-            const params: PositionValidationParams = {
+            
+            // Create a test parameter matching the actual method signature
+            const params = {
                 mapContext: mockMapContext,
                 candidates,
                 start: mockStartPosition,
@@ -330,6 +336,41 @@ describe('MovementCalculatorService', () => {
 
             // Assert
             expect(result).toEqual([{ row: 2, col: 2 }]);
+        });
+
+        it('should filter out positions with insufficient movement points', () => {
+            // Arrange
+            const candidates = [
+                mockStartPosition,
+                { row: 1, col: 2 }, // Distance 1
+                { row: 3, col: 3 }, // Distance more than 1
+            ];
+            const options: MovementOptions = { maxPoints: 1 }; // Only allow 1 movement point
+            
+            // Create a test parameter matching the actual method signature
+            const params = {
+                mapContext: mockMapContext,
+                candidates,
+                start: mockStartPosition,
+                options,
+            };
+
+            // Mock findPath to return different costs for different destinations
+            jest.spyOn(service, 'findPath').mockImplementation((pathParams) => {
+                if (pathParams.end.row === 1 && pathParams.end.col === 2) {
+                    return { path: [mockStartPosition, { row: 1, col: 2 }], cost: 1 }; // Within maxPoints
+                } else if (pathParams.end.row === 3 && pathParams.end.col === 3) {
+                    return { path: mockPath, cost: 2 }; // Exceeds maxPoints
+                } else {
+                    return { path: [mockStartPosition], cost: 0 }; // For start position
+                }
+            });
+
+            // Act - Using type assertion to access private method
+            const result = (service as any).validatePositions(params);
+
+            // Assert
+            expect(result).toEqual([{ row: 1, col: 2 }]);
         });
     });
 

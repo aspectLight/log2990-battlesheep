@@ -268,9 +268,10 @@ describe('LiveSessionFactory', () => {
                 maxAttributes: mockAttributes,
                 spawnPoint: mockSpawnPoint1,
                 position: mockSpawnPoint1,
-                combatsWon: GAME_SESSION_CONSTANTS.initialCombatsWon,
                 hasAbandoned: false,
+                combatsWon: 0,
                 actionsPerRound: 1,
+                inventory: [],
             });
 
             // Restore Math.random
@@ -278,8 +279,12 @@ describe('LiveSessionFactory', () => {
         });
 
         it('should handle initializing empty participants array', () => {
-            const emptyParticipants = service['initializeParticipants']([], []);
-            expect(emptyParticipants).toEqual([]);
+            const result = service['createParticipantsWithSpawns']({
+                initialStates: [],
+                availableSpawnPoints: []
+            });
+            expect(result.participants).toEqual([]);
+            expect(result.usedSpawnPoints).toEqual([]);
         });
     });
 

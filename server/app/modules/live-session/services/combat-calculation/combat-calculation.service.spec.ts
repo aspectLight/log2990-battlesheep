@@ -46,6 +46,7 @@ describe('CombatCalculationService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockPlayer2: SessionParticipant = {
@@ -70,6 +71,7 @@ describe('CombatCalculationService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockSession: LiveSession = {
@@ -501,6 +503,82 @@ describe('CombatCalculationService', () => {
             // Assert
             expect(result).toBeDefined();
             expect(result.value).toBe(6); // 0.5 * 10 + 1 = 6
+        });
+    });
+
+    describe('rollDiceWithDebugCheck', () => {
+        it('should return max roll for Attack when debug mode is enabled', () => {
+            // Arrange
+            const debugSession = { ...mockSession, state: { ...mockSession.state, debugModeEnabled: true } };
+            sessionOrchestratorMock.getSession.mockReturnValue(debugSession);
+
+            // Act
+            const result = (service as any).rollDiceWithDebugCheck(ENHANCED_DICE_SIDES, Attribute.Attack, mockChannelId);
+
+            // Assert
+            expect(result.value).toBe(ENHANCED_DICE_SIDES);
+            expect(result.sides).toBe(ENHANCED_DICE_SIDES);
+            expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should return min roll (1) for Defense when debug mode is enabled', () => {
+            // Arrange
+            const debugSession = { ...mockSession, state: { ...mockSession.state, debugModeEnabled: true } };
+            sessionOrchestratorMock.getSession.mockReturnValue(debugSession);
+
+            // Act
+            const result = (service as any).rollDiceWithDebugCheck(ENHANCED_DICE_SIDES, Attribute.Defense, mockChannelId);
+
+            // Assert
+            expect(result.value).toBe(1);
+            expect(result.sides).toBe(ENHANCED_DICE_SIDES);
+            expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should call regular rollDice for other attributes when debug mode is enabled', () => {
+            // Arrange
+            const debugSession = { ...mockSession, state: { ...mockSession.state, debugModeEnabled: true } };
+            sessionOrchestratorMock.getSession.mockReturnValue(debugSession);
+            const rollDiceSpy = jest.spyOn(service as any, 'rollDice').mockReturnValue({ value: 3, sides: DEFAULT_DICE_SIDES });
+
+            // Act
+            const result = (service as any).rollDiceWithDebugCheck(DEFAULT_DICE_SIDES, Attribute.Speed, mockChannelId);
+
+            // Assert
+            expect(rollDiceSpy).toHaveBeenCalledWith(DEFAULT_DICE_SIDES);
+            expect(result.value).toBe(3);
+            expect(result.sides).toBe(DEFAULT_DICE_SIDES);
+            expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should call regular rollDice when debug mode is disabled', () => {
+            // Arrange
+            sessionOrchestratorMock.getSession.mockReturnValue(mockSession); // debugModeEnabled is false
+            const rollDiceSpy = jest.spyOn(service as any, 'rollDice').mockReturnValue({ value: 4, sides: ENHANCED_DICE_SIDES });
+
+            // Act
+            const result = (service as any).rollDiceWithDebugCheck(ENHANCED_DICE_SIDES, Attribute.Attack, mockChannelId);
+
+            // Assert
+            expect(rollDiceSpy).toHaveBeenCalledWith(ENHANCED_DICE_SIDES);
+            expect(result.value).toBe(4);
+            expect(result.sides).toBe(ENHANCED_DICE_SIDES);
+            expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should call regular rollDice when session is not found', () => {
+            // Arrange
+            sessionOrchestratorMock.getSession.mockReturnValue(null);
+            const rollDiceSpy = jest.spyOn(service as any, 'rollDice').mockReturnValue({ value: 2, sides: ENHANCED_DICE_SIDES });
+
+            // Act
+            const result = (service as any).rollDiceWithDebugCheck(ENHANCED_DICE_SIDES, Attribute.Attack, mockChannelId);
+
+            // Assert
+            expect(rollDiceSpy).toHaveBeenCalledWith(ENHANCED_DICE_SIDES);
+            expect(result.value).toBe(2);
+            expect(result.sides).toBe(ENHANCED_DICE_SIDES);
+            expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
         });
     });
 });

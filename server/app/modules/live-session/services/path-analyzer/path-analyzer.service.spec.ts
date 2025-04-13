@@ -364,6 +364,55 @@ describe('PathAnalyzerService', () => {
             // Assert
             expect(result).toBe(true);
         });
+
+        it('should handle missing otherPlayers parameter', () => {
+            // Arrange
+            const params: PositionValidationParams = {
+                position: { row: 1, col: 1 }, // Grass tile
+                terrainContext: mockTerrainContext,
+                // otherPlayers parameter intentionally omitted
+            };
+
+            // Act
+            const result = service.isValidPositionForPath(params);
+
+            // Assert
+            expect(result).toBe(true);
+        });
+
+        it('should correctly handle positions that fail multiple validation checks', () => {
+            // Arrange - A position that is both out of bounds and would be occupied by a player
+            const outOfBoundsPos: GridCoordinate = { row: 10, col: 10 };
+            
+            // Create a player at the out of bounds position (though this wouldn't normally happen)
+            const mockPlayerAtBadPos: SessionParticipant = {
+                id: 'badPlayer',
+                position: outOfBoundsPos,
+                hasAbandoned: false,
+            } as SessionParticipant;
+            
+            const params: PositionValidationParams = {
+                position: outOfBoundsPos,
+                terrainContext: mockTerrainContext,
+                otherPlayers: [mockPlayerAtBadPos],
+            };
+
+            // Create spies to ensure the correct method causes the validation to fail
+            const isOutOfBoundsSpy = jest.spyOn(service, 'isOutOfBounds').mockReturnValue(true);
+            const isPositionOccupiedSpy = jest.spyOn(service, 'isPositionOccupiedByPlayer');
+
+            // Act
+            const result = service.isValidPositionForPath(params);
+
+            // Assert
+            expect(result).toBe(false);
+            expect(isOutOfBoundsSpy).toHaveBeenCalled();
+            expect(isPositionOccupiedSpy).not.toHaveBeenCalled(); // Should not be called as we fail early
+            
+            // Clean up
+            isOutOfBoundsSpy.mockRestore();
+            isPositionOccupiedSpy.mockRestore();
+        });
     });
 
     describe('isValidTeleportDestination', () => {
@@ -393,6 +442,65 @@ describe('PathAnalyzerService', () => {
 
             // Assert
             expect(result).toBe(false);
+        });
+
+        it('should return false if destination has an object on it', () => {
+            // Arrange
+            const params: TeleportValidationParams = {
+                destination: { row: 0, col: 0 }, // Position with a potion object
+                terrainContext: mockTerrainContext,
+            };
+
+            // Act
+            const result = service.isValidTeleportDestination(params);
+
+            // Assert
+            expect(result).toBe(false);
+        });
+
+        it('should handle otherPlayers parameter correctly', () => {
+            // Arrange
+            const params: TeleportValidationParams = {
+                destination: { row: 1, col: 1 }, // Valid position
+                terrainContext: mockTerrainContext,
+                otherPlayers: mockPlayers,
+            };
+
+            // Create a spy on isValidPositionForPath to ensure it's called with correct parameters
+            const isValidPositionForPathSpy = jest.spyOn(service, 'isValidPositionForPath');
+
+            // Act
+            service.isValidTeleportDestination(params);
+
+            // Assert
+            expect(isValidPositionForPathSpy).toHaveBeenCalledWith({
+                position: params.destination,
+                terrainContext: params.terrainContext,
+                otherPlayers: params.otherPlayers,
+            });
+
+            // Clean up
+            isValidPositionForPathSpy.mockRestore();
+        });
+
+        it('should return true for a valid teleport destination with no objects', () => {
+            // Arrange
+            // Create a context with no objects at test position
+            const noObjectsContext = {
+                terrain: mockTerrain,
+                objects: [{ position: { row: 5, col: 5 }, type: ItemType.Potion } as WorldObject],
+            };
+
+            const params: TeleportValidationParams = {
+                destination: { row: 1, col: 1 }, // Valid position with no objects
+                terrainContext: noObjectsContext,
+            };
+
+            // Act
+            const result = service.isValidTeleportDestination(params);
+
+            // Assert
+            expect(result).toBe(true);
         });
     });
 
@@ -505,6 +613,67 @@ describe('PathAnalyzerService', () => {
 
             // Assert
             expect(result).toBe(true);
+        });
+    });
+
+    describe('Private methods', () => {
+        describe('isTraversableTile', () => {
+            it('should return true for traversable tiles', () => {
+                // Arrange
+                const position: GridCoordinate = { row: 1, col: 1 }; // Grass tile
+
+                // Act
+                const result = (service as any).isTraversableTile(position, mockTerrain);
+
+                // Assert
+                expect(result).toBe(true);
+            });
+
+            it('should return false for non-traversable tiles', () => {
+                // Arrange
+                const position: GridCoordinate = { row: 0, col: 2 }; // Wall tile
+
+                // Act
+                const result = (service as any).isTraversableTile(position, mockTerrain);
+
+                // Assert
+                expect(result).toBe(false);
+            });
+        });
+
+        describe('isDoorAccessible', () => {
+            it('should return true for open doors', () => {
+                // Arrange
+                const position: GridCoordinate = { row: 1, col: 2 }; // Open door
+
+                // Act
+                const result = (service as any).isDoorAccessible(position, mockTerrain);
+
+                // Assert
+                expect(result).toBe(true);
+            });
+
+            it('should return false for closed doors', () => {
+                // Arrange
+                const position: GridCoordinate = { row: 2, col: 2 }; // Closed door
+
+                // Act
+                const result = (service as any).isDoorAccessible(position, mockTerrain);
+
+                // Assert
+                expect(result).toBe(false);
+            });
+
+            it('should return true for non-door tiles', () => {
+                // Arrange
+                const position: GridCoordinate = { row: 1, col: 1 }; // Grass tile
+
+                // Act
+                const result = (service as any).isDoorAccessible(position, mockTerrain);
+
+                // Assert
+                expect(result).toBe(true);
+            });
         });
     });
 

@@ -52,6 +52,7 @@ describe('CombatLifecycleService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockDefender: SessionParticipant = {
@@ -76,6 +77,7 @@ describe('CombatLifecycleService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockCombatState: CombatState = {
