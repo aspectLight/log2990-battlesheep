@@ -6,13 +6,18 @@ export interface BaseNotification {
     message: string;
 }
 
-export interface NotificationMessage extends BaseNotification {
+export interface BaseNotificationOptions {
     dismissable?: boolean;
     modal?: boolean;
+    contextType?: NotificationContextType | null;
+}
+
+export interface ConfirmableNotificationOptions extends BaseNotificationOptions {
     confirmable?: boolean;
     confirmText?: string;
     cancelText?: string;
     onConfirm?: () => void;
     onCancel?: () => void;
-    contextType?: NotificationContextType | null;
 }
+
+export interface NotificationMessage extends BaseNotification, ConfirmableNotificationOptions {}

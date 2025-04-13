@@ -9,8 +9,9 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 })
 export class DebugModeStateService implements OnDestroy {
     readonly isDebugModeEnabled = signal<boolean>(false);
-    readonly isAdmin = computed(() => this.gameState.myPlayerId() === this.gameState.adminId());
     readonly canToggleDebugMode = computed(() => this.isAdmin() && this.gameState.sessionId() !== undefined);
+
+    private readonly isAdmin = computed(() => this.gameState.myPlayerId() === this.gameState.adminId());
 
     private readonly destroy$ = new Subject<void>();
     private readonly isDebugModeEnabledSubject = new BehaviorSubject<boolean>(false);

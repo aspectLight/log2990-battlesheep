@@ -25,7 +25,7 @@ export class GamePlayerDisplayComponent {
         return this.player().combatsWon === maxWins && maxWins > 0;
     });
 
-    readonly avatarImageUrl = computed(() => {
+    private readonly avatarImageUrl = computed(() => {
         const avatar = this.player().avatar;
         return avatar ? AVATAR_IMAGES_PATHS[avatar] : null;
     });

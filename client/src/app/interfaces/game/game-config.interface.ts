@@ -1,13 +1,10 @@
 import { BaseInfo } from '@app/interfaces/core/base.interface';
 import { FieldValidation } from '@app/interfaces/core/validation.interface';
-import { GameMode } from '@common/enums/game-mode.enum';
-import { GameSize } from '@common/enums/game-size.enum';
+import { BaseBoardConfig } from '@app/interfaces/game/board.interface';
 import { CanvasItem } from './item.interface';
 import { CanvasTile } from './terrain.interface';
 
-export interface GameEditionConfig {
-    gameMode: GameMode;
-    gameSize: GameSize;
+export interface GameEditionConfig extends BaseBoardConfig {
     tiles?: CanvasTile[][];
     items?: CanvasItem[];
 }

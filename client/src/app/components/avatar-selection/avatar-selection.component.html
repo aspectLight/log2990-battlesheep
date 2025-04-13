@@ -5,7 +5,7 @@
             class="avatar-dot"
             [class.avatar-dot--current]="currentIndex() === i"
             [class.avatar-dot--selected]="selectedAvatar() === avatar"
-            [class.avatar-dot--unavailable]="isDotUnavailable(avatar)"
+            [class.avatar-dot--unavailable]="!isDotAvailable(avatar)"
             (click)="selectDot(i)"
             title="{{ getAvatarName(avatar) }}"
         ></button>

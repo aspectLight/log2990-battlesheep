@@ -23,7 +23,7 @@ fdescribe('RoomStatusService', () => {
 
     describe('initial state', () => {
         it('should have roomStatusType set to null initially', () => {
-            expect(service.roomStatusType()).toBeNull();
+            expect((service as any).roomStatusTypeSignal()).toBeNull();
         });
 
         it('should have isRoomFull set to false initially', () => {
@@ -43,7 +43,7 @@ fdescribe('RoomStatusService', () => {
         it('should update roomStatusType to Full when set to Full', () => {
             service.setRoomStatus(RoomStatusType.Full);
 
-            expect(service.roomStatusType()).toBe(RoomStatusType.Full);
+            expect((service as any).roomStatusTypeSignal()).toBe(RoomStatusType.Full);
             expect(service.isRoomFull()).toBeTrue();
             expect(service.isRoomLocked()).toBeFalse();
             expect(service.isRoomAvailable()).toBeFalse();
@@ -52,7 +52,7 @@ fdescribe('RoomStatusService', () => {
         it('should update roomStatusType to Locked when set to Locked', () => {
             service.setRoomStatus(RoomStatusType.Locked);
 
-            expect(service.roomStatusType()).toBe(RoomStatusType.Locked);
+            expect((service as any).roomStatusTypeSignal()).toBe(RoomStatusType.Locked);
             expect(service.isRoomFull()).toBeFalse();
             expect(service.isRoomLocked()).toBeTrue();
             expect(service.isRoomAvailable()).toBeFalse();
@@ -64,7 +64,7 @@ fdescribe('RoomStatusService', () => {
             // Then set to null
             service.setRoomStatus(null);
 
-            expect(service.roomStatusType()).toBeNull();
+            expect((service as any).roomStatusTypeSignal()).toBeNull();
             expect(service.isRoomFull()).toBeFalse();
             expect(service.isRoomLocked()).toBeFalse();
             expect(service.isRoomAvailable()).toBeTrue();
@@ -78,7 +78,7 @@ fdescribe('RoomStatusService', () => {
             service.setRoomStatus(RoomStatusType.Locked);
 
             // Status should remain Full
-            expect(service.roomStatusType()).toBe(RoomStatusType.Full);
+            expect((service as any).roomStatusTypeSignal()).toBe(RoomStatusType.Full);
             expect(service.isRoomFull()).toBeTrue();
             expect(service.isRoomLocked()).toBeFalse();
             expect(service.isRoomAvailable()).toBeFalse();
@@ -92,7 +92,7 @@ fdescribe('RoomStatusService', () => {
             service.setRoomStatus(RoomStatusType.Full);
 
             // Status should be Full
-            expect(service.roomStatusType()).toBe(RoomStatusType.Full);
+            expect((service as any).roomStatusTypeSignal()).toBe(RoomStatusType.Full);
             expect(service.isRoomFull()).toBeTrue();
             expect(service.isRoomLocked()).toBeFalse();
             expect(service.isRoomAvailable()).toBeFalse();
@@ -107,7 +107,7 @@ fdescribe('RoomStatusService', () => {
             // Then clear the status
             service.clearRoomStatus();
 
-            expect(service.roomStatusType()).toBeNull();
+            expect((service as any).roomStatusTypeSignal()).toBeNull();
             expect(service.isRoomFull()).toBeFalse();
             expect(service.isRoomLocked()).toBeFalse();
             expect(service.isRoomAvailable()).toBeTrue();
@@ -119,14 +119,14 @@ fdescribe('RoomStatusService', () => {
             // Set status using public method
             service.setRoomStatus(RoomStatusType.Locked);
 
-            // Access status using public property
-            expect(service.roomStatusType()).toBe(RoomStatusType.Locked);
+            // Access status using private signal
+            expect((service as any).roomStatusTypeSignal()).toBe(RoomStatusType.Locked);
 
             // Clear using public method
             service.clearRoomStatus();
 
-            // Confirm cleared through public property
-            expect(service.roomStatusType()).toBeNull();
+            // Confirm cleared through private signal
+            expect((service as any).roomStatusTypeSignal()).toBeNull();
         });
     });
 });

@@ -27,9 +27,6 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
         return this.entries().filter(this.isRelevantToCurrentPlayer);
     });
 
-    readonly entryIconMap = JOURNAL_ENTRY_ICON_MAP;
-    readonly entryClassMap = JOURNAL_ENTRY_CLASS_MAP;
-
     private readonly entries = signal<JournalEntry[]>([]);
 
     private readonly destroy$ = new Subject<void>();
@@ -60,11 +57,6 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
             this.scrollToBottom();
         }
         this.checkForOverflow();
-        if (this.mutationObserver) {
-            this.mutationObserver.disconnect();
-        }
-        this.destroy$.next();
-        this.destroy$.complete();
     }
 
     ngOnDestroy(): void {
@@ -85,11 +77,11 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
     }
 
     getEntryClass(type: JournalEventType): string {
-        return this.entryClassMap[type];
+        return JOURNAL_ENTRY_CLASS_MAP[type];
     }
 
     getEntryIcon(type: JournalEventType): string {
-        return this.entryIconMap[type];
+        return JOURNAL_ENTRY_ICON_MAP[type];
     }
 
     formatTimestamp(date: Date): string {

@@ -2,17 +2,18 @@ import { Position } from '@app/interfaces/core/coordinate.interface';
 import { Attribute } from '@common/enums/attribute.enum';
 import { AttributeParticipant, CompleteParticipant, PositionParticipant } from './participant.interface';
 
-export interface Player extends CompleteParticipant, PositionParticipant {
+export interface BasePlayerState {
+    hasAbandoned: boolean;
+}
+
+export interface Player extends CompleteParticipant, PositionParticipant, BasePlayerState {
     spawnPoint: Position;
     maxAttributes: Record<Attribute, number>;
     combatsWon: number;
-    hasAbandoned: boolean;
     actionsPerRound: number;
 }
 
-export interface SessionParticipant extends AttributeParticipant, PositionParticipant {
-    hasAbandoned: boolean;
-}
+export interface SessionParticipant extends AttributeParticipant, PositionParticipant, BasePlayerState {}
 
 export interface NavigationRequest {
     route: string;

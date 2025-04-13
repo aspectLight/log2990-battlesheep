@@ -17,7 +17,6 @@ import { Avatar } from '@common/enums/avatar.enum';
 })
 export class AvatarSelectionComponent {
     readonly avatars = AVATARS;
-    readonly avatarDisplayNames = AVATAR_DISPLAY_NAMES;
     readonly avatarLore = AVATAR_LORE;
 
     readonly showLore = signal(false);
@@ -30,7 +29,6 @@ export class AvatarSelectionComponent {
     readonly isCurrentAvatarAvailable = computed(() => this.avatarAvailability.isAvatarAvailable(this.currentAvatarType()));
     readonly currentAvatarOwner = computed(() => this.avatarAvailability.getAvatarOwner(this.currentAvatarType()));
     readonly isCurrentAvatarSelected = computed(() => this.selectedAvatar() !== null && this.currentAvatarType() === this.selectedAvatar());
-    readonly hasSelectedAvatar = computed(() => this.selectedAvatar() !== null);
     readonly canSelectCurrentAvatar = computed(() => this.isCurrentAvatarAvailable() && this.isSelectableWhenAvailable());
     readonly currentAvatarTooltip = computed(() => this.getAvatarTooltip());
     readonly currentAvatarCursorStyle = computed(() =>
@@ -48,9 +46,13 @@ export class AvatarSelectionComponent {
         this.initializeSelectedAvatar();
     }
 
-    readonly isAvatarAvailable = (avatar: Avatar) => this.avatarAvailability.isAvatarAvailable(avatar);
+    isAvatarAvailable(avatar: Avatar): boolean {
+        return this.avatarAvailability.isAvatarAvailable(avatar);
+    }
 
-    readonly isDotUnavailable = (avatar: Avatar) => !this.isAvatarAvailable(avatar) && this.selectedAvatar() !== avatar;
+    isDotAvailable(avatar: Avatar): boolean {
+        return this.isAvatarAvailable(avatar) || this.selectedAvatar() === avatar;
+    }
 
     moveForward(): void {
         if (this.isDisabled()) {
@@ -81,7 +83,7 @@ export class AvatarSelectionComponent {
     }
 
     getAvatarName(avatar: Avatar): string {
-        return this.avatarDisplayNames[avatar];
+        return AVATAR_DISPLAY_NAMES[avatar];
     }
 
     getAvatarLore(avatar: Avatar): string {

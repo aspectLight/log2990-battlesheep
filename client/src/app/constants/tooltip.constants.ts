@@ -2,7 +2,6 @@ import { TooltipPositionKey } from '@app/enums/tooltip.enum';
 import { TooltipPosition } from '@app/interfaces/ui/tooltip.interface';
 
 export const TOOLTIP_DISPLAY_DURATION = 3000;
-export const TOOLTIP_DELAY = 500;
 export const TOOLTIP_MARGIN = 20;
 
 export const DEFAULT_TOOLTIP_POSITION: TooltipPosition = {

@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, inject, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { ACTION_MATERIAL_ICONS } from '@app/constants/gameplay-action-icons.constants';
 import { DISABLED_TOOLTIPS } from '@app/constants/gameplay-action-tooltips.constants';
-import { ACTION_LABELS, DOOR_ACTION_LABELS } from '@app/constants/gameplay-actions.constants';
+import { ACTION_LABELS, DOOR_ACTION_LABELS, DOOR_STATE_ICONS } from '@app/constants/gameplay-actions.constants';
 import { DisabledReason } from '@app/enums/gameplay.enum';
 import { GameplayAction } from '@app/interfaces/action/gameplay-action.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
@@ -24,16 +25,6 @@ export class GameplayActionButtonComponent implements OnDestroy {
 
     readonly gameplayActionType = GameplayActionType;
     readonly disabledReasonEnum = DisabledReason;
-
-    private readonly actionIcons: Record<GameplayActionType, string> = {
-        [GameplayActionType.AttackPlayer]: 'gavel',
-        [GameplayActionType.ToggleDoor]: 'lock_open',
-    };
-
-    private readonly doorStateIcons: Record<DoorState, string> = {
-        [DoorState.Open]: 'lock',
-        [DoorState.Closed]: 'lock_open',
-    };
 
     private readonly boardService = inject(BoardStateService);
 
@@ -58,10 +49,10 @@ export class GameplayActionButtonComponent implements OnDestroy {
 
         if (actionType === GameplayActionType.ToggleDoor) {
             const doorState = this.getDoorState();
-            return this.doorStateIcons[doorState];
+            return DOOR_STATE_ICONS[doorState];
         }
 
-        return this.actionIcons[actionType];
+        return ACTION_MATERIAL_ICONS[actionType];
     }
 
     getActionLabel(): string {

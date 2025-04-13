@@ -38,7 +38,7 @@ fdescribe('ParticipantMapperService', () => {
             };
             const id = 'test-id';
 
-            const result = service.mapToParticipant(mockDto, id);
+            const result = (service as any).mapToParticipant(mockDto, id);
 
             const expectedParticipant: CompleteLobbyParticipant = {
                 id,
@@ -222,32 +222,6 @@ fdescribe('ParticipantMapperService', () => {
 
             expect(result.length).toBe(1);
             expect(result[0].id).toBe('player-1');
-        });
-    });
-
-    describe('createHostParticipant', () => {
-        it('should create a host participant with provided values', () => {
-            const hostId = 'host-123';
-            const name = 'Host Player';
-            const avatar = Avatar.YellowWarrior;
-            const attributeModifier = Attribute.Defense;
-            const attributes = {
-                [Attribute.Health]: 110,
-                [Attribute.Speed]: 85,
-                [Attribute.Attack]: 75,
-                [Attribute.Defense]: 95,
-            };
-
-            const result = service.createHostParticipant(hostId, name, avatar, attributeModifier, attributes);
-
-            const expectedHost: CompleteLobbyParticipant = {
-                id: hostId,
-                name,
-                avatar,
-                attributeModifier,
-                attributes,
-            };
-            expect(result).toEqual(expectedHost);
         });
     });
 

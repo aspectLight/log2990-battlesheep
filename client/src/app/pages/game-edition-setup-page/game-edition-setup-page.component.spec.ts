@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-magic-numbers */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
 import { STATE_DEFAULTS, STATE_PARAMS } from '@app/constants/game-state.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameEditionPageMode } from '@app/enums/game.enum';
@@ -9,7 +11,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 
 import { GameEditionSetupPageComponent } from './game-edition-setup-page.component';
 
-describe('GameEditionSetupPageComponent', () => {
+fdescribe('GameEditionSetupPageComponent', () => {
     let component: GameEditionSetupPageComponent;
     let fixture: ComponentFixture<GameEditionSetupPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;
@@ -36,9 +38,60 @@ describe('GameEditionSetupPageComponent', () => {
         expect(component.gameSize.value).toEqual(STATE_DEFAULTS.form.gameSize);
     });
 
+    it('should select game mode if not disabled', () => {
+        const enabledMode = GameMode.Classic;
+        component.selectGameMode(enabledMode);
+        expect(component.gameMode.value).toBe(enabledMode);
+    });
+
+    it('should not select game mode if disabled', () => {
+        const initialMode = component.gameMode.value;
+        const disabledMode = GameMode.CaptureTheFlag;
+        component.selectGameMode(disabledMode);
+        expect(component.gameMode.value).toBe(initialMode);
+    });
+
+    it('should select game size', () => {
+        const newSize = GameSize.Large;
+        component.selectGameSize(newSize);
+        expect(component.gameSize.value).toBe(newSize);
+    });
+
     it('should have gameModes and gameSizes arrays populated', () => {
         expect(component.gameModes).toEqual(Object.values(GameMode));
         expect(component.gameSizes).toEqual(Object.values(GameSize));
+    });
+
+    describe('Template Helper Methods', () => {
+        it('should return correct mode icon', () => {
+            expect(component.getModeIcon(GameMode.Classic)).toEqual('videogame_asset');
+        });
+
+        it('should return correct mode description', () => {
+            expect(component.getModeDescription(GameMode.Classic)).toContain('Gagnez 3 combats pour remporter la partie');
+        });
+
+        it('should return correct size icon', () => {
+            expect(component.getSizeIcon(GameSize.Small)).toEqual('photo_size_select_small');
+        });
+
+        it('should return correct size description', () => {
+            expect(component.getSizeDescription(GameSize.Medium)).toEqual('Plateau de 15x15');
+        });
+
+        it('should return correct max players for size', () => {
+            const expectedMaxPlayers = SPAWN_POINTS_REQUIREMENTS_BY_SIZE[GameSize.Large][0].stock;
+            expect(component.getMaxPlayersForSize(GameSize.Large)).toEqual(expectedMaxPlayers);
+        });
+
+        it('should return correct required items for size', () => {
+            expect(component.getRequiredItemsForSize(GameSize.Small)).toEqual(5);
+        });
+
+        it('should correctly identify disabled modes', () => {
+            expect(component.isModeDisabled(GameMode.CaptureTheFlag)).toBeTrue();
+            expect(component.isModeDisabled(GameMode.Classic)).toBeFalse();
+        });
     });
 
     it('should navigate to create game page with correct params on onSubmit', () => {
@@ -67,8 +120,9 @@ describe('GameEditionSetupPageComponent', () => {
     it('should call onSubmit when create button is clicked', () => {
         spyOn(component, 'onSubmit');
 
-        const createButton = fixture.debugElement.query(By.css('button:first-of-type'));
+        const createButton = fixture.debugElement.query(By.css('.create-button'));
         createButton.nativeElement.click();
+        fixture.detectChanges();
 
         expect(component.onSubmit).toHaveBeenCalled();
     });
@@ -76,8 +130,9 @@ describe('GameEditionSetupPageComponent', () => {
     it('should call returnToGames when return button is clicked', () => {
         spyOn(component, 'returnToGames');
 
-        const returnButton = fixture.debugElement.query(By.css('button:last-of-type'));
+        const returnButton = fixture.debugElement.query(By.css('.return-button'));
         returnButton.nativeElement.click();
+        fixture.detectChanges();
 
         expect(component.returnToGames).toHaveBeenCalled();
     });

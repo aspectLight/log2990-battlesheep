@@ -43,10 +43,10 @@ describe('PlayerMovementCoreService', () => {
     // Create a mock player
     const createMockPlayer = (id: string, hasAbandoned = false): SessionParticipant => ({
         id,
-        name: `Player ${id}`,
+        name: 'Player Name',
         avatar: Avatar.BlueWarrior,
-        spawnPoint: { ...mockPosition },
-        position: { ...mockPosition },
+        spawnPoint: { row: 1, col: 1 },
+        position: mockPosition,
         attributeModifier: Attribute.Attack,
         attributes: {
             [Attribute.Attack]: 10,
@@ -55,14 +55,15 @@ describe('PlayerMovementCoreService', () => {
             [Attribute.Speed]: MOVEMENT_POINTS,
         },
         maxAttributes: {
-            [Attribute.Attack]: 20,
-            [Attribute.Defense]: 20,
-            [Attribute.Health]: 150,
+            [Attribute.Attack]: 10,
+            [Attribute.Defense]: 10,
+            [Attribute.Health]: 100,
             [Attribute.Speed]: 10,
         },
         combatsWon: 0,
         hasAbandoned,
         actionsPerRound: 2,
+        inventory: [],
     });
 
     // Create mock terrain tiles
@@ -84,7 +85,7 @@ describe('PlayerMovementCoreService', () => {
     };
 
     // Create a mock session
-    const createMockSession = (): LiveSession => ({
+    const createMockSession = (participants = null): LiveSession => ({
         channelId: mockChannelId,
         roomId: mockChannelId,
         hostId: mockHostId,
@@ -99,7 +100,7 @@ describe('PlayerMovementCoreService', () => {
             activeParticipantCount: 2,
             debugModeEnabled: false,
         },
-        participants: [createMockPlayer(mockPlayerId), createMockPlayer(mockHostId)],
+        participants: participants || [createMockPlayer(mockPlayerId), createMockPlayer(mockHostId)],
         worldMap: {
             size: GameSize.Medium,
             terrain: createMockTerrain(),
@@ -108,29 +109,31 @@ describe('PlayerMovementCoreService', () => {
     });
 
     beforeEach(async () => {
+        jest.clearAllMocks();
+
         // Create mocks for dependencies
         orchestratorMock = {
             getSession: jest.fn(),
-            updateSession: jest.fn(),
         } as unknown as jest.Mocked<LiveSessionOrchestrator>;
 
         playerManagerMock = {
-            updatePosition: jest.fn(),
-            updateMovementPoints: jest.fn(),
             getPlayer: jest.fn(),
+            updatePosition: jest.fn(),
+            updateAttributes: jest.fn(),
         } as unknown as jest.Mocked<PlayerManager>;
 
         movementCalculatorMock = {
-            findPath: jest.fn(),
             calculatePossibleMoves: jest.fn(),
+            findPath: jest.fn(),
         } as unknown as jest.Mocked<MovementCalculatorService>;
 
         pathAnalyzerMock = {
-            isValidTeleportDestination: jest.fn(),
             isValidDestination: jest.fn(),
             isPathValid: jest.fn(),
+            isValidTeleportDestination: jest.fn(),
         } as unknown as jest.Mocked<PathAnalyzerService>;
 
+        // Configure testing module
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 PlayerMovementCoreService,
@@ -155,23 +158,55 @@ describe('PlayerMovementCoreService', () => {
         expect(service).toBeDefined();
     });
 
-    describe('calculatePossibleMovesForPlayer', () => {
+    describe('calculatePossibleMoves', () => {
         it('should return empty array if session not found', () => {
             // Setup
-            orchestratorMock.getSession.mockReturnValue(null);
+            // Don't need to mock anything here as we're testing null session handling
 
             // Execute
-            const result = service.calculatePossibleMovesForPlayer(mockChannelId, mockPlayerId);
+            // Directly pass null to the method instead of using orchestratorMock
+            const result = service.calculatePossibleMoves(null, mockPlayerId);
 
             // Verify
             expect(result).toEqual([]);
-            expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should return empty array if player is not found', () => {
+            // Arrange
+            const mockSession = createMockSession();
+            playerManagerMock.getPlayer.mockReturnValue(null);
+
+            // Act
+            const result = service.calculatePossibleMoves(mockSession, mockPlayerId);
+
+            // Assert
+            expect(result).toEqual([]);
+        });
+
+        it('should return empty array if player has already moved', () => {
+            // Arrange
+            const mockPlayer = createMockPlayer(mockPlayerId);
+            mockPlayer.attributes[Attribute.Speed] = 0;
+            const mockSession = createMockSession([mockPlayer]);
+
+            // This was missing - need to explicitly mock getPlayer to return our mockPlayer
+            playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
+
+            // Act
+            const result = service.calculatePossibleMoves(mockSession, mockPlayerId);
+
+            // Expect movementCalculator not to be called since player has no movement points
+            expect(movementCalculatorMock.calculatePossibleMoves).not.toHaveBeenCalled();
+
+            // Assert
+            expect(result).toEqual([]);
         });
 
         it('should calculate possible moves for a player', () => {
             // Setup
             const mockSession = createMockSession();
-            orchestratorMock.getSession.mockReturnValue(mockSession);
+            const mockPlayer = createMockPlayer(mockPlayerId);
+            playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
 
             const expectedMoves: GridCoordinate[] = [
                 { row: 4, col: 5 },
@@ -181,11 +216,10 @@ describe('PlayerMovementCoreService', () => {
             movementCalculatorMock.calculatePossibleMoves.mockReturnValue(expectedMoves);
 
             // Execute
-            const result = service.calculatePossibleMovesForPlayer(mockChannelId, mockPlayerId);
+            const result = service.calculatePossibleMoves(mockSession, mockPlayerId);
 
             // Verify
             expect(result).toEqual(expectedMoves);
-            expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalledWith(
                 expect.objectContaining({
                     mapContext: expect.any(Object),
@@ -196,32 +230,6 @@ describe('PlayerMovementCoreService', () => {
                     }),
                 }),
             );
-        });
-    });
-
-    describe('updatePlayerPosition', () => {
-        it('should call playerManager.updatePosition with correct parameters', () => {
-            // Setup
-            playerManagerMock.updatePosition.mockReturnValue(true);
-
-            // Execute
-            const result = service.updatePlayerPosition(mockChannelId, mockPlayerId, mockDestination);
-
-            // Verify
-            expect(result).toBe(true);
-            expect(playerManagerMock.updatePosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
-        });
-
-        it('should return false if playerManager.updatePosition returns false', () => {
-            // Setup
-            playerManagerMock.updatePosition.mockReturnValue(false);
-
-            // Execute
-            const result = service.updatePlayerPosition(mockChannelId, mockPlayerId, mockDestination);
-
-            // Verify
-            expect(result).toBe(false);
-            expect(playerManagerMock.updatePosition).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
         });
     });
 
@@ -466,9 +474,9 @@ describe('PlayerMovementCoreService', () => {
     });
 
     describe('updateMovementPoints', () => {
-        it('should call playerManager.updateMovementPoints with correct parameters', () => {
+        it('should call playerManager.updateAttributes with correct parameters', () => {
             // Setup
-            playerManagerMock.updateMovementPoints.mockReturnValue(true);
+            playerManagerMock.updateAttributes.mockReturnValue(true);
             const newPoints = 3;
 
             // Execute
@@ -476,12 +484,12 @@ describe('PlayerMovementCoreService', () => {
 
             // Verify
             expect(result).toBe(true);
-            expect(playerManagerMock.updateMovementPoints).toHaveBeenCalledWith(mockChannelId, mockPlayerId, newPoints);
+            expect(playerManagerMock.updateAttributes).toHaveBeenCalledWith(mockChannelId, mockPlayerId, { [Attribute.Speed]: newPoints });
         });
 
-        it('should return false if playerManager.updateMovementPoints returns false', () => {
+        it('should return false if playerManager.updateAttributes returns false', () => {
             // Setup
-            playerManagerMock.updateMovementPoints.mockReturnValue(false);
+            playerManagerMock.updateAttributes.mockReturnValue(false);
             const newPoints = 3;
 
             // Execute
@@ -489,48 +497,7 @@ describe('PlayerMovementCoreService', () => {
 
             // Verify
             expect(result).toBe(false);
-            expect(playerManagerMock.updateMovementPoints).toHaveBeenCalledWith(mockChannelId, mockPlayerId, newPoints);
-        });
-    });
-
-    describe('calculatePossibleMoves', () => {
-        it('should return empty array if player not found', () => {
-            // Setup
-            const mockSession = createMockSession();
-            mockSession.participants = []; // No players
-
-            // Execute
-            const result = service.calculatePossibleMoves(mockSession, mockPlayerId);
-
-            // Verify
-            expect(result).toEqual([]);
-        });
-
-        it('should calculate possible moves for player', () => {
-            // Setup
-            const mockSession = createMockSession();
-            const expectedMoves: GridCoordinate[] = [
-                { row: 4, col: 5 },
-                { row: 5, col: 6 },
-                { row: 6, col: 5 },
-            ];
-            movementCalculatorMock.calculatePossibleMoves.mockReturnValue(expectedMoves);
-
-            // Execute
-            const result = service.calculatePossibleMoves(mockSession, mockPlayerId);
-
-            // Verify
-            expect(result).toEqual(expectedMoves);
-            expect(movementCalculatorMock.calculatePossibleMoves).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    mapContext: expect.any(Object),
-                    startPosition: mockPosition,
-                    movementOptions: expect.objectContaining({
-                        maxPoints: MOVEMENT_POINTS,
-                        avoidPlayers: expect.any(Array),
-                    }),
-                }),
-            );
+            expect(playerManagerMock.updateAttributes).toHaveBeenCalledWith(mockChannelId, mockPlayerId, { [Attribute.Speed]: newPoints });
         });
     });
 
@@ -545,20 +512,16 @@ describe('PlayerMovementCoreService', () => {
             orchestratorMock.getSession.mockReturnValue(mockSession);
             playerManagerMock.getPlayer.mockReturnValue(mockPlayer);
             playerManagerMock.updatePosition.mockReturnValue(true);
-            playerManagerMock.updateMovementPoints.mockReturnValue(true);
+            playerManagerMock.updateAttributes.mockReturnValue(true);
             movementCalculatorMock.calculatePossibleMoves.mockReturnValue(possibleMoves);
             pathAnalyzerMock.isValidDestination.mockReturnValue(true);
             pathAnalyzerMock.isValidTeleportDestination.mockReturnValue(true);
             movementCalculatorMock.findPath.mockReturnValue(pathResult);
             pathAnalyzerMock.isPathValid.mockReturnValue(true);
 
-            // Test calculatePossibleMovesForPlayer
-            const moves = service.calculatePossibleMovesForPlayer(mockChannelId, mockPlayerId);
+            // Test calculatePossibleMoves
+            const moves = service.calculatePossibleMoves(mockSession, mockPlayerId);
             expect(moves).toEqual(possibleMoves);
-
-            // Test updatePlayerPosition
-            const posResult = service.updatePlayerPosition(mockChannelId, mockPlayerId, mockDestination);
-            expect(posResult).toBe(true);
 
             // Test teleportPlayer
             const teleportResult = service.teleportPlayer(mockChannelId, mockPlayerId, mockDestination);
@@ -571,10 +534,6 @@ describe('PlayerMovementCoreService', () => {
             // Test updateMovementPoints
             const pointsResult = service.updateMovementPoints(mockChannelId, mockPlayerId, 3);
             expect(pointsResult).toBe(true);
-
-            // Test calculatePossibleMoves
-            const sessionMoves = service.calculatePossibleMoves(mockSession, mockPlayerId);
-            expect(sessionMoves).toEqual(possibleMoves);
         });
     });
 });

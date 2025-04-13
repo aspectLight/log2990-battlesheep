@@ -13,8 +13,6 @@ import { Avatar } from '@common/enums/avatar.enum';
     styleUrls: ['./next-player-notification.component.scss'],
 })
 export class NextPlayerNotificationComponent {
-    readonly avatarPaths = AVATAR_IMAGES_PATHS;
-
     readonly showNotification: Signal<boolean> = computed(() => {
         const remainingTime = this.gameState.timer();
         const { minValue, maxValue } = NEXT_PLAYER_NOTIFICATION_INTERVAL;
@@ -37,7 +35,7 @@ export class NextPlayerNotificationComponent {
 
     constructor(private readonly gameState: GameStateService) {}
 
-    readonly getAvatarPath = (player: Player | null | undefined): string => {
-        return this.avatarPaths[player?.avatar as Avatar];
-    };
+    getAvatarPath(player: Player | null | undefined): string {
+        return AVATAR_IMAGES_PATHS[player?.avatar as Avatar];
+    }
 }

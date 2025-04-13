@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, WritableSignal, computed, effect, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { CHARACTER_NAME_CONSTRAINTS, CHARACTER_NAME_MAX_LENGTH, CHARACTER_NAME_MIN_LENGTH } from '@app/constants/character-config.constants';
+import { CHARACTER_NAME_CONSTRAINTS, CHARACTER_NAME_MAX_LENGTH } from '@app/constants/character-config.constants';
 import { CHARACTER_NAME_ERRORS } from '@app/constants/character-ui.constants';
 import { GAME_EDITOR_FORM_CONTROLS } from '@app/constants/game-validation-messages.constants';
 import { ValidationErrorType } from '@app/enums/validation.enum';
@@ -17,16 +17,11 @@ import { CharacterBuilderService } from '@app/services/character-builder/charact
     styleUrl: './character-metadata-input.component.scss',
 })
 export class CharacterMetadataInputComponent {
-    readonly minNameLength = CHARACTER_NAME_MIN_LENGTH;
     readonly maxNameLength = CHARACTER_NAME_MAX_LENGTH;
     readonly formControls = GAME_EDITOR_FORM_CONTROLS;
-    readonly errorMessages = CHARACTER_NAME_ERRORS;
-    readonly validationErrorType = ValidationErrorType;
 
     readonly errors = computed(() => this.errorsSignal());
     readonly isInvalid = computed(() => this.isInvalidSignal());
-    readonly isNameDisabled = computed(() => this.characterBuilderService.isCharacterLocked());
-    readonly isNameValid = computed(() => this.characterBuilderService.isNameValid());
     readonly nameLength = computed(() => this.nameLengthSignal());
     readonly form: FormGroup<NameForm>;
 

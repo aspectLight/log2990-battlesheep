@@ -1,6 +1,6 @@
-import { inject, Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy, Signal } from '@angular/core';
 import { CHARACTER_ERROR_MESSAGES } from '@app/constants/character-errors.constants';
-import { RoomStatusType } from '@app/enums/session.enum';
+import { RoomStatusType, UserRole } from '@app/enums/session.enum';
 import { CharacterCreationParams } from '@app/interfaces/player/character.interface';
 import { NavigationRequest } from '@app/interfaces/player/player-state.interface';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
@@ -27,57 +27,32 @@ export class CharacterCreationService implements OnDestroy {
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly destroy$ = new Subject<void>();
 
-    get isCharacterLocked() {
-        return this.characterConfirmation.isCharacterLocked;
-    }
-    get isCharacterValid() {
+    get isCharacterValid(): Signal<boolean> {
         return this.characterConfirmation.isCharacterValid;
     }
-    get errorMessage() {
+    get errorMessage(): Signal<string | null> {
         return this.characterConfirmation.errorMessage;
     }
-    get isLoading() {
+    get isLoading(): Signal<boolean> {
         return this.characterConfirmation.isLoading;
     }
-    get isAvatarTaken() {
-        return this.characterConfirmation.isAvatarTaken;
-    }
-    get canCreateCharacter() {
-        return this.characterConfirmation.canCreateCharacter;
-    }
-    get isCharacterConfirmed() {
-        return this.characterConfirmation.isCharacterConfirmed;
-    }
-    get userRole() {
+    get userRole(): Signal<UserRole> {
         return this.sessionState.userRole;
     }
-    get hasRoom() {
-        return this.sessionState.hasRoom;
-    }
-    get sessionErrorMessage() {
+    get sessionErrorMessage(): Signal<string | null> {
         return this.sessionState.sessionErrorMessage;
     }
-    get sessionLoading() {
+    get sessionLoading(): Signal<boolean> {
         return this.sessionState.sessionLoading;
     }
-    get errorReason() {
-        return this.sessionState.errorReason;
-    }
-    get roomStatusType() {
-        return this.roomStatus.roomStatusType;
-    }
-    get isRoomFull() {
+    get isRoomFull(): Signal<boolean> {
         return this.roomStatus.isRoomFull;
     }
-    get isRoomLocked() {
+    get isRoomLocked(): Signal<boolean> {
         return this.roomStatus.isRoomLocked;
     }
-    get isRoomAvailable() {
+    get isRoomAvailable(): Signal<boolean> {
         return this.roomStatus.isRoomAvailable;
-    }
-
-    get roomId() {
-        return this.sessionState.getRoomId();
     }
 
     getNavigationRequests(): Observable<NavigationRequest> {
@@ -86,10 +61,6 @@ export class CharacterCreationService implements OnDestroy {
 
     getReturnRoute(): string {
         return this.sessionState.getReturnRoute();
-    }
-
-    getWaitingRoomRoute(): string {
-        return this.sessionState.getWaitingRoomRoute();
     }
 
     handleCharacterCreation(): Observable<boolean> {
@@ -113,10 +84,6 @@ export class CharacterCreationService implements OnDestroy {
         }
 
         return this.completeCharacterCreation(params).pipe(map(() => true));
-    }
-
-    confirmCharacter(): Observable<boolean> {
-        return this.characterConfirmation.confirmCharacter();
     }
 
     setRoomStatus(status: RoomStatusType | null): void {

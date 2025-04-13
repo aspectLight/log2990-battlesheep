@@ -43,28 +43,6 @@ export class LobbyOperationsService {
         );
     }
 
-    joinRoom(roomId: string): Observable<void> {
-        const roleError = this.validateParticipantRole();
-        if (roleError) return roleError;
-
-        this.userRoleService.setParticipant();
-        this.lobbyState.clearErrorCode();
-
-        const [socketId, socketError] = this.errorHandler.validateSocketId();
-        if (socketError) return socketError;
-
-        return this.socketService.joinRoom({ roomId, accessCode: roomId }).pipe(
-            tap((response) => {
-                if (!response.isJoined) {
-                    throw new Error(response.reason ?? RoomFailureReason.ServerError);
-                }
-                this.lobbyState.updateRoomState(roomId, socketId, response.hostId ?? '');
-            }),
-            catchError((error) => this.errorHandler.handleOperationError(error)),
-            map(() => void 0),
-        );
-    }
-
     leaveRoom(roomId: string): Observable<void> {
         this.lobbyState.clearErrorCode();
 
@@ -151,6 +129,7 @@ export class LobbyOperationsService {
         this.lobbyState.clearErrorCode();
 
         const roleError = this.validateCreatorRole();
+
         if (roleError) return roleError;
 
         return this.socketService.startLiveSession(roomId).pipe(
@@ -168,14 +147,14 @@ export class LobbyOperationsService {
         );
     }
 
-    private validateCreatorRole(): Observable<never> | null {
+    validateCreatorRole(): Observable<void> | null {
         return this.errorHandler.validateIsCreator();
     }
 
-    private validateParticipantRole(): Observable<never> | null {
-        if (!this.userRoleService.isParticipant()) {
-            return this.errorHandler.handleError(RoomFailureReason.PlayerAlreadyInRoom);
+    validateParticipantRole(): Observable<void> | null {
+        if (this.userRoleService.isParticipant()) {
+            return null;
         }
-        return null;
+        return this.errorHandler.handleError(RoomFailureReason.PlayerAlreadyInRoom);
     }
 }

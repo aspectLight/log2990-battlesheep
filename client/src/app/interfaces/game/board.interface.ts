@@ -8,9 +8,12 @@ export interface BoardObserver {
     update(dirtyRegions: Set<Position>): Promise<void>;
 }
 
-export interface BoardConfig {
+export interface BaseBoardConfig {
     gameMode: GameMode;
     gameSize: GameSize;
+}
+
+export interface BoardConfig extends BaseBoardConfig {
     tiles?: CanvasTile[][];
     items?: CanvasItem[];
 }

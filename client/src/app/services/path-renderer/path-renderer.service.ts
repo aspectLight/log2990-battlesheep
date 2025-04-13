@@ -163,12 +163,14 @@ export class PathRendererService implements OnDestroy {
     private drawDotsAlongLine(start: CanvasCoordinate, params: LineParameters, dotRadius: number, direction: Direction): void {
         for (let i = 0; i <= params.dotCount; i++) {
             const t = params.dotCount === 0 ? 0 : i / params.dotCount;
-            const x = start.x + params.dx * t;
-            const y = start.y + params.dy * t;
-            this.drawDot(x, y, dotRadius);
+            const position: CanvasCoordinate = {
+                x: start.x + params.dx * t,
+                y: start.y + params.dy * t,
+            };
+            this.drawDot(position, dotRadius);
             const isEndpoint = i === 0 || i === params.dotCount;
             if (isEndpoint && direction === Direction.Horizontal) {
-                this.drawInnerDot(x, y, dotRadius);
+                this.drawInnerDot(position, dotRadius);
             }
         }
     }
@@ -187,12 +189,12 @@ export class PathRendererService implements OnDestroy {
         }
     }
 
-    private drawDot(x: number, y: number, radius: number): void {
+    private drawDot(position: CanvasCoordinate, radius: number): void {
         const ctx = this.baseRenderer.getContext();
         if (!ctx) return;
 
         ctx.beginPath();
-        ctx.arc(x, y, radius, 0, this.config.fullCircle);
+        ctx.arc(position.x, position.y, radius, 0, this.config.fullCircle);
         ctx.fillStyle = this.config.fillColor;
         ctx.fill();
         ctx.lineWidth = this.config.lineWidth;
@@ -200,13 +202,13 @@ export class PathRendererService implements OnDestroy {
         ctx.stroke();
     }
 
-    private drawInnerDot(x: number, y: number, outerRadius: number): void {
+    private drawInnerDot(position: CanvasCoordinate, outerRadius: number): void {
         const ctx = this.baseRenderer.getContext();
         if (!ctx) return;
 
         const innerRadius = outerRadius * this.config.innerDotRatio;
         ctx.beginPath();
-        ctx.arc(x, y, innerRadius, 0, this.config.fullCircle);
+        ctx.arc(position.x, position.y, innerRadius, 0, this.config.fullCircle);
         ctx.fillStyle = this.config.fillColor;
         ctx.fill();
         ctx.lineWidth = this.config.lineWidth;

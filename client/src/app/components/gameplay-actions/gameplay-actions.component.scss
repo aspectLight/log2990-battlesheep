@@ -77,7 +77,7 @@ $purple-color: #9c27b0;
 
         .actions-badge {
             background-color: rgba($success-color, 0.2);
-            color: darken($success-color, 10%);
+            color: color.adjust($success-color, $lightness: -10%);
             transform: scale(1.05);
             transition: transform 0.3s ease;
         }

@@ -22,7 +22,7 @@ fdescribe('SelectedTileService', () => {
     describe('initialization', () => {
         it('should initialize with null positions', () => {
             expect(service.getSelectedPosition()()).toBeNull();
-            expect(service.getLastSelectedPosition()()).toBeNull();
+            expect((service as any).lastSelectedPosition()).toBeNull();
         });
     });
 
@@ -32,7 +32,7 @@ fdescribe('SelectedTileService', () => {
 
             expect(isDeselection).toBeFalse();
             expect(service.getSelectedPosition()()).toEqual(POSITION_1);
-            expect(service.getLastSelectedPosition()()).toEqual(POSITION_1);
+            expect((service as any).lastSelectedPosition()).toEqual(POSITION_1);
         });
 
         it('should deselect a position when clicking the same position', () => {
@@ -42,7 +42,7 @@ fdescribe('SelectedTileService', () => {
 
             expect(isDeselection).toBeTrue();
             expect(service.getSelectedPosition()()).toBeNull();
-            expect(service.getLastSelectedPosition()()).toBeNull();
+            expect((service as any).lastSelectedPosition()).toBeNull();
         });
 
         it('should change selection when clicking a different position', () => {
@@ -52,7 +52,7 @@ fdescribe('SelectedTileService', () => {
 
             expect(isDeselection).toBeFalse();
             expect(service.getSelectedPosition()()).toEqual(POSITION_2);
-            expect(service.getLastSelectedPosition()()).toEqual(POSITION_2);
+            expect((service as any).lastSelectedPosition()).toEqual(POSITION_2);
         });
 
         it('should correctly handle position equality regardless of object reference', () => {
@@ -73,42 +73,6 @@ fdescribe('SelectedTileService', () => {
         });
     });
 
-    describe('setSelectedPosition', () => {
-        it('should set a new position', () => {
-            service.setSelectedPosition(POSITION_1);
-
-            expect(service.getSelectedPosition()()).toEqual(POSITION_1);
-            expect(service.getLastSelectedPosition()()).toEqual(POSITION_1);
-        });
-
-        it('should clear selection when setting to null', () => {
-            service.setSelectedPosition(POSITION_1);
-
-            service.setSelectedPosition(null);
-
-            expect(service.getSelectedPosition()()).toBeNull();
-            expect(service.getLastSelectedPosition()()).toBeNull();
-        });
-
-        it('should update both current and last selected positions', () => {
-            service.setSelectedPosition(POSITION_1);
-
-            service.setSelectedPosition(POSITION_2);
-
-            expect(service.getSelectedPosition()()).toEqual(POSITION_2);
-            expect(service.getLastSelectedPosition()()).toEqual(POSITION_2);
-        });
-
-        it('should do nothing when selection is locked', () => {
-            spyOn<any>(service, 'isSelectionLocked').and.returnValue(true);
-
-            service.setSelectedPosition(POSITION_1);
-
-            expect(service.getSelectedPosition()()).toBeNull();
-            expect(service.getLastSelectedPosition()()).toBeNull();
-        });
-    });
-
     describe('getSelectedPosition', () => {
         it('should return the selectedPosition signal', () => {
             const signal = service.getSelectedPosition();
@@ -116,19 +80,8 @@ fdescribe('SelectedTileService', () => {
             expect(typeof signal).toBe('function');
             expect(signal()).toBeNull();
 
-            service.setSelectedPosition(POSITION_1);
-            expect(signal()).toEqual(POSITION_1);
-        });
-    });
-
-    describe('getLastSelectedPosition', () => {
-        it('should return the lastSelectedPosition signal', () => {
-            const signal = service.getLastSelectedPosition();
-
-            expect(typeof signal).toBe('function');
-            expect(signal()).toBeNull();
-
-            service.setSelectedPosition(POSITION_1);
+            // Directly use toggleSelectedPosition since setSelectedPosition doesn't exist
+            service.toggleSelectedPosition(POSITION_1);
             expect(signal()).toEqual(POSITION_1);
         });
     });
@@ -137,30 +90,8 @@ fdescribe('SelectedTileService', () => {
         it('should return the value of lastSelectedPosition', () => {
             expect(service.getLastSelectedPositionValue()).toBeNull();
 
-            service.setSelectedPosition(POSITION_1);
+            service.toggleSelectedPosition(POSITION_1);
             expect(service.getLastSelectedPositionValue()).toEqual(POSITION_1);
-        });
-    });
-
-    describe('clearSelection', () => {
-        it('should clear both selected and last selected positions', () => {
-            service.setSelectedPosition(POSITION_1);
-            expect(service.getSelectedPosition()()).toEqual(POSITION_1);
-
-            service.clearSelection();
-
-            expect(service.getSelectedPosition()()).toBeNull();
-            expect(service.getLastSelectedPosition()()).toBeNull();
-        });
-
-        it('should do nothing when selection is locked', () => {
-            service.setSelectedPosition(POSITION_1);
-            spyOn<any>(service, 'isSelectionLocked').and.returnValue(true);
-
-            service.clearSelection();
-
-            expect(service.getSelectedPosition()()).toEqual(POSITION_1);
-            expect(service.getLastSelectedPosition()()).toEqual(POSITION_1);
         });
     });
 
@@ -204,26 +135,6 @@ fdescribe('SelectedTileService', () => {
                 expect(unlockSpy).toHaveBeenCalled();
             });
 
-            it('should ensure setSelectedPosition unlocks after execution', () => {
-                const lockSpy = spyOn<any>(service, 'lockSelection').and.callThrough();
-                const unlockSpy = spyOn<any>(service, 'unlockSelection').and.callThrough();
-
-                service.setSelectedPosition(POSITION_1);
-
-                expect(lockSpy).toHaveBeenCalled();
-                expect(unlockSpy).toHaveBeenCalled();
-            });
-
-            it('should ensure clearSelection unlocks after execution', () => {
-                const lockSpy = spyOn<any>(service, 'lockSelection').and.callThrough();
-                const unlockSpy = spyOn<any>(service, 'unlockSelection').and.callThrough();
-
-                service.clearSelection();
-
-                expect(lockSpy).toHaveBeenCalled();
-                expect(unlockSpy).toHaveBeenCalled();
-            });
-
             it('should unlock even if an error occurs', () => {
                 const unlockSpy = spyOn<any>(service, 'unlockSelection').and.callThrough();
 
@@ -232,6 +143,40 @@ fdescribe('SelectedTileService', () => {
                 expect(() => service.toggleSelectedPosition(POSITION_1)).toThrow();
 
                 expect(unlockSpy).toHaveBeenCalled();
+            });
+        });
+
+        describe('private selection manipulation methods', () => {
+            it('should clear current selection', () => {
+                service.toggleSelectedPosition(POSITION_1);
+                expect(service.getSelectedPosition()()).not.toBeNull();
+
+                (service as any).clearCurrentSelection();
+
+                expect(service.getSelectedPosition()()).toBeNull();
+            });
+
+            it('should clear last selection', () => {
+                service.toggleSelectedPosition(POSITION_1);
+                expect((service as any).lastSelectedPosition()).not.toBeNull();
+
+                (service as any).clearLastSelection();
+
+                expect((service as any).lastSelectedPosition()).toBeNull();
+            });
+
+            it('should select new position', () => {
+                (service as any).selectNewPosition(POSITION_1);
+
+                expect(service.getSelectedPosition()()).toEqual(POSITION_1);
+                expect((service as any).lastSelectedPosition()).toEqual(POSITION_1);
+            });
+
+            it('should update last position', () => {
+                (service as any).updateLastPosition(POSITION_1);
+
+                expect((service as any).lastSelectedPosition()).toEqual(POSITION_1);
+                expect((service as any).lastSelectedPosition()).not.toBe(POSITION_1); // Check that it's a copy
             });
         });
     });

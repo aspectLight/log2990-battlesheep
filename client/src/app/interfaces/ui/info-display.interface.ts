@@ -7,7 +7,13 @@ export interface InfoDisplay {
     timeoutId: number;
 }
 
-export interface TooltipInfo extends BaseTooltip, BaseXYCoordinate {
+export interface BaseTooltipInfo extends BaseTooltip {
+    title?: string;
+    text?: string;
+    description?: string;
+}
+
+export interface TooltipInfo extends BaseTooltipInfo, BaseXYCoordinate {
     text: string;
 }
 
@@ -16,7 +22,7 @@ export interface ElementInfo extends BaseInfo {
     additionalInfo?: string;
 }
 
-export interface InfoTooltipData extends BaseTooltip {
+export interface InfoTooltipData extends BaseTooltipInfo {
     title: string;
     description: string;
     position: Position | null;

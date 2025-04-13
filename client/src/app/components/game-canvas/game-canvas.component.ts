@@ -122,7 +122,6 @@ export class GameCanvasComponent implements AfterViewInit {
             itemsCanvas: this.itemsCanvasRef.nativeElement,
             highlightCanvas: this.highlightCanvasRef.nativeElement,
             edgeHighlightCanvas: this.edgeHighlightCanvasRef.nativeElement,
-            infoCanvas: this.infoCanvasRef.nativeElement,
             pathCanvas: this.pathCanvasRef.nativeElement,
             avatarCanvas: this.avatarCanvasRef.nativeElement,
             interactionCanvas: this.interactionCanvasRef.nativeElement,

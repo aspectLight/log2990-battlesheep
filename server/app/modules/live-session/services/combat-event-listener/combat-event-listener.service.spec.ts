@@ -1,11 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { DiceRoll } from '@app/modules/live-session/events/event-models';
-import {
-    CombatAttackMissEvent,
-    CombatAttackSuccessEvent,
-    CombatEvasionFailureEvent,
-    CombatEvasionSuccessEvent,
-} from '@app/modules/live-session/events/event-payloads';
+import { CombatAttackSuccessEvent, CombatEvasionSuccessEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType } from '@app/modules/live-session/events/event-types';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat-lifecycle/combat-lifecycle.service';
@@ -31,9 +26,7 @@ describe('CombatEventListenerService', () => {
 
     // Mock dice rolls
     const mockDiceRoll6: DiceRoll = { value: 6, sides: 6 };
-    const mockDiceRoll5: DiceRoll = { value: 5, sides: 6 };
     const mockDiceRoll3: DiceRoll = { value: 3, sides: 6 };
-    const mockDiceRoll2: DiceRoll = { value: 2, sides: 6 };
 
     // Mock event payloads
     const mockAttackSuccessEvent: CombatAttackSuccessEvent = {
@@ -48,29 +41,8 @@ describe('CombatEventListenerService', () => {
         defenderTotal: 7,
     };
 
-    const mockAttackMissEvent: CombatAttackMissEvent = {
-        type: CombatEventType.AttackMiss,
-        channelId: CHANNEL_ID,
-        attackerId: ATTACKER_ID,
-        defenderId: DEFENDER_ID,
-        actionType: CombatActionType.Manual,
-        attackerRoll: mockDiceRoll2,
-        defenderRoll: mockDiceRoll5,
-        attackerTotal: 7,
-        defenderTotal: 9,
-    };
-
     const mockEvasionSuccessEvent: CombatEvasionSuccessEvent = {
         type: CombatEventType.EvasionSuccess,
-        channelId: CHANNEL_ID,
-        attackerId: ATTACKER_ID,
-        defenderId: DEFENDER_ID,
-        playerId: DEFENDER_ID,
-        actionType: CombatActionType.Manual,
-    };
-
-    const mockEvasionFailureEvent: CombatEvasionFailureEvent = {
-        type: CombatEventType.EvasionFailure,
         channelId: CHANNEL_ID,
         attackerId: ATTACKER_ID,
         defenderId: DEFENDER_ID,
@@ -101,6 +73,7 @@ describe('CombatEventListenerService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
     const mockDefenderDefeated: SessionParticipant = {
@@ -144,11 +117,7 @@ describe('CombatEventListenerService', () => {
 
         service = module.get<CombatEventListenerService>(CombatEventListenerService);
 
-        // Spy on logger to prevent console spam during tests
-        // eslint-disable-next-line @typescript-eslint/no-empty-function
-        jest.spyOn(service['logger'], 'log').mockImplementation(() => {});
-        // eslint-disable-next-line @typescript-eslint/no-empty-function
-        jest.spyOn(service['logger'], 'debug').mockImplementation(() => {});
+        // No logger to spy on in the service
     });
 
     afterEach(() => {
@@ -166,11 +135,9 @@ describe('CombatEventListenerService', () => {
 
             // Assert
             expect(eventBusMock.on).toHaveBeenCalledWith(CombatEventType.AttackSuccess, expect.any(Function), SUBSCRIBER_ID);
-            expect(eventBusMock.on).toHaveBeenCalledWith(CombatEventType.AttackMiss, expect.any(Function), SUBSCRIBER_ID);
             expect(eventBusMock.on).toHaveBeenCalledWith(CombatEventType.EvasionSuccess, expect.any(Function), SUBSCRIBER_ID);
-            expect(eventBusMock.on).toHaveBeenCalledWith(CombatEventType.EvasionFailure, expect.any(Function), SUBSCRIBER_ID);
-            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            expect(eventBusMock.on).toHaveBeenCalledTimes(4);
+            // Only subscribes to two events
+            expect(eventBusMock.on).toHaveBeenCalledTimes(2);
         });
     });
 
@@ -229,21 +196,6 @@ describe('CombatEventListenerService', () => {
         });
     });
 
-    describe('handleAttackMiss', () => {
-        it('should log debug information and do nothing else', () => {
-            // Arrange
-            const debugSpy = jest.spyOn(service['logger'], 'debug');
-
-            // Act
-            service['handleAttackMiss'](mockAttackMissEvent);
-
-            // Assert
-            expect(debugSpy).toHaveBeenCalled();
-            expect(playerManagerMock.getPlayer).not.toHaveBeenCalled();
-            expect(combatLifecycleServiceMock.handlePlayerVictory).not.toHaveBeenCalled();
-        });
-    });
-
     describe('handleEvasionSuccess', () => {
         it('should delegate to combat lifecycle service', () => {
             // Act
@@ -254,48 +206,24 @@ describe('CombatEventListenerService', () => {
         });
     });
 
-    describe('handleEvasionFailure', () => {
-        it('should log debug information and do nothing else', () => {
-            // Arrange
-            const debugSpy = jest.spyOn(service['logger'], 'debug');
-
-            // Act
-            service['handleEvasionFailure'](mockEvasionFailureEvent);
-
-            // Assert
-            expect(debugSpy).toHaveBeenCalled();
-            expect(combatLifecycleServiceMock.handleEvasionSuccess).not.toHaveBeenCalled();
-        });
-    });
-
     describe('event subscription', () => {
         it('should correctly forward events to handlers', () => {
             // Arrange - Create spy methods
             // eslint-disable-next-line @typescript-eslint/no-empty-function
             const handleAttackSuccessSpy = jest.spyOn(service as any, 'handleAttackSuccess').mockImplementation(() => {});
             // eslint-disable-next-line @typescript-eslint/no-empty-function
-            const handleAttackMissSpy = jest.spyOn(service as any, 'handleAttackMiss').mockImplementation(() => {});
-            // eslint-disable-next-line @typescript-eslint/no-empty-function
             const handleEvasionSuccessSpy = jest.spyOn(service as any, 'handleEvasionSuccess').mockImplementation(() => {});
-            // eslint-disable-next-line @typescript-eslint/no-empty-function
-            const handleEvasionFailureSpy = jest.spyOn(service as any, 'handleEvasionFailure').mockImplementation(() => {});
 
             // Setup event handlers to be returned by eventBus.on
             let attackSuccessHandler: (event: CombatAttackSuccessEvent) => void;
-            let attackMissHandler: (event: CombatAttackMissEvent) => void;
             let evasionSuccessHandler: (event: CombatEvasionSuccessEvent) => void;
-            let evasionFailureHandler: (event: CombatEvasionFailureEvent) => void;
 
             // Mock the event bus to capture handlers
             eventBusMock.on.mockImplementation((eventType, handler) => {
                 if (eventType === CombatEventType.AttackSuccess) {
                     attackSuccessHandler = handler;
-                } else if (eventType === CombatEventType.AttackMiss) {
-                    attackMissHandler = handler;
                 } else if (eventType === CombatEventType.EvasionSuccess) {
                     evasionSuccessHandler = handler;
-                } else if (eventType === CombatEventType.EvasionFailure) {
-                    evasionFailureHandler = handler;
                 }
                 return { unsubscribe: jest.fn() };
             });
@@ -305,15 +233,11 @@ describe('CombatEventListenerService', () => {
 
             // Call the handlers with mock events
             attackSuccessHandler(mockAttackSuccessEvent);
-            attackMissHandler(mockAttackMissEvent);
             evasionSuccessHandler(mockEvasionSuccessEvent);
-            evasionFailureHandler(mockEvasionFailureEvent);
 
             // Assert - check that the spied handler methods were called with the right arguments
             expect(handleAttackSuccessSpy).toHaveBeenCalledWith(mockAttackSuccessEvent);
-            expect(handleAttackMissSpy).toHaveBeenCalledWith(mockAttackMissEvent);
             expect(handleEvasionSuccessSpy).toHaveBeenCalledWith(mockEvasionSuccessEvent);
-            expect(handleEvasionFailureSpy).toHaveBeenCalledWith(mockEvasionFailureEvent);
         });
     });
 });

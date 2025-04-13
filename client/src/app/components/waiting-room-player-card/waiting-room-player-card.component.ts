@@ -19,21 +19,20 @@ export class WaitingRoomPlayerCardComponent {
     readonly isMe = input<boolean>(false);
     readonly isAdmin = input<boolean>(false);
 
-    readonly player: Signal<LobbyParticipant>;
-    readonly isComplete: Signal<boolean>;
     readonly playerName: Signal<string>;
     readonly playerAvatar: Signal<string | null>;
     readonly attributeModifier: Signal<Attribute | null>;
-    readonly attributes: Signal<Record<Attribute, number> | null>;
     readonly attributeKeys: Signal<Attribute[]>;
     readonly isHost: Signal<boolean>;
     readonly showRemoveButton: Signal<boolean>;
 
     readonly playerLabels = PLAYER_LABELS;
 
+    private readonly player: Signal<LobbyParticipant>;
+    private readonly attributes: Signal<Record<Attribute, number> | null>;
+
     constructor() {
         this.player = this.createPlayerSignal();
-        this.isComplete = this.createIsCompleteSignal();
         this.playerName = this.createPlayerNameSignal();
         this.playerAvatar = this.createPlayerAvatarSignal();
         this.attributeModifier = this.createAttributeModifierSignal();
@@ -59,10 +58,6 @@ export class WaitingRoomPlayerCardComponent {
 
     private createPlayerSignal(): Signal<LobbyParticipant> {
         return computed(() => this.playerData());
-    }
-
-    private createIsCompleteSignal(): Signal<boolean> {
-        return computed(() => isCompleteParticipant(this.player()));
     }
 
     private createPlayerNameSignal(): Signal<string> {

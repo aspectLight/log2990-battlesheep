@@ -6,10 +6,13 @@ export interface LobbyCreationParams {
     readonly participant: CompleteLobbyParticipant;
 }
 
-export interface LobbyState {
+export interface BaseLobbyState {
     readonly players: CompleteLobbyParticipant[];
     readonly currentPlayerId: string | null;
     readonly hostId: string | null;
+}
+
+export interface LobbyState extends BaseLobbyState {
     readonly roomId: string | null;
     readonly isConnected: boolean;
     readonly accessCode: string | null;

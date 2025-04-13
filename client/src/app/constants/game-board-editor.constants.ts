@@ -31,7 +31,7 @@ export const BONE_REQUIREMENTS_BY_SIZE: Record<GameSize, { type: ItemType; stock
 };
 
 export const TILE_PROPERTIES: Record<TileType, { isAccessible: boolean }> = {
-    [TileType.Water]: { isAccessible: false },
+    [TileType.Water]: { isAccessible: true },
     [TileType.Wall]: { isAccessible: false },
     [TileType.Ice]: { isAccessible: true },
     [TileType.Door]: { isAccessible: false },

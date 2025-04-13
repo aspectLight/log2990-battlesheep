@@ -38,12 +38,4 @@ export class UserRoleService implements OnDestroy {
     isParticipant(): boolean {
         return this.roleSubject.value === UserRole.Participant;
     }
-
-    hasRole(role: UserRole): boolean {
-        return this.roleSubject.value === role;
-    }
-
-    hasRole$(role: UserRole): Observable<boolean> {
-        return this.role$.pipe(map((currentRole) => currentRole === role));
-    }
 }

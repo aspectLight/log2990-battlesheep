@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
+import { TILE_MOVEMENT_COSTS } from '@app/constants/pathfinding.constants';
 import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { WorldObject } from '@app/interfaces/game/game-state.interface';
 import { TerrainTile } from '@app/interfaces/game/terrain.interface';
-import { DestinationValidationParams, PathValidationParams } from '@app/interfaces/movement/path.interface';
-import { PositionValidationParams, TeleportValidationParams } from '@app/interfaces/movement/pathfinding.interface';
+import { PositionValidationParams } from '@app/interfaces/movement/pathfinding.interface';
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
@@ -11,13 +11,7 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
     providedIn: 'root',
 })
 export class PathAnalyzerService {
-    private readonly tileCosts: Record<TileType, number> = {
-        [TileType.Ice]: 0,
-        [TileType.Grass]: 1,
-        [TileType.Door]: 1,
-        [TileType.Water]: 2,
-        [TileType.Wall]: -1,
-    };
+    private readonly tileCosts: Record<TileType, number> = TILE_MOVEMENT_COSTS;
 
     calculateMovementCost(position: GridCoordinate, terrain: TerrainTile[][]): number {
         const tile = terrain[position.row][position.col];
@@ -68,38 +62,6 @@ export class PathAnalyzerService {
         }
 
         if (!this.isDoorAccessible(position, terrainContext.terrain)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    isValidTeleportDestination(params: TeleportValidationParams): boolean {
-        const { destination, terrainContext, otherPlayers } = params;
-
-        const positionParams: PositionValidationParams = {
-            position: destination,
-            terrainContext,
-            otherPlayers,
-        };
-
-        return this.isValidPositionForPath(positionParams);
-    }
-
-    isValidDestination(params: DestinationValidationParams): boolean {
-        const { destination, validDestinations } = params;
-
-        return validDestinations.some((pos) => pos.row === destination.row && pos.col === destination.col);
-    }
-
-    isPathValid(params: PathValidationParams): boolean {
-        const { path, availablePoints, pathCost } = params;
-
-        if (path.length === 0) {
-            return false;
-        }
-
-        if (pathCost > availablePoints) {
             return false;
         }
 

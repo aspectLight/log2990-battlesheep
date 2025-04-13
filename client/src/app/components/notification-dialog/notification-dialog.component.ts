@@ -15,9 +15,8 @@ import { NotificationService } from '@app/services/notification/notification.ser
 })
 export class NotificationDialogComponent {
     readonly notification = computed(() => this.notificationService.notification());
-    readonly notificationContextType = NotificationContextType;
-    readonly keyboardKey = KeyboardKey;
 
+    private readonly keyboardKey = KeyboardKey;
     private readonly notificationService = inject(NotificationService);
 
     getHeaderIcon(notificationData: NotificationMessage): string {

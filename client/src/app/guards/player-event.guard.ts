@@ -1,11 +1,11 @@
 import { AdminLeftNotificationDto, PlayerKickedNotificationDto, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 
 export function hasPlayerId(event: AdminLeftNotificationDto): event is AdminLeftNotificationDto & { playerId: string } {
-    return 'playerId' in event;
+    return !!event && 'playerId' in event;
 }
 
 export function hasPlayersList(
     event: AdminLeftNotificationDto | PlayerKickedNotificationDto,
 ): event is AdminLeftNotificationDto & { players: WaitingRoomPlayerDto[] } {
-    return 'players' in event && Array.isArray((event as { players: unknown }).players);
+    return !!event && 'players' in event && Array.isArray((event as { players: unknown }).players);
 }

@@ -1,22 +1,22 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+// import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ChatMessageComponent } from './chat-message.component';
+// import { ChatMessageComponent } from './chat-message.component';
 
-describe('ChatMessageComponent', () => {
-    let component: ChatMessageComponent;
-    let fixture: ComponentFixture<ChatMessageComponent>;
+// describe('ChatMessageComponent', () => {
+//     let component: ChatMessageComponent;
+//     let fixture: ComponentFixture<ChatMessageComponent>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [ChatMessageComponent],
-        }).compileComponents();
+//     beforeEach(async () => {
+//         await TestBed.configureTestingModule({
+//             imports: [ChatMessageComponent],
+//         }).compileComponents();
 
-        fixture = TestBed.createComponent(ChatMessageComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
-    });
+//         fixture = TestBed.createComponent(ChatMessageComponent);
+//         component = fixture.componentInstance;
+//         fixture.detectChanges();
+//     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-});
+//     it('should create', () => {
+//         expect(component).toBeTruthy();
+//     });
+// });

@@ -1,9 +1,11 @@
 import { Injectable, effect, inject } from '@angular/core';
 
 import { HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
+import { ITEM_BUFFER_FLUSH_INTERVAL } from '@app/constants/canvas-renderers.constants';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { BatchRenderResult, BufferRenderResult, GridImageReference, RenderableItem } from '@app/interfaces/game/renderer.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 
@@ -13,6 +15,8 @@ import { BoardStateService } from '@app/services/board-state/board-state.service
 export class ItemRendererService {
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
+    private readonly itemViewBuffer: Map<string, CanvasItem | null> = new Map<string, CanvasItem | null>();
+    private bufferFlushTimeout: number | null = null;
 
     constructor() {
         this.baseRenderer = new BaseRenderer(this.boardService);
@@ -27,40 +31,102 @@ export class ItemRendererService {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
-    async updateItemView(item: CanvasItem): Promise<void> {
+    private async updateItemView(item: CanvasItem | null | undefined, position: Position): Promise<void> {
+        const positionKey = `${position.row},${position.col}`;
+        this.itemViewBuffer.set(positionKey, item || null);
+        if (this.bufferFlushTimeout === null) {
+            this.bufferFlushTimeout = window.setTimeout(async () => this.flushItemViewBuffer(), ITEM_BUFFER_FLUSH_INTERVAL);
+        }
+
+        return Promise.resolve();
+    }
+
+    private async flushItemViewBuffer(): Promise<void> {
         this.baseRenderer.validateInitialization();
+        this.bufferFlushTimeout = null;
 
-        try {
-            const imageUrl = ITEM_IMAGES_PATHS[item.type];
+        if (this.itemViewBuffer.size === 0) {
+            return;
+        }
 
-            if (!imageUrl) {
-                throw new Error(`No image found for item type: ${item.type}`);
+        const bufferData = this.extractBufferData();
+        this.clearEmptyPositions(bufferData.emptyPositions);
+        await this.renderItems(bufferData.renderableItems);
+    }
+
+    private extractBufferData(): BufferRenderResult {
+        const renderableItems: RenderableItem[] = [];
+        const emptyPositions: Position[] = [];
+
+        for (const [positionKey, item] of this.itemViewBuffer.entries()) {
+            const position = this.parsePositionKey(positionKey);
+
+            if (item === null) {
+                emptyPositions.push(position);
+            } else {
+                renderableItems.push({
+                    item,
+                    imageUrl: ITEM_IMAGES_PATHS[item.type] || '',
+                });
             }
-            await this.drawImage(item.position, imageUrl);
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
-            throw new Error(`Failed to update item view: ${message}`);
+        }
+
+        this.itemViewBuffer.clear();
+        return { renderableItems, emptyPositions };
+    }
+
+    private parsePositionKey(positionKey: string): Position {
+        const [rowStr, colStr] = positionKey.split(',');
+        return {
+            row: parseInt(rowStr, 10),
+            col: parseInt(colStr, 10),
+        };
+    }
+
+    private clearEmptyPositions(positions: Position[]): void {
+        for (const position of positions) {
+            this.baseRenderer.clearCellAtPosition(position);
         }
     }
 
-    async drawImage(position: Position, imageUrl: string): Promise<void> {
-        this.baseRenderer.validateInitialization();
-
+    private async renderItems(items: RenderableItem[]): Promise<void> {
         try {
-            this.baseRenderer.validatePosition(position);
-
-            let img = this.baseRenderer.getCachedImage(imageUrl);
-
-            if (!img) {
-                img = await this.baseRenderer.loadImage(imageUrl);
-                this.baseRenderer.setCachedImage(imageUrl, img);
+            if (items.length > 0) {
+                const imageMap = await this.preloadBufferedImages(items);
+                this.renderBufferedItems(items, imageMap);
             }
-
-            this.baseRenderer.drawImageAtPosition(position, img);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
-            throw new Error(`Failed to draw image: ${message}`);
+            // Silent catch to not perturb the game loop
         }
+    }
+
+    private async preloadBufferedImages(renderableItems: RenderableItem[]): Promise<Map<string, HTMLImageElement>> {
+        const uniqueUrls = new Set(renderableItems.map(({ imageUrl }) => imageUrl));
+        const imageMap = new Map<string, HTMLImageElement>();
+
+        await Promise.all(
+            Array.from(uniqueUrls).map(async (url) => {
+                if (!this.baseRenderer.isImageCached(url)) {
+                    const img = await this.baseRenderer.loadImage(url);
+                    this.baseRenderer.setCachedImage(url, img);
+                }
+                const cachedImage = this.baseRenderer.getCachedImage(url);
+                if (cachedImage) {
+                    imageMap.set(url, cachedImage);
+                }
+            }),
+        );
+
+        return imageMap;
+    }
+
+    private renderBufferedItems(renderableItems: RenderableItem[], imageMap: Map<string, HTMLImageElement>): void {
+        renderableItems.forEach(({ item, imageUrl }) => {
+            const img = imageMap.get(imageUrl) || this.baseRenderer.getCachedImage(imageUrl);
+            if (img) {
+                this.baseRenderer.drawImageAtPosition(item.position, img);
+            }
+        });
     }
 
     private setupItemSubscriptions(): void {
@@ -89,9 +155,9 @@ export class ItemRendererService {
         for (const position of positions) {
             const item = this.boardService.findItemAtPosition(position);
             if (item) {
-                await this.updateItemView(item);
+                await this.updateItemView(item, position);
             } else {
-                this.baseRenderer.clearCellAtPosition(position);
+                await this.updateItemView(null, position);
             }
         }
     }
@@ -100,23 +166,20 @@ export class ItemRendererService {
         if (!this.baseRenderer.getContext()) return;
 
         try {
-            const { itemsWithImages, emptyPositions } = this.collectItemsToRender(positions);
+            const renderResult = this.collectItemsToRender(positions);
 
-            if (itemsWithImages.length === 0 && emptyPositions.length === 0) return;
+            if (renderResult.imageReferences.length === 0 && renderResult.emptyPositions.length === 0) return;
 
-            const itemImageMap = await this.preloadItemImages(itemsWithImages);
+            const itemImageMap = await this.preloadItemImages(renderResult.imageReferences);
 
-            this.renderItemBatch(itemsWithImages, emptyPositions, itemImageMap);
+            this.renderItemBatch(renderResult.imageReferences, renderResult.emptyPositions, itemImageMap);
         } catch (error: unknown) {
             // silent catch to not perturb the game loop
         }
     }
 
-    private collectItemsToRender(positions: Position[]): {
-        itemsWithImages: { position: Position; imageUrl: string }[];
-        emptyPositions: Position[];
-    } {
-        const itemsWithImages: { position: Position; imageUrl: string }[] = [];
+    private collectItemsToRender(positions: Position[]): BatchRenderResult {
+        const imageReferences: GridImageReference[] = [];
         const emptyPositions: Position[] = [];
 
         positions.forEach((position) => {
@@ -125,22 +188,24 @@ export class ItemRendererService {
             if (item) {
                 const imageUrl = ITEM_IMAGES_PATHS[item.type];
                 if (imageUrl) {
-                    itemsWithImages.push({ position, imageUrl });
+                    imageReferences.push({ position, imageUrl });
+                } else {
+                    emptyPositions.push(position);
                 }
             } else {
                 emptyPositions.push(position);
             }
         });
 
-        return { itemsWithImages, emptyPositions };
+        return { imageReferences, emptyPositions };
     }
 
-    private async preloadItemImages(itemsWithImages: { position: Position; imageUrl: string }[]): Promise<Map<string, HTMLImageElement>> {
+    private async preloadItemImages(imageReferences: GridImageReference[]): Promise<Map<string, HTMLImageElement>> {
         const itemImageMap = new Map<string, HTMLImageElement>();
 
-        if (itemsWithImages.length === 0) return itemImageMap;
+        if (imageReferences.length === 0) return itemImageMap;
 
-        const uniqueUrls = new Set(itemsWithImages.map((item) => item.imageUrl));
+        const uniqueUrls = new Set(imageReferences.map((item) => item.imageUrl));
 
         await Promise.all(
             Array.from(uniqueUrls).map(async (url) => {
@@ -158,18 +223,14 @@ export class ItemRendererService {
         return itemImageMap;
     }
 
-    private renderItemBatch(
-        itemsWithImages: { position: Position; imageUrl: string }[],
-        emptyPositions: Position[],
-        itemImageMap: Map<string, HTMLImageElement>,
-    ): void {
+    private renderItemBatch(imageReferences: GridImageReference[], emptyPositions: Position[], itemImageMap: Map<string, HTMLImageElement>): void {
         if (!this.baseRenderer.getContext()) return;
 
         emptyPositions.forEach((position) => {
             this.baseRenderer.clearCellAtPosition(position);
         });
 
-        itemsWithImages.forEach(({ position, imageUrl }) => {
+        imageReferences.forEach(({ position, imageUrl }) => {
             const img = itemImageMap.get(imageUrl) || this.baseRenderer.getCachedImage(imageUrl);
             if (img) {
                 this.baseRenderer.drawImageAtPosition(position, img);

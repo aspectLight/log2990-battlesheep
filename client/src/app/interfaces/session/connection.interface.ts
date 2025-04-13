@@ -1,17 +1,15 @@
-import { ConnectionState, WaitingRoomError } from '@app/enums/session.enum';
+import { ConnectionState } from '@app/enums/session.enum';
 
-export interface ConnectionStatus {
-    readonly state: ConnectionState;
+export interface BaseConnectionState {
+    readonly state?: ConnectionState;
     readonly errorMessage?: string;
+}
+
+export interface ConnectionStatus extends BaseConnectionState {
+    readonly state: ConnectionState;
 }
 
 export interface ConnectionUIState {
     readonly isConnected: boolean;
     readonly isConnecting: boolean;
-}
-
-export interface WaitingRoomPageState {
-    isStartingGame: boolean;
-    error: WaitingRoomError | null;
-    isLeavingRoom: boolean;
 }

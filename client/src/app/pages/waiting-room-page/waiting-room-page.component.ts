@@ -38,9 +38,9 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     readonly isLoading: Signal<boolean>;
     readonly isRoomLocked: Signal<boolean>;
     readonly isTogglingLock: Signal<boolean>;
-    readonly playerCount: Signal<number>;
-    readonly maxPlayers: Signal<number>;
     readonly hasOnlyOnePlayer: Signal<boolean>;
+
+    private readonly playerCount: Signal<number>;
 
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
@@ -72,7 +72,6 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         this.isRoomLocked = this.roomLockService.isRoomLocked;
         this.isTogglingLock = this.roomLockService.isTogglingLock;
         this.playerCount = this.roomLockService.playerCount;
-        this.maxPlayers = this.roomLockService.maxPlayers;
         this.hasOnlyOnePlayer = computed(() => this.playerCount() <= 1);
 
         this.setupRoomEventsSubscription();

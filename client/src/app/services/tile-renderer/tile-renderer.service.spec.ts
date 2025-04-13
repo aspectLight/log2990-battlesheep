@@ -155,7 +155,7 @@ fdescribe('TileRendererService', () => {
             const grassImageUrl = TILE_IMAGES_PATHS[TileType.Grass] as string;
             spyOn(service as any, 'drawImage').and.resolveTo();
 
-            await service.updateTileView(grassTile);
+            await (service as any).updateTileView(grassTile);
 
             expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
 
@@ -167,7 +167,7 @@ fdescribe('TileRendererService', () => {
             const doorImages = TILE_IMAGES_PATHS[TileType.Door] as { open: string; closed: string };
             spyOn(service as any, 'drawImage').and.resolveTo();
 
-            await service.updateTileView(doorTile);
+            await (service as any).updateTileView(doorTile);
 
             expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
 
@@ -179,7 +179,7 @@ fdescribe('TileRendererService', () => {
             const doorImages = TILE_IMAGES_PATHS[TileType.Door] as { open: string; closed: string };
             spyOn(service as any, 'drawImage').and.resolveTo();
 
-            await service.updateTileView(doorTile);
+            await (service as any).updateTileView(doorTile);
 
             expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
 
@@ -192,7 +192,7 @@ fdescribe('TileRendererService', () => {
                 position: { row: 0, col: 0 },
             };
 
-            await expectAsync(service.updateTileView(invalidTile)).toBeRejected();
+            await expectAsync((service as any).updateTileView(invalidTile)).toBeRejected();
             expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
         });
 
@@ -200,7 +200,7 @@ fdescribe('TileRendererService', () => {
             const grassTile = createTile(TileType.Grass, 0, 0);
             spyOn(service as any, 'drawImage').and.rejectWith(new Error('Test error'));
 
-            await expectAsync(service.updateTileView(grassTile)).toBeRejectedWithError(/^Failed to update tile view:/);
+            await expectAsync((service as any).updateTileView(grassTile)).toBeRejectedWithError(/^Failed to update tile view:/);
         });
     });
 
@@ -255,7 +255,7 @@ fdescribe('TileRendererService', () => {
         it('should return string URL directly', () => {
             const stringUrl = 'test-image.png';
 
-            expect(service.resolveImageUrl(position, stringUrl)).toBe(stringUrl);
+            expect((service as any).resolveImageUrl(position, stringUrl)).toBe(stringUrl);
         });
 
         it('should return open door URL for open door tile', () => {
@@ -264,7 +264,7 @@ fdescribe('TileRendererService', () => {
 
             boardServiceMock.getTileAt.and.returnValue(openDoorTile);
 
-            expect(service.resolveImageUrl(position, doorUrls)).toBe(doorUrls.open);
+            expect((service as any).resolveImageUrl(position, doorUrls)).toBe(doorUrls.open);
             expect(boardServiceMock.getTileAt).toHaveBeenCalledWith(position);
         });
 
@@ -274,7 +274,7 @@ fdescribe('TileRendererService', () => {
 
             boardServiceMock.getTileAt.and.returnValue(closedDoorTile);
 
-            expect(service.resolveImageUrl(position, doorUrls)).toBe(doorUrls.closed);
+            expect((service as any).resolveImageUrl(position, doorUrls)).toBe(doorUrls.closed);
         });
 
         it('should return closed door URL for non-door tile (default)', () => {
@@ -283,7 +283,7 @@ fdescribe('TileRendererService', () => {
 
             boardServiceMock.getTileAt.and.returnValue(regularTile);
 
-            expect(service.resolveImageUrl(position, doorUrls)).toBe(doorUrls.closed);
+            expect((service as any).resolveImageUrl(position, doorUrls)).toBe(doorUrls.closed);
         });
     });
 
@@ -292,7 +292,7 @@ fdescribe('TileRendererService', () => {
             const grassTile = createTile(TileType.Grass, 0, 0);
             const expectedUrl = TILE_IMAGES_PATHS[TileType.Grass];
 
-            const result = service.getTileImageUrl(grassTile);
+            const result = (service as any).getTileImageUrl(grassTile);
 
             expect(result).toBe(expectedUrl as string);
         });
@@ -301,7 +301,7 @@ fdescribe('TileRendererService', () => {
             const doorTile = createTile(TileType.Door, 0, 0, DoorState.Open);
             const doorImages = TILE_IMAGES_PATHS[TileType.Door] as { open: string; closed: string };
 
-            const result = service.getTileImageUrl(doorTile);
+            const result = (service as any).getTileImageUrl(doorTile);
             expect(result).toBe(doorImages.open);
         });
 
@@ -309,7 +309,7 @@ fdescribe('TileRendererService', () => {
             const doorTile = createTile(TileType.Door, 0, 0, DoorState.Closed);
             const doorImages = TILE_IMAGES_PATHS[TileType.Door] as { open: string; closed: string };
 
-            const result = service.getTileImageUrl(doorTile);
+            const result = (service as any).getTileImageUrl(doorTile);
             expect(result).toBe(doorImages.closed);
         });
     });
@@ -332,13 +332,13 @@ fdescribe('TileRendererService', () => {
             it('should return cached image when available', async () => {
                 const mockImage = new Image();
 
-                spyOn(service, 'resolveImageUrl').and.returnValue(imageUrl);
+                spyOn(service as any, 'resolveImageUrl').and.returnValue(imageUrl);
                 baseRendererMock.isImageCached.and.returnValue(true);
                 spyOn(service as any, 'getImageFromCache').and.returnValue(mockImage);
 
                 const result = await (service as any).getOrLoadImage(position, imageUrl);
 
-                expect(service.resolveImageUrl).toHaveBeenCalledWith(position, imageUrl);
+                expect((service as any).resolveImageUrl).toHaveBeenCalledWith(position, imageUrl);
                 expect(baseRendererMock.isImageCached).toHaveBeenCalledWith(imageUrl);
 
                 expect((service as any).getImageFromCache).toHaveBeenCalledWith(imageUrl);
@@ -348,7 +348,7 @@ fdescribe('TileRendererService', () => {
             it('should load and cache image when not cached', async () => {
                 const mockImage = new Image();
 
-                spyOn(service, 'resolveImageUrl').and.returnValue(imageUrl);
+                spyOn(service as any, 'resolveImageUrl').and.returnValue(imageUrl);
                 baseRendererMock.isImageCached.and.returnValue(false);
                 spyOn(service as any, 'loadAndCacheImage').and.resolveTo(mockImage);
 
@@ -362,13 +362,13 @@ fdescribe('TileRendererService', () => {
                 const mockImage = new Image();
                 const doorState = DoorState.Open;
 
-                spyOn(service, 'resolveImageUrl').and.returnValue(imageUrl);
+                spyOn(service as any, 'resolveImageUrl').and.returnValue(imageUrl);
                 baseRendererMock.isImageCached.and.returnValue(true);
                 spyOn(service as any, 'getImageFromCache').and.returnValue(mockImage);
 
                 const result = await (service as any).getOrLoadImage(position, doorState);
 
-                expect(service.resolveImageUrl).toHaveBeenCalledWith(position, doorState);
+                expect((service as any).resolveImageUrl).toHaveBeenCalledWith(position, doorState);
                 expect(result).toBe(mockImage);
             });
         });
@@ -449,7 +449,7 @@ fdescribe('TileRendererService', () => {
 
         describe('setupTileSubscriptions & processDirtyTiles', () => {
             beforeEach(() => {
-                spyOn(service, 'updateTileView').and.resolveTo();
+                spyOn(service as any, 'updateTileView').and.resolveTo();
                 spyOn(service as any, 'preloadTileImages').and.resolveTo(new Map([['someUrl', new Image()]]));
                 spyOn(service as any, 'renderTileBatch').and.callThrough();
 
@@ -467,7 +467,7 @@ fdescribe('TileRendererService', () => {
                 tick(TEST_DELAY * 2);
                 flush();
 
-                expect(service.updateTileView).not.toHaveBeenCalled();
+                expect((service as any).updateTileView).not.toHaveBeenCalled();
                 expect((service as any).preloadTileImages).not.toHaveBeenCalled();
                 expect((service as any).renderTileBatch).not.toHaveBeenCalled();
             }));
@@ -495,9 +495,9 @@ fdescribe('TileRendererService', () => {
 
                 expect((service as any).preloadTileImages).not.toHaveBeenCalled();
                 expect((service as any).renderTileBatch).not.toHaveBeenCalled();
-                expect(service.updateTileView).toHaveBeenCalledTimes(dirtyPositions.size);
-                expect(service.updateTileView).toHaveBeenCalledWith(mockTile1);
-                expect(service.updateTileView).toHaveBeenCalledWith(mockTile2);
+                expect((service as any).updateTileView).toHaveBeenCalledTimes(dirtyPositions.size);
+                expect((service as any).updateTileView).toHaveBeenCalledWith(mockTile1);
+                expect((service as any).updateTileView).toHaveBeenCalledWith(mockTile2);
                 // Check that dirtyTiles was cleared (should be an empty set)
                 expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
@@ -520,7 +520,7 @@ fdescribe('TileRendererService', () => {
 
                 expect((service as any).preloadTileImages).toHaveBeenCalledWith(jasmine.any(Array));
                 expect((service as any).renderTileBatch).toHaveBeenCalled();
-                expect(service.updateTileView).not.toHaveBeenCalled();
+                expect((service as any).updateTileView).not.toHaveBeenCalled();
                 // Check that dirtyTiles was cleared
                 expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
@@ -543,7 +543,7 @@ fdescribe('TileRendererService', () => {
 
                 expect((service as any).preloadTileImages).not.toHaveBeenCalled();
                 expect((service as any).renderTileBatch).not.toHaveBeenCalled();
-                expect(service.updateTileView).toHaveBeenCalledTimes(RENDER_BATCH_SIZE);
+                expect((service as any).updateTileView).toHaveBeenCalledTimes(RENDER_BATCH_SIZE);
                 // Check that dirtyTiles was cleared
                 expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));
@@ -556,7 +556,7 @@ fdescribe('TileRendererService', () => {
                 boardServiceMock.getTileAt.and.returnValue(mockTile1);
 
                 const error = new Error('Update tile view failed');
-                (service.updateTileView as jasmine.Spy).and.rejectWith(error);
+                ((service as any).updateTileView as jasmine.Spy).and.rejectWith(error);
 
                 // Use try-catch to handle errors that might be thrown
                 try {
@@ -568,7 +568,7 @@ fdescribe('TileRendererService', () => {
                     // Expected - error thrown in promise
                 }
 
-                expect(service.updateTileView).toHaveBeenCalledWith(mockTile1);
+                expect((service as any).updateTileView).toHaveBeenCalledWith(mockTile1);
                 // Check the finally block still ran (dirtyTiles was cleared)
                 expect((dirtyTilesSignal.set as jasmine.Spy).calls.mostRecent().args[0]).toEqual(new Set());
             }));

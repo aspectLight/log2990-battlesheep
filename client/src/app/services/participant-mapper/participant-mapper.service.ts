@@ -1,22 +1,10 @@
 import { Injectable } from '@angular/core';
 import { CompleteLobbyParticipant, ParticipantDto } from '@app/interfaces/player/participant.interface';
-import { Attribute } from '@common/enums/attribute.enum';
-import { Avatar } from '@common/enums/avatar.enum';
 
 @Injectable({
     providedIn: 'root',
 })
 export class ParticipantMapperService {
-    mapToParticipant(dto: ParticipantDto, id: string): CompleteLobbyParticipant {
-        return {
-            id,
-            name: dto.name,
-            avatar: dto.avatar,
-            attributeModifier: dto.attributeModifier,
-            attributes: dto.attributes,
-        };
-    }
-
     mapParticipantsList(dtos: ParticipantDto[], socketId: string): CompleteLobbyParticipant[] {
         if (!dtos || !Array.isArray(dtos)) {
             return [];
@@ -31,22 +19,6 @@ export class ParticipantMapperService {
         });
     }
 
-    createHostParticipant(
-        hostId: string,
-        name: string,
-        avatar: Avatar,
-        attributeModifier: Attribute,
-        attributes: Record<Attribute, number>,
-    ): CompleteLobbyParticipant {
-        return {
-            id: hostId,
-            name,
-            avatar,
-            attributeModifier,
-            attributes,
-        };
-    }
-
     private filterValidParticipants(participants: ParticipantDto[]): ParticipantDto[] {
         return participants.filter(
             (participant) =>
@@ -56,5 +28,15 @@ export class ParticipantMapperService {
                 participant.attributeModifier !== undefined &&
                 participant.attributes !== undefined,
         );
+    }
+
+    private mapToParticipant(dto: ParticipantDto, id: string): CompleteLobbyParticipant {
+        return {
+            id,
+            name: dto.name,
+            avatar: dto.avatar,
+            attributeModifier: dto.attributeModifier,
+            attributes: dto.attributes,
+        };
     }
 }

@@ -18,3 +18,5 @@ export const MESSAGE_ID_CONFIG = {
 };
 
 export const UNKNOWN_PLAYER_NAME = 'Inconnu';
+
+export const MESSAGE_NEAR_LIMIT_THRESHOLD = 180;

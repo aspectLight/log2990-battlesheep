@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, Signal, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { ATTRIBUTE_CLASSES } from '@app/constants/character-ui.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
 import { Player } from '@app/interfaces/player/player-state.interface';
 import { GameStateService } from '@app/services/game-state/game-state.service';
@@ -22,12 +23,6 @@ export class GamePlayerPanelComponent implements OnInit {
 
     private readonly gameState = inject(GameStateService);
     private readonly hoverPathService = inject(HoverPathService);
-    private readonly attributeClasses: Record<Attribute, string> = {
-        [Attribute.Health]: 'health',
-        [Attribute.Speed]: 'speed',
-        [Attribute.Attack]: 'attack',
-        [Attribute.Defense]: 'defense',
-    };
 
     ngOnInit(): void {
         this.hoverPathService.initialize();
@@ -38,6 +33,6 @@ export class GamePlayerPanelComponent implements OnInit {
     }
 
     getAttributeClass(attribute: Attribute): string {
-        return this.attributeClasses[attribute];
+        return ATTRIBUTE_CLASSES[attribute];
     }
 }

@@ -21,10 +21,10 @@ export class GameEditionSetupPageComponent {
     readonly gameModes = Object.values(GameMode);
     readonly gameSizes = Object.values(GameSize);
 
-    readonly disabledModes = [GameMode.CaptureTheFlag];
-
     readonly gameMode = new FormControl<GameMode>(GameMode.Classic, { nonNullable: true });
     readonly gameSize = new FormControl<GameSize>(STATE_DEFAULTS.form.gameSize, { nonNullable: true });
+
+    private readonly disabledModes = [GameMode.CaptureTheFlag];
 
     private readonly router = inject(Router);
 

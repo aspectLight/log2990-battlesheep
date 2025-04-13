@@ -11,11 +11,9 @@ import { TileType } from '@common/enums/tile.enum';
     styleUrls: ['./editor-tile-picker.component.scss'],
 })
 export class EditorTilePickerComponent {
-    readonly tileTypes = TileType;
     readonly labels = TILE_BUTTON_LABELS;
     readonly titles = TILE_BUTTON_TITLES;
     readonly availableTiles = [TileType.Water, TileType.Door, TileType.Wall, TileType.Ice];
-    readonly tileImages = TILE_IMAGES_PATHS;
 
     private readonly tileSelectionService = inject(TileSelectionService);
 
@@ -28,7 +26,7 @@ export class EditorTilePickerComponent {
     }
 
     getTileImagePath(tile: TileType): string {
-        const imagePath = this.tileImages[tile];
+        const imagePath = TILE_IMAGES_PATHS[tile];
         if (typeof imagePath === 'string') {
             return imagePath;
         }

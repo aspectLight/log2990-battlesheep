@@ -24,8 +24,11 @@ export interface WaitingRoomPageState {
     isLeavingRoom: boolean;
 }
 
-export interface JoinRoomResponse {
+export interface BaseJoinResponse {
     isJoined: boolean;
-    hostId?: string;
     reason?: string;
+}
+
+export interface JoinRoomResponse extends BaseJoinResponse {
+    hostId?: string;
 }

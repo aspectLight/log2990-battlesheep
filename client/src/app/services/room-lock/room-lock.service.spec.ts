@@ -82,8 +82,8 @@ fdescribe('RoomLockService', () => {
             expect(service.isTogglingLock()).toBeFalse();
             expect(service.playerCount()).toBe(0);
             expect(service.maxPlayers()).toBe(0);
-            expect(service.isManuallyLocked()).toBeFalse();
-            expect(service.isAtMaxCapacity()).toBeFalse();
+            expect((service as any).isManuallyLocked()).toBeFalse();
+            expect((service as any).isAtMaxCapacity()).toBeFalse();
         });
 
         it('should set up subscriptions for room lock status change and players changed', () => {
@@ -152,7 +152,7 @@ fdescribe('RoomLockService', () => {
             expect(service.isTogglingLock()).toBeFalse();
             expect(service.playerCount()).toBe(0);
             expect(service.maxPlayers()).toBe(0);
-            expect(service.isManuallyLocked()).toBeFalse();
+            expect((service as any).isManuallyLocked()).toBeFalse();
         });
     });
 
@@ -206,7 +206,7 @@ fdescribe('RoomLockService', () => {
             // Expectations
             expect(mockWaitingRoomSocket.lockRoom).toHaveBeenCalledWith('room-123');
             expect(service.isTogglingLock()).toBeFalse();
-            expect(service.isManuallyLocked()).toBeTrue();
+            expect((service as any).isManuallyLocked()).toBeTrue();
         }));
 
         it('should call handleRoomUnlock when room is locked', fakeAsync(() => {
@@ -259,7 +259,7 @@ fdescribe('RoomLockService', () => {
             // Expectations
             expect(mockWaitingRoomSocket.lockRoom).toHaveBeenCalledWith('room-123');
             expect(service.isTogglingLock()).toBeFalse();
-            expect(service.isManuallyLocked()).toBeFalse();
+            expect((service as any).isManuallyLocked()).toBeFalse();
             expect(mockNotificationService.showErrorAndNavigate).toHaveBeenCalledWith(
                 WAITING_ROOM_NOTIFICATIONS.failedLockRoom.title,
                 WAITING_ROOM_NOTIFICATIONS.failedLockRoom.message,
@@ -356,7 +356,7 @@ fdescribe('RoomLockService', () => {
 
             // Verify isRoomLocked and manuallyLocked signals were updated
             expect(service.isRoomLocked()).toBeFalse();
-            expect(service.isManuallyLocked()).toBeFalse();
+            expect((service as any).isManuallyLocked()).toBeFalse();
         });
     });
 
@@ -521,7 +521,7 @@ fdescribe('RoomLockService', () => {
                 manuallyLocked: false,
             });
 
-            expect(service.isAtMaxCapacity()).toBeTrue();
+            expect((service as any).isAtMaxCapacity()).toBeTrue();
         });
 
         it('should be true when playerCount exceeds maxPlayers', () => {
@@ -534,7 +534,7 @@ fdescribe('RoomLockService', () => {
                 manuallyLocked: false,
             });
 
-            expect(service.isAtMaxCapacity()).toBeTrue();
+            expect((service as any).isAtMaxCapacity()).toBeTrue();
         });
 
         it('should be false when playerCount is less than maxPlayers', () => {
@@ -547,7 +547,7 @@ fdescribe('RoomLockService', () => {
                 manuallyLocked: false,
             });
 
-            expect(service.isAtMaxCapacity()).toBeFalse();
+            expect((service as any).isAtMaxCapacity()).toBeFalse();
         });
 
         it('should be false when maxPlayers is 0', () => {
@@ -560,7 +560,7 @@ fdescribe('RoomLockService', () => {
                 manuallyLocked: false,
             });
 
-            expect(service.isAtMaxCapacity()).toBeFalse();
+            expect((service as any).isAtMaxCapacity()).toBeFalse();
         });
     });
 });

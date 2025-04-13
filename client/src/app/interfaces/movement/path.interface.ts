@@ -9,13 +9,6 @@ export interface PathCost extends BasePath {}
 
 export interface PathResult extends BasePath {}
 
-export interface MovementPathValidationResult {
-    valid: boolean;
-    path?: GridCoordinate[];
-    cost?: number;
-    newMovementPoints?: number;
-}
-
 export interface PathValidationParams {
     path: GridCoordinate[];
     availablePoints: number;

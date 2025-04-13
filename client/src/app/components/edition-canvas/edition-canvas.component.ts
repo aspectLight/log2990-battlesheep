@@ -20,7 +20,6 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
     @ViewChild('interactionCanvas') private readonly interactionCanvasRef!: ElementRef<HTMLCanvasElement>;
 
     readonly canvasDimension = CANVAS_DIMENSION_PX;
-    readonly isInitialized = computed(() => this.isInitializedSignal());
     readonly isLoading = computed(() => !this.editionRenderer.isReady());
     readonly tooltip = signal<TooltipInfo>({ visible: false, text: '', x: 0, y: 0 });
 
@@ -142,12 +141,14 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
     private initializeCanvasLayers(): void {
         if (!this.hasCanvasReferences()) return;
 
-        this.tilesCanvasRef.nativeElement.width = CANVAS_DIMENSION_PX;
-        this.tilesCanvasRef.nativeElement.height = CANVAS_DIMENSION_PX;
-        this.itemsCanvasRef.nativeElement.width = CANVAS_DIMENSION_PX;
-        this.itemsCanvasRef.nativeElement.height = CANVAS_DIMENSION_PX;
-        this.interactionCanvasRef.nativeElement.width = CANVAS_DIMENSION_PX;
-        this.interactionCanvasRef.nativeElement.height = CANVAS_DIMENSION_PX;
+        const canvasElements = [this.tilesCanvasRef, this.itemsCanvasRef, this.interactionCanvasRef];
+
+        for (const canvas of canvasElements) {
+            if (canvas) {
+                canvas.nativeElement.width = CANVAS_DIMENSION_PX;
+                canvas.nativeElement.height = CANVAS_DIMENSION_PX;
+            }
+        }
 
         this.editionRenderer.initializeCanvasLayers({
             tilesCanvas: this.tilesCanvasRef.nativeElement,

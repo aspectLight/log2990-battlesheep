@@ -1,4 +1,5 @@
 @use 'sass:color';
+@use 'sass:math';
 
 // Variables
 $panel-bg-color: #ffffff;
@@ -36,9 +37,10 @@ $damage-flash-color: rgba(244, 67, 54, 0.3);
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 999;
+    z-index: 10;
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
+    pointer-events: none;
 }
 
 /* Health vignette effect */
@@ -49,7 +51,7 @@ $damage-flash-color: rgba(244, 67, 54, 0.3);
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 1400;
+    z-index: 20;
     background: radial-gradient(circle at center, transparent 30%, $health-vignette-color 100%);
     box-shadow: inset 0 0 100px 40px $health-vignette-color;
     transition: opacity 0.5s ease;
@@ -64,7 +66,7 @@ $damage-flash-color: rgba(244, 67, 54, 0.3);
     height: 100%;
     background-color: $damage-flash-color;
     pointer-events: none;
-    z-index: 1500;
+    z-index: 30;
     animation: damageFlash 0.3s ease-out;
 }
 
@@ -91,13 +93,14 @@ $damage-flash-color: rgba(244, 67, 54, 0.3);
     border-radius: $border-radius;
     box-shadow: $shadow;
     color: $text-color;
-    z-index: 1000;
+    z-index: 15;
     position: relative;
-    border: 1px solid $border-color;
+    border: 1px solid color.adjust($border-color, $lightness: -10%);
     animation: fadeIn 0.3s ease-out forwards;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    pointer-events: auto;
 }
 
 .combat-main-content {
@@ -142,7 +145,7 @@ $damage-flash-color: rgba(244, 67, 54, 0.3);
 
 .turn-indicator {
     padding: ($spacing-small * 1.2) ($spacing-medium * 1.2); // Slightly larger padding
-    border-radius: $border-radius / 1.33; // 6px
+    border-radius: calc($border-radius / 1.33); // 6px
     font-size: 1rem; // Slightly larger font
     font-weight: 600;
     display: flex;
@@ -194,7 +197,7 @@ $damage-flash-color: rgba(244, 67, 54, 0.3);
     background: #f0f0f0; // Slightly different background for better visibility
     padding: $spacing-small $spacing-large; // Further increased padding
     border-radius: $border-radius; // Standard border-radius
-    border: 1px solid darken($border-color, 10%); // Slightly darker border
+    border: 1px solid color.adjust($border-color, $lightness: -10%); // Slightly darker border
     box-shadow: $shadow-light;
 }
 
@@ -416,7 +419,7 @@ progress.health-bar::-moz-progress-bar {
     padding: ($spacing-small * 1.5) $spacing-large; // 0.75rem 1.5rem
     min-width: 130px;
     border: 1px solid; // Border color set below per type
-    border-radius: $border-radius / 1.33; // 6px
+    border-radius: calc($border-radius / 1.33); // 6px
     font-size: 0.9rem;
     font-weight: 600;
     color: white;
@@ -535,4 +538,26 @@ progress.health-bar::-moz-progress-bar {
     .action-btn {
         width: 100%;
     }
+}
+
+.turn-indicator,
+.timer,
+.player-card,
+.combat-actions-container,
+.action-btn {
+    pointer-events: auto;
+}
+
+.combat-header,
+.combat-main-content,
+.combat-players-and-actions,
+.players-container,
+.player-info,
+.player-avatar,
+.health-bar-container,
+.stats,
+.vs-container,
+.vs-symbol,
+.combat-actions {
+    pointer-events: auto;
 }

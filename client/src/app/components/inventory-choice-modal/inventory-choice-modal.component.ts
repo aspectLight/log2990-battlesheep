@@ -16,9 +16,9 @@ import { ItemType } from '@common/enums/item.enum';
     imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
 })
 export class InventoryChoiceModalComponent {
-    selectedItem: ItemType | null = null;
     isNewItemSelected = false;
 
+    private selectedItem: ItemType | null = null;
     private readonly inventoryService = inject(PlayerInventoryService);
 
     get isVisible() {

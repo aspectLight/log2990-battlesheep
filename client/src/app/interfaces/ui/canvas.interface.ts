@@ -1,19 +1,17 @@
-export interface CanvasLayers {
+export interface BaseCanvasLayers {
     tilesCanvas: HTMLCanvasElement;
     itemsCanvas: HTMLCanvasElement;
-    highlightCanvas: HTMLCanvasElement;
-    edgeHighlightCanvas: HTMLCanvasElement;
-    infoCanvas: HTMLCanvasElement;
-    pathCanvas: HTMLCanvasElement;
-    avatarCanvas: HTMLCanvasElement;
     interactionCanvas: HTMLCanvasElement;
 }
 
-export interface EditionCanvasLayers {
-    tilesCanvas: HTMLCanvasElement;
-    itemsCanvas: HTMLCanvasElement;
-    interactionCanvas: HTMLCanvasElement;
+export interface CanvasLayers extends BaseCanvasLayers {
+    highlightCanvas: HTMLCanvasElement;
+    edgeHighlightCanvas: HTMLCanvasElement;
+    pathCanvas: HTMLCanvasElement;
+    avatarCanvas: HTMLCanvasElement;
 }
+
+export interface EditionCanvasLayers extends BaseCanvasLayers {}
 
 export interface PathRendererConfig {
     fillColor: string;

@@ -465,6 +465,61 @@ fdescribe('MovementCalculatorService', () => {
                 const calledForNeighbor = processCalls.some((call) => call.args[0].row === neighborPos.row && call.args[0].col === neighborPos.col);
                 expect(calledForNeighbor).toBeFalse();
             });
+
+            it('should skip positions with negative tile cost', () => {
+                // Arrange
+                const startPos: GridCoordinate = { row: 0, col: 0 };
+
+                // Setup terrain with mocked getTileCost behavior
+                const testTerrain: TerrainTile[][] = [[{ type: TileType.Grass }, { type: TileType.Water }]];
+
+                const mapContext: WorldMapContext = {
+                    terrain: testTerrain,
+                    objects: [],
+                };
+
+                const bfsData: BfsData = {
+                    visitedPositions: new Set<string>(['0,0']),
+                    costToReach: new Map<string, number>([['0,0', 0]]),
+                    reachablePositions: [startPos],
+                    queue: [[startPos, 0]],
+                };
+
+                // Modify the behavior of isPositionBlocked to always return false
+                // so we can isolate the negative tile cost condition
+                spyOn<any>(service, 'isPositionBlocked').and.returnValue(false);
+
+                // Set up getTileCost to return -1 for water tiles only
+                const originalGetTileCost = pathAnalyzerMock.getTileCost;
+                pathAnalyzerMock.getTileCost.and.callFake((tile: TerrainTile) => {
+                    if (tile && tile.type === TileType.Water) {
+                        return -1;
+                    }
+                    return 1;
+                });
+
+                // Make isOutOfBounds return false for any position
+                pathAnalyzerMock.isOutOfBounds.and.returnValue(false);
+
+                // Spy on processBfsPosition to track calls
+                spyOn<any>(service, 'processBfsPosition');
+
+                // Override the directions to only go east (to position with Water)
+                spyOn<any>(service, 'getDirections').and.returnValue([
+                    { row: 0, col: 1 }, // Only go east
+                ]);
+
+                // Act
+                service['performBfs'](mapContext, bfsData, DEFAULT_MAX_POINTS);
+
+                // Assert
+                // processBfsPosition should not be called at all since the only
+                // neighbor has a negative cost
+                expect(service['processBfsPosition']).not.toHaveBeenCalled();
+
+                // Restore original behaviors
+                pathAnalyzerMock.getTileCost = originalGetTileCost;
+            });
         });
 
         describe('processBfsPosition', () => {
@@ -524,6 +579,25 @@ fdescribe('MovementCalculatorService', () => {
                 // Assert
                 expect(mockBfsData.costToReach.get('0,1')).toBe(PATH_COST_1); // Should keep the lower cost
                 expect(mockBfsData.reachablePositions.filter((p) => p.row === position.row && p.col === position.col).length).toBe(1); // Should not add duplicate
+            });
+
+            it('should update a position if already visited but with a higher cost', () => {
+                // Arrange
+                const position: GridCoordinate = { row: 0, col: 1 };
+                const mockBfsData: BfsData = {
+                    visitedPositions: new Set<string>(['0,1']),
+                    costToReach: new Map<string, number>([['0,1', PATH_COST_3]]),
+                    reachablePositions: [position],
+                    queue: [],
+                };
+
+                // Act
+                service['processBfsPosition'](position, PATH_COST_1, DEFAULT_MAX_POINTS, mockBfsData);
+
+                // Assert
+                expect(mockBfsData.costToReach.get('0,1')).toBe(PATH_COST_1); // Should update to lower cost
+                expect(mockBfsData.reachablePositions).toContain(position);
+                expect(mockBfsData.queue).toEqual([[position, PATH_COST_1]]); // Should add to queue with new cost
             });
         });
 

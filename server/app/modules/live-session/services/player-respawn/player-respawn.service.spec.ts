@@ -9,7 +9,7 @@ import { PlayerRespawnService } from '@app/modules/live-session/services/player-
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Test, TestingModule } from '@nestjs/testing';
 
 // Constants to address magic number warnings
@@ -56,9 +56,16 @@ describe('PlayerRespawnService', () => {
         hasAbandoned: false,
         combatsWon: 0,
         actionsPerRound: 1,
+        inventory: [],
     };
 
-    const mockTile = (type: TileType): TerrainTile => ({ type, position: { row: 0, col: 0 } });
+    const mockTile = (type: TileType): TerrainTile => {
+        const tile: TerrainTile = { type, position: { row: 0, col: 0 } };
+        if (type === TileType.Door) {
+            tile.doorState = DoorState.Closed;
+        }
+        return tile;
+    };
 
     const createMockSession = (includePlayer = true, includeWorldMap = true): LiveSession => {
         const mockTerrain = Array(MAP_SIZE)
@@ -68,9 +75,9 @@ describe('PlayerRespawnService', () => {
                     .fill(null)
                     .map(() => mockTile(TileType.Grass)),
             );
-        // Add some walls and water
+        // Add some walls and doors
         mockTerrain[2][2] = mockTile(TileType.Wall);
-        mockTerrain[3][3] = mockTile(TileType.Water);
+        mockTerrain[3][3] = mockTile(TileType.Door);
 
         return {
             channelId: CHANNEL_ID,
@@ -99,7 +106,7 @@ describe('PlayerRespawnService', () => {
                 size: GameSize.Medium,
                 numberOfPlayers: includePlayer ? 1 : 0,
             },
-        } as LiveSession;
+        } as unknown as LiveSession;
     };
 
     beforeEach(async () => {
@@ -200,8 +207,28 @@ describe('PlayerRespawnService', () => {
             // Create a new mock session with participant that has no spawnPoint
             const mockSessionNoSpawn = createMockSession(false);
             const participantWithoutSpawn = {
-                ...mockParticipant,
+                id: 'player1',
+                name: 'Player 1',
+                avatar: Avatar.BlueWarrior,
+                position: { row: 0, col: 0 },
+                attributeModifier: Attribute.Attack,
+                attributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 5,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 100,
+                    [Attribute.Attack]: 10,
+                    [Attribute.Defense]: 5,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: false,
+                combatsWon: 0,
+                actionsPerRound: 2,
                 spawnPoint: undefined,
+                inventory: [],
             };
             mockSessionNoSpawn.participants = [participantWithoutSpawn];
 
@@ -257,14 +284,14 @@ describe('PlayerRespawnService', () => {
             expect(result).toEqual({ row: MAP_CENTER, col: MAP_CENTER });
         });
 
-        it('should skip wall and water tiles', () => {
+        it('should skip wall and door tiles', () => {
             // Arrange
             Math.random = jest
                 .fn()
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.wallPosition) // row = 2
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.wallPosition) // col = 2 (wall)
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.waterPosition) // row = 3
-                .mockReturnValueOnce(MOCK_RANDOM_VALUES.waterPosition) // col = 3 (water)
+                .mockReturnValueOnce(MOCK_RANDOM_VALUES.waterPosition) // col = 3 (door)
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.validPosition) // row = 4
                 .mockReturnValueOnce(MOCK_RANDOM_VALUES.validPosition); // col = 4 (ground)
 

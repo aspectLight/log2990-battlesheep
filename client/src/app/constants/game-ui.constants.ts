@@ -11,15 +11,6 @@ export const PLAYER_LABELS = {
     unknownPlayer: 'Participant inconnu',
 } as const;
 
-export const STORAGE_KEYS = {
-    pageVisited: 'waiting_room_visited',
-    lastPath: 'last_page_path',
-} as const;
-
-export const STORAGE_VALUES = {
-    visited: 'true',
-} as const;
-
 export const GAME_MODE_META = {
     classic: {
         icon: 'videogame_asset',

@@ -14,11 +14,6 @@ export const CONNECTION_ERROR_MESSAGES = {
     connectionFailure: 'Impossible de se connecter au serveur.',
 } as const;
 
-export const SOCKET_ERRORS = {
-    connectionFailure: 'Failed to connect to server',
-    eventProcessingError: (event: string, error: unknown): string => `Failed to process ${event} event: ${error}`,
-} as const;
-
 export const SOCKET_ERROR_MESSAGES = {
     processFailure: (event: string, error: unknown) => `Failed to process ${event} event: ${error}`,
     eventFailure: (event: string, error: unknown) => `Socket event '${event}' failed: ${error}`,

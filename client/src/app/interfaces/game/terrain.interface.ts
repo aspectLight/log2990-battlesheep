@@ -2,15 +2,14 @@ import { BasePositioned } from '@app/interfaces/core/base.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { WorldObject } from './game-state.interface';
 
-export interface TerrainTile {
+export interface BaseTile {
     type: TileType;
     doorState?: DoorState;
 }
 
-export interface CanvasTile extends BasePositioned {
-    type: TileType;
-    doorState?: DoorState;
-}
+export interface TerrainTile extends BaseTile {}
+
+export interface CanvasTile extends BaseTile, BasePositioned {}
 
 export interface TileValueMap {
     readonly [TileType.Ice]: number;

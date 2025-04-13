@@ -62,7 +62,6 @@ fdescribe('LobbyFacadeService', () => {
 
         mockLobbyOperationsService = jasmine.createSpyObj('LobbyOperationsService', [
             'createRoom',
-            'joinRoom',
             'completeCharacterCreation',
             'leaveRoom',
             'kickPlayer',
@@ -97,17 +96,12 @@ fdescribe('LobbyFacadeService', () => {
             expect(service.hostId).toBe(mockLobbyStateService.hostId);
             expect(service.isHost).toBe(mockLobbyStateService.isHost);
             expect(service.roomId).toBe(mockLobbyStateService.roomId);
-            expect(service.isConnected).toBe(mockLobbyStateService.isConnected);
             expect(service.accessCode).toBe(mockLobbyStateService.accessCode);
             expect(service.errorCode).toBe(mockLobbyStateService.errorCode);
         });
 
         it('should properly expose roomEvents$ from LobbyEventsService', () => {
             expect(service.roomEvents$).toBe(mockLobbyEventsService.roomEvents$);
-        });
-
-        it('should properly expose roomEventType enum', () => {
-            expect(service.roomEventType).toBe(RoomEventType);
         });
     });
 

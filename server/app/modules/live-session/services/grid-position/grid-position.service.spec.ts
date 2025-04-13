@@ -26,6 +26,7 @@ describe('GridPositionService', () => {
             hasAbandoned: false,
             combatsWon: 0,
             actionsPerRound: 1,
+            inventory: [],
         },
         {
             id: 'player2',
@@ -39,6 +40,7 @@ describe('GridPositionService', () => {
             hasAbandoned: false,
             combatsWon: 0,
             actionsPerRound: 1,
+            inventory: [],
         },
     ];
 

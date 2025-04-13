@@ -56,14 +56,6 @@ export class LobbyStateService implements OnDestroy {
         this.lobbySignal.update((state) => ({ ...state, hostId }));
     }
 
-    updateRoomId(roomId: string, accessCode?: string): void {
-        this.lobbySignal.update((state) => ({
-            ...state,
-            roomId,
-            accessCode: accessCode ?? roomId,
-        }));
-    }
-
     updateConnectionStatus(isConnected: boolean): void {
         this.lobbySignal.update((state) => ({ ...state, isConnected }));
     }
@@ -91,17 +83,12 @@ export class LobbyStateService implements OnDestroy {
         this.lobbySignal.update((state) => ({
             ...state,
             players: [],
-            currentPlayerId: null,
             hostId: null,
             roomId: null,
             isConnected: false,
             accessCode: null,
             errorCode: null,
         }));
-    }
-
-    getState(): LobbyState {
-        return this.lobbySignal();
     }
 
     private setupSocketIdSubscription(): void {

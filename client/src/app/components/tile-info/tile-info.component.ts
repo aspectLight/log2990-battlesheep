@@ -20,16 +20,17 @@ import { TileType } from '@common/enums/tile.enum';
     styleUrl: './tile-info.component.scss',
 })
 export class TileInfoComponent implements OnInit, OnDestroy {
-    readonly destroyRef = inject(DestroyRef);
-    readonly injector = inject(Injector);
+    readonly tooltipPosition = signal<TooltipPosition>(FIXED_TOP_RIGHT_POSITION);
+
     readonly tooltipData = signal<InfoTooltipData>({
         visible: false,
         title: '',
         description: '',
         position: null,
     });
-    readonly tooltipPosition = signal<TooltipPosition>(FIXED_TOP_RIGHT_POSITION);
 
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly injector = inject(Injector);
     private readonly selectedTileService = inject(SelectedTileService);
     private readonly boardStateService = inject(BoardStateService);
     private readonly gamePlayerService = inject(GamePlayerService);

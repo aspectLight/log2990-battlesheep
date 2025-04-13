@@ -1,5 +1,5 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 
 import { CONNECTION_ERROR_MESSAGES } from '@app/constants/network-errors.constants';
 import { SOCKET_CONNECTION_TIMEOUTS } from '@app/constants/network-socket.constants';
@@ -11,10 +11,9 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
     providedIn: 'root',
 })
 export class ConnectionStatusService implements OnDestroy {
-    readonly connectionStatus$ = new BehaviorSubject<ConnectionStatus>({
+    private readonly connectionStatus$ = new BehaviorSubject<ConnectionStatus>({
         state: ConnectionState.Connecting,
     });
-
     private readonly socketClient = inject(SocketClientService);
     private readonly destroy$ = new Subject<void>();
     private socketConnectionTimeout: number | null = null;
@@ -31,12 +30,12 @@ export class ConnectionStatusService implements OnDestroy {
         this.initializeSocketConnection();
     }
 
-    getConnectionStatus(): BehaviorSubject<ConnectionStatus> {
-        return this.connectionStatus$;
-    }
-
     isSocketConnected(): boolean {
         return this.socketClient.isSocketAlive();
+    }
+
+    getConnectionStatus(): Observable<ConnectionStatus> {
+        return this.connectionStatus$.asObservable();
     }
 
     getSocketId(): string | null {
@@ -44,7 +43,7 @@ export class ConnectionStatusService implements OnDestroy {
         return socketId || null;
     }
 
-    initializeSocketConnection(): void {
+    private initializeSocketConnection(): void {
         this.clearSocketConnectionTimeout();
 
         try {

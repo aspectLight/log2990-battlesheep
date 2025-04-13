@@ -5,10 +5,7 @@ export interface BaseDimensions {
     height: number;
 }
 
-export interface CellDimensions extends BaseXYCoordinate {
-    readonly width: number;
-    readonly height: number;
-}
+export interface CellDimensions extends BaseXYCoordinate, BaseDimensions {}
 
 export interface BaseStringDimensions {
     width: string;

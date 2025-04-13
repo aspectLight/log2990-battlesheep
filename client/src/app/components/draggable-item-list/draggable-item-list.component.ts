@@ -14,8 +14,9 @@ import { ContainerService } from '@app/services/container/container.service';
 export class DraggableItemListComponent {
     readonly items: Signal<ContainerItem[]>;
     readonly itemTracking = computed(() => ITEM_TRACKING);
-    readonly itemCount = computed(() => this.items().length);
     readonly hasItems = computed(() => this.itemCount() > 0);
+
+    private readonly itemCount = computed(() => this.items().length);
 
     private readonly containerService = inject(ContainerService);
 

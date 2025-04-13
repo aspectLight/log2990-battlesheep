@@ -1,6 +1,5 @@
 import { TileImage } from '@app/types/image.type';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
-import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
@@ -26,13 +25,6 @@ export const ITEM_IMAGES_PATHS: Record<ItemType, string> = {
     [ItemType.Bone]: './assets/shared/items/bone.png',
     [ItemType.Earthquake]: './assets/shared/items/earthquake.png',
     [ItemType.Flag]: './assets/shared/items/flag.png',
-} as const;
-
-export const ATTRIBUTE_IMAGES_PATHS: Record<Attribute, string> = {
-    [Attribute.Health]: './assets/shared/attributes/health.png',
-    [Attribute.Speed]: './assets/shared/attributes/speed.png',
-    [Attribute.Attack]: './assets/shared/attributes/attack.png',
-    [Attribute.Defense]: './assets/shared/attributes/defense.png',
 } as const;
 
 export const AVATAR_IMAGES_PATHS: Record<Avatar, string> = {
