@@ -7,8 +7,10 @@ import { Router } from '@angular/router';
 import { CHARACTER_SESSION_NOTIFICATIONS } from '@app/constants/character-ui.constants';
 import { CHARACTER_CREATION_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { NotificationType, UserRole } from '@app/enums/connection.enum';
-import { NavigationRequest } from '@app/interfaces/player.interface';
+
+import { NotificationType } from '@app/enums/notification.enum';
+import { UserRole } from '@app/enums/session.enum';
+import { NavigationRequest } from '@app/interfaces/player/player-state.interface';
 import { CharacterBuilderService } from '@app/services/character-builder/character-builder.service';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { GameSelectionService } from '@app/services/game-selection/game-selection.service';
@@ -144,6 +146,7 @@ fdescribe('CharacterCreationPageComponent', () => {
             'onRoomFull',
             'onPlayersChanged',
             'onAvatarClaimCountChanged',
+            'onAvailableCharactersChanged',
         ]);
 
         lobbyFacadeServiceMock = jasmine.createSpyObj('LobbyFacadeService', ['leaveRoom', 'resetRoomState'], {
@@ -161,6 +164,7 @@ fdescribe('CharacterCreationPageComponent', () => {
         waitingRoomSocketServiceMock.onRoomFull.and.returnValue(roomFullSubject.asObservable());
         waitingRoomSocketServiceMock.onPlayersChanged.and.returnValue(playersChangedSubject.asObservable());
         waitingRoomSocketServiceMock.onAvatarClaimCountChanged.and.returnValue(avatarClaimCountChangedSubject.asObservable());
+        waitingRoomSocketServiceMock.onAvailableCharactersChanged.and.returnValue(of({ avatars: [], roomId: 'room-id' }));
 
         lobbyFacadeServiceMock.leaveRoom.and.returnValue(of(void 0));
 
@@ -204,7 +208,6 @@ fdescribe('CharacterCreationPageComponent', () => {
     describe('Initialization (ngOnInit)', () => {
         it('should set up signals correctly on initialization', () => {
             // Assert initial signal values (most are tested indirectly via other tests)
-            expect(component.hasSelectedGame()).toBe(true);
             expect(component.hasSelectedAvatar()).toBe(true);
             expect(component.hasValidName()).toBe(true);
             expect(component.hasSelectedVitalityAttribute()).toBe(true);

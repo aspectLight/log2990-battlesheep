@@ -8,8 +8,7 @@ import { Router } from '@angular/router';
 import { WAITING_ROOM_MESSAGES } from '@app/constants/game-session.constants';
 import { WAITING_ROOM_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { RoomEventType } from '@app/enums/connection.enum';
-import { WaitingRoomError } from '@app/enums/session.enum';
+import { RoomEventType, WaitingRoomError } from '@app/enums/session.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameBoardService } from '@app/services/game-board/game-board.service';
@@ -557,24 +556,6 @@ fdescribe('WaitingRoomPageComponent', () => {
             });
             fixture.detectChanges();
             expect(component.isStartingGame()).toBeFalse();
-        });
-
-        it('should compute isLeavingRoom correctly', () => {
-            (component['pageState'] as any).set({
-                isStartingGame: false,
-                error: null,
-                isLeavingRoom: true,
-            });
-            fixture.detectChanges();
-            expect(component.isLeavingRoom()).toBeTrue();
-
-            (component['pageState'] as any).set({
-                isStartingGame: false,
-                error: null,
-                isLeavingRoom: false,
-            });
-            fixture.detectChanges();
-            expect(component.isLeavingRoom()).toBeFalse();
         });
 
         it('should compute gameStartError correctly', () => {

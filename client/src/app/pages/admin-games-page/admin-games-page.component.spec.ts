@@ -45,7 +45,7 @@ fdescribe('AdminGamesPageComponent', () => {
 
     it('should render the game display list component with isAdmin property', () => {
         const compiled = fixture.nativeElement;
-        const gameDisplayList = compiled.querySelector('app-game-display-list');
+        const gameDisplayList = compiled.querySelector('app-game-list-panel');
 
         expect(gameDisplayList).toBeTruthy();
         expect(gameDisplayList.getAttribute('ng-reflect-is-admin')).toBe('true');

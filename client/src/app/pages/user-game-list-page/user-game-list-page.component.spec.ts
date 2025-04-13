@@ -9,11 +9,11 @@ import { ROUTES } from '@app/constants/routes.constants';
 import { UserGameListPageComponent } from './user-game-list.component';
 
 @Component({
-    selector: 'app-game-display-list',
+    selector: 'app-game-list-panel',
     template: '',
     standalone: true,
 })
-class MockGameDisplayListComponent {
+class MockGameListPanelComponent {
     isAdmin = false;
 }
 
@@ -27,7 +27,7 @@ fdescribe('UserGameListPageComponent', () => {
         routerSpy = jasmine.createSpyObj('Router', ['navigate']);
 
         await TestBed.configureTestingModule({
-            imports: [UserGameListPageComponent, MockGameDisplayListComponent],
+            imports: [UserGameListPageComponent, MockGameListPanelComponent],
             providers: [{ provide: Router, useValue: routerSpy }, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
         }).compileComponents();
 
@@ -45,9 +45,9 @@ fdescribe('UserGameListPageComponent', () => {
         expect(routerSpy.navigate).toHaveBeenCalledWith([ROUTES.home]);
     });
 
-    it('should render the game display list component with isAdmin set to false', () => {
-        const gameDisplayListElement = fixture.nativeElement.querySelector('app-game-display-list');
-        expect(gameDisplayListElement).toBeTruthy();
+    it('should render the game list panel component with isAdmin set to false', () => {
+        const gameListPanel = fixture.nativeElement.querySelector('app-game-list-panel');
+        expect(gameListPanel).toBeTruthy();
     });
 
     it('should render a return button', () => {
@@ -66,8 +66,8 @@ fdescribe('UserGameListPageComponent', () => {
         const userGamesContainer = fixture.debugElement.query(By.css('.user-games-container'));
         expect(userGamesContainer).toBeTruthy();
 
-        const gameDisplayList = fixture.debugElement.query(By.css('app-game-display-list'));
-        expect(gameDisplayList).toBeTruthy();
+        const gameListPanel = fixture.debugElement.query(By.css('app-game-list-panel'));
+        expect(gameListPanel).toBeTruthy();
 
         const button = userGamesContainer.query(By.css('.return-button'));
         expect(button).toBeTruthy();

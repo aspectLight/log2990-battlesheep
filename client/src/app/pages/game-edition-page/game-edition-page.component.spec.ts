@@ -1,16 +1,19 @@
 /* eslint-disable max-classes-per-file */
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, ActivatedRouteSnapshot, convertToParamMap, Router } from '@angular/router';
 import { STATE_PARAMS } from '@app/constants/game-state.constants';
+import { GAME_ADMIN_NOTIFICATIONS } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-import { GameMetadataValidation } from '@app/interfaces/game.interface';
+import { GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
 import { EditionPageInitializerService } from '@app/services/edition-page-initializer/edition-page-initializer.service';
 import { GameCreationService } from '@app/services/game-creation/game-creation.service';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
+import { GameValidationService } from '@app/services/game-validation/game-validation.service';
+import { NotificationService } from '@app/services/notification/notification.service';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { of, throwError } from 'rxjs';
@@ -40,6 +43,8 @@ fdescribe('GameEditionPageComponent', () => {
     let editionPageInitializerService: jasmine.SpyObj<EditionPageInitializerService>;
     let gameManagerService: jasmine.SpyObj<GameManagerService>;
     let gameMetadataService: jasmine.SpyObj<GameMetadataService>;
+    let notificationService: jasmine.SpyObj<NotificationService>;
+    let validationService: jasmine.SpyObj<GameValidationService>;
 
     beforeEach(async () => {
         router = jasmine.createSpyObj('Router', ['navigate']);
@@ -59,6 +64,19 @@ fdescribe('GameEditionPageComponent', () => {
             'updateName',
             'updateDescription',
         ]);
+        notificationService = jasmine.createSpyObj('NotificationService', ['showConfirmation']);
+        // Make showConfirmation execute the callback immediately
+        notificationService.showConfirmation.and.callFake((message, callback) => {
+            if (callback) callback();
+        });
+
+        validationService = jasmine.createSpyObj('GameValidationService', ['validate', 'validationItems'], {
+            currentValidation: signal({ isValid: true }),
+        });
+        // Add implementation for validate method
+        validationService.validate.and.returnValue();
+        // Add implementation for validationItems - return an empty array since it's used in a computation
+        validationService.validationItems.and.returnValue([]);
 
         // Setup GameMetadataService mock methods
         const mockValidation: GameMetadataValidation = {
@@ -106,6 +124,8 @@ fdescribe('GameEditionPageComponent', () => {
                 { provide: EditionPageInitializerService, useValue: editionPageInitializerService },
                 { provide: GameManagerService, useValue: gameManagerService },
                 { provide: GameMetadataService, useValue: gameMetadataService },
+                { provide: NotificationService, useValue: notificationService },
+                { provide: GameValidationService, useValue: validationService },
                 FormBuilder,
             ],
         }).compileComponents();
@@ -170,8 +190,40 @@ fdescribe('GameEditionPageComponent', () => {
 
     describe('onResetGame', () => {
         it('should reinitialize game with current mode', async () => {
+            // Set pageMode before test
+            component['pageMode'] = GameEditionPageMode.Creating;
+            editionPageInitializerService.initializeNewGame.and.returnValue(Promise.resolve());
+
             await component.onResetGame();
+
+            expect(notificationService.showConfirmation).toHaveBeenCalledWith(GAME_ADMIN_NOTIFICATIONS.confirmReset, jasmine.any(Function));
             expect(editionPageInitializerService.setEditionMode).toHaveBeenCalledWith(GameEditionPageMode.Creating);
+        });
+
+        it('should get pageMode from history state if not set', async () => {
+            // Set pageMode to null to test getting it from history state
+            component['pageMode'] = null;
+            history.pushState({ pageMode: GameEditionPageMode.Creating }, '');
+            route.snapshot.queryParams = {
+                [STATE_PARAMS.game.mode]: GameMode.Classic,
+                [STATE_PARAMS.game.size]: GameSize.Small,
+            };
+            editionPageInitializerService.initializeNewGame.and.returnValue(Promise.resolve());
+
+            await component.onResetGame();
+
+            expect(notificationService.showConfirmation).toHaveBeenCalledWith(GAME_ADMIN_NOTIFICATIONS.confirmReset, jasmine.any(Function));
+            expect(editionPageInitializerService.setEditionMode).toHaveBeenCalledWith(GameEditionPageMode.Creating);
+        });
+
+        it('should not initialize game if pageMode is still null after checking history', async () => {
+            component['pageMode'] = null;
+            history.pushState({}, ''); // Set empty state
+
+            await component.onResetGame();
+
+            expect(notificationService.showConfirmation).toHaveBeenCalledWith(GAME_ADMIN_NOTIFICATIONS.confirmReset, jasmine.any(Function));
+            expect(editionPageInitializerService.setEditionMode).not.toHaveBeenCalled();
         });
     });
 
@@ -322,28 +374,19 @@ fdescribe('GameEditionPageComponent', () => {
         });
     });
 
-    describe('onResetGame', () => {
-        it('should get pageMode from history state if not set', async () => {
-            component['pageMode'] = null;
-            history.pushState({ pageMode: GameEditionPageMode.Creating }, '');
-            route.snapshot.queryParams = {
-                [STATE_PARAMS.game.mode]: GameMode.Classic,
-                [STATE_PARAMS.game.size]: GameSize.Small,
-            };
-            editionPageInitializerService.initializeNewGame.and.returnValue(Promise.resolve());
-
-            await component.onResetGame();
-
-            expect(editionPageInitializerService.setEditionMode).toHaveBeenCalledWith(GameEditionPageMode.Creating);
+    describe('onNavigateBack', () => {
+        it('should navigate to setup game when in Creating mode', () => {
+            component['pageMode'] = GameEditionPageMode.Creating;
+            component.onNavigateBack();
+            expect(notificationService.showConfirmation).toHaveBeenCalledWith(GAME_ADMIN_NOTIFICATIONS.confirmNavigateBack, jasmine.any(Function));
+            expect(router.navigate).toHaveBeenCalledWith([ROUTES.admin.setupGame]);
         });
 
-        it('should not initialize game if pageMode is still null after checking history', async () => {
-            component['pageMode'] = null;
-            history.pushState({}, '');
-
-            await component.onResetGame();
-
-            expect(editionPageInitializerService.setEditionMode).not.toHaveBeenCalled();
+        it('should navigate to admin games when in Editing mode', () => {
+            component['pageMode'] = GameEditionPageMode.Editing;
+            component.onNavigateBack();
+            expect(notificationService.showConfirmation).toHaveBeenCalledWith(GAME_ADMIN_NOTIFICATIONS.confirmNavigateBack, jasmine.any(Function));
+            expect(router.navigate).toHaveBeenCalledWith([ROUTES.admin.games]);
         });
     });
 
