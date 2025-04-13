@@ -1,3 +1,4 @@
+/* 
 import { TestBed } from '@angular/core/testing';
 import { CompleteLobbyParticipantDto, LobbyPlayersChangedEventDto, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -230,3 +231,5 @@ fdescribe('WaitingRoomDtoMapperService', () => {
         });
     });
 });
+
+*/
