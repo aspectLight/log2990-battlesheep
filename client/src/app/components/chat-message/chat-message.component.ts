@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { CHAT_ROOM_TIME_FORMAT_OPTIONS, CHAT_ROOM_TIME_LOCALE } from '@app/constants/chat.constants';
-import { isRegularMessage, isSystemMessage } from '@app/guards/chat.guard';
+import { isRegularMessage } from '@app/guards/chat.guard';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { MessageType } from '@app/types/chat.type';
 
@@ -21,8 +21,6 @@ export class ChatMessageComponent {
         const message = this.message();
         return isRegularMessage(message) ? this.chatPlayerContext.getPlayerName(message.senderId) : '';
     });
-
-    isSystemMessage = computed(() => isSystemMessage(this.message()));
 
     message = input.required<MessageType>();
     private readonly chatPlayerContext = inject(ChatPlayerContextService);
