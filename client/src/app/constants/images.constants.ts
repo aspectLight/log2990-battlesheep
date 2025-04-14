@@ -5,14 +5,14 @@ import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 
 export const TILE_IMAGES_PATHS: Record<TileType, TileImage> = {
-    [TileType.Water]: './assets/shared/tiles/water.png',
-    [TileType.Wall]: './assets/shared/tiles/wall.png',
-    [TileType.Ice]: './assets/shared/tiles/ice.png',
+    [TileType.Water]: './assets/shared/tiles/water.jpg',
+    [TileType.Wall]: './assets/shared/tiles/wall.jpg',
+    [TileType.Ice]: './assets/shared/tiles/ice.jpg',
     [TileType.Door]: {
-        open: './assets/shared/tiles/door-open.png',
-        closed: './assets/shared/tiles/door-closed.png',
+        open: './assets/shared/tiles/door-open.jpg',
+        closed: './assets/shared/tiles/door-closed.jpg',
     },
-    [TileType.Grass]: './assets/shared/tiles/grass.png',
+    [TileType.Grass]: './assets/shared/tiles/grass.jpg',
 } as const;
 
 export const ITEM_IMAGES_PATHS: Record<ItemType, string> = {
