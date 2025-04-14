@@ -16,12 +16,11 @@ export class GameplayActionService {
     readonly hasAvailableActions = computed(() => this.availableActions().length > 0);
 
     private readonly destroyRef = inject(DestroyRef);
+    private readonly gameplayActionSocket = inject(GameplayActionSocketService);
+    private readonly gameStateService = inject(GameStateService);
     private readonly actionTimeout = 500;
 
-    constructor(
-        private readonly gameplayActionSocket: GameplayActionSocketService,
-        private readonly gameStateService: GameStateService,
-    ) {
+    constructor() {
         this.setupSubscriptions();
 
         effect(() => {

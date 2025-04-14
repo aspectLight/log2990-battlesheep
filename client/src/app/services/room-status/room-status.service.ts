@@ -5,16 +5,10 @@ import { RoomStatusType } from '@app/enums/session.enum';
     providedIn: 'root',
 })
 export class RoomStatusService {
-    readonly isRoomFull: Signal<boolean>;
-    readonly isRoomLocked: Signal<boolean>;
-    readonly isRoomAvailable: Signal<boolean>;
+    readonly isRoomFull: Signal<boolean> = computed(() => this.roomStatusTypeSignal() === RoomStatusType.Full);
+    readonly isRoomLocked: Signal<boolean> = computed(() => this.roomStatusTypeSignal() === RoomStatusType.Locked);
+    readonly isRoomAvailable: Signal<boolean> = computed(() => this.roomStatusTypeSignal() === null);
     private readonly roomStatusTypeSignal = signal<RoomStatusType | null>(null);
-
-    constructor() {
-        this.isRoomFull = computed(() => this.roomStatusTypeSignal() === RoomStatusType.Full);
-        this.isRoomLocked = computed(() => this.roomStatusTypeSignal() === RoomStatusType.Locked);
-        this.isRoomAvailable = computed(() => this.roomStatusTypeSignal() === null);
-    }
 
     setRoomStatus(status: RoomStatusType | null): void {
         if (status === RoomStatusType.Locked && this.isRoomFull()) {

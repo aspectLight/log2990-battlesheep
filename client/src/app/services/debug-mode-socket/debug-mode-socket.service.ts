@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -11,8 +11,7 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
 })
 export class DebugModeSocketService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
-
-    constructor(private readonly socketClient: SocketClientService) {}
+    private readonly socketClient = inject(SocketClientService);
 
     toggleDebugMode(channelId: string, enabled: boolean): Observable<DebugModeToggleResponseDto> {
         const payload: DebugModeToggleRequestDto = {

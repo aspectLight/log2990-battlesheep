@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import {
     COMBAT_ACTION_HANDLERS,
     DEBUG_MODE_HANDLERS,
@@ -36,7 +36,7 @@ import { DoorState } from '@common/enums/tile.enum';
     providedIn: 'root',
 })
 export class JournalMessageHandlersService {
-    constructor(private readonly combatDataMapper: CombatDataMapperService) {}
+    private readonly combatDataMapper = inject(CombatDataMapperService);
 
     getCombatStartMessage(myPlayerId: string, data: CombatInitializedEventDto, getPlayerName: GetPlayerNameFn): string {
         let role: CombatRole = CombatRole.Observer;

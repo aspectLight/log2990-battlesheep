@@ -1,18 +1,17 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { GameError } from '@app/enums/game.enum';
 import { GameDisplay } from '@app/interfaces/game/game-state.interface';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { Visibility } from '@common/enums/visibility.enum';
-import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
+import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
 })
 export class GameDisplayService {
     private readonly gameDisplays = signal<GameDisplay[]>([]);
-
-    constructor(private readonly gameManager: GameManagerService) {}
+    private readonly gameManager = inject(GameManagerService);
 
     get displays() {
         return this.gameDisplays.asReadonly();
