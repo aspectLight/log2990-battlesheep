@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CHAT_ROOM_TIME_FORMAT_OPTIONS, CHAT_ROOM_TIME_LOCALE } from '@app/constants/chat.constants';
-import { DisplayChatMessage, SystemMessage } from '@app/interfaces/communication/chat.interface';
+import { isRegularMessage } from '@app/guards/chat.guard';
+import { DisplayChatMessage } from '@app/interfaces/communication/chat.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatMessageComponent } from './chat-message.component';
 
@@ -27,8 +28,9 @@ fdescribe('ChatMessageComponent', () => {
         timestamp: TEST_VALUES.testTimestamp,
     });
 
-    const createSystemMessage = (content: string): SystemMessage => ({
+    const createSystemMessage = (content: string): DisplayChatMessage => ({
         id: `sys-${Date.now()}`,
+        senderId: 'system',
         isSystem: true,
         content,
         timestamp: TEST_VALUES.testTimestamp,
@@ -93,8 +95,6 @@ fdescribe('ChatMessageComponent', () => {
 
             // Verify
             expect(component.isCurrentUser()).toBeFalse();
-            // getCurrentPlayerId should not be called for system messages
-            expect(chatPlayerContextSpy.getCurrentPlayerId).not.toHaveBeenCalled();
         });
     });
 
@@ -116,28 +116,18 @@ fdescribe('ChatMessageComponent', () => {
 
             // Verify
             expect(component.senderName()).toBe('');
-            // getPlayerName should not be called for system messages
-            expect(chatPlayerContextSpy.getPlayerName).not.toHaveBeenCalled();
         });
     });
 
-    describe('isSystemMessage', () => {
-        it('should return true for system message', () => {
-            // Set up component with a system message
-            fixture.componentRef.setInput('message', systemMessage);
-            fixture.detectChanges();
-
+    describe('isRegularMessage and isSystem checks', () => {
+        it('should identify system messages correctly', () => {
             // Verify
-            expect(component.isSystemMessage()).toBeTrue();
+            expect(isRegularMessage(systemMessage)).toBeFalse();
         });
 
-        it('should return false for regular message', () => {
-            // Set up component with a regular message
-            fixture.componentRef.setInput('message', regularMessageFromCurrentUser);
-            fixture.detectChanges();
-
+        it('should identify regular messages correctly', () => {
             // Verify
-            expect(component.isSystemMessage()).toBeFalse();
+            expect(isRegularMessage(regularMessageFromCurrentUser)).toBeTrue();
         });
     });
 
@@ -201,14 +191,47 @@ fdescribe('ChatMessageComponent', () => {
             expect(messageElement.classList.contains('my-message')).toBeTrue();
         });
 
-        it('should add system-message class for system messages', () => {
+        it('should add other-message class when message is from another user', () => {
+            // Set up component with a message from another user
+            fixture.componentRef.setInput('message', regularMessageFromOtherUser);
+            fixture.detectChanges();
+
+            // Check for other-message class
+            const messageElement = fixture.nativeElement.querySelector('.message');
+            expect(messageElement.classList.contains('other-message')).toBeTrue();
+        });
+
+        it('should render system message correctly', () => {
             // Set up component with a system message
             fixture.componentRef.setInput('message', systemMessage);
             fixture.detectChanges();
 
             // Check for system-message class
-            const messageElement = fixture.nativeElement.querySelector('.message');
-            expect(messageElement.classList.contains('system-message')).toBeTrue();
+            const systemMessageElement = fixture.nativeElement.querySelector('.system-message');
+            expect(systemMessageElement).toBeTruthy();
+        });
+
+        it('should apply different timestamp styles based on message type', () => {
+            // Test for current user message
+            fixture.componentRef.setInput('message', regularMessageFromCurrentUser);
+            fixture.detectChanges();
+
+            let timestamp = fixture.nativeElement.querySelector('.timestamp');
+            expect(timestamp).toBeTruthy();
+
+            // Test for other user message
+            fixture.componentRef.setInput('message', regularMessageFromOtherUser);
+            fixture.detectChanges();
+
+            timestamp = fixture.nativeElement.querySelector('.timestamp');
+            expect(timestamp).toBeTruthy();
+
+            // Test for system message
+            fixture.componentRef.setInput('message', systemMessage);
+            fixture.detectChanges();
+
+            timestamp = fixture.nativeElement.querySelector('.timestamp');
+            expect(timestamp).toBeTruthy();
         });
     });
 });

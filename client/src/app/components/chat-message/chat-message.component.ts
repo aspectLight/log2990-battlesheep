@@ -23,6 +23,7 @@ export class ChatMessageComponent {
     });
 
     message = input.required<MessageType>();
+    isRegularMessage = isRegularMessage;
     private readonly chatPlayerContext = inject(ChatPlayerContextService);
 
     formattedTime(date: Date): string {
