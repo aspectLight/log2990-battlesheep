@@ -49,12 +49,16 @@ export class GameCanvasControllerService implements OnDestroy {
             return;
         }
 
+        this.handleLeftClick(position);
+    }
+
+    private handleLeftClick(position: Position): void {
         const playerAtPosition = this.findPlayerAtPosition(position);
         if (playerAtPosition) {
             if (playerAtPosition.id === this.gameState.myPlayerId()) {
                 return;
             }
-        } else if (this.validatePosition(position) || this.debugModeService.isDebugModeEnabled()) {
+        } else if (this.validatePosition(position) && !this.debugModeService.isDebugModeEnabled()) {
             this.requestMovement(position);
         }
     }

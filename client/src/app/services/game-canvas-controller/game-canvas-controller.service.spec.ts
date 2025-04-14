@@ -95,13 +95,17 @@ fdescribe('GameCanvasControllerService', () => {
     });
 
     it('should set channelId when game is initialized successfully', () => {
-        // Test private property via a method that uses it
-        debugModeServiceMock.isDebugModeEnabled.and.returnValue(true);
+        // Arrange
+        debugModeServiceMock.isDebugModeEnabled.and.returnValue(false);
         playerSocketMock.moveToPosition.and.returnValue(of({ success: true }));
         gamePlayerServiceMock.getPlayers.and.returnValue([]);
+        service.validatePosition = () => true;
 
-        service.onMouseDown(new MouseEvent('mousedown', { button: MouseButton.Left }), mockPosition);
+        // Act
+        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Left });
+        service.onMouseDown(mockEvent, mockPosition);
 
+        // Assert
         expect(playerSocketMock.moveToPosition).toHaveBeenCalledWith(mockChannelId, mockPosition);
     });
 
@@ -160,12 +164,13 @@ fdescribe('GameCanvasControllerService', () => {
         gamePlayerServiceMock.getPlayers.and.returnValue([]);
         debugModeServiceMock.isDebugModeEnabled.and.returnValue(true);
         playerSocketMock.moveToPosition.and.returnValue(of({ success: true }));
+        gameStateMock.isMyTurn.and.returnValue(true);
 
-        // Mock validation to return false
+        // Override validation to always return false
         service.validatePosition = () => false;
 
-        // Act
-        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Left });
+        // Act - use right-click for debug mode
+        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Right });
         service.onMouseDown(mockEvent, mockPosition);
 
         // Assert
@@ -194,6 +199,22 @@ fdescribe('GameCanvasControllerService', () => {
 
         // Assert
         expect(service.movementState()).toBe(PlayerMovementState.Idle);
+    });
+
+    it('should handle right click correctly in debug mode', () => {
+        // Arrange
+        gamePlayerServiceMock.getPlayers.and.returnValue([]);
+        debugModeServiceMock.isDebugModeEnabled.and.returnValue(true);
+        service.validatePosition = () => false;
+        playerSocketMock.moveToPosition.and.returnValue(of({ success: true }));
+        gameStateMock.isMyTurn.and.returnValue(true);
+
+        // Act - use right-click for debug mode
+        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Right });
+        service.onMouseDown(mockEvent, mockPosition);
+
+        // Assert
+        expect(playerSocketMock.moveToPosition).toHaveBeenCalledWith(mockChannelId, mockPosition);
     });
 
     it('should not initiate movement when clicking on own player', () => {
