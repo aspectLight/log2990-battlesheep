@@ -20,6 +20,7 @@ import { WaitingRoomEvent } from '@common/dtos/room-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState } from '@common/enums/tile.enum';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable({
     providedIn: 'root',
@@ -50,7 +51,7 @@ export class GameJournalService implements OnDestroy {
     addEntry(type: JournalEventType, message: string): void {
         const currentEntries = this.entries.value;
         const newEntry: JournalEntry = {
-            id: crypto.randomUUID(),
+            id: uuidv4(),
             timestamp: new Date(),
             type,
             message,
