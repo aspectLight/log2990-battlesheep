@@ -107,7 +107,15 @@ fdescribe('WaitingRoomPageComponent', () => {
 
         socketClientMock = jasmine.createSpyObj('SocketClientService', ['registerPlayerWithRoom', 'getSocketId$']);
 
-        chatPlayerContextMock = jasmine.createSpyObj('ChatPlayerContextService', ['setGameMode']);
+        chatPlayerContextMock = jasmine.createSpyObj(
+            'ChatPlayerContextService',
+            ['setGameMode', 'getCurrentPlayerId', 'getPlayerName', 'setPlayerName', 'setPlayerId', 'clearPlayerInfo'],
+            {
+                currentPlayerId: signal('test-player-id'),
+                currentPlayerName: signal('Test Player'),
+            },
+        );
+
         chatServiceMock = jasmine.createSpyObj('ChatRoomService', ['clearMessagesUnlessTransitioning', 'markTransitioningToGame'], {
             messages: signal([]),
         });
@@ -118,6 +126,8 @@ fdescribe('WaitingRoomPageComponent', () => {
         roomLockServiceMock.isUnlockButtonDisabled.and.returnValue(false);
         socketClientMock.getSocketId$.and.returnValue(socketIdSubject.asObservable());
         gameInitSocketMock.onGameInitialized.and.returnValue(gameInitializedSubject.asObservable());
+        chatPlayerContextMock.getCurrentPlayerId.and.returnValue('test-player-id');
+        chatPlayerContextMock.getPlayerName.and.returnValue('Test Player');
 
         await TestBed.configureTestingModule({
             imports: [

@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
 import { GameJournalComponent } from '@app/components/game-journal/game-journal.component';
 import { CommunicationTab } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/communication/journal.interface';
+import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { Subject, takeUntil } from 'rxjs';
@@ -20,6 +21,10 @@ export class GameCommunicationComponent implements OnInit, OnDestroy {
     @ViewChild(GameJournalComponent) private readonly journalComponent!: GameJournalComponent;
 
     readonly tabs = CommunicationTab;
+    readonly currentPlayerName = computed(() => {
+        const playerId = this.chatPlayerContext.getCurrentPlayerId();
+        return playerId ? this.chatPlayerContext.getPlayerName(playerId) : '';
+    });
 
     unreadChatMessages = signal<number>(0);
     unreadJournalEntries = signal<number>(0);
@@ -31,6 +36,7 @@ export class GameCommunicationComponent implements OnInit, OnDestroy {
 
     private readonly chatService = inject(ChatRoomService);
     private readonly journalService = inject(GameJournalService);
+    private readonly chatPlayerContext = inject(ChatPlayerContextService);
 
     constructor() {
         effect(() => {
