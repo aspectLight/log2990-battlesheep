@@ -20,6 +20,9 @@ import { TileType } from '@common/enums/tile.enum';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GameplayActionTrackerService } from './gameplay-action-tracker.service';
 
+// Constants to address magic number warnings
+const PERPENDICULAR_DIRECTIONS_COUNT = 4;
+
 describe('GameplayActionTrackerService', () => {
     let service: GameplayActionTrackerService;
     let eventBusMock: Partial<EventBusService>;
@@ -226,10 +229,10 @@ describe('GameplayActionTrackerService', () => {
             // Act
             const result = service.getAvailableActionsForPlayer(mockChannelId, mockPlayerId1);
 
-            // Assert - should include both attack and door actions
+            // Assert - should include door actions
             expect(result.length).toBeGreaterThan(0);
-            // Player 2 is at position (2,2) which is actually adjacent to player 1 at (1,1) in the 8-direction adjacency model
-            expect(result).toContainEqual({
+            // Player 2 is at position (2,2) which is diagonal to player 1 at (1,1), so no attack action should be available
+            expect(result).not.toContainEqual({
                 type: GameplayActionType.AttackPlayer,
                 targetPosition: { row: 2, col: 2 },
             });
@@ -467,20 +470,16 @@ describe('GameplayActionTrackerService', () => {
 
             // Spy on getAttackActions and getAdjacentPositions
             jest.spyOn(service as any, 'getAdjacentPositions').mockReturnValue([
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 },
-                { row: 2, col: 2 },
+                { row: 0, col: 1 }, // up
+                { row: 1, col: 0 }, // left
+                { row: 1, col: 2 }, // right
+                { row: 2, col: 1 }, // down
             ]);
 
             jest.spyOn(service as any, 'getAttackActions').mockReturnValue([
                 {
                     type: GameplayActionType.AttackPlayer,
-                    targetPosition: { row: 2, col: 2 },
+                    targetPosition: { row: 1, col: 2 },
                 },
             ]);
 
@@ -495,7 +494,7 @@ describe('GameplayActionTrackerService', () => {
             });
             expect(result).toContainEqual({
                 type: GameplayActionType.AttackPlayer,
-                targetPosition: { row: 2, col: 2 },
+                targetPosition: { row: 1, col: 2 },
             });
         });
 
@@ -515,7 +514,7 @@ describe('GameplayActionTrackerService', () => {
     });
 
     describe('getAdjacentPositions', () => {
-        it('should return all 8 adjacent positions', () => {
+        it('should return only the 4 perpendicular adjacent positions', () => {
             // Arrange
             const position: GridCoordinate = { row: 1, col: 1 };
 
@@ -523,41 +522,38 @@ describe('GameplayActionTrackerService', () => {
             const result = (service as any).getAdjacentPositions(position);
 
             // Assert
-            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            expect(result.length).toBe(8);
+            expect(result.length).toBe(PERPENDICULAR_DIRECTIONS_COUNT);
             expect(result).toEqual(
                 expect.arrayContaining([
-                    { row: 0, col: 0 },
-                    { row: 0, col: 1 },
-                    { row: 0, col: 2 },
-                    { row: 1, col: 0 },
-                    /* center */ { row: 1, col: 2 },
-                    { row: 2, col: 0 },
-                    { row: 2, col: 1 },
-                    { row: 2, col: 2 },
+                    { row: 0, col: 1 }, // up
+                    { row: 1, col: 0 }, // left
+                    { row: 1, col: 2 }, // right
+                    { row: 2, col: 1 }, // down
                 ]),
             );
+
+            // Should NOT include diagonal positions
+            expect(result).not.toContainEqual({ row: 0, col: 0 }); // up-left
+            expect(result).not.toContainEqual({ row: 0, col: 2 }); // up-right
+            expect(result).not.toContainEqual({ row: 2, col: 0 }); // down-left
+            expect(result).not.toContainEqual({ row: 2, col: 2 }); // down-right
         });
     });
 
     describe('getAttackActions', () => {
-        it('should return attack actions for adjacent players', () => {
+        it('should return attack actions for perpendicular adjacent players', () => {
             // Arrange
             const adjacentPositions = [
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                /* center */ { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 },
-                { row: 2, col: 2 },
+                { row: 0, col: 1 }, // up
+                { row: 1, col: 0 }, // left
+                { row: 1, col: 2 }, // right
+                { row: 2, col: 1 }, // down
             ];
 
             const session = createMockSession();
             const currentPlayer = session.participants[0];
 
-            // Move player2 to an adjacent position
+            // Move player2 to a perpendicular adjacent position (right)
             session.participants[1].position = { row: 1, col: 2 };
             const allPlayers = session.participants;
 
@@ -572,22 +568,20 @@ describe('GameplayActionTrackerService', () => {
             });
         });
 
-        it('should not return attack actions for non-adjacent players', () => {
+        it('should not return attack actions for diagonally adjacent players', () => {
             // Arrange
             const adjacentPositions = [
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                /* center */ { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 }, // Deliberately remove the (2,2) position to make it non-adjacent
+                { row: 0, col: 1 }, // up
+                { row: 1, col: 0 }, // left
+                { row: 1, col: 2 }, // right
+                { row: 2, col: 1 }, // down
             ];
 
             const session = createMockSession();
             const currentPlayer = session.participants[0];
 
-            // Player2 is not adjacent (at row: 2, col: 2)
+            // Move player2 to a diagonal position (down-right)
+            session.participants[1].position = { row: 2, col: 2 };
             const allPlayers = session.participants;
 
             // Act
@@ -600,20 +594,16 @@ describe('GameplayActionTrackerService', () => {
         it('should filter out abandoned players', () => {
             // Arrange
             const adjacentPositions = [
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                /* center */ { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 },
-                { row: 2, col: 2 },
+                { row: 0, col: 1 }, // up
+                { row: 1, col: 0 }, // left
+                { row: 1, col: 2 }, // right
+                { row: 2, col: 1 }, // down
             ];
 
             const session = createMockSession();
             const currentPlayer = session.participants[0];
 
-            // Move player2 to an adjacent position but mark as abandoned
+            // Move player2 to a perpendicular adjacent position but mark as abandoned
             session.participants[1].position = { row: 1, col: 2 };
             session.participants[1].hasAbandoned = true;
             const allPlayers = session.participants;
@@ -627,18 +617,14 @@ describe('GameplayActionTrackerService', () => {
     });
 
     describe('isPositionAdjacent', () => {
-        it('should return true for adjacent positions', () => {
+        it('should return true for perpendicular adjacent positions', () => {
             // Arrange
-            const position: GridCoordinate = { row: 1, col: 2 };
+            const position: GridCoordinate = { row: 1, col: 2 }; // right
             const adjacentPositions = [
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                /* center */ { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 },
-                { row: 2, col: 2 },
+                { row: 0, col: 1 }, // up
+                { row: 1, col: 0 }, // left
+                { row: 1, col: 2 }, // right
+                { row: 2, col: 1 }, // down
             ];
 
             // Act
@@ -648,18 +634,14 @@ describe('GameplayActionTrackerService', () => {
             expect(result).toBe(true);
         });
 
-        it('should return false for non-adjacent positions', () => {
+        it('should return false for diagonally adjacent positions', () => {
             // Arrange
-            const position: GridCoordinate = { row: 3, col: 3 };
+            const position: GridCoordinate = { row: 2, col: 2 }; // down-right (diagonal)
             const adjacentPositions = [
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                /* center */ { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 },
-                { row: 2, col: 2 },
+                { row: 0, col: 1 }, // up
+                { row: 1, col: 0 }, // left
+                { row: 1, col: 2 }, // right
+                { row: 2, col: 1 }, // down
             ];
 
             // Act
