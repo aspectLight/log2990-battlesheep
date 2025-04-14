@@ -41,7 +41,7 @@ export class GameCanvasRendererService implements OnDestroy {
         this.interactionCanvas = null;
         this.isInitialized = signal(false);
         this.boardReady = signal(false);
-        this.isReady = computed(() => this.isInitialized() && this.boardReady());
+        this.isReady = computed(() => this.isInitialized() && this.boardReady() && this.tileRenderer.isReady());
         this.monitorBoardState();
     }
 

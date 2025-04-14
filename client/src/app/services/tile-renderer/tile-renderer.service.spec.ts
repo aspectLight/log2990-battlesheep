@@ -699,4 +699,15 @@ fdescribe('TileRendererService', () => {
             });
         });
     });
+
+    describe('isReady', () => {
+        it('should return the opposite of isLoadingSignal', () => {
+            // Set up private signal
+            (service as any).isLoadingSignal.set(true);
+            expect(service.isReady()).toBeFalse();
+
+            (service as any).isLoadingSignal.set(false);
+            expect(service.isReady()).toBeTrue();
+        });
+    });
 });
