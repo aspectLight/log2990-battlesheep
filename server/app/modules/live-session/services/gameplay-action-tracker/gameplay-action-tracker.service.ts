@@ -97,14 +97,12 @@ export class GameplayActionTrackerService implements OnModuleDestroy {
 
     private getAdjacentPositions(position: GridCoordinate): GridCoordinate[] {
         const { row, col } = position;
-        const adjacentPositions: GridCoordinate[] = [];
-
-        for (let r = -1; r <= 1; r++) {
-            for (let c = -1; c <= 1; c++) {
-                if (r === 0 && c === 0) continue;
-                adjacentPositions.push({ row: row + r, col: col + c });
-            }
-        }
+        const adjacentPositions: GridCoordinate[] = [
+            { row: row - 1, col }, // up
+            { row: row + 1, col }, // down
+            { row, col: col - 1 }, // left
+            { row, col: col + 1 }, // right
+        ];
 
         return adjacentPositions;
     }
