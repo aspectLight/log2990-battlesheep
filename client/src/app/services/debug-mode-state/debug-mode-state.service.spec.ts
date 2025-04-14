@@ -6,7 +6,7 @@ import { DebugModeChangedEventDto, DebugModeToggleResponseDto } from '@common/dt
 import { Subject } from 'rxjs';
 import { DebugModeStateService } from './debug-mode-state.service';
 
-describe('DebugModeStateService', () => {
+fdescribe('DebugModeStateService', () => {
     let service: DebugModeStateService;
     let gameStateMock: jasmine.SpyObj<GameStateService>;
     let debugModeSocketMock: jasmine.SpyObj<DebugModeSocketService>;

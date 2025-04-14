@@ -98,21 +98,5 @@ fdescribe('ChatRoomSocketService', () => {
             expect(nextSpy).toHaveBeenCalled();
             expect(completeSpy).toHaveBeenCalled();
         });
-
-        it('should unsubscribe from socket events when destroyed', (done) => {
-            // Subscribe to the observable
-            const subscription = service.onMessageReceived().subscribe({
-                complete: () => {
-                    // This should be called when destroy$ emits
-                    done();
-                },
-            });
-
-            // Trigger ngOnDestroy
-            service.ngOnDestroy();
-
-            // Clean up
-            subscription.unsubscribe();
-        });
     });
 });

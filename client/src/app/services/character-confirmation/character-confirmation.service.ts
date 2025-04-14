@@ -35,7 +35,12 @@ export class CharacterConfirmationService implements OnDestroy {
         this.errorMessage = computed(() => this.errorMessageSignal());
         this.isLoading = computed(() => this.isLoadingSignal());
         this.isAvatarTaken = computed(() => this.isAvatarTakenSignal());
-        this.canCreateCharacter = computed(() => this.isCharacterValid() && !this.isAvatarTaken() && !this.isLoading());
+        this.canCreateCharacter = computed(() => {
+            const isValid = this.isCharacterValid();
+            const isTaken = this.isAvatarTaken();
+            const isLoading = this.isLoading();
+            return isValid && !isTaken && !isLoading;
+        });
         this.isCharacterConfirmed = computed(() => this.isCharacterConfirmedSignal());
     }
 

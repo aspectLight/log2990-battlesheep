@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 import { TestBed } from '@angular/core/testing';
 import { CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
+import { CHARACTER_ERROR_MESSAGES } from '@app/constants/character-errors.constants';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -21,7 +22,10 @@ fdescribe('CharacterBuilderService', () => {
 
     beforeEach(() => {
         avatarAvailabilityServiceSpy = jasmine.createSpyObj('AvatarAvailabilityService', ['isAvatarAvailable']);
-        avatarAvailabilityServiceSpy.isAvatarAvailable.and.returnValue(true);
+        avatarAvailabilityServiceSpy.isAvatarAvailable.and.callFake((avatar: Avatar | null) => {
+            // Return false for null avatars, true for any other avatar
+            return avatar !== null;
+        });
 
         TestBed.configureTestingModule({
             providers: [{ provide: AvatarAvailabilityService, useValue: avatarAvailabilityServiceSpy }],
@@ -286,7 +290,13 @@ fdescribe('CharacterBuilderService', () => {
             avatarAvailabilityServiceSpy.isAvatarAvailable.and.returnValue(false);
             service.updateName('ValidName');
             service.updateAvatar(Avatar.BlueArcher);
-            expect(() => service.getCharacterCreationParams('player1')).toThrowError();
+            expect(() => service.getCharacterCreationParams('player1')).toThrowError(CHARACTER_ERROR_MESSAGES.avatarAlreadyInUse);
+        });
+
+        it('should throw error if character data is missing', () => {
+            // Mock the getCurrentCharacter method to return null
+            spyOn(service, 'getCurrentCharacter').and.returnValue(null as any);
+            expect(() => service.getCharacterCreationParams('player1')).toThrowError(CHARACTER_ERROR_MESSAGES.missingData);
         });
     });
 
@@ -346,9 +356,38 @@ fdescribe('CharacterBuilderService', () => {
             service.updateAvatar(Avatar.BlueArcher);
             service.setVitalityAttributeSelected(true);
             service.setAttributeModifier(Attribute.Attack);
-            avatarAvailabilityServiceSpy.isAvatarAvailable.and.returnValue(false);
+            avatarAvailabilityServiceSpy.isAvatarAvailable.withArgs(Avatar.BlueArcher).and.returnValue(false);
 
             expect(service.isCharacterValid()).toBeFalsy();
+        });
+
+        it('should invalidate character when avatar is null', () => {
+            service.updateName('ValidName');
+            service.updateAvatar(null);
+            service.setVitalityAttributeSelected(true);
+            service.setAttributeModifier(Attribute.Attack);
+
+            expect(service.isCharacterValid()).toBeFalsy();
+        });
+    });
+
+    describe('computed properties', () => {
+        it('should have access to all attributes through computed properties', () => {
+            service.updateAttribute(Attribute.Health, TEST_HEALTH_VALUE);
+            service.updateAttribute(Attribute.Speed, TEST_SPEED_VALUE);
+            service.updateAttribute(Attribute.Attack, TEST_ATTACK_VALUE);
+            service.updateAttribute(Attribute.Defense, TEST_DEFENSE_VALUE);
+
+            expect(service.healthAttribute()).toBe(TEST_HEALTH_VALUE);
+            expect(service.speedAttribute()).toBe(TEST_SPEED_VALUE);
+            expect(service.attackAttribute()).toBe(TEST_ATTACK_VALUE);
+            expect(service.defenseAttribute()).toBe(TEST_DEFENSE_VALUE);
+
+            const attributes = service.attributes();
+            expect(attributes[Attribute.Health]).toBe(TEST_HEALTH_VALUE);
+            expect(attributes[Attribute.Speed]).toBe(TEST_SPEED_VALUE);
+            expect(attributes[Attribute.Attack]).toBe(TEST_ATTACK_VALUE);
+            expect(attributes[Attribute.Defense]).toBe(TEST_DEFENSE_VALUE);
         });
     });
 });

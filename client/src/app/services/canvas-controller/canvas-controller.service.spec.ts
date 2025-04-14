@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -215,6 +216,25 @@ fdescribe('CanvasControllerService', () => {
             await service.onDrop(nullEvent, validPosition);
             expect(nullEvent.preventDefault).toHaveBeenCalled();
             expect(gameMediatorSpy.dropItem).not.toHaveBeenCalled();
+
+            // Test other valid item types
+            gameMediatorSpy.dropItem.calls.reset();
+            const doorEvent = {
+                preventDefault: jasmine.createSpy('preventDefault'),
+                dataTransfer: { getData: () => TileType.Door },
+            } as any as DragEvent;
+            await service.onDrop(doorEvent, validPosition);
+            expect(doorEvent.preventDefault).toHaveBeenCalled();
+            expect(gameMediatorSpy.dropItem).toHaveBeenCalledWith(TileType.Door as any, validPosition);
+
+            gameMediatorSpy.dropItem.calls.reset();
+            const wallEvent = {
+                preventDefault: jasmine.createSpy('preventDefault'),
+                dataTransfer: { getData: () => TileType.Wall },
+            } as any as DragEvent;
+            await service.onDrop(wallEvent, validPosition);
+            expect(wallEvent.preventDefault).toHaveBeenCalled();
+            expect(gameMediatorSpy.dropItem).toHaveBeenCalledWith(TileType.Wall as any, validPosition);
         });
     });
 
@@ -348,6 +368,32 @@ fdescribe('CanvasControllerService', () => {
             await (service as any).handleTilePlacement(validPosition);
             expect(spyPlaceTile).toHaveBeenCalledWith(validPosition);
         });
+
+        it('should update selectedItem position when moveItemWithValidation returns a valid position', async () => {
+            // Set up the drag state with a selected item
+            const itemId = 'draggable-item';
+            const originalPosition = { row: 0, col: 0 };
+            (service as any).dragState = {
+                isMouseDown: true,
+                selectedItem: { id: itemId, type: ItemType.Flag, position: originalPosition },
+                lastPosition: originalPosition,
+                button: MouseButton.Left,
+                itemId,
+            };
+
+            // Mock the items array to include our test item
+            boardStateServiceSpy.items.and.returnValue([{ id: itemId, type: ItemType.Flag, position: originalPosition }]);
+
+            // Mock successful movement
+            const newValidPosition = { row: 2, col: 2 };
+            boardServiceSpy.moveItemWithValidation.and.returnValue(Promise.resolve(newValidPosition));
+
+            await (service as any).handleItemDrag(newPosition);
+
+            // Verify the position was updated to the new position
+            expect((service as any).dragState.selectedItem.position).toEqual(newValidPosition);
+            expect(boardServiceSpy.moveItemWithValidation).toHaveBeenCalledWith(originalPosition, newPosition);
+        });
     });
 
     describe('Additional Private Method Coverage', () => {
@@ -375,6 +421,130 @@ fdescribe('CanvasControllerService', () => {
             );
             expect((service as any).isPositionValid({ row: 5, col: 5 })).toBeTrue();
             expect((service as any).isPositionValid({ row: 11, col: 5 })).toBeFalse();
+        });
+
+        it('should handle handleRightDrag by removing item at position or changing tile', async () => {
+            // Test position outside grid
+            boardServiceSpy.isWithinGrid.and.returnValue(false);
+            boardServiceSpy.changeTileAt.calls.reset();
+            gameMediatorSpy.removeItem.calls.reset();
+            await (service as any).handleRightDrag(outOfBoundsPosition);
+            expect(boardServiceSpy.changeTileAt).not.toHaveBeenCalled();
+            expect(gameMediatorSpy.removeItem).not.toHaveBeenCalled();
+
+            // Test position with item
+            boardServiceSpy.isWithinGrid.and.returnValue(true);
+            const item = { id: 'item6', type: ItemType.Flag, position: validPosition };
+            boardStateServiceSpy.findItemAtPosition.and.returnValue(item);
+            gameMediatorSpy.removeItem.calls.reset();
+            await (service as any).handleRightDrag(validPosition);
+            expect(gameMediatorSpy.removeItem).toHaveBeenCalledWith(validPosition);
+
+            // Test position without item (will change tile to grass)
+            boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
+            boardServiceSpy.changeTileAt.calls.reset();
+            await (service as any).handleRightDrag(validPosition);
+            expect(boardServiceSpy.changeTileAt).toHaveBeenCalledWith(validPosition, TileType.Grass);
+        });
+
+        it('should handle when dragState conditions are not met in handleItemDrag', async () => {
+            // Test when isMouseDown is false
+            (service as any).dragState = {
+                isMouseDown: false,
+                selectedItem: { id: 'test-item', type: ItemType.Flag, position: validPosition },
+                itemId: 'test-item',
+            };
+            boardServiceSpy.moveItemWithValidation.calls.reset();
+            await (service as any).handleItemDrag(newPosition);
+            expect(boardServiceSpy.moveItemWithValidation).not.toHaveBeenCalled();
+
+            // Test when no selectedItem exists
+            (service as any).dragState = {
+                isMouseDown: true,
+                selectedItem: null,
+                itemId: 'test-item',
+            };
+            await (service as any).handleItemDrag(newPosition);
+            expect(boardServiceSpy.moveItemWithValidation).not.toHaveBeenCalled();
+
+            // Test when no itemId exists
+            (service as any).dragState = {
+                isMouseDown: true,
+                selectedItem: { id: 'test-item', type: ItemType.Flag, position: validPosition },
+                itemId: undefined,
+            };
+            await (service as any).handleItemDrag(newPosition);
+            expect(boardServiceSpy.moveItemWithValidation).not.toHaveBeenCalled();
+        });
+
+        it('should reset drag state when item not found in handleItemDrag', async () => {
+            (service as any).dragState = {
+                isMouseDown: true,
+                selectedItem: { id: 'missing-item', type: ItemType.Flag, position: validPosition },
+                lastPosition: validPosition,
+                button: MouseButton.Left,
+                itemId: 'missing-item',
+            };
+            boardStateServiceSpy.items.and.returnValue([{ id: 'different-item', type: ItemType.Flag, position: validPosition }]);
+
+            await (service as any).handleItemDrag(newPosition);
+            expect((service as any).dragState).toEqual({
+                isMouseDown: false,
+                lastPosition: null,
+                selectedItem: null,
+                button: null,
+                itemId: undefined,
+            });
+        });
+
+        it('should not update selectedItem position when moveItemWithValidation returns null', async () => {
+            const itemId = 'test-item';
+            const originalPosition = { ...validPosition };
+            (service as any).dragState = {
+                isMouseDown: true,
+                selectedItem: { id: itemId, type: ItemType.Flag, position: originalPosition },
+                lastPosition: validPosition,
+                button: MouseButton.Left,
+                itemId,
+            };
+
+            boardStateServiceSpy.items.and.returnValue([{ id: itemId, type: ItemType.Flag, position: originalPosition }]);
+            boardServiceSpy.moveItemWithValidation.and.returnValue(Promise.resolve(null));
+
+            await (service as any).handleItemDrag(newPosition);
+            expect((service as any).dragState.selectedItem.position).toEqual(originalPosition);
+        });
+
+        it('should skip tile placement if position is invalid in handleTilePlacement', async () => {
+            boardServiceSpy.isWithinGrid.and.returnValue(false);
+            const spyPlaceTile = spyOn<any>(service, 'placeTileIfSelected');
+            boardServiceSpy.toggleTileState.calls.reset();
+
+            await (service as any).handleTilePlacement(outOfBoundsPosition);
+            expect(spyPlaceTile).not.toHaveBeenCalled();
+            expect(boardServiceSpy.toggleTileState).not.toHaveBeenCalled();
+        });
+
+        it('should skip action in placeTileIfSelected if position is invalid', async () => {
+            boardServiceSpy.isWithinGrid.and.returnValue(false);
+            boardServiceSpy.changeTileAt.calls.reset();
+
+            await (service as any).placeTileIfSelected(outOfBoundsPosition);
+            expect(boardServiceSpy.changeTileAt).not.toHaveBeenCalled();
+        });
+
+        it('should handle left click with door toggle correctly', async () => {
+            boardServiceSpy.isWithinGrid.and.returnValue(true);
+            boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
+            tileSelectionServiceSpy.getSelectedTile.and.returnValue(signal<TileSelection>(TileType.Door));
+            boardStateServiceSpy.getTileAt.and.returnValue({ type: TileType.Door, position: validPosition });
+
+            boardServiceSpy.toggleTileState.calls.reset();
+            boardServiceSpy.changeTileAt.calls.reset();
+
+            await (service as any).handleLeftClick(validPosition);
+            expect(boardServiceSpy.toggleTileState).toHaveBeenCalledWith(validPosition);
+            expect(boardServiceSpy.changeTileAt).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,6 +1,5 @@
 /* eslint-disable max-lines */
-/* 
-/* 
+
 import { TestBed } from '@angular/core/testing';
 import { NO_SELECTION } from '@app/constants/canvas-selection.constants';
 import { TileType } from '@common/enums/tile.enum';
@@ -40,5 +39,3 @@ fdescribe('TileSelectionService', () => {
         expect(service.getSelectedTile()()).toBe(null);
     });
 });
-
-*/

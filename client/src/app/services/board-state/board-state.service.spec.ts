@@ -8,11 +8,14 @@ import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { BoardStateService } from './board-state.service';
 
 // Constants to avoid magic numbers
 const GRID_SIZE_SMALL = GAME_SIZE_MAP[GameSize.Small];
+const TEST_ROW = 3;
+const TEST_COL = 4;
+const OUT_OF_BOUNDS_OFFSET = 5;
 
 fdescribe('BoardStateService', () => {
     let service: BoardStateService;
@@ -41,16 +44,26 @@ fdescribe('BoardStateService', () => {
     });
 
     it('should find tile at a specified position', () => {
-        const position: Position = { row: 3, col: 4 };
+        const position: Position = { row: TEST_ROW, col: TEST_COL };
         const tile = service.getTileAt(position);
 
         expect(tile).toBeTruthy();
         expect(tile.position).toEqual(position);
     });
 
+    it('should find tile at a position that is out of bounds', () => {
+        // Test for line 64 - when tiles at the position don't exist
+        const outOfBoundsPosition: Position = { row: GRID_SIZE_SMALL + OUT_OF_BOUNDS_OFFSET, col: GRID_SIZE_SMALL + OUT_OF_BOUNDS_OFFSET };
+        const tile = service.getTileAt(outOfBoundsPosition);
+
+        expect(tile).toBeTruthy();
+        expect(tile.type).toBe(TileType.Grass); // DEFAULT_TILE is Grass
+        expect(tile.position).toEqual(outOfBoundsPosition);
+    });
+
     it('should find item at a position', () => {
         // First add an item at a specific position
-        const position: Position = { row: 3, col: 4 };
+        const position: Position = { row: TEST_ROW, col: TEST_COL };
         const mockItem: CanvasItem = {
             id: '123',
             type: ItemType.Potion,
@@ -67,21 +80,35 @@ fdescribe('BoardStateService', () => {
         expect(foundItem).toEqual(mockItem);
 
         // Test with position where no item exists
-        const emptyPosition: Position = { row: 5, col: 5 };
+        const emptyPosition: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
         const notFoundItem = service.findItemAtPosition(emptyPosition);
         expect(notFoundItem).toBeUndefined();
     });
 
     it('should mark tile as dirty', async () => {
-        const position: Position = { row: 5, col: 5 };
+        const position: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
         await service.markTileDirty(position);
         expect(service.dirtyTiles().has(position)).toBeTrue();
     });
 
+    it('should not mark tile as dirty when not initialized', async () => {
+        service.reset();
+        const position: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
+        await service.markTileDirty(position);
+        expect(service.dirtyTiles().size).toBe(0);
+    });
+
     it('should mark item as dirty', async () => {
-        const position: Position = { row: 5, col: 5 };
+        const position: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
         await service.markItemDirty(position);
         expect(service.dirtyItems().has(position)).toBeTrue();
+    });
+
+    it('should not mark item as dirty when not initialized', async () => {
+        service.reset();
+        const position: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
+        await service.markItemDirty(position);
+        expect(service.dirtyItems().size).toBe(0);
     });
 
     it('should mark all positions as dirty', fakeAsync(() => {
@@ -108,6 +135,13 @@ fdescribe('BoardStateService', () => {
         // Check if all positions in the grid are marked as dirty
         expect(service.dirtyTiles().size).toBe(GRID_SIZE_SMALL * GRID_SIZE_SMALL);
     }));
+
+    it('should not mark positions as dirty when not initialized', async () => {
+        service.reset();
+        await service.markAllPositionsDirty();
+        expect(service.dirtyTiles().size).toBe(0);
+        expect(service.dirtyItems().size).toBe(0);
+    });
 
     it('should get state snapshot or throw error when not initialized', () => {
         // First test with initialized state
@@ -185,7 +219,7 @@ fdescribe('BoardStateService', () => {
 
     it('should reset the board state', async () => {
         // Add some dirty regions
-        const position: Position = { row: 3, col: 4 };
+        const position: Position = { row: TEST_ROW, col: TEST_COL };
         await service.markTileDirty(position);
         await service.markItemDirty(position);
 
@@ -218,7 +252,7 @@ fdescribe('BoardStateService', () => {
         const customItem: CanvasItem = {
             id: '123',
             type: ItemType.Flag,
-            position: { row: 3, col: 4 },
+            position: { row: TEST_ROW, col: TEST_COL },
         };
 
         await service.initialize({
@@ -228,7 +262,107 @@ fdescribe('BoardStateService', () => {
         });
 
         expect(service.items()[0].type).toBe(ItemType.Flag);
-        expect(service.items()[0].position).toEqual({ row: 3, col: 4 });
+        expect(service.items()[0].position).toEqual({ row: TEST_ROW, col: TEST_COL });
+    });
+
+    it('should remove item at a position', async () => {
+        // First add an item
+        const position: Position = { row: TEST_ROW, col: TEST_COL };
+        const mockItem: CanvasItem = {
+            id: '123',
+            type: ItemType.Potion,
+            position,
+        };
+
+        // Add the item to the current state
+        const state = service.getStateSnapshot();
+        state.items = [mockItem];
+        service.state.set(state);
+
+        // Now remove it
+        const success = await service.removeItemAtPosition(position);
+        expect(success).toBeTrue();
+
+        // Check that it's gone
+        expect(service.items().length).toBe(0);
+        expect(service.dirtyItems().has(position)).toBeTrue();
+    });
+
+    it('should return false when trying to remove item that does not exist', async () => {
+        const position: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
+        const success = await service.removeItemAtPosition(position);
+        expect(success).toBeFalse();
+    });
+
+    it('should return false when trying to remove item when not initialized', async () => {
+        service.reset();
+        const position: Position = { row: TEST_ROW + 2, col: TEST_COL + 1 };
+        const success = await service.removeItemAtPosition(position);
+        expect(success).toBeFalse();
+    });
+
+    it('should create tiles from config with door state', async () => {
+        // Create a config with a door that has a door state
+        const doorTile: CanvasTile = {
+            type: TileType.Door,
+            position: { row: 0, col: 0 },
+            doorState: DoorState.Open,
+        };
+
+        const wallTile: CanvasTile = {
+            type: TileType.Wall,
+            position: { row: 0, col: 1 },
+        };
+
+        await service.initialize({
+            gameMode: GameMode.Classic,
+            gameSize: GameSize.Small,
+            tiles: [[doorTile, wallTile]],
+        });
+
+        // Check that the door state was preserved
+        const createdDoorTile = service.tiles()[0][0];
+        expect(createdDoorTile.type).toBe(TileType.Door);
+        expect(createdDoorTile.doorState).toBeTruthy();
+        expect(createdDoorTile.doorState).toBe(DoorState.Open);
+
+        // Check that other tile was created correctly
+        const createdWallTile = service.tiles()[0][1];
+        expect(createdWallTile.type).toBe(TileType.Wall);
+        expect(createdWallTile.doorState).toBeUndefined();
+    });
+
+    it('should create items with UUID if no ID provided', async () => {
+        // Create an item without ID
+        const customItem: Partial<CanvasItem> = {
+            type: ItemType.Flag,
+            position: { row: TEST_ROW, col: TEST_COL },
+        };
+
+        await service.initialize({
+            gameMode: GameMode.Classic,
+            gameSize: GameSize.Small,
+            items: [customItem as CanvasItem],
+        });
+
+        // Check that an ID was generated
+        expect(service.items()[0].id).toBeTruthy();
+        expect(service.items()[0].type).toBe(ItemType.Flag);
+    });
+
+    it('should clear dirty regions', async () => {
+        // First add some dirty regions
+        const position: Position = { row: TEST_ROW, col: TEST_COL };
+        await service.markTileDirty(position);
+        await service.markItemDirty(position);
+
+        // Then verify they're cleared after marking all positions dirty
+        await service.markAllPositionsDirty();
+
+        // The setTimeout in markAllPositionsDirty will not have executed yet,
+        // so dirtyTiles and dirtyItems should be empty at this point
+        expect(service.dirtyTiles().size).toBe(0);
+        expect(service.dirtyItems().size).toBe(0);
     });
 
     it('should complete the destroy$ subject on destruction', () => {

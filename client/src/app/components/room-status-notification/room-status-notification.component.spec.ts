@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* import { provideZoneChangeDetection } from '@angular/core';
+import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 
 import { NOTIFICATION_TIMEOUT_MS } from '@app/constants/notification.constants';
 import { ROOM_STATUS_MESSAGES, ROOM_STATUS_TITLES } from '@app/constants/room-status.constants';
-import { RoomStatusType } from '@app/enums/room-status.enum';
+import { RoomStatusType } from '@app/enums/session.enum';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
 import { LobbyPlayersChangedEventDto, RoomFullEventDto, RoomLockStatusChangedDto } from '@common/dtos/room-event.dto';
@@ -245,6 +245,7 @@ fdescribe('RoomStatusNotificationComponent', () => {
             roomFullSubject.next({ roomId: 'room1', maxPlayers: 4, currentPlayers: 4 });
 
             // Access private property
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect((component as any).maxPlayers).toBe(4);
         });
 
@@ -305,4 +306,3 @@ fdescribe('RoomStatusNotificationComponent', () => {
         });
     });
 });
-*/

@@ -1,4 +1,3 @@
-/* 
 import { TestBed } from '@angular/core/testing';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
@@ -197,5 +196,3 @@ fdescribe('LobbyErrorHandlerService', () => {
         });
     });
 });
-
-*/

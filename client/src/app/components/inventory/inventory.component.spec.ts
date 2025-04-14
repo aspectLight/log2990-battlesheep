@@ -1,144 +1,128 @@
-/* eslint-disable max-lines */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* import { provideZoneChangeDetection } from '@angular/core';
+import { Component, provideZoneChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { InventoryChoiceModalComponent } from '@app/components/inventory-choice-modal/inventory-choice-modal.component';
+import { ITEM_INFO } from '@app/constants/element-descriptions.constants';
+import { ITEM_LABELS } from '@app/constants/game-board-editor.constants';
+import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
+import { InventoryItem } from '@app/interfaces/game/item.interface';
+import { PlayerInventoryService } from '@app/services/player-inventory/player-inventory.service';
+import { ItemType } from '@common/enums/item.enum';
 import { InventoryComponent } from './inventory.component';
 
-// Create enum for tests since we can't import the original
-enum InventoryItemType {
-    Potion = 'POTION',
-    Weapon = 'WEAPON',
-    Shield = 'SHIELD',
-    Key = 'KEY',
-}
+// Create a proper standalone mock component
+@Component({
+    selector: 'app-inventory-choice-modal',
+    template: '',
+    standalone: true,
+})
+class MockInventoryChoiceModalComponent {}
 
-// Define test item interface matching component's expected structure
-interface TestInventoryItem {
-    id: string;
-    name: string;
-    type: InventoryItemType;
-    description: string;
-    imageUrl: string;
-}
-
-// Constants for tests
-const TEST_ITEM_COUNT = 3;
-const EMPTY_ITEMS_LENGTH = 0;
-
-describe('InventoryComponent', () => {
+fdescribe('InventoryComponent', () => {
     let component: InventoryComponent;
     let fixture: ComponentFixture<InventoryComponent>;
+    let playerInventoryServiceMock: any;
 
-    beforeEach(() => {
-        TestBed.configureTestingModule({
-            imports: [InventoryComponent],
-            providers: [provideZoneChangeDetection({ eventCoalescing: false })],
-        });
+    const mockInventoryItems: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Trap }];
+
+    beforeEach(async () => {
+        // Create a more complete mock with proper signal properties
+        playerInventoryServiceMock = {
+            items: () => mockInventoryItems,
+            clear: jasmine.createSpy('clear'),
+            isChoiceModalVisible: signal(false),
+            newItem: signal(null),
+            itemPosition: signal(null),
+            autoSelectionMade: signal(null),
+            getInventoryItemTypes: () => [],
+        };
+
+        await TestBed.configureTestingModule({
+            imports: [InventoryComponent, MatIconModule, MatTooltipModule],
+            providers: [
+                { provide: PlayerInventoryService, useValue: playerInventoryServiceMock },
+                provideZoneChangeDetection({ eventCoalescing: false }),
+            ],
+        })
+            .overrideComponent(InventoryComponent, {
+                remove: { imports: [InventoryChoiceModalComponent] },
+                add: { imports: [MockInventoryChoiceModalComponent] },
+            })
+            .compileComponents();
+
         fixture = TestBed.createComponent(InventoryComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     it('should create', () => {
+        // Assert
         expect(component).toBeTruthy();
     });
 
-    it('should render inventory items', () => {
-        const defaultItems: TestInventoryItem[] = [
-            {
-                id: '1',
-                name: 'Potion',
-                type: InventoryItemType.Potion,
-                description: 'Heals 10 HP',
-                imageUrl: 'assets/potion.png',
-            },
-            {
-                id: '2',
-                name: 'Sword',
-                type: InventoryItemType.Weapon,
-                description: '+5 Attack',
-                imageUrl: 'assets/sword.png',
-            },
-            {
-                id: '3',
-                name: 'Shield',
-                type: InventoryItemType.Shield,
-                description: '+5 Defense',
-                imageUrl: 'assets/shield.png',
-            },
-        ];
+    it('should get items from PlayerInventoryService', () => {
+        // Act
+        const result = component.items;
 
-        // Set items using the component's accessor
-        (component as any).itemsSignal.set(defaultItems);
-        fixture.detectChanges();
-
-        const itemElements = fixture.debugElement.queryAll(By.css('.inventory-item'));
-        expect(itemElements.length).toBe(TEST_ITEM_COUNT);
-
-        // Check first item's content
-        const firstItem = itemElements[0];
-        const firstItemImage = firstItem.query(By.css('img'));
-        const firstItemName = firstItem.query(By.css('.item-name'));
-        const firstItemDescription = firstItem.query(By.css('.item-description'));
-
-        expect(firstItemImage.nativeElement.src).toContain(defaultItems[0].imageUrl);
-        expect(firstItemImage.nativeElement.alt).toBe(defaultItems[0].name);
-        expect(firstItemName.nativeElement.textContent).toBe(defaultItems[0].name);
-        expect(firstItemDescription.nativeElement.textContent).toBe(defaultItems[0].description);
+        // Assert
+        expect(result).toEqual(mockInventoryItems);
     });
 
-    it('should render custom items', () => {
-        const customItems: TestInventoryItem[] = [
-            {
-                id: '4',
-                name: 'Custom Item',
-                type: InventoryItemType.Key,
-                description: 'A custom item',
-                imageUrl: 'assets/custom.png',
-            },
-        ];
+    it('should get correct item icon', () => {
+        // Act
+        const result = component.getItemIcon(ItemType.Potion);
 
-        // Set items using the component's accessor
-        (component as any).itemsSignal.set(customItems);
-        fixture.detectChanges();
-
-        const itemElements = fixture.debugElement.queryAll(By.css('.inventory-item'));
-        expect(itemElements.length).toBe(1);
-        expect(itemElements[0].query(By.css('.item-name')).nativeElement.textContent).toBe(customItems[0].name);
+        // Assert
+        expect(result).toBe(ITEM_IMAGES_PATHS[ItemType.Potion]);
     });
 
-    it('should display empty state when no items are present', () => {
-        // Set items using the component's accessor
-        (component as any).itemsSignal.set([]);
-        fixture.detectChanges();
+    it('should get correct item name', () => {
+        // Act
+        const result = component.getItemName(ItemType.Trap);
 
-        const itemElements = fixture.debugElement.queryAll(By.css('.inventory-item'));
-        const emptyState = fixture.debugElement.query(By.css('.empty-inventory'));
-
-        expect(itemElements.length).toBe(EMPTY_ITEMS_LENGTH);
-        expect(emptyState).toBeTruthy();
-        expect(emptyState.nativeElement.textContent).toContain('No items in inventory');
+        // Assert
+        expect(result).toBe(ITEM_LABELS[ItemType.Trap]);
     });
 
-    // Only test trackById if it exists on the component
-    it('should track items by id', () => {
-        // Check if the method exists before testing it
-        if ((component as any).trackById) {
-            const item: TestInventoryItem = {
-                id: '1',
-                name: 'Test',
-                type: InventoryItemType.Potion,
-                description: 'Test',
-                imageUrl: 'test.png',
-            };
+    it('should get correct item description', () => {
+        // Act
+        const result = component.getItemDescription(ItemType.Booster);
 
-            const trackResult = (component as any).trackById(0, item);
-            expect(trackResult).toBe(item.id);
-        } else {
-            // Skip test if method doesn't exist
-            pending('trackById method not found on component');
-        }
+        // Assert
+        expect(result).toBe(ITEM_INFO[ItemType.Booster].description);
+    });
+
+    it('should get correct item tooltip', () => {
+        // Arrange
+        const itemType = ItemType.Bone;
+        const expectedTooltip = `${ITEM_INFO[itemType].name}\n${ITEM_INFO[itemType].description}`;
+
+        // Act
+        const result = component.getItemTooltip(itemType);
+
+        // Assert
+        expect(result).toBe(expectedTooltip);
+    });
+
+    it('should call clear on PlayerInventoryService when destroyed', () => {
+        // Act
+        component.ngOnDestroy();
+
+        // Assert
+        expect(playerInventoryServiceMock.clear).toHaveBeenCalled();
+    });
+
+    it('should handle all item types correctly', () => {
+        // Arrange
+        const allItemTypes = Object.values(ItemType);
+
+        // Act & Assert
+        allItemTypes.forEach((itemType) => {
+            expect(() => component.getItemIcon(itemType)).not.toThrow();
+            expect(() => component.getItemName(itemType)).not.toThrow();
+            expect(() => component.getItemDescription(itemType)).not.toThrow();
+            expect(() => component.getItemTooltip(itemType)).not.toThrow();
+        });
     });
 });
-*/

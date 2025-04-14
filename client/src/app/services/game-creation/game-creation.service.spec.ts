@@ -1,4 +1,4 @@
-/* 
+/* eslint-disable max-lines */
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -377,7 +377,158 @@ fdescribe('GameCreationService', () => {
             expect(result).toBeInstanceOf(Observable);
             expect(boardValidationServiceSpy.setValidation).not.toHaveBeenCalled();
         });
+
+        it('should return an Observable that emits the error when subscribed to', (done) => {
+            // Arrange
+            const serverError = new HttpErrorResponse({
+                status: HttpStatusCode.InternalServerError,
+                statusText: 'Internal Server Error',
+            });
+
+            // Act & Assert
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).handleCreationError(serverError).subscribe({
+                next: () => fail('Expected to fail, but succeeded'),
+                error: (error: HttpErrorResponse) => {
+                    expect(error).toBe(serverError);
+                    done();
+                },
+            });
+        });
+    });
+
+    describe('handleGameUpdate', () => {
+        it('should update game with the provided data', (done) => {
+            // Arrange
+            editionPageInitializerServiceSpy.getCurrentGameId.and.returnValue(mockGameId);
+            gameManagerServiceSpy.updateGame.and.returnValue(of(void 0));
+
+            // Act
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).handleGameUpdate(mockImageData).subscribe({
+                next: () => {
+                    // Assert
+                    expect(editionPageInitializerServiceSpy.getCurrentGameId).toHaveBeenCalled();
+                    expect(gameManagerServiceSpy.updateGame).toHaveBeenCalledWith(mockGameId, {
+                        mode: mockBoardConfig.gameMode,
+                        size: mockBoardConfig.gameSize,
+                        name: mockMetadata.name,
+                        description: mockMetadata.description,
+                        tiles: mockBoardState.tiles,
+                        items: mockBoardState.items,
+                        image: mockImageData,
+                    });
+                    done();
+                },
+                error: (error: Error) => {
+                    fail(`Expected to succeed, but got error: ${error}`);
+                },
+            });
+        });
+
+        it('should handle error when updating game', (done) => {
+            // Arrange
+            editionPageInitializerServiceSpy.getCurrentGameId.and.returnValue(mockGameId);
+            const serverError = new HttpErrorResponse({
+                status: HttpStatusCode.InternalServerError,
+                statusText: 'Internal Server Error',
+            });
+            gameManagerServiceSpy.updateGame.and.returnValue(throwError(() => serverError));
+            spyOn(service as any, 'handleCreationError').and.callThrough();
+
+            // Act
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).handleGameUpdate(mockImageData).subscribe({
+                next: () => {
+                    fail('Expected to fail, but succeeded');
+                },
+                error: (error: HttpErrorResponse) => {
+                    // Assert
+                    expect(error).toBe(serverError);
+                    expect((service as any).handleCreationError).toHaveBeenCalledWith(serverError);
+                    done();
+                },
+            });
+        });
+    });
+
+    describe('handleGameCreation', () => {
+        it('should create game with the provided data', (done) => {
+            // Arrange
+            gameManagerServiceSpy.createGame.and.returnValue(of(void 0));
+
+            // Act
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).handleGameCreation(mockImageData).subscribe({
+                next: () => {
+                    // Assert
+                    expect(gameManagerServiceSpy.createGame).toHaveBeenCalledWith({
+                        mode: mockBoardConfig.gameMode,
+                        size: mockBoardConfig.gameSize,
+                        name: mockMetadata.name,
+                        description: mockMetadata.description,
+                        tiles: mockBoardState.tiles,
+                        items: mockBoardState.items,
+                        image: mockImageData,
+                    });
+                    done();
+                },
+                error: (error: Error) => {
+                    fail(`Expected to succeed, but got error: ${error}`);
+                },
+            });
+        });
+
+        it('should handle error when creating game', (done) => {
+            // Arrange
+            const serverError = new HttpErrorResponse({
+                status: HttpStatusCode.InternalServerError,
+                statusText: 'Internal Server Error',
+            });
+            gameManagerServiceSpy.createGame.and.returnValue(throwError(() => serverError));
+            spyOn(service as any, 'handleCreationError').and.callThrough();
+
+            // Act
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).handleGameCreation(mockImageData).subscribe({
+                next: () => {
+                    fail('Expected to fail, but succeeded');
+                },
+                error: (error: HttpErrorResponse) => {
+                    // Assert
+                    expect(error).toBe(serverError);
+                    expect((service as any).handleCreationError).toHaveBeenCalledWith(serverError);
+                    done();
+                },
+            });
+        });
+    });
+
+    describe('isEditingMode', () => {
+        it('should return true when in editing mode', () => {
+            // Arrange
+            editionPageInitializerServiceSpy.isEditingMode.and.returnValue(true);
+
+            // Act
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const result = (service as any).isEditingMode();
+
+            // Assert
+            expect(result).toBeTrue();
+            expect(editionPageInitializerServiceSpy.isEditingMode).toHaveBeenCalled();
+        });
+
+        it('should return false when not in editing mode', () => {
+            // Arrange
+            editionPageInitializerServiceSpy.isEditingMode.and.returnValue(false);
+
+            // Act
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const result = (service as any).isEditingMode();
+
+            // Assert
+            expect(result).toBeFalse();
+            expect(editionPageInitializerServiceSpy.isEditingMode).toHaveBeenCalled();
+        });
     });
 });
-
-*/

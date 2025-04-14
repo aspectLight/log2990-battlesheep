@@ -79,13 +79,14 @@ $icon-color: #4caf50;
         border-radius: 3px;
     }
 
-    /* Firefox scrollbar */
-    scrollbar-width: none;
-    &.overflowing {
-        scrollbar-width: thin;
-    }
-    &.overflowing:hover {
-        scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    @supports (scrollbar-width: none) {
+        scrollbar-width: none;
+        &.overflowing {
+            scrollbar-width: thin;
+        }
+        &.overflowing:hover {
+            scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+        }
     }
 }
 

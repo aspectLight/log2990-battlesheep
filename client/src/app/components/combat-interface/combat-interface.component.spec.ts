@@ -289,6 +289,35 @@ fdescribe('CombatInterfaceComponent', () => {
         expect(component.getEvasionAttemptsLeft()).toBe(expectedAttempts);
     });
 
+    it('should return 0 from getEvasionAttemptsLeft when combat state is null', () => {
+        // Arrange
+        mockCombatState.set(undefined as any);
+        mockPlayerId.set(attackerId);
+
+        // Act & Assert
+        expect(component.getEvasionAttemptsLeft()).toBe(0);
+    });
+
+    it('should return 0 from getEvasionAttemptsLeft when playerId is null', () => {
+        // Arrange
+        mockCombatState.set({
+            currentAttackerId: attackerId,
+            channelId: 'test-channel',
+            attackerId,
+            defenderId,
+            turnDuration: DEFAULT_TURN_TIME,
+            turnTimeRemaining: DEFAULT_TURN_TIME,
+            evasionAttemptsLeft: {
+                [attackerId]: DEFAULT_EVASION_ATTEMPTS,
+                [defenderId]: DEFAULT_EVASION_ATTEMPTS,
+            },
+        });
+        mockPlayerId.set(undefined as any);
+
+        // Act & Assert
+        expect(component.getEvasionAttemptsLeft()).toBe(0);
+    });
+
     it('should return correct value from isPlayerActive', () => {
         // Arrange
         mockCombatState.set({

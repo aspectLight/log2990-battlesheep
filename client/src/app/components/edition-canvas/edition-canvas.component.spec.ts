@@ -117,24 +117,6 @@ fdescribe('EditionCanvasComponent', () => {
     });
 
     describe('Computed Properties', () => {
-        it('should return correct isInitialized value', () => {
-            // Initially false
-            (component as any).isInitializedSignal.set(false);
-            fixture.detectChanges();
-            // expect(component.isInitialized()).toBeFalse();
-
-            // Set isInitializedSignal to true directly
-            (component as any).isInitializedSignal.set(true);
-            fixture.detectChanges();
-
-            // Should be true after setting signal
-            // expect(component.isInitialized()).toBeTrue();
-
-            // Reset for other tests
-            (component as any).isInitializedSignal.set(false);
-            fixture.detectChanges();
-        });
-
         it('should return false when renderer is ready', () => {
             TestBed.resetTestingModule();
 
@@ -251,6 +233,22 @@ fdescribe('EditionCanvasComponent', () => {
             tick(TOOLTIP_DELAY);
             expect(component.tooltip().visible).toBeTrue();
             expect(component.tooltip().text).toBe(ITEM_LABELS[ItemType.Potion]);
+            expect(component.tooltip().x).toBe(TEST_COORDINATE);
+            expect(component.tooltip().y).toBe(TEST_COORDINATE);
+        }));
+
+        it('should fallback to itemType when ITEM_LABELS does not have the type', fakeAsync(() => {
+            const position = { x: TEST_COORDINATE, y: TEST_COORDINATE };
+            // Use a value that doesn't exist in ITEM_LABELS
+            const invalidItemType = 'NonExistentItemType' as unknown as ItemType;
+
+            // Call the method with the invalid item type
+            (component as any).scheduleTooltipDisplay(invalidItemType, position);
+
+            // After delay, tooltip should show the raw item type as fallback
+            tick(TOOLTIP_DELAY);
+            expect(component.tooltip().visible).toBeTrue();
+            expect(component.tooltip().text).toBe(invalidItemType);
             expect(component.tooltip().x).toBe(TEST_COORDINATE);
             expect(component.tooltip().y).toBe(TEST_COORDINATE);
         }));

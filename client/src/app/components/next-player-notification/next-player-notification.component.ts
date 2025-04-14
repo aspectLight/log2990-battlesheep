@@ -36,6 +36,7 @@ export class NextPlayerNotificationComponent {
     constructor(private readonly gameState: GameStateService) {}
 
     getAvatarPath(player: Player | null | undefined): string {
-        return AVATAR_IMAGES_PATHS[player?.avatar as Avatar];
+        if (!player || player.avatar === undefined) return '';
+        return AVATAR_IMAGES_PATHS[player.avatar as Avatar] || '';
     }
 }

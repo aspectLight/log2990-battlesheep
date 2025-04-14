@@ -413,6 +413,27 @@ fdescribe('CharacterCreationPageComponent', () => {
             expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]); // Assuming default return route
         }));
 
+        it('should handle error emitted through the observable subscribe handler', fakeAsync(() => {
+            // Arrange
+            const error = new Error('Subscription error');
+            spyOn<any>(component, 'handleSessionError').and.callThrough();
+
+            // Create a subject we can control to emit errors
+            const testSubject = new Subject<boolean>();
+            characterCreationServiceMock.handleCharacterCreation.and.returnValue(testSubject);
+
+            // Act
+            component.createCharacter();
+
+            // Simulate an error in the observable stream
+            testSubject.error(error);
+            tick();
+
+            // Assert - this specifically tests lines 98-99
+            expect((component as any).handleSessionError).toHaveBeenCalledWith(error);
+            expect(routerMock.navigate).toHaveBeenCalledWith([ROUTES.home]);
+        }));
+
         it('should catch and handle errors thrown directly by handleCharacterCreation', () => {
             // Arrange
             const error = new Error('Direct error');

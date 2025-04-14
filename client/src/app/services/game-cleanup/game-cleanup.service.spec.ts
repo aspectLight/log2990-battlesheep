@@ -1,4 +1,3 @@
-/* 
 import { TestBed } from '@angular/core/testing';
 import { CharacterCreationService } from '@app/services/character-creation/character-creation.service';
 import { GameBoardService } from '@app/services/game-board/game-board.service';
@@ -127,5 +126,3 @@ fdescribe('GameCleanupService', () => {
         });
     });
 });
-
-*/

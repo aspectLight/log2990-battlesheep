@@ -1,8 +1,5 @@
 /* eslint-disable max-lines */
-/* 
-/* 
-/* eslint-disable max-lines */
-/* import { TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
 
 import {
@@ -510,5 +507,3 @@ fdescribe('WaitingRoomSocketService', () => {
         });
     });
 });
-
-*/

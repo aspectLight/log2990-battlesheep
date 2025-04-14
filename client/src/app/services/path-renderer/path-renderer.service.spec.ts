@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
-/* import { NgZone, provideZoneChangeDetection } from '@angular/core';
+import { NgZone, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_PATH_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { PATH_RENDERER_CONFIG } from '@app/constants/canvas-renderers.constants';
@@ -706,5 +706,3 @@ fdescribe('PathRendererService', () => {
         });
     });
 });
-
-*/

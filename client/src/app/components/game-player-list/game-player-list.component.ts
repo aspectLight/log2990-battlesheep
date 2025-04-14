@@ -7,12 +7,12 @@ import { GamePlayerService } from '@app/services/game-player/game-player.service
 import { GameStateService } from '@app/services/game-state/game-state.service';
 
 @Component({
-    selector: 'app-game-players-list',
+    selector: 'app-game-player-list',
     imports: [CommonModule, GamePlayerDisplayComponent, MatIconModule],
-    templateUrl: './game-players-list.component.html',
-    styleUrls: ['./game-players-list.component.scss'],
+    templateUrl: './game-player-list.component.html',
+    styleUrls: ['./game-player-list.component.scss'],
 })
-export class GamePlayersListComponent implements AfterViewInit, AfterViewChecked {
+export class GamePlayerListComponent implements AfterViewInit, AfterViewChecked {
     @ViewChild('playersContent') private readonly playersContainer: ElementRef;
 
     readonly players: Signal<Player[]> = computed(() => this.gamePlayerService.players());

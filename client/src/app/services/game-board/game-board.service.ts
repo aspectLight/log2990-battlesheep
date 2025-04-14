@@ -118,11 +118,16 @@ export class GameBoardService implements OnDestroy {
     }
 
     private createUpdatedTile(element: BoardElement, position: Position): CanvasTile {
-        return {
+        const tile: CanvasTile = {
             type: element.tileType as TileType,
             position: { ...position },
-            doorState: element.doorState,
         };
+
+        if (element.doorState !== undefined) {
+            tile.doorState = element.doorState;
+        }
+
+        return tile;
     }
 
     private createDefaultTile(position: Position): CanvasTile {

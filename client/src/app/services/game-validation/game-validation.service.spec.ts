@@ -1,4 +1,3 @@
-/* 
 import { WritableSignal, signal } from '@angular/core';
 import { TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { GAME_METADATA, METADATA_VALIDATION_MESSAGES, VALIDATION_MESSAGES } from '@app/constants/game-validation-messages.constants';
@@ -342,5 +341,3 @@ fdescribe('GameValidationService', () => {
         }
     }));
 });
-
-*/

@@ -214,5 +214,39 @@ fdescribe('AvatarAvailabilityService', () => {
             expect(mockSocketService.onAvatarClaimCountChanged).toHaveBeenCalled();
             expect(mockSocketService.onAvailableCharactersChanged).toHaveBeenCalled();
         });
+
+        it('should handle avatar claim count changed event', () => {
+            // Arrange
+            spyOn<any>(service, 'updateClaimedAvatarsMap').and.callThrough();
+            spyOn<any>(service, 'refreshLobbyPlayers').and.callThrough();
+
+            // Act
+            avatarClaimCountSubject.next({
+                roomId: TEST_ROOM_ID,
+                avatars: [Avatar.YellowWarrior, Avatar.RedWarrior],
+            });
+
+            // Assert
+            expect((service as any).updateClaimedAvatarsMap).toHaveBeenCalledWith([Avatar.YellowWarrior, Avatar.RedWarrior]);
+            expect((service as any).refreshLobbyPlayers).toHaveBeenCalled();
+            expect(mockLobbyStateService.updatePlayers).toHaveBeenCalled();
+        });
+
+        it('should handle available characters changed event', () => {
+            // Arrange
+            spyOn<any>(service, 'updateClaimedAvatarsMap').and.callThrough();
+            spyOn<any>(service, 'refreshLobbyPlayers').and.callThrough();
+
+            // Act
+            availableCharactersSubject.next({
+                roomId: TEST_ROOM_ID,
+                avatars: [Avatar.BlueArcher, Avatar.GoblinTorch],
+            });
+
+            // Assert
+            expect((service as any).updateClaimedAvatarsMap).toHaveBeenCalledWith([Avatar.BlueArcher, Avatar.GoblinTorch]);
+            expect((service as any).refreshLobbyPlayers).toHaveBeenCalled();
+            expect(mockLobbyStateService.updatePlayers).toHaveBeenCalled();
+        });
     });
 });

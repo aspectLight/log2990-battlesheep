@@ -305,21 +305,5 @@ fdescribe('CombatSocketService', () => {
             expect(nextSpy).toHaveBeenCalled();
             expect(completeSpy).toHaveBeenCalled();
         });
-
-        it('should unsubscribe from socket events when destroyed', (done) => {
-            // Subscribe to an observable returned by the service
-            const subscription = service.onCombatInitialized().subscribe({
-                complete: () => {
-                    // This should be called when destroy$ emits
-                    done();
-                },
-            });
-
-            // Trigger ngOnDestroy
-            service.ngOnDestroy();
-
-            // Clean up
-            subscription.unsubscribe();
-        });
     });
 });

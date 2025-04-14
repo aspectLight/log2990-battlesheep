@@ -1,4 +1,3 @@
-/* 
 import { TestBed } from '@angular/core/testing';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { TimerEvent, TimerPausedEventDto, TimerResumedEventDto, TimerUpdateEventDto } from '@common/dtos/time-event.dto';
@@ -100,5 +99,3 @@ fdescribe('TimerSocketService', () => {
         });
     });
 });
-
-*/

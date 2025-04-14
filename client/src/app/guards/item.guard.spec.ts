@@ -37,6 +37,7 @@ fdescribe('Item Guards', () => {
 
         it('should return false for non-string values', () => {
             // Arrange
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             const nonStringValues = [123, true, {}, []];
 
             // Act & Assert

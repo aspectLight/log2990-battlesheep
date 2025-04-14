@@ -7,8 +7,8 @@ import { GameActionsComponent } from '@app/components/game-actions/game-actions.
 import { GameCanvasComponent } from '@app/components/game-canvas/game-canvas.component';
 import { GameCommunicationComponent } from '@app/components/game-communication/game-communication.component';
 import { GameInfoPanelComponent } from '@app/components/game-info-panel/game-info-panel.component';
+import { GamePlayerListComponent } from '@app/components/game-player-list/game-player-list.component';
 import { GamePlayerPanelComponent } from '@app/components/game-player-panel/game-player-panel.component';
-import { GamePlayersListComponent } from '@app/components/game-players-list/game-players-list.component';
 import { GameTimerComponent } from '@app/components/game-timer/game-timer.component';
 import { GameplayActionsComponent } from '@app/components/gameplay-actions/gameplay-actions.component';
 import { InventoryComponent } from '@app/components/inventory/inventory.component';
@@ -37,7 +37,7 @@ import { Subject, takeUntil } from 'rxjs';
         CommonModule,
         GameCanvasComponent,
         GameInfoPanelComponent,
-        GamePlayersListComponent,
+        GamePlayerListComponent,
         GameTimerComponent,
         GamePlayerPanelComponent,
         GameActionsComponent,

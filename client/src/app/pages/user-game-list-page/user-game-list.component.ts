@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { GameListPanelComponent } from '@app/components/game-display-list/game-list-panel.component';
+import { GameListPanelComponent } from '@app/components/game-list-panel/game-list-panel.component';
 import { ROUTES } from '@app/constants/routes.constants';
 
 @Component({

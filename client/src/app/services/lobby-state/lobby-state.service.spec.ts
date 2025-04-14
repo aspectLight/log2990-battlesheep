@@ -1,4 +1,3 @@
-/* 
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 
@@ -246,5 +245,3 @@ fdescribe('LobbyStateService', () => {
         });
     });
 });
-
-*/

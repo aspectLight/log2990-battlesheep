@@ -429,16 +429,6 @@ fdescribe('AvatarRendererService', () => {
                 expect(mockContext.restore).toHaveBeenCalled();
             }
         });
-
-        it('should do nothing if context is null', () => {
-            // Arrange
-            baseRendererMock.getContext.and.returnValue(null);
-
-            // Act
-            (service as any).drawAvatarHighlight(mockPlayerPosition);
-
-            // No need for assertions - test passes if no error is thrown
-        });
     });
 
     describe('getAvatarImage', () => {

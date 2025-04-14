@@ -1,108 +1,422 @@
-// import { computed, signal } from '@angular/core';
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-// import { GameplayAction } from '@app/interfaces/gameplay-action.interface';
-// import { GameplayActionService } from '@app/services/gameplay-action/gameplay-action.service';
-// import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
-// import { GameplayActionsComponent } from './gameplay-actions.component';
+import { computed, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActionPanelState, DisabledReason, PlayerMovementState } from '@app/enums/gameplay.enum';
+import { GameplayAction } from '@app/interfaces/action/gameplay-action.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
+import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
+import { GameplayActionService } from '@app/services/gameplay-action/gameplay-action.service';
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
+import { Attribute } from '@common/enums/attribute.enum';
+import { Avatar } from '@common/enums/avatar.enum';
+import { GameplayActionsComponent } from './gameplay-actions.component';
 
-// describe('GameplayActionsComponent', () => {
-//     let component: GameplayActionsComponent;
-//     let fixture: ComponentFixture<GameplayActionsComponent>;
-//     let mockGameplayActionService: jasmine.SpyObj<GameplayActionService>;
+fdescribe('GameplayActionsComponent', () => {
+    let component: GameplayActionsComponent;
+    let fixture: ComponentFixture<GameplayActionsComponent>;
+    let mockGameplayActionService: jasmine.SpyObj<GameplayActionService>;
+    let mockGameStateService: jasmine.SpyObj<GameStateService>;
+    let mockCanvasControllerService: jasmine.SpyObj<GameCanvasControllerService>;
+    let mockPlayerService: jasmine.SpyObj<GamePlayerService>;
+    let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 
-//     const mockActions: GameplayAction[] = [
-//         {
-//             type: GameplayActionType.AttackPlayer,
-//             targetPosition: { row: 1, col: 2 },
-//         },
-//         {
-//             type: GameplayActionType.ToggleDoor,
-//             targetPosition: { row: 3, col: 4 },
-//         },
-//     ];
+    const mockActions: GameplayAction[] = [
+        {
+            type: GameplayActionType.AttackPlayer,
+            targetPosition: { row: 1, col: 2 },
+        },
+        {
+            type: GameplayActionType.ToggleDoor,
+            targetPosition: { row: 3, col: 4 },
+        },
+    ];
 
-//     beforeEach(async () => {
-//         mockGameplayActionService = jasmine.createSpyObj('GameplayActionService', ['performAction'], {
-//             availableActions: signal(mockActions),
-//             actionInProgress: signal(false),
-//             hasAvailableActions: computed(() => mockActions.length > 0),
-//         });
+    const mockPosition: Position = { row: 0, col: 0 };
+    const mockAttributes: Record<Attribute, number> = {
+        [Attribute.Health]: 100,
+        [Attribute.Speed]: 10,
+        [Attribute.Attack]: 20,
+        [Attribute.Defense]: 15,
+    };
 
-//         await TestBed.configureTestingModule({
-//             imports: [GameplayActionsComponent],
-//             providers: [{ provide: GameplayActionService, useValue: mockGameplayActionService }],
-//         }).compileComponents();
+    const mockPlayers: Player[] = [
+        {
+            id: 'player1',
+            name: 'Test Player',
+            avatar: Avatar.BlueWarrior,
+            hasAbandoned: false,
+            spawnPoint: mockPosition,
+            attributeModifier: Attribute.Health,
+            attributes: mockAttributes,
+            maxAttributes: mockAttributes,
+            combatsWon: 0,
+            position: mockPosition,
+            actionsPerRound: 3,
+        },
+    ];
 
-//         fixture = TestBed.createComponent(GameplayActionsComponent);
-//         component = fixture.componentInstance;
-//         fixture.detectChanges();
-//     });
+    beforeEach(async () => {
+        mockGameplayActionService = jasmine.createSpyObj('GameplayActionService', ['performAction'], {
+            availableActions: signal(mockActions),
+            actionInProgress: signal(false),
+            hasAvailableActions: computed(() => mockActions.length > 0),
+        });
 
-//     it('should create', () => {
-//         expect(component).toBeTruthy();
-//     });
+        mockGameStateService = jasmine.createSpyObj('GameStateService', [], {
+            isMyTurn: signal(true),
+        });
 
-//     it('should call performAction with correct parameters when onActionClick is called', () => {
-//         // Arrange
-//         const mockAction = mockActions[0];
-//         const mockParams = { type: mockAction.type, targetPosition: mockAction.targetPosition };
+        mockCanvasControllerService = jasmine.createSpyObj('GameCanvasControllerService', [], {
+            movementState: signal(PlayerMovementState.Idle),
+        });
 
-//         // Act
-//         component.onActionClick(mockAction);
+        mockPlayerService = jasmine.createSpyObj('GamePlayerService', ['getPlayers']);
+        mockPlayerService.getPlayers.and.returnValue(mockPlayers);
 
-//         // Assert
-//         expect(mockGameplayActionService.performAction).toHaveBeenCalledWith(mockParams);
-//     });
+        mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['getSocketId']);
+        mockSocketClientService.getSocketId.and.returnValue('player1');
 
-//     it('should correctly filter attack actions', () => {
-//         // Arrange
-//         const expectedAttackActions = [mockActions[0]];
+        await TestBed.configureTestingModule({
+            imports: [GameplayActionsComponent],
+            providers: [
+                { provide: GameplayActionService, useValue: mockGameplayActionService },
+                { provide: GameStateService, useValue: mockGameStateService },
+                { provide: GameCanvasControllerService, useValue: mockCanvasControllerService },
+                { provide: GamePlayerService, useValue: mockPlayerService },
+                { provide: SocketClientService, useValue: mockSocketClientService },
+            ],
+        }).compileComponents();
 
-//         // Act
-//         const result = component.attackActions();
+        fixture = TestBed.createComponent(GameplayActionsComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+    });
 
-//         // Assert
-//         expect(result).toEqual(expectedAttackActions);
-//     });
+    it('should create', () => {
+        expect(component).toBeTruthy();
+    });
 
-//     it('should correctly filter door actions', () => {
-//         // Arrange
-//         const expectedDoorActions = [mockActions[1]];
+    it('should call performAction with correct parameters when onActionClick is called', () => {
+        // Arrange
+        const mockAction = mockActions[0];
+        const mockParams = { type: mockAction.type, targetPosition: mockAction.targetPosition };
 
-//         // Act
-//         const result = component.doorActions();
+        // Act
+        component.onActionClick(mockAction);
 
-//         // Assert
-//         expect(result).toEqual(expectedDoorActions);
-//     });
+        // Assert
+        expect(mockGameplayActionService.performAction).toHaveBeenCalledWith(mockParams);
+    });
 
-//     it('should return correct icon for action type', () => {
-//         // Arrange
-//         const attackAction = mockActions[0];
-//         const doorAction = mockActions[1];
-//         const expectedAttackIcon = 'sword-icon';
-//         const expectedDoorIcon = 'door-open-icon';
+    it('should not call performAction when no actions remaining', () => {
+        // Arrange - Set up a new component with a player that has no actions
+        mockGameplayActionService.performAction.calls.reset();
 
-//         // Act
-//         const attackIcon = component.getActionIcon(attackAction);
-//         const doorIcon = component.getActionIcon(doorAction);
+        // Set up player with no actions
+        const playerWithNoActions = { ...mockPlayers[0], actionsPerRound: 0 };
+        mockPlayerService.getPlayers.and.returnValue([playerWithNoActions]);
 
-//         // Assert
-//         expect(attackIcon).toBe(expectedAttackIcon);
-//         expect(doorIcon).toBe(expectedDoorIcon);
-//     });
+        // Create a new component instance to ensure computed values are recalculated
+        fixture = TestBed.createComponent(GameplayActionsComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
 
-//     it('should return default icon when action type has no mapped icon', () => {
-//         // Arrange
-//         const actionWithNoIcon: GameplayAction = {
-//             type: 'UNKNOWN_TYPE' as GameplayActionType,
-//             targetPosition: { row: 5, col: 6 },
-//         };
+        const mockAction = mockActions[0];
 
-//         // Act
-//         const result = component.getActionIcon(actionWithNoIcon);
+        // Act
+        component.onActionClick(mockAction);
 
-//         // Assert
-//         expect(result).toBe('default-icon');
-//     });
-// });
+        // Assert
+        expect(mockGameplayActionService.performAction).not.toHaveBeenCalled();
+    });
+
+    it('should not call performAction when not player turn', () => {
+        // Arrange
+        mockGameplayActionService.performAction.calls.reset();
+        const mockAction = mockActions[0];
+        (mockGameStateService.isMyTurn as any).set(false);
+        fixture.detectChanges();
+
+        // Act
+        component.onActionClick(mockAction);
+
+        // Assert
+        expect(mockGameplayActionService.performAction).not.toHaveBeenCalled();
+    });
+
+    it('should not call performAction when player is moving', () => {
+        // Arrange
+        mockGameplayActionService.performAction.calls.reset();
+        const mockAction = mockActions[0];
+        (mockCanvasControllerService.movementState as any).set(PlayerMovementState.Moving);
+        fixture.detectChanges();
+
+        // Act
+        component.onActionClick(mockAction);
+
+        // Assert
+        expect(mockGameplayActionService.performAction).not.toHaveBeenCalled();
+    });
+
+    it('should correctly filter attack actions', () => {
+        // Arrange
+        const expectedAttackActions = [mockActions[0]];
+
+        // Act
+        const result = component.attackActions();
+
+        // Assert
+        expect(result).toEqual(expectedAttackActions);
+    });
+
+    it('should correctly filter door actions', () => {
+        // Arrange
+        const expectedDoorActions = [mockActions[1]];
+
+        // Act
+        const result = component.doorActions();
+
+        // Assert
+        expect(result).toEqual(expectedDoorActions);
+    });
+
+    it('should return correct icon for action type', () => {
+        // Arrange
+        const attackAction = mockActions[0];
+        const doorAction = mockActions[1];
+        const expectedAttackIcon = 'sword-icon';
+        const expectedDoorIcon = 'door-open-icon';
+
+        // Act
+        const attackIcon = component.getActionIcon(attackAction);
+        const doorIcon = component.getActionIcon(doorAction);
+
+        // Assert
+        expect(attackIcon).toBe(expectedAttackIcon);
+        expect(doorIcon).toBe(expectedDoorIcon);
+    });
+
+    it('should return undefined when action type has no mapped icon', () => {
+        // Arrange
+        const actionWithNoIcon: GameplayAction = {
+            type: 'UNKNOWN_TYPE' as GameplayActionType,
+            targetPosition: { row: 5, col: 6 },
+        };
+
+        // Act
+        const result = component.getActionIcon(actionWithNoIcon);
+
+        // Assert
+        expect(result).toBeUndefined();
+    });
+
+    it('should return actionsRemaining from current player', () => {
+        // Arrange
+        const expectedActions = mockPlayers[0].actionsPerRound;
+
+        // Act
+        const result = component.actionsRemaining();
+
+        // Assert
+        expect(result).toBe(expectedActions);
+    });
+
+    it('should return 0 actionsRemaining when player not found', () => {
+        // Arrange
+        // Return empty array to simulate player not found
+        mockPlayerService.getPlayers.and.returnValue([]);
+        mockSocketClientService.getSocketId.and.returnValue('unknown-player');
+
+        // Recreate component to ensure computeds re-evaluate
+        fixture = TestBed.createComponent(GameplayActionsComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+
+        // Act
+        const result = component.actionsRemaining();
+
+        // Assert
+        expect(result).toBe(0);
+    });
+
+    it('should return hasAvailableActions from service', () => {
+        // Act
+        const result = component.hasAvailableActions();
+
+        // Assert
+        expect(result).toBe(true);
+    });
+
+    describe('actionPanelState', () => {
+        it('should return PlayerMoving when player is moving', () => {
+            // Arrange
+            (mockGameStateService.isMyTurn as any).set(true);
+            (mockCanvasControllerService.movementState as any).set(PlayerMovementState.Moving);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.PlayerMoving);
+        });
+
+        it('should return NotYourTurn when not player turn', () => {
+            // Arrange
+            (mockGameStateService.isMyTurn as any).set(false);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.NotYourTurn);
+        });
+
+        it('should return NoActionsRemaining when no actions left', () => {
+            // Arrange
+            // Create a new component to reset computed values
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+
+            // Set player with 0 actions
+            const noActionsPlayer = { ...mockPlayers[0], actionsPerRound: 0 };
+            mockPlayerService.getPlayers.and.returnValue([noActionsPlayer]);
+
+            // Make sure other conditions don't trump the "no actions" state
+            (mockGameStateService.isMyTurn as any).set(true);
+            (mockCanvasControllerService.movementState as any).set(PlayerMovementState.Idle);
+
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.NoActionsRemaining);
+        });
+
+        it('should return ActionsAvailable when actions are available', () => {
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.ActionsAvailable);
+        });
+    });
+
+    describe('isActionDisabled', () => {
+        it('should return true when action is blocked', () => {
+            // Arrange
+            (mockGameplayActionService.actionInProgress as any).set(true);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.isActionDisabled();
+
+            // Assert
+            expect(result).toBe(true);
+        });
+
+        it('should return true when action is unavailable', () => {
+            // Arrange
+            (mockGameStateService.isMyTurn as any).set(false);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.isActionDisabled();
+
+            // Assert
+            expect(result).toBe(true);
+        });
+
+        it('should return false when action is available and unblocked', () => {
+            // Act
+            const result = component.isActionDisabled();
+
+            // Assert
+            expect(result).toBe(false);
+        });
+    });
+
+    describe('getDisabledReason', () => {
+        it('should return NotYourTurn when not player turn', () => {
+            // Arrange
+            (mockGameStateService.isMyTurn as any).set(false);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.NotYourTurn);
+        });
+
+        it('should return PlayerMoving when player is moving', () => {
+            // Arrange
+            (mockGameStateService.isMyTurn as any).set(true);
+            (mockCanvasControllerService.movementState as any).set(PlayerMovementState.Moving);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.PlayerMoving);
+        });
+
+        it('should return NoActionsRemaining when no actions left', () => {
+            // Arrange
+            // Create a new component to reset computed values
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+
+            // Set up conditions for the test
+            const noActionsPlayer = { ...mockPlayers[0], actionsPerRound: 0 };
+            mockPlayerService.getPlayers.and.returnValue([noActionsPlayer]);
+
+            // Ensure other conditions don't override this test
+            (mockGameStateService.isMyTurn as any).set(true);
+            (mockCanvasControllerService.movementState as any).set(PlayerMovementState.Idle);
+            (mockGameplayActionService.actionInProgress as any).set(false);
+
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.NoActionsRemaining);
+        });
+
+        it('should return ActionInProgress when action is in progress', () => {
+            // Arrange
+            (mockGameplayActionService.actionInProgress as any).set(true);
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.ActionInProgress);
+        });
+
+        it('should return None when no disable reason applies', () => {
+            // Arrange
+            (mockGameStateService.isMyTurn as any).set(true);
+            (mockCanvasControllerService.movementState as any).set(PlayerMovementState.Idle);
+            (mockGameplayActionService.actionInProgress as any).set(false);
+            mockPlayerService.getPlayers.and.returnValue(mockPlayers); // Player with actions
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.None);
+        });
+    });
+});

@@ -54,7 +54,7 @@ export class GameCanvasControllerService implements OnDestroy {
             if (playerAtPosition.id === this.gameState.myPlayerId()) {
                 return;
             }
-        } else if (this.validatePosition(position)) {
+        } else if (this.validatePosition(position) || this.debugModeService.isDebugModeEnabled()) {
             this.requestMovement(position);
         }
     }
@@ -82,6 +82,8 @@ export class GameCanvasControllerService implements OnDestroy {
             this.movementState.set(PlayerMovementState.Idle);
             return;
         }
+
+        this.movementState.set(PlayerMovementState.Moving);
 
         this.playerSocket
             .moveToPosition(this.channelId, position)
