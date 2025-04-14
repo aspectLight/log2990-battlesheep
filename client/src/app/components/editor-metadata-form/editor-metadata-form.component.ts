@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GAME_EDITOR_FORM_CONTROLS, GAME_EDITOR_FORM_ERRORS, GAME_METADATA } from '@app/constants/game-validation-messages.constants';
 import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
@@ -29,11 +29,10 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
     isDescriptionInvalid$: Observable<boolean>;
 
     private readonly destroy$ = new Subject<void>();
+    private readonly metadataService = inject(GameMetadataService);
+    private readonly fb = inject(FormBuilder);
 
-    constructor(
-        private readonly metadataService: GameMetadataService,
-        private readonly fb: FormBuilder,
-    ) {
+    constructor() {
         this.validation$ = this.metadataService.getValidation();
     }
 
@@ -64,16 +63,12 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
     }
 
     private initializeForm(): void {
-        try {
-            const currentMetadata = this.metadataService.getCurrentMetadata();
+        const currentMetadata = this.metadataService.getCurrentMetadata();
 
-            this.form = this.fb.group({
-                [GAME_EDITOR_FORM_CONTROLS.name]: this.createNameControl(currentMetadata.name),
-                [GAME_EDITOR_FORM_CONTROLS.description]: this.createDescriptionControl(currentMetadata.description),
-            });
-        } catch (error) {
-            this.formError.set(GAME_EDITOR_FORM_ERRORS.initError);
-        }
+        this.form = this.fb.group({
+            [GAME_EDITOR_FORM_CONTROLS.name]: this.createNameControl(currentMetadata.name),
+            [GAME_EDITOR_FORM_CONTROLS.description]: this.createDescriptionControl(currentMetadata.description),
+        });
     }
 
     private createNameControl(initialValue: string): FormControl<string> {
@@ -130,8 +125,8 @@ export class EditorMetadataFormComponent implements OnInit, OnDestroy {
     }
 
     private updateCharacterCounts(): void {
-        const nameValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.name)?.value || '';
-        const descriptionValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.description)?.value || '';
+        const nameValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.name)?.value ?? '';
+        const descriptionValue = this.form.get(GAME_EDITOR_FORM_CONTROLS.description)?.value ?? '';
 
         this.nameLength.set(nameValue.length);
         this.descriptionLength.set(descriptionValue.length);

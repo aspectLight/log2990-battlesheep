@@ -27,9 +27,6 @@ export class EditorTilePickerComponent {
 
     getTileImagePath(tile: TileType): string {
         const imagePath = TILE_IMAGES_PATHS[tile];
-        if (typeof imagePath === 'string') {
-            return imagePath;
-        }
-        return imagePath.closed;
+        return typeof imagePath === 'string' ? imagePath : imagePath.closed;
     }
 }

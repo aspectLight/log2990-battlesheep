@@ -2,6 +2,11 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { SessionConfig, SessionState } from '@app/modules/live-session/models/session.model';
 import { WorldMap } from '@app/modules/live-session/models/world-map.model';
 
+export interface GameSession {
+    worldMap: WorldMap;
+    participants: SessionParticipant[];
+}
+
 export interface SessionComponents {
     readonly channelId: string;
     readonly hostId: string;

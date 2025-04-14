@@ -20,8 +20,7 @@ export class GameCardUserComponent {
 
     readonly errorMessage = computed(() => {
         const currentError = this.error();
-        if (!currentError) return undefined;
-        return GAME_CARD_ERROR_MESSAGES.user[currentError];
+        return currentError ? GAME_CARD_ERROR_MESSAGES.user[currentError] : undefined;
     });
 
     readonly isButtonDisabled = computed(() => Boolean(this.error()));

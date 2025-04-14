@@ -34,11 +34,7 @@ export class TurnTransitionService {
             return false;
         }
 
-        if (!session.state.nextPlayerId) {
-            return false;
-        }
-
-        return this.executePlayerTurnChange(channelId, session.state.nextPlayerId);
+        return !session.state.nextPlayerId ? false : this.executePlayerTurnChange(channelId, session.state.nextPlayerId);
     }
 
     private executePlayerTurnChange(channelId: string, nextPlayerId: string): boolean {

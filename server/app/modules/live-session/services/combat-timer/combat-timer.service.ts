@@ -5,16 +5,16 @@ import { CombatState } from '@app/modules/live-session/models/combat.model';
 import { CombatManager } from '@app/modules/live-session/services/combat-manager/combat-manager.service';
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 
 @Injectable()
 export class CombatTimerService implements OnModuleDestroy {
     private readonly timers: Record<string, NodeJS.Timeout> = {};
 
     constructor(
-        @Inject(EventBusService) private readonly eventBus: EventBusService,
-        @Inject(CombatOrchestratorService) private readonly combatOrchestrator: CombatOrchestratorService,
-        @Inject(CombatManager) private readonly combatManager: CombatManager,
+        private readonly eventBus: EventBusService,
+        private readonly combatOrchestrator: CombatOrchestratorService,
+        private readonly combatManager: CombatManager,
     ) {}
 
     onModuleDestroy(): void {
@@ -61,11 +61,7 @@ export class CombatTimerService implements OnModuleDestroy {
 
     getRemainingTime(channelId: string, attackerId: string, defenderId: string): number | null {
         const combat = this.combatOrchestrator.getCombat(channelId, attackerId, defenderId);
-        if (!combat) {
-            return null;
-        }
-
-        return combat.combatTurn.turnTimeRemaining;
+        return combat ? combat.combatTurn.turnTimeRemaining : null;
     }
 
     cleanupCombatTimers(channelId: string, attackerId: string, defenderId: string): boolean {

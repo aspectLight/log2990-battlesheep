@@ -39,8 +39,7 @@ export class GameCardAdminComponent {
 
         this.errorMessage = computed(() => {
             const currentError = this.error();
-            if (!currentError) return undefined;
-            return GAME_CARD_ERROR_MESSAGES.admin[currentError];
+            return currentError ? GAME_CARD_ERROR_MESSAGES.admin[currentError] : undefined;
         });
     }
 

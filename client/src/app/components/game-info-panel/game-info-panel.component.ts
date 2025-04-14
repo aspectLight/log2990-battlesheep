@@ -18,10 +18,7 @@ export class GameInfoPanelComponent {
 
         try {
             const numericSize = GAME_SIZE_MAP[size];
-            if (!numericSize) {
-                return size;
-            }
-            return `${numericSize} × ${numericSize}`;
+            return numericSize ? `${numericSize} × ${numericSize}` : size;
         } catch {
             return size;
         }

@@ -18,10 +18,7 @@ export class ClientRoomMappingService {
     }
 
     getClientSocketId(clientId: string): string | undefined {
-        if (!this.clientRoomMap.has(clientId)) {
-            return undefined;
-        }
-        return clientId;
+        return this.clientRoomMap.has(clientId) ? clientId : undefined;
     }
 
     markIntentionalDisconnect(clientId: string): void {

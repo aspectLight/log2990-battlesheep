@@ -21,10 +21,7 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
 
     readonly showOnlyMyMessages = signal(false);
     readonly filteredEntries = computed(() => {
-        if (!this.showOnlyMyMessages()) {
-            return this.entries();
-        }
-        return this.entries().filter(this.isRelevantToCurrentPlayer);
+        return !this.showOnlyMyMessages() ? this.entries() : this.entries().filter(this.isRelevantToCurrentPlayer);
     });
 
     private readonly entries = signal<JournalEntry[]>([]);

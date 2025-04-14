@@ -53,11 +53,7 @@ export class ChatPlayerContextService implements OnDestroy {
     }
 
     getChannelId(): string | null {
-        if (this.isGameMode()) {
-            return this.gameChannelId();
-        } else {
-            return this.lobbyState.roomId();
-        }
+        return this.isGameMode() ? this.gameChannelId() : this.lobbyState.roomId();
     }
 
     isUserAlone(): boolean {

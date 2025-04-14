@@ -36,16 +36,13 @@ export class GameplayActionsComponent {
     });
 
     readonly actionPanelState = computed(() => {
-        if (this.isPlayerMoving()) {
-            return ActionPanelState.PlayerMoving;
-        }
-        if (!this.isMyTurn()) {
-            return ActionPanelState.NotYourTurn;
-        }
-        if (this.actionsRemaining() <= 0) {
-            return ActionPanelState.NoActionsRemaining;
-        }
-        return ActionPanelState.ActionsAvailable;
+        return this.isPlayerMoving()
+            ? ActionPanelState.PlayerMoving
+            : !this.isMyTurn()
+            ? ActionPanelState.NotYourTurn
+            : this.actionsRemaining() <= 0
+            ? ActionPanelState.NoActionsRemaining
+            : ActionPanelState.ActionsAvailable;
     });
 
     readonly actionPanelStateEnum = ActionPanelState;
@@ -92,19 +89,15 @@ export class GameplayActionsComponent {
     }
 
     getDisabledReason(): DisabledReason {
-        if (!this.isMyTurn()) {
-            return DisabledReason.NotYourTurn;
-        }
-        if (this.isPlayerMoving()) {
-            return DisabledReason.PlayerMoving;
-        }
-        if (this.actionsRemaining() <= 0) {
-            return DisabledReason.NoActionsRemaining;
-        }
-        if (this.gameplayActionService.actionInProgress()) {
-            return DisabledReason.ActionInProgress;
-        }
-        return DisabledReason.None;
+        return !this.isMyTurn()
+            ? DisabledReason.NotYourTurn
+            : this.isPlayerMoving()
+            ? DisabledReason.PlayerMoving
+            : this.actionsRemaining() <= 0
+            ? DisabledReason.NoActionsRemaining
+            : this.gameplayActionService.actionInProgress()
+            ? DisabledReason.ActionInProgress
+            : DisabledReason.None;
     }
 
     private isActionUnavailable(): boolean {

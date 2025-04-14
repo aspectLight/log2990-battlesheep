@@ -8,42 +8,27 @@ export class CombatOrchestratorService {
 
     addCombat(combat: CombatState): boolean {
         const result = tryCatchSync(() => this.executeAddCombat(combat));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.data !== null ? result.data : false;
     }
 
     removeCombat(channelId: string, attackerId: string, defenderId: string): boolean {
         const result = tryCatchSync(() => this.executeRemoveCombat(channelId, attackerId, defenderId));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.data !== null ? result.data : false;
     }
 
     getCombat(channelId: string, attackerId: string, defenderId: string): CombatState | null {
         const key = this.generateCombatKey(channelId, attackerId, defenderId);
-        return this.combatRegistry[key] || null;
+        return this.combatRegistry[key] ?? null;
     }
 
     getPlayerCombat(channelId: string, playerId: string): CombatState | null {
         const combats = this.getAllCombats();
-        return combats.find((combat) => combat.channelId === channelId && (combat.attackerId === playerId || combat.defenderId === playerId)) || null;
+        return combats.find((combat) => combat.channelId === channelId && (combat.attackerId === playerId || combat.defenderId === playerId)) ?? null;
     }
 
     updateCombat(channelId: string, attackerId: string, defenderId: string, updater: (combat: CombatState) => void): boolean {
         const result = tryCatchSync(() => this.executeUpdateCombat(channelId, attackerId, defenderId, updater));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.data !== null ? result.data : false;
     }
 
     hasCombat(channelId: string, attackerId: string, defenderId: string): boolean {

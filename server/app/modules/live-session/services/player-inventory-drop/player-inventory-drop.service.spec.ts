@@ -4,11 +4,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { CombatEndedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEndReasonType, CombatEventType, PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
-import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
+import { GameSession } from '@app/modules/live-session/interfaces/room-management.interfaces';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { PathAnalyzerService } from '@app/modules/live-session/services/path-analyzer/path-analyzer.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
@@ -22,6 +24,7 @@ fdescribe('PlayerInventoryDropService', () => {
     let eventBus: EventBusService;
     let playerManager: PlayerManager;
     let sessionOrchestrator: LiveSessionOrchestrator;
+    let pathAnalyzer: PathAnalyzerService;
 
     // Mock data
     const mockChannelId = 'channel123';
@@ -125,6 +128,13 @@ fdescribe('PlayerInventoryDropService', () => {
                         getSession: jest.fn(),
                     },
                 },
+                {
+                    provide: PathAnalyzerService,
+                    useValue: {
+                        isOutOfBounds: jest.fn(),
+                        isPositionOccupiedByPlayer: jest.fn(),
+                    },
+                },
             ],
         }).compile();
 
@@ -132,6 +142,7 @@ fdescribe('PlayerInventoryDropService', () => {
         eventBus = module.get<EventBusService>(EventBusService);
         playerManager = module.get<PlayerManager>(PlayerManager);
         sessionOrchestrator = module.get<LiveSessionOrchestrator>(LiveSessionOrchestrator);
+        pathAnalyzer = module.get<PathAnalyzerService>(PathAnalyzerService);
     });
 
     describe('initialization', () => {
@@ -156,12 +167,28 @@ fdescribe('PlayerInventoryDropService', () => {
             expect(eventBus.on).toHaveBeenCalledWith(CombatEventType.CombatEnded, expect.any(Function), 'player-inventory-drop-service');
         });
 
-        it('should unsubscribe all when module is destroyed', () => {
+        it('should properly cleanup event listeners when module is destroyed', () => {
+            // Arrange
+            const mockSubscriptions = new Set<EventSubscription>();
+            const mockSubscription1 = { unsubscribe: jest.fn() };
+            const mockSubscription2 = { unsubscribe: jest.fn() };
+            mockSubscriptions.add(mockSubscription1);
+            mockSubscriptions.add(mockSubscription2);
+
+            // Set private property for testing
+            Object.defineProperty(service, 'eventSubscriptions', {
+                value: mockSubscriptions,
+                writable: true,
+            });
+
             // Act
             service.onModuleDestroy();
 
             // Assert
+            expect(mockSubscription1.unsubscribe).toHaveBeenCalled();
+            expect(mockSubscription2.unsubscribe).toHaveBeenCalled();
             expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('player-inventory-drop-service');
+            expect(mockSubscriptions.size).toBe(0);
         });
 
         it('should call handlePlayerAbandoned when PlayerAbandoned event is triggered', () => {
@@ -425,12 +452,11 @@ fdescribe('PlayerInventoryDropService', () => {
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(findValidPositionSpy).toHaveBeenCalledTimes(2); // For both items in the inventory
-            expect(findValidPositionSpy).toHaveBeenCalledWith(
-                mockPlayer.position,
-                mockSession.worldMap.terrain,
-                mockSession.worldMap.objects,
-                mockSession.participants,
-            );
+            expect(findValidPositionSpy).toHaveBeenCalledWith(mockPlayer.position, {
+                terrain: mockSession.worldMap.terrain,
+                objects: mockSession.worldMap.objects,
+                participants: mockSession.participants,
+            });
             expect(addItemToWorldSpy).toHaveBeenCalledTimes(2);
             expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Potion, validPosition, mockPlayerId);
             expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Bone, validPosition, mockPlayerId);
@@ -467,13 +493,19 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return start position if it is valid', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
+            const searchContext = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
+            const validationParams = { pos: startPos, context: searchContext };
             const isValidPositionSpy = jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(true);
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).findValidPositionForItem(startPos, searchContext);
 
             // Assert
-            expect(isValidPositionSpy).toHaveBeenCalledWith(startPos, mockSession.worldMap.terrain, [], []);
+            expect(isValidPositionSpy).toHaveBeenCalledWith(validationParams);
             expect(result).toEqual(startPos);
         });
 
@@ -481,19 +513,22 @@ fdescribe('PlayerInventoryDropService', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
             const validPos = { row: 1, col: 2 };
+            const searchContext = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
 
-            jest.spyOn(service as any, 'isValidPositionForItem').mockImplementation((pos) => {
-                const coordinate = pos as GridCoordinate;
-                if (coordinate.row === validPos.row && coordinate.col === validPos.col) {
-                    return true;
-                }
-                return false;
-            });
+            jest.spyOn(service as any, 'isValidPositionForItem').mockImplementation(
+                jest.fn((params: any) => {
+                    return params.pos.row === validPos.row && params.pos.col === validPos.col;
+                }),
+            );
 
             const getPositionsInRadiusSpy = jest.spyOn(service as any, 'getPositionsInRadius').mockReturnValue([validPos]);
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).findValidPositionForItem(startPos, searchContext);
 
             // Assert
             expect(getPositionsInRadiusSpy).toHaveBeenCalledWith(startPos, 1);
@@ -503,6 +538,11 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should increase search radius until valid position found', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
+            const searchContext = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
 
             // Mock no valid position in first radius, valid in second
             jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(false);
@@ -512,16 +552,14 @@ fdescribe('PlayerInventoryDropService', () => {
                 .mockImplementationOnce(() => [{ row: 2, col: 2 }]);
 
             // Only position in radius 2 is valid
-            jest.spyOn(service as any, 'isValidPositionForItem').mockImplementation((pos) => {
-                const coordinate = pos as GridCoordinate;
-                if (coordinate.row === 2 && coordinate.col === 2) {
-                    return true;
-                }
-                return false;
-            });
+            jest.spyOn(service as any, 'isValidPositionForItem').mockImplementation(
+                jest.fn((params: any) => {
+                    return params.pos.row === 2 && params.pos.col === 2;
+                }),
+            );
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).findValidPositionForItem(startPos, searchContext);
 
             // Assert
             expect(result).toEqual({ row: 2, col: 2 });
@@ -530,6 +568,11 @@ fdescribe('PlayerInventoryDropService', () => {
         it('should return null when no valid position found within max radius', () => {
             // Arrange
             const startPos = { row: 1, col: 1 };
+            const searchContext = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
 
             // Mock that no position is valid
             jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(false);
@@ -538,7 +581,7 @@ fdescribe('PlayerInventoryDropService', () => {
             jest.spyOn(service as any, 'getPositionsInRadius').mockReturnValue([]);
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).findValidPositionForItem(startPos, searchContext);
 
             // Assert
             expect(result).toBeNull();
@@ -546,31 +589,49 @@ fdescribe('PlayerInventoryDropService', () => {
     });
 
     describe('isValidPositionForItem', () => {
-        it('should return false for positions outside terrain bounds', () => {
+        it('should return false when position is out of bounds', () => {
             // Arrange
-            const outOfBoundsPos = { row: -1, col: 5 };
-            const terrain = mockSession.worldMap.terrain;
+            const position = { row: -1, col: 5 };
+            const context = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
+            const params = { pos: position, context };
+
+            // Mock isOutOfBounds to return true (out of bounds)
+            jest.spyOn(pathAnalyzer, 'isOutOfBounds').mockReturnValue(true);
 
             // Act
-            const result = (service as any).isValidPositionForItem(outOfBoundsPos, terrain, [], []);
+            const result = (service as any).isValidPositionForItem(params);
 
             // Assert
+            expect(pathAnalyzer.isOutOfBounds).toHaveBeenCalledWith(position, context.terrain);
             expect(result).toBe(false);
         });
 
-        it('should return false if position already has an item', () => {
+        it('should return false if position has an item', () => {
             // Arrange
             const position = { row: 2, col: 2 };
             const objects = [{ position: { row: 2, col: 2 }, type: ItemType.Potion }];
+            const context = {
+                terrain: mockSession.worldMap.terrain,
+                objects,
+                participants: [],
+            };
+            const params = { pos: position, context };
+
+            // Mock isOutOfBounds to return false (in bounds)
+            jest.spyOn(pathAnalyzer, 'isOutOfBounds').mockReturnValue(false);
 
             // Act
-            const result = (service as any).isValidPositionForItem(position, mockSession.worldMap.terrain, objects, []);
+            const result = (service as any).isValidPositionForItem(params);
 
             // Assert
             expect(result).toBe(false);
         });
 
-        it('should return false if position has a player', () => {
+        it('should return false if position is occupied by a player', () => {
             // Arrange
             const position = { row: 3, col: 3 };
             const participants = [
@@ -579,53 +640,133 @@ fdescribe('PlayerInventoryDropService', () => {
                     position: { row: 3, col: 3 },
                 } as SessionParticipant,
             ];
+            const context = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants,
+            };
+            const params = { pos: position, context };
+
+            // Mock isOutOfBounds to return false (in bounds)
+            jest.spyOn(pathAnalyzer, 'isOutOfBounds').mockReturnValue(false);
+            // Mock isPositionOccupiedByPlayer to return true (player at position)
+            jest.spyOn(pathAnalyzer, 'isPositionOccupiedByPlayer').mockReturnValue(true);
 
             // Act
-            const result = (service as any).isValidPositionForItem(position, mockSession.worldMap.terrain, [], participants);
+            const result = (service as any).isValidPositionForItem(params);
 
             // Assert
+            expect(pathAnalyzer.isPositionOccupiedByPlayer).toHaveBeenCalledWith(position, participants);
             expect(result).toBe(false);
         });
 
-        it('should return false for wall tiles', () => {
+        it('should return false for a wall tile', () => {
             // Arrange
             const wallPosition = { row: 7, col: 7 }; // This is a wall in our mock terrain
+            const context = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
+            const params = { pos: wallPosition, context };
+
+            // Mock isOutOfBounds to return false (in bounds)
+            jest.spyOn(pathAnalyzer, 'isOutOfBounds').mockReturnValue(false);
+            // Mock isPositionOccupiedByPlayer to return false (no player)
+            jest.spyOn(pathAnalyzer, 'isPositionOccupiedByPlayer').mockReturnValue(false);
+
+            // Mock isDoorAccessible (we'll handle its behavior in a separate test)
+            jest.spyOn(service as any, 'isDoorAccessible').mockReturnValue(true);
 
             // Act
-            const result = (service as any).isValidPositionForItem(wallPosition, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).isValidPositionForItem(params);
 
             // Assert
             expect(result).toBe(false);
         });
 
-        it('should return false for closed door tiles', () => {
+        it('should return false if the door is not accessible', () => {
             // Arrange
-            const closedDoorPosition = { row: 8, col: 8 }; // This is a closed door in our mock terrain
+            const position = { row: 5, col: 5 };
+            const context = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
+            const params = { pos: position, context };
+
+            // Mock isOutOfBounds to return false (in bounds)
+            jest.spyOn(pathAnalyzer, 'isOutOfBounds').mockReturnValue(false);
+            // Mock isPositionOccupiedByPlayer to return false (no player)
+            jest.spyOn(pathAnalyzer, 'isPositionOccupiedByPlayer').mockReturnValue(false);
+            // Mock isDoorAccessible to return false (door not accessible)
+            jest.spyOn(service as any, 'isDoorAccessible').mockReturnValue(false);
 
             // Act
-            const result = (service as any).isValidPositionForItem(closedDoorPosition, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).isValidPositionForItem(params);
+
+            // Assert
+            expect(service['isDoorAccessible']).toHaveBeenCalledWith(position, context.terrain);
+            expect(result).toBe(false);
+        });
+
+        it('should return true for a valid position', () => {
+            // Arrange
+            const position = { row: 3, col: 3 }; // Regular floor in our mock terrain
+            const context = {
+                terrain: mockSession.worldMap.terrain,
+                objects: [],
+                participants: [],
+            };
+            const params = { pos: position, context };
+
+            // Mock isOutOfBounds to return false (in bounds)
+            jest.spyOn(pathAnalyzer, 'isOutOfBounds').mockReturnValue(false);
+            // Mock isPositionOccupiedByPlayer to return false (no player)
+            jest.spyOn(pathAnalyzer, 'isPositionOccupiedByPlayer').mockReturnValue(false);
+            // Mock isDoorAccessible to return true
+            jest.spyOn(service as any, 'isDoorAccessible').mockReturnValue(true);
+
+            // Act
+            const result = (service as any).isValidPositionForItem(params);
+
+            // Assert
+            expect(result).toBe(true);
+        });
+    });
+
+    describe('isDoorAccessible', () => {
+        it('should return false for a closed door', () => {
+            // Arrange
+            const position = { row: 8, col: 8 }; // This is a closed door in our mock terrain
+            const terrain = mockSession.worldMap.terrain;
+
+            // Act
+            const result = (service as any).isDoorAccessible(position, terrain);
 
             // Assert
             expect(result).toBe(false);
         });
 
-        it('should return true for open door tiles', () => {
+        it('should return true for an open door', () => {
             // Arrange
-            const openDoorPosition = { row: 8, col: 9 }; // This is an open door in our mock terrain
+            const position = { row: 8, col: 9 }; // This is an open door in our mock terrain
+            const terrain = mockSession.worldMap.terrain;
 
             // Act
-            const result = (service as any).isValidPositionForItem(openDoorPosition, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).isDoorAccessible(position, terrain);
 
             // Assert
             expect(result).toBe(true);
         });
 
-        it('should return true for floor tiles with no items or players', () => {
+        it('should return true for a non-door tile', () => {
             // Arrange
-            const floorPosition = { row: 3, col: 3 }; // Regular floor in our mock terrain
+            const position = { row: 3, col: 3 }; // This is a normal floor tile in our mock terrain
+            const terrain = mockSession.worldMap.terrain;
 
             // Act
-            const result = (service as any).isValidPositionForItem(floorPosition, mockSession.worldMap.terrain, [], []);
+            const result = (service as any).isDoorAccessible(position, terrain);
 
             // Assert
             expect(result).toBe(true);
@@ -666,16 +807,16 @@ fdescribe('PlayerInventoryDropService', () => {
             expect(result.length).toBeGreaterThan(0);
 
             // Check that positions are sorted by Manhattan distance
-            let lastDistance = 0;
-            for (const pos of result) {
-                const distance = Math.abs(pos.row - center.row) + Math.abs(pos.col - center.col);
-                expect(distance).toBeGreaterThanOrEqual(lastDistance);
+            let previousDistance = 0;
+            for (const position of result) {
+                const distance = Math.abs(position.row - center.row) + Math.abs(position.col - center.col);
+                expect(distance).toBeGreaterThanOrEqual(previousDistance);
                 expect(distance).toBeLessThanOrEqual(radius);
-                lastDistance = distance;
+                previousDistance = distance;
             }
 
             // Check that center is not included
-            expect(result.some((p) => p.row === center.row && p.col === center.col)).toBe(false);
+            expect(result.some((position) => position.row === center.row && position.col === center.col)).toBe(false);
         });
     });
 
@@ -723,6 +864,26 @@ fdescribe('PlayerInventoryDropService', () => {
                     itemType: ItemType.Potion,
                 },
                 playerId: mockPlayerId,
+            });
+        });
+    });
+
+    describe('createDropContext', () => {
+        it('should create a drop context with the correct properties', () => {
+            // Arrange
+            const session = { ...mockSession } as GameSession;
+            const player = { ...mockPlayer, id: 'player123', position: { row: 3, col: 4 } } as SessionParticipant;
+
+            // Act
+            const result = (service as any).createDropContext(session, player);
+
+            // Assert
+            expect(result).toEqual({
+                terrain: session.worldMap.terrain,
+                objects: session.worldMap.objects,
+                participants: session.participants,
+                startPosition: player.position,
+                playerId: player.id,
             });
         });
     });

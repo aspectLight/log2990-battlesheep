@@ -1,4 +1,5 @@
 /* eslint-disable max-lines */
+import { ADJACENT_POSITIONS, CARDINAL_DIRECTIONS, DEFAULT_FALLBACK_POSITION } from '@app/modules/live-session/constants/grid.constants';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
@@ -331,6 +332,18 @@ describe('GridPositionService', () => {
         });
     });
 
+    describe('getDirections', () => {
+        it('should return the four cardinal directions', () => {
+            // Act
+            const directions = service.getDirections();
+
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            expect(directions).toHaveLength(4);
+            expect(directions).toEqual(expect.arrayContaining(CARDINAL_DIRECTIONS));
+        });
+    });
+
     describe('findRespawnPosition', () => {
         it('should return the spawn point if it is not occupied', () => {
             // Arrange
@@ -356,16 +369,12 @@ describe('GridPositionService', () => {
             expect(result).not.toEqual(occupiedSpawnPoint);
 
             // Should be one of the adjacent positions
-            const isAdjacent = [
-                { row: 0, col: 0 },
-                { row: 0, col: 1 },
-                { row: 0, col: 2 },
-                { row: 1, col: 0 },
-                /* spawn */ { row: 1, col: 2 },
-                { row: 2, col: 0 },
-                { row: 2, col: 1 },
-                { row: 2, col: 2 },
-            ].some((pos) => pos.row === result.row && pos.col === result.col);
+            const possiblePositions = ADJACENT_POSITIONS.map((pos) => ({
+                row: occupiedSpawnPoint.row + pos.row,
+                col: occupiedSpawnPoint.col + pos.col,
+            }));
+
+            const isAdjacent = possiblePositions.some((pos) => pos.row === result.row && pos.col === result.col);
 
             expect(isAdjacent).toBe(true);
         });
@@ -486,26 +495,10 @@ describe('GridPositionService', () => {
             const result = service.findRespawnPosition(occupiedSpawnPoint, mockPlayers);
 
             // Assert
-            expect(result).toEqual({ row: 3, col: 3 });
-        });
-    });
-
-    describe('getDirections', () => {
-        it('should return the four cardinal directions', () => {
-            // Act
-            const directions = service.getDirections();
-
-            // Assert
-            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            expect(directions).toHaveLength(4);
-            expect(directions).toEqual(
-                expect.arrayContaining([
-                    { row: -1, col: 0 }, // North
-                    { row: 0, col: 1 }, // East
-                    { row: 1, col: 0 }, // South
-                    { row: 0, col: -1 }, // West
-                ]),
-            );
+            expect(result).toEqual({
+                row: occupiedSpawnPoint.row + DEFAULT_FALLBACK_POSITION.row,
+                col: occupiedSpawnPoint.col + DEFAULT_FALLBACK_POSITION.col,
+            });
         });
     });
 

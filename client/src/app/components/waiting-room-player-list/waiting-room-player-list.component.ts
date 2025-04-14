@@ -56,9 +56,6 @@ export class WaitingRoomPlayerListComponent {
 
     private findPlayerNameById(playerId: string): string {
         const player = this.players().find((p) => p.id === playerId);
-        if (!player || !isCompleteParticipant(player)) {
-            return PLAYER_LABELS.unknownPlayer;
-        }
-        return player.name;
+        return !player || !isCompleteParticipant(player) ? PLAYER_LABELS.unknownPlayer : player.name;
     }
 }

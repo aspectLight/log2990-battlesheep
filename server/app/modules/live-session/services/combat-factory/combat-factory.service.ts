@@ -3,6 +3,7 @@ import { CombatParticipants, CreateCombatParams } from '@app/modules/live-sessio
 import { CombatState } from '@app/modules/live-session/models/combat.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
+import { Attribute } from '@common/enums/attribute.enum';
 import { Inject, Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -20,13 +21,8 @@ export class CombatFactory {
 
     private createCombatFromParams(params: CreateCombatParams): CombatState | null {
         const { attackerId, defenderId, channelId } = params;
-
         const participants = this.validateAndGetParticipants(channelId, attackerId, defenderId);
-        if (!participants) {
-            return null;
-        }
-
-        return this.configureCombatState(attackerId, defenderId, channelId, participants);
+        return !participants ? null : this.configureCombatState(attackerId, defenderId, channelId, participants);
     }
 
     private validateAndGetParticipants(channelId: string, attackerId: string, defenderId: string): CombatParticipants | null {
@@ -35,15 +31,15 @@ export class CombatFactory {
 
         if (!attacker || !defender) {
             return null;
+        } else {
+            const firstAttackerId = this.determineFirstAttacker(attacker, defender);
+
+            return {
+                attacker,
+                defender,
+                firstAttackerId,
+            };
         }
-
-        const firstAttackerId = this.determineFirstAttacker(attacker, defender);
-
-        return {
-            attacker,
-            defender,
-            firstAttackerId,
-        };
     }
 
     private configureCombatState(attackerId: string, defenderId: string, channelId: string, participants: CombatParticipants): CombatState {
@@ -67,9 +63,10 @@ export class CombatFactory {
     }
 
     private determineFirstAttacker(attacker: SessionParticipant, defender: SessionParticipant): string {
-        const attackerRoll = this.rollDice();
-        const defenderRoll = this.rollDice();
-        return attackerRoll >= defenderRoll ? attacker.id : defender.id;
+        const attackerSpeed = attacker.attributes[Attribute.Speed];
+        const defenderSpeed = defender.attributes[Attribute.Speed];
+
+        return attackerSpeed >= defenderSpeed ? attacker.id : defender.id;
     }
 
     private rollDice(): number {

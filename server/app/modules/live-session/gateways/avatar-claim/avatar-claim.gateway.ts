@@ -115,7 +115,6 @@ export class AvatarClaimGateway {
         if (!this.isAvatarAvailableForPlayer(roomId, playerId, avatar)) {
             return { isValid: false, reason: RoomFailureReason.AvatarAlreadyClaimed };
         }
-
         return { isValid: true };
     }
 

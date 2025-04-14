@@ -9,7 +9,7 @@ import {
     PlayerItemPickupEventDto,
     PlayerSocketEvent,
 } from '@common/dtos/player-event.dto';
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
@@ -21,7 +21,7 @@ export class PlayerItemPickupGateway implements OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
     private readonly subscriberId = 'player-item-pickup-gateway';
     private readonly eventSubscriptions = new Set<EventSubscription>();
-    private readonly logger = new Logger(PlayerItemPickupGateway.name);
+
     constructor(
         private readonly eventBus: EventBusService,
         private readonly playerItemPickupService: PlayerItemPickupService,
@@ -40,7 +40,6 @@ export class PlayerItemPickupGateway implements OnModuleInit, OnModuleDestroy {
             position: data.position,
             playerId,
         };
-        this.logger.log('Handling inventory choice event', choiceEvent);
 
         return this.playerItemPickupService.handlePlayerInventoryChoice(choiceEvent);
     }
@@ -54,7 +53,6 @@ export class PlayerItemPickupGateway implements OnModuleInit, OnModuleDestroy {
     }
 
     private setupEventSubscriptions(): void {
-        this.logger.log('Setting up event subscriptions');
         const itemPickupSub = this.eventBus.on(PlayerEventType.ItemPickup, this.handleItemPickupEvent.bind(this), this.subscriberId);
         this.eventSubscriptions.add(itemPickupSub);
 

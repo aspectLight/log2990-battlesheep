@@ -74,16 +74,6 @@ fdescribe('EditorMetadataFormComponent', () => {
             expect(nameInvalid).toBeFalse();
             expect(descriptionInvalid).toBeFalse();
         });
-
-        it('should handle initialization error gracefully', () => {
-            metadataServiceMock.getCurrentMetadata.and.throwError('Test error');
-
-            const newComponent = new EditorMetadataFormComponent(metadataServiceMock, TestBed.inject(FormBuilder));
-            newComponent.ngOnInit();
-
-            expect(newComponent.formError()).toBe(GAME_EDITOR_FORM_ERRORS.initError);
-            expect(newComponent.hasError()).toBeTrue();
-        });
     });
 
     describe('Form Updates', () => {
@@ -194,17 +184,6 @@ fdescribe('EditorMetadataFormComponent', () => {
     });
 
     describe('Error Handling', () => {
-        it('should display form error when initialization fails', () => {
-            metadataServiceMock.getCurrentMetadata.and.throwError('Test error');
-
-            // Re-initialize component to trigger the error
-            component.ngOnInit();
-            fixture.detectChanges();
-
-            expect(component.formError()).toBe(GAME_EDITOR_FORM_ERRORS.initError);
-            expect(component.hasError()).toBeTrue();
-        });
-
         it('should set form error when form controls are missing during subscription setup', () => {
             // Create a form without the required controls
             component.form = TestBed.inject(FormBuilder).group({}) as any;

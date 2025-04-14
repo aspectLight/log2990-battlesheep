@@ -60,10 +60,7 @@ export class BoardStateService implements OnDestroy {
 
     getTileAt(position: Position): CanvasTile {
         const currentState = this.getStateOrDefault();
-        if (!currentState.tiles[position.row]?.[position.col]) {
-            return { type: DEFAULT_TILE, position };
-        }
-        return currentState.tiles[position.row][position.col];
+        return !currentState.tiles[position.row]?.[position.col] ? { type: DEFAULT_TILE, position } : currentState.tiles[position.row][position.col];
     }
 
     async markAllPositionsDirty(): Promise<void> {
@@ -183,10 +180,7 @@ export class BoardStateService implements OnDestroy {
     }
 
     private createTiles(config: BoardConfig): CanvasTile[][] {
-        if (!config.tiles?.length) {
-            return this.createDefaultTiles(config.gameSize);
-        }
-        return this.createTilesFromConfig(config.tiles);
+        return !config.tiles?.length ? this.createDefaultTiles(config.gameSize) : this.createTilesFromConfig(config.tiles);
     }
 
     private createDefaultTiles(gameSize: GameSize): CanvasTile[][] {
@@ -217,15 +211,13 @@ export class BoardStateService implements OnDestroy {
     }
 
     private createItems(configItems?: CanvasItem[]): CanvasItem[] {
-        if (!configItems?.length) {
-            return [];
-        }
-
-        return configItems.map((item: CanvasItem) => ({
-            id: item.id || uuidv4(),
-            type: item.type,
-            position: { ...item.position },
-        }));
+        return !configItems?.length
+            ? []
+            : configItems.map((item: CanvasItem) => ({
+                  id: item.id || uuidv4(),
+                  type: item.type,
+                  position: { ...item.position },
+              }));
     }
 
     private getConfigOrDefault(): BoardConfig {

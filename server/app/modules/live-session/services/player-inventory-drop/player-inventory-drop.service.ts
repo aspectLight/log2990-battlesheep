@@ -1,11 +1,16 @@
 import { MAX_INVENTORY_DROP_SEARCH_RADIUS } from '@app/modules/live-session/constants/item-pickup.constants';
 import { CombatEndedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEndReasonType, CombatEventType, PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
+import { InventoryDropContext } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
+import { GameSession } from '@app/modules/live-session/interfaces/room-management.interfaces';
+import { ItemPositionSearchContext, ItemPositionValidationParams } from '@app/modules/live-session/interfaces/validation-result.interface';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { PathAnalyzerService } from '@app/modules/live-session/services/path-analyzer/path-analyzer.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
@@ -15,11 +20,13 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 @Injectable()
 export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy {
     private readonly subscriberId = 'player-inventory-drop-service';
+    private readonly eventSubscriptions = new Set<EventSubscription>();
 
     constructor(
         private readonly eventBus: EventBusService,
         private readonly playerManager: PlayerManager,
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly pathAnalyzer: PathAnalyzerService,
     ) {}
 
     onModuleInit(): void {
@@ -27,25 +34,21 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
     }
 
     onModuleDestroy(): void {
-        this.eventBus.unsubscribeAll(this.subscriberId);
+        this.cleanupEventListeners();
     }
 
     private setupEventListeners(): void {
-        this.eventBus.on(
-            PlayerAbandonmentType.PlayerAbandoned,
-            (event: PlayerAbandonedEvent) => {
-                this.handlePlayerAbandoned(event);
-            },
-            this.subscriberId,
-        );
+        const playerAbandonedSub = this.eventBus.on(PlayerAbandonmentType.PlayerAbandoned, this.handlePlayerAbandoned.bind(this), this.subscriberId);
+        this.eventSubscriptions.add(playerAbandonedSub);
 
-        this.eventBus.on(
-            CombatEventType.CombatEnded,
-            (event: CombatEndedEvent) => {
-                this.handleCombatEnded(event);
-            },
-            this.subscriberId,
-        );
+        const combatEndedSub = this.eventBus.on(CombatEventType.CombatEnded, this.handleCombatEnded.bind(this), this.subscriberId);
+        this.eventSubscriptions.add(combatEndedSub);
+    }
+
+    private cleanupEventListeners(): void {
+        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+        this.eventSubscriptions.clear();
+        this.eventBus.unsubscribeAll(this.subscriberId);
     }
 
     private handlePlayerAbandoned(event: PlayerAbandonedEvent): void {
@@ -78,7 +81,7 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
     }
 
     private dropPlayerInventory(channelId: string, player: SessionParticipant): void {
-        const session = this.sessionOrchestrator.getSession(channelId);
+        const session = this.sessionOrchestrator.getSession(channelId) as GameSession;
         if (!session) {
             return;
         }
@@ -87,38 +90,53 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
             return;
         }
 
-        const terrain = session.worldMap.terrain;
-        const objects = session.worldMap.objects;
-        const startPosition = player.position;
-        const participants = session.participants;
+        const dropContext = this.createDropContext(session, player);
+        this.processInventoryDrop(channelId, player, dropContext);
+    }
 
+    private createDropContext(session: GameSession, player: SessionParticipant): InventoryDropContext {
+        return {
+            terrain: session.worldMap.terrain,
+            objects: session.worldMap.objects,
+            participants: session.participants,
+            startPosition: player.position,
+            playerId: player.id,
+        };
+    }
+
+    private processInventoryDrop(channelId: string, player: SessionParticipant, dropContext: InventoryDropContext): void {
         const inventory = [...player.inventory];
-
         player.inventory = [];
 
         for (const itemType of inventory) {
-            const validPosition = this.findValidPositionForItem(startPosition, terrain, objects, participants);
-
-            if (validPosition) {
-                this.addItemToWorld(channelId, itemType, validPosition, player.id);
-            }
+            this.processSingleItem(channelId, itemType, dropContext);
         }
     }
 
-    private findValidPositionForItem(
-        startPosition: GridCoordinate,
-        terrain: TerrainTile[][],
-        objects: WorldObject[],
-        participants: SessionParticipant[],
-    ): GridCoordinate | null {
-        if (this.isValidPositionForItem(startPosition, terrain, objects, participants)) {
+    private processSingleItem(channelId: string, itemType: ItemType, dropContext: InventoryDropContext): void {
+        const { terrain, objects, participants, startPosition, playerId } = dropContext;
+
+        const searchContext: ItemPositionSearchContext = {
+            terrain,
+            objects,
+            participants,
+        };
+
+        const validPosition = this.findValidPositionForItem(startPosition, searchContext);
+
+        if (validPosition) {
+            this.addItemToWorld(channelId, itemType, validPosition, playerId);
+        }
+    }
+
+    private findValidPositionForItem(startPosition: GridCoordinate, context: ItemPositionSearchContext): GridCoordinate | null {
+        const validationParams: ItemPositionValidationParams = { pos: startPosition, context };
+        if (this.isValidPositionForItem(validationParams)) {
             return startPosition;
         }
 
         for (let radius = 1; radius <= MAX_INVENTORY_DROP_SEARCH_RADIUS; radius++) {
-            const validPositions = this.getPositionsInRadius(startPosition, radius).filter((pos) =>
-                this.isValidPositionForItem(pos, terrain, objects, participants),
-            );
+            const validPositions = this.getPositionsInRadius(startPosition, radius).filter((pos) => this.isValidPositionForItem({ pos, context }));
 
             if (validPositions.length > 0) {
                 return validPositions[0];
@@ -128,53 +146,58 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
         return null;
     }
 
-    private isValidPositionForItem(
-        pos: GridCoordinate,
-        terrain: TerrainTile[][],
-        objects: WorldObject[],
-        participants: SessionParticipant[],
-    ): boolean {
-        if (pos.row < 0 || pos.row >= terrain.length || pos.col < 0 || pos.col >= terrain[0].length) {
+    private isValidPositionForItem(params: ItemPositionValidationParams): boolean {
+        const { pos, context } = params;
+        const { terrain, objects, participants } = context;
+
+        if (this.pathAnalyzer.isOutOfBounds(pos, terrain)) {
             return false;
         }
 
         const itemExists = objects.some((obj) => obj.position.row === pos.row && obj.position.col === pos.col);
-        const playerExists = participants.some((participant) => participant.position.row === pos.row && participant.position.col === pos.col);
-        const tile = terrain[pos.row][pos.col];
-
-        if (itemExists || playerExists) {
+        if (itemExists) {
             return false;
         }
 
+        if (this.pathAnalyzer.isPositionOccupiedByPlayer(pos, participants)) {
+            return false;
+        }
+
+        const tile = terrain[pos.row][pos.col];
         if (tile.type === TileType.Wall) {
             return false;
         }
 
-        if (tile.type === TileType.Door && tile.doorState === DoorState.Closed) {
+        if (!this.isDoorAccessible(pos, terrain)) {
             return false;
         }
 
         return true;
     }
 
+    private isDoorAccessible(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+        const tile = terrain[position.row][position.col];
+        return tile.type === TileType.Door ? tile.doorState !== DoorState.Closed : true;
+    }
+
     private getPositionsInRadius(center: GridCoordinate, radius: number): GridCoordinate[] {
         const positions: GridCoordinate[] = [];
 
-        for (let r = center.row - radius; r <= center.row + radius; r++) {
-            for (let c = center.col - radius; c <= center.col + radius; c++) {
-                if (r === center.row && c === center.col) continue;
+        for (let currentRow = center.row - radius; currentRow <= center.row + radius; currentRow++) {
+            for (let currentCol = center.col - radius; currentCol <= center.col + radius; currentCol++) {
+                if (currentRow === center.row && currentCol === center.col) continue;
 
-                const distance = Math.abs(r - center.row) + Math.abs(c - center.col);
+                const distance = Math.abs(currentRow - center.row) + Math.abs(currentCol - center.col);
                 if (distance <= radius) {
-                    positions.push({ row: r, col: c });
+                    positions.push({ row: currentRow, col: currentCol });
                 }
             }
         }
 
-        return positions.sort((a, b) => {
-            const distA = Math.abs(a.row - center.row) + Math.abs(a.col - center.col);
-            const distB = Math.abs(b.row - center.row) + Math.abs(b.col - center.col);
-            return distA - distB;
+        return positions.sort((firstPosition, secondPosition) => {
+            const firstDistance = Math.abs(firstPosition.row - center.row) + Math.abs(firstPosition.col - center.col);
+            const secondDistance = Math.abs(secondPosition.row - center.row) + Math.abs(secondPosition.col - center.col);
+            return firstDistance - secondDistance;
         });
     }
 

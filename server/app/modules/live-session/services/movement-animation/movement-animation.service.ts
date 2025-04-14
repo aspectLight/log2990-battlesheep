@@ -1,3 +1,4 @@
+import { MOVEMENT_DELAY_MS } from '@app/modules/live-session/constants/movement.constants';
 import {
     MovementCompletedEvent,
     PlayerAttributesUpdatedEvent,
@@ -15,7 +16,6 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
 export class MovementAnimationService implements OnModuleInit {
-    private readonly movementDelayMs = 150;
     private readonly playerMoveTimers = new Map<string, NodeJS.Timeout>();
     private readonly playerPathCostsMap = new Map<string, PathStepCosts>();
     private readonly subscriberId = 'movement-animation-service';
@@ -34,21 +34,21 @@ export class MovementAnimationService implements OnModuleInit {
         const hasTimer = this.playerMoveTimers.has(timerKey);
         const hasPathCosts = this.playerPathCostsMap.has(timerKey);
 
-        if (hasTimer !== hasPathCosts) {
-            if (!hasTimer && hasPathCosts) {
-                this.playerPathCostsMap.delete(timerKey);
-            } else if (hasTimer && !hasPathCosts) {
-                const timer = this.playerMoveTimers.get(timerKey);
-                if (timer) {
-                    clearTimeout(timer);
-                }
-                this.playerMoveTimers.delete(timerKey);
-            }
+        if (hasTimer === hasPathCosts) {
+            return hasTimer;
+        }
 
+        if (!hasTimer && hasPathCosts) {
+            this.playerPathCostsMap.delete(timerKey);
             return false;
         }
 
-        return hasTimer;
+        const timer = this.playerMoveTimers.get(timerKey);
+        if (timer) {
+            clearTimeout(timer);
+        }
+        this.playerMoveTimers.delete(timerKey);
+        return false;
     }
 
     cancelExistingMovement(channelId: string, playerId: string): void {
@@ -63,7 +63,11 @@ export class MovementAnimationService implements OnModuleInit {
     }
 
     startMovementAnimation(channelId: string, playerId: string, path: GridCoordinate[], stepCosts: number[], initialSpeed: number): void {
-        if (!path || path.length < 2 || !stepCosts || stepCosts.length !== path.length - 1) {
+        if (!path || path.length < 2 || !stepCosts) {
+            return;
+        }
+
+        if (stepCosts.length !== path.length - 1) {
             return;
         }
 
@@ -197,7 +201,7 @@ export class MovementAnimationService implements OnModuleInit {
             return;
         }
 
-        const timer = setTimeout(() => this.processMovementStep(channelId, playerId, currentIndex + 1, newSpeed), this.movementDelayMs);
+        const timer = setTimeout(() => this.processMovementStep(channelId, playerId, currentIndex + 1, newSpeed), MOVEMENT_DELAY_MS);
         this.playerMoveTimers.set(timerKey, timer);
     }
 }

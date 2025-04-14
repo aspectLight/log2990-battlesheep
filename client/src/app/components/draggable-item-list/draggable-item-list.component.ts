@@ -12,15 +12,11 @@ import { ContainerService } from '@app/services/container/container.service';
     styleUrl: './draggable-item-list.component.scss',
 })
 export class DraggableItemListComponent {
-    readonly items: Signal<ContainerItem[]>;
+    readonly items: Signal<ContainerItem[]> = computed(() => this.containerService.items());
     readonly itemTracking = computed(() => ITEM_TRACKING);
     readonly hasItems = computed(() => this.itemCount() > 0);
 
     private readonly itemCount = computed(() => this.items().length);
 
     private readonly containerService = inject(ContainerService);
-
-    constructor() {
-        this.items = this.containerService.items;
-    }
 }

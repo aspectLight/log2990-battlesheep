@@ -4,6 +4,7 @@ import { Server, Socket } from 'socket.io';
 
 import { GameService } from '@app/modules/game/services/game.service';
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
+import { GameStartValidationResult } from '@app/modules/live-session/interfaces/validation-result.interface';
 import { GameLobby } from '@app/modules/live-session/models/lobby';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
@@ -41,18 +42,14 @@ export class SessionTransitionGateway {
         }
 
         const result = await this.validatePlayerCount(lobby);
-        if (!result.isValid) {
-            return { success: false, reason: result.reason };
-        }
-
-        return this.startGameTransition(roomId);
+        return !result.isValid ? { success: false, reason: result.reason } : this.startGameTransition(roomId);
     }
 
     private getLobby(roomId: string): GameLobby | null {
         return this.sessionRegistry.getSession(roomId) as GameLobby | null;
     }
 
-    private async validatePlayerCount(lobby: GameLobby): Promise<{ isValid: boolean; reason?: StartGameFailureReason }> {
+    private async validatePlayerCount(lobby: GameLobby): Promise<GameStartValidationResult> {
         const minPlayers = 2;
         const maxPlayers = await this.gameService.getGameMaxPlayer(lobby.gameTemplateId);
         const completedPlayers = countCompletedParticipants(lobby.players);

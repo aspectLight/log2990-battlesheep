@@ -30,10 +30,9 @@ export class DoorActionService {
 
     private getTileAt(position: GridCoordinate, terrain: TerrainTile[][]): TerrainTile | null {
         const { row, col } = position;
-        if (row < 0 || col < 0 || row >= terrain.length || !terrain[row] || col >= terrain[row].length) {
-            return null;
-        }
-        return terrain[row][col];
+        const isOutOfBounds = row < 0 || col < 0 || row >= terrain.length || !terrain[row] || col >= terrain[row].length;
+        return isOutOfBounds ? null : terrain[row][col];
+
     }
 
     private isValidDoorTile(tile: TerrainTile | null): boolean {

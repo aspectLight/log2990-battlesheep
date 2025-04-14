@@ -36,7 +36,7 @@ export class AvatarAvailabilityService implements OnDestroy {
     }
 
     isAvatarAvailable(avatar: Avatar | null): boolean {
-        if (avatar === null) {
+        if (!avatar) {
             return true;
         }
 

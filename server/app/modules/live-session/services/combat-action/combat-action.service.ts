@@ -9,16 +9,16 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus/ev
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { CombatActionType } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class CombatActionService {
     constructor(
-        @Inject(EventBusService) private readonly eventBus: EventBusService,
-        @Inject(CombatOrchestratorService) private readonly combatOrchestrator: CombatOrchestratorService,
-        @Inject(PlayerManager) private readonly playerManager: PlayerManager,
-        @Inject(CombatCalculationService) private readonly combatCalculation: CombatCalculationService,
-        @Inject(CombatManager) private readonly combatManager: CombatManager,
+        private readonly eventBus: EventBusService,
+        private readonly combatOrchestrator: CombatOrchestratorService,
+        private readonly playerManager: PlayerManager,
+        private readonly combatCalculation: CombatCalculationService,
+        private readonly combatManager: CombatManager,
     ) {}
 
     attack(channelId: string, attackerId: string, actionType: CombatActionType = CombatActionType.Manual): void {
@@ -86,11 +86,8 @@ export class CombatActionService {
         const attacker = this.playerManager.getPlayer(channelId, attackerId);
         const defender = this.playerManager.getPlayer(channelId, defenderId);
 
-        if (!attacker || !defender) {
-            return null;
-        }
-
-        return { combat, attacker, defender, defenderId };
+        const combatData = { combat, attacker, defender, defenderId };
+        return !attacker || !defender ? null : combatData;
     }
 
     private handleAttackResult(params: HandleAttackResultParams): void {
@@ -121,7 +118,9 @@ export class CombatActionService {
         });
 
         const player = this.playerManager.getPlayer(channelId, playerId);
-        if (!player) return;
+        if (!player) {
+            return;
+        }
 
         this.eventBus.emit(PlayerEventType.AttributeUpdated, {
             channelId,

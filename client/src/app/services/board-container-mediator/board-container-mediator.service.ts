@@ -93,6 +93,7 @@ export class BoardContainerMediator {
             const maxBones = BONE_REQUIREMENTS_BY_SIZE[boardConfig.gameSize][0].stock;
             return Math.max(0, maxBones - count);
         }
+
         if (type === ItemType.Flag) {
             return boardConfig.gameMode === GameMode.CaptureTheFlag ? Math.max(0, 2 - count) : 0;
         }

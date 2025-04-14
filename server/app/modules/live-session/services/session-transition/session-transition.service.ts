@@ -37,22 +37,12 @@ export class SessionTransitionService {
 
     async transitionToLiveSession(server: Server, roomId: string): Promise<TransitionResult> {
         const result = await tryCatch(this.executeTransition(server, roomId));
-
-        if (result.error) {
-            return { success: false };
-        }
-
-        return result.data;
+        return result.error ? { success: false } : result.data;
     }
 
     async cleanupAfterGameEnd(roomId: string): Promise<boolean> {
         const result = await tryCatch(this.executeCleanup(roomId));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     getSessionDto(session: LiveSession): LiveSessionDto {

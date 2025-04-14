@@ -14,14 +14,12 @@ import { MessageType } from '@app/types/chat.type';
 export class ChatMessageComponent {
     isCurrentUser = computed(() => {
         const message = this.message();
-        if (!isRegularMessage(message)) return false;
-        return message.senderId === this.chatPlayerContext.getCurrentPlayerId();
+        return isRegularMessage(message) ? message.senderId === this.chatPlayerContext.getCurrentPlayerId() : false;
     });
 
     senderName = computed(() => {
         const message = this.message();
-        if (!isRegularMessage(message)) return '';
-        return this.chatPlayerContext.getPlayerName(message.senderId);
+        return isRegularMessage(message) ? this.chatPlayerContext.getPlayerName(message.senderId) : '';
     });
 
     isSystemMessage = computed(() => isSystemMessage(this.message()));

@@ -16,18 +16,12 @@ export class DebugModeGateway {
 
     @SubscribeMessage(DebugModeEventType.ToggleDebugMode)
     async handleToggleDebugMode(
-        @ConnectedSocket() client: Socket,
+        @ConnectedSocket() _client: Socket,
         @MessageBody() data: DebugModeToggleRequestDto,
     ): Promise<DebugModeToggleResponseDto> {
         const { channelId, enabled } = data;
-
         const result = await safeAsync(async () => this.processToggleDebugMode(channelId, enabled));
-
-        if (result.error) {
-            return { success: false };
-        }
-
-        return result.data;
+        return result.error ? { success: false } : result.data;
     }
 
     private async processToggleDebugMode(channelId: string, enabled: boolean): Promise<DebugModeToggleResponseDto> {

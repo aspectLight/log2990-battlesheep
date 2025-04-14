@@ -41,11 +41,7 @@ export class PlayerMovementFacadeService {
 
         const result = tryCatchSync(() => this.executeMovePlayer(channelId, playerId, destination));
 
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     private executeMovePlayer(channelId: string, playerId: string, destination: GridCoordinate): boolean {

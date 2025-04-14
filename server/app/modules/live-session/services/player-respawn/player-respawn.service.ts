@@ -6,14 +6,14 @@ import { EventBusService } from '@app/modules/live-session/services/event-bus/ev
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PlayerRespawnService {
     constructor(
-        @Inject(PlayerManager) private readonly playerManager: PlayerManager,
-        @Inject(LiveSessionOrchestrator) private readonly sessionOrchestrator: LiveSessionOrchestrator,
-        @Inject(EventBusService) private readonly eventBus: EventBusService,
+        private readonly playerManager: PlayerManager,
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
+        private readonly eventBus: EventBusService,
     ) {}
 
     respawnPlayer(channelId: string, playerId: string): void {

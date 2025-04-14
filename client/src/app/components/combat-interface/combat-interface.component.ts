@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
     DAMAGE_FLASH_DURATION,
@@ -40,12 +40,12 @@ export class CombatInterfaceComponent {
     private readonly hasValidParticipants = computed(() => this.checkHasValidParticipants());
     private readonly inCombat = computed(() => this.combatState.inCombat());
 
-    constructor(
-        private readonly combatState: CombatStateService,
-        private readonly combatAction: CombatActionService,
-        private readonly combatSocket: CombatSocketService,
-        private readonly destroyRef: DestroyRef,
-    ) {
+    private readonly combatState = inject(CombatStateService);
+    private readonly combatAction = inject(CombatActionService);
+    private readonly combatSocket = inject(CombatSocketService);
+    private readonly destroyRef = inject(DestroyRef);
+
+    constructor() {
         this.setupDamageListener();
     }
 
@@ -83,9 +83,7 @@ export class CombatInterfaceComponent {
     getEvasionAttemptsLeft(): number {
         const state = this.combatState.combatState();
         const playerId = this.playerId();
-        if (!state || !playerId) return 0;
-
-        return state.evasionAttemptsLeft[playerId];
+        return !state || !playerId ? 0 : state.evasionAttemptsLeft[playerId];
     }
 
     private checkHasValidParticipants(): boolean {
@@ -96,16 +94,11 @@ export class CombatInterfaceComponent {
         if (!this.hasCombatParticipants()) return null;
 
         const currentPlayerId = this.playerId();
-        const attackerId = this.attacker()?.id;
         const defenderId = this.defender()?.id;
 
-        if (attackerId === currentPlayerId) {
-            return this.attacker();
-        } else if (defenderId === currentPlayerId) {
-            return this.defender();
-        }
+        const isDefender = defenderId === currentPlayerId;
 
-        return this.attacker();
+        return isDefender ? this.defender() : this.attacker();
     }
 
     private determineOpponent() {
@@ -115,13 +108,15 @@ export class CombatInterfaceComponent {
         const attackerId = this.attacker()?.id;
         const defenderId = this.defender()?.id;
 
-        if (attackerId !== currentPlayerId) {
+        if (attackerId !== currentPlayerId && defenderId !== currentPlayerId) {
             return this.attacker();
-        } else if (defenderId !== currentPlayerId) {
+        }
+
+        if (currentPlayerId === attackerId) {
             return this.defender();
         }
 
-        return this.defender();
+        return this.attacker();
     }
 
     private calculateVignetteOpacity(): number {

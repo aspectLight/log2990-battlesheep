@@ -56,10 +56,11 @@ export class GameplayActionButtonComponent implements OnDestroy {
     }
 
     getActionLabel(): string {
-        if (this.action().type === GameplayActionType.ToggleDoor) {
-            return this.isDoorOpen() ? DOOR_ACTION_LABELS.close : DOOR_ACTION_LABELS.open;
-        }
-        return ACTION_LABELS[this.action().type];
+        return this.action().type === GameplayActionType.ToggleDoor
+            ? this.isDoorOpen()
+                ? DOOR_ACTION_LABELS.close
+                : DOOR_ACTION_LABELS.open
+            : ACTION_LABELS[this.action().type];
     }
 
     getDisabledTooltip(): string {
