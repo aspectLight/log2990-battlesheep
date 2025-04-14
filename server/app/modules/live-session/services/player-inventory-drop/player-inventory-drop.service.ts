@@ -10,12 +10,11 @@ import { PlayerManager } from '@app/modules/live-session/services/player-manager
 import { BoardChangeOperation, WorldGridEventType } from '@common/dtos/board-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
 export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy {
     private readonly subscriberId = 'player-inventory-drop-service';
-    private readonly logger = new Logger(PlayerInventoryDropService.name);
 
     constructor(
         private readonly eventBus: EventBusService,
@@ -91,13 +90,14 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
         const terrain = session.worldMap.terrain;
         const objects = session.worldMap.objects;
         const startPosition = player.position;
+        const participants = session.participants;
 
         const inventory = [...player.inventory];
 
         player.inventory = [];
 
         for (const itemType of inventory) {
-            const validPosition = this.findValidPositionForItem(startPosition, terrain, objects);
+            const validPosition = this.findValidPositionForItem(startPosition, terrain, objects, participants);
 
             if (validPosition) {
                 this.addItemToWorld(channelId, itemType, validPosition, player.id);
@@ -105,14 +105,19 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
         }
     }
 
-    private findValidPositionForItem(startPosition: GridCoordinate, terrain: TerrainTile[][], objects: WorldObject[]): GridCoordinate | null {
-        if (this.isValidPositionForItem(startPosition, terrain, objects)) {
+    private findValidPositionForItem(
+        startPosition: GridCoordinate,
+        terrain: TerrainTile[][],
+        objects: WorldObject[],
+        participants: SessionParticipant[],
+    ): GridCoordinate | null {
+        if (this.isValidPositionForItem(startPosition, terrain, objects, participants)) {
             return startPosition;
         }
 
         for (let radius = 1; radius <= MAX_INVENTORY_DROP_SEARCH_RADIUS; radius++) {
             const validPositions = this.getPositionsInRadius(startPosition, radius).filter((pos) =>
-                this.isValidPositionForItem(pos, terrain, objects),
+                this.isValidPositionForItem(pos, terrain, objects, participants),
             );
 
             if (validPositions.length > 0) {
@@ -123,17 +128,23 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
         return null;
     }
 
-    private isValidPositionForItem(pos: GridCoordinate, terrain: TerrainTile[][], objects: WorldObject[]): boolean {
+    private isValidPositionForItem(
+        pos: GridCoordinate,
+        terrain: TerrainTile[][],
+        objects: WorldObject[],
+        participants: SessionParticipant[],
+    ): boolean {
         if (pos.row < 0 || pos.row >= terrain.length || pos.col < 0 || pos.col >= terrain[0].length) {
             return false;
         }
 
         const itemExists = objects.some((obj) => obj.position.row === pos.row && obj.position.col === pos.col);
-        if (itemExists) {
+        const playerExists = participants.some((participant) => participant.position.row === pos.row && participant.position.col === pos.col);
+        const tile = terrain[pos.row][pos.col];
+
+        if (itemExists || playerExists) {
             return false;
         }
-
-        const tile = terrain[pos.row][pos.col];
 
         if (tile.type === TileType.Wall) {
             return false;

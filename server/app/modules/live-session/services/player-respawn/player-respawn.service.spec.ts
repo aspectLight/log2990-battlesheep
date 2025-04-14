@@ -1,3 +1,4 @@
+import { RESPAWN_DELAY_MS } from '@app/modules/live-session/constants/player-respawn.constants';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
@@ -136,11 +137,15 @@ describe('PlayerRespawnService', () => {
 
         // Mock Math.random for predictable random positions
         jest.spyOn(Math, 'random').mockReturnValue(MOCK_RANDOM_VALUES.center);
+
+        // Setup fake timers for setTimeout
+        jest.useFakeTimers();
     });
 
     afterEach(() => {
         jest.clearAllMocks();
         jest.restoreAllMocks();
+        jest.useRealTimers();
     });
 
     it('should be defined', () => {
@@ -151,6 +156,9 @@ describe('PlayerRespawnService', () => {
         it('should respawn player to their spawn point', () => {
             // Act
             service.respawnPlayer(CHANNEL_ID, PLAYER_ID);
+
+            // Fast-forward timer to execute setTimeout callback
+            jest.advanceTimersByTime(RESPAWN_DELAY_MS);
 
             // Assert
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(CHANNEL_ID);
@@ -170,6 +178,7 @@ describe('PlayerRespawnService', () => {
 
             // Act
             service.respawnPlayer(CHANNEL_ID, PLAYER_ID);
+            jest.advanceTimersByTime(RESPAWN_DELAY_MS);
 
             // Assert
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(CHANNEL_ID);
@@ -183,6 +192,7 @@ describe('PlayerRespawnService', () => {
 
             // Act
             service.respawnPlayer(CHANNEL_ID, PLAYER_ID);
+            jest.advanceTimersByTime(RESPAWN_DELAY_MS);
 
             // Assert
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(CHANNEL_ID);

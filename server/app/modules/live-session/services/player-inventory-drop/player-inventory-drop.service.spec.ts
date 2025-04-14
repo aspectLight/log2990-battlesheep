@@ -425,6 +425,12 @@ fdescribe('PlayerInventoryDropService', () => {
             // Assert
             expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(findValidPositionSpy).toHaveBeenCalledTimes(2); // For both items in the inventory
+            expect(findValidPositionSpy).toHaveBeenCalledWith(
+                mockPlayer.position,
+                mockSession.worldMap.terrain,
+                mockSession.worldMap.objects,
+                mockSession.participants,
+            );
             expect(addItemToWorldSpy).toHaveBeenCalledTimes(2);
             expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Potion, validPosition, mockPlayerId);
             expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Bone, validPosition, mockPlayerId);
@@ -464,10 +470,10 @@ fdescribe('PlayerInventoryDropService', () => {
             const isValidPositionSpy = jest.spyOn(service as any, 'isValidPositionForItem').mockReturnValue(true);
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
+            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
 
             // Assert
-            expect(isValidPositionSpy).toHaveBeenCalledWith(startPos, mockSession.worldMap.terrain, []);
+            expect(isValidPositionSpy).toHaveBeenCalledWith(startPos, mockSession.worldMap.terrain, [], []);
             expect(result).toEqual(startPos);
         });
 
@@ -487,7 +493,7 @@ fdescribe('PlayerInventoryDropService', () => {
             const getPositionsInRadiusSpy = jest.spyOn(service as any, 'getPositionsInRadius').mockReturnValue([validPos]);
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
+            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(getPositionsInRadiusSpy).toHaveBeenCalledWith(startPos, 1);
@@ -515,7 +521,7 @@ fdescribe('PlayerInventoryDropService', () => {
             });
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
+            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(result).toEqual({ row: 2, col: 2 });
@@ -532,7 +538,7 @@ fdescribe('PlayerInventoryDropService', () => {
             jest.spyOn(service as any, 'getPositionsInRadius').mockReturnValue([]);
 
             // Act
-            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, []);
+            const result = (service as any).findValidPositionForItem(startPos, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(result).toBeNull();
@@ -546,7 +552,7 @@ fdescribe('PlayerInventoryDropService', () => {
             const terrain = mockSession.worldMap.terrain;
 
             // Act
-            const result = (service as any).isValidPositionForItem(outOfBoundsPos, terrain, []);
+            const result = (service as any).isValidPositionForItem(outOfBoundsPos, terrain, [], []);
 
             // Assert
             expect(result).toBe(false);
@@ -558,7 +564,24 @@ fdescribe('PlayerInventoryDropService', () => {
             const objects = [{ position: { row: 2, col: 2 }, type: ItemType.Potion }];
 
             // Act
-            const result = (service as any).isValidPositionForItem(position, mockSession.worldMap.terrain, objects);
+            const result = (service as any).isValidPositionForItem(position, mockSession.worldMap.terrain, objects, []);
+
+            // Assert
+            expect(result).toBe(false);
+        });
+
+        it('should return false if position has a player', () => {
+            // Arrange
+            const position = { row: 3, col: 3 };
+            const participants = [
+                {
+                    id: 'player1',
+                    position: { row: 3, col: 3 },
+                } as SessionParticipant,
+            ];
+
+            // Act
+            const result = (service as any).isValidPositionForItem(position, mockSession.worldMap.terrain, [], participants);
 
             // Assert
             expect(result).toBe(false);
@@ -569,7 +592,7 @@ fdescribe('PlayerInventoryDropService', () => {
             const wallPosition = { row: 7, col: 7 }; // This is a wall in our mock terrain
 
             // Act
-            const result = (service as any).isValidPositionForItem(wallPosition, mockSession.worldMap.terrain, []);
+            const result = (service as any).isValidPositionForItem(wallPosition, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(result).toBe(false);
@@ -580,7 +603,7 @@ fdescribe('PlayerInventoryDropService', () => {
             const closedDoorPosition = { row: 8, col: 8 }; // This is a closed door in our mock terrain
 
             // Act
-            const result = (service as any).isValidPositionForItem(closedDoorPosition, mockSession.worldMap.terrain, []);
+            const result = (service as any).isValidPositionForItem(closedDoorPosition, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(result).toBe(false);
@@ -591,18 +614,18 @@ fdescribe('PlayerInventoryDropService', () => {
             const openDoorPosition = { row: 8, col: 9 }; // This is an open door in our mock terrain
 
             // Act
-            const result = (service as any).isValidPositionForItem(openDoorPosition, mockSession.worldMap.terrain, []);
+            const result = (service as any).isValidPositionForItem(openDoorPosition, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(result).toBe(true);
         });
 
-        it('should return true for floor tiles with no items', () => {
+        it('should return true for floor tiles with no items or players', () => {
             // Arrange
             const floorPosition = { row: 3, col: 3 }; // Regular floor in our mock terrain
 
             // Act
-            const result = (service as any).isValidPositionForItem(floorPosition, mockSession.worldMap.terrain, []);
+            const result = (service as any).isValidPositionForItem(floorPosition, mockSession.worldMap.terrain, [], []);
 
             // Assert
             expect(result).toBe(true);
