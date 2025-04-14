@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, WritableSignal, computed, signal } from '@angular/core';
+import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
 import { AVATARS, AVATAR_DISPLAY_NAMES, AVATAR_LORE } from '@app/constants/character-config.constants';
 import { AVATAR_SELECTION_UI } from '@app/constants/character-ui.constants';
 import { AVATAR_IMAGES_PATHS } from '@app/constants/images.constants';
@@ -37,12 +37,11 @@ export class AvatarSelectionComponent {
 
     private readonly isSelectableWhenAvailable = computed(() => !this.isDisabled() && !this.isCurrentAvatarSelected());
     private readonly currentIndexSignal: WritableSignal<number> = signal(0);
+    private readonly lobbyFacade = inject(LobbyFacadeService);
+    private readonly characterBuilderService = inject(CharacterBuilderService);
+    private readonly avatarAvailability = inject(AvatarAvailabilityService);
 
-    constructor(
-        private readonly lobbyFacade: LobbyFacadeService,
-        private readonly characterBuilderService: CharacterBuilderService,
-        private readonly avatarAvailability: AvatarAvailabilityService,
-    ) {
+    constructor() {
         this.initializeSelectedAvatar();
     }
 

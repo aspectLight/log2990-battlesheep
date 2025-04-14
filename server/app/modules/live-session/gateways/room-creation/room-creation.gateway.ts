@@ -47,7 +47,7 @@ export class RoomCreationGateway {
     }
 
     @SubscribeMessage(WaitingRoomEvent.VerifyAccessCode)
-    handleVerifyAccessCode(@ConnectedSocket() _: Socket, @MessageBody() data: VerifyAccessCodeRequestDto): VerifyAccessCodeResponseDto {
+    handleVerifyAccessCode(@ConnectedSocket() _client: Socket, @MessageBody() data: VerifyAccessCodeRequestDto): VerifyAccessCodeResponseDto {
         const lobby = this.sessionRegistry.getSession(data.accessCode) as GameLobby | null;
         const validationResult = RoomCreationValidator.validateAccessCode(lobby);
 
@@ -102,8 +102,12 @@ export class RoomCreationGateway {
     }
 
     private getResponseReason(isLocked: boolean, isFull: boolean): RoomFailureReason | undefined {
-        if (isLocked) return RoomFailureReason.RoomLocked;
-        if (isFull) return RoomFailureReason.RoomFull;
+        if (isLocked) {
+            return RoomFailureReason.RoomLocked;
+        }
+        if (isFull) {
+            return RoomFailureReason.RoomFull;
+        }
         return undefined;
     }
 

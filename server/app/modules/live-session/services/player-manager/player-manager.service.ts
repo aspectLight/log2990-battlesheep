@@ -160,11 +160,7 @@ export class PlayerManager {
 
         const player = this.findParticipant(session, playerId);
 
-        if (!player) {
-            return null;
-        }
-
-        return player;
+        return player ?? null;
     }
 
     private findParticipant(session: LiveSession, playerId: string): SessionParticipant | undefined {

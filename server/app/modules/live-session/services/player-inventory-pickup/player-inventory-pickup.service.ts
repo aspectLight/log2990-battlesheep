@@ -7,6 +7,7 @@ import {
     PlayerPositionUpdatedEvent,
 } from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, WorldGridEventType } from '@app/modules/live-session/events/event-types';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { SwapInventoryItemParams } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
@@ -16,55 +17,92 @@ import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live
 import { BoardChangeOperation } from '@common/dtos/board-event.dto';
 import { PlayerInventoryChoiceResponseDto } from '@common/dtos/player-event.dto';
 import { ItemType } from '@common/enums/item.enum';
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
-export class PlayerItemPickupService {
+export class PlayerItemPickupService implements OnModuleInit, OnModuleDestroy {
     private readonly subscriberId = 'player-item-pickup-service';
+    private readonly eventSubscriptions = new Set<EventSubscription>();
 
     constructor(
         private readonly sessionOrchestrator: LiveSessionOrchestrator,
         private readonly eventBus: EventBusService,
-    ) {
+    ) {}
+
+    onModuleInit(): void {
         this.setupEventListeners();
+    }
+
+    onModuleDestroy(): void {
+        this.cleanupEventListeners();
     }
 
     handlePlayerInventoryChoice(data: PlayerInventoryChoiceEvent): PlayerInventoryChoiceResponseDto {
         const { channelId, playerId, itemToDiscard, position } = data;
-        let success = false;
-        let updatedItems: ItemType[] = [];
 
         const sessionData = this.getSessionAndPlayerData(channelId, playerId);
         if (!sessionData) {
-            return { channelId, playerId, updatedItems, success };
+            return this.createFailureResponse(channelId, playerId);
         }
 
         const { session, player } = sessionData;
-        updatedItems = [...player.inventory];
-        const itemsAtPosition = this.getItemsAtPosition(session.worldMap.objects, position);
-
-        if (itemsAtPosition.length === 0) {
-            return { channelId, playerId, updatedItems, success };
+        const itemOnTile = this.getItemAtPosition(session.worldMap.objects, position);
+        if (!itemOnTile) {
+            return this.createFailureResponse(channelId, playerId, player.inventory);
         }
 
-        const itemOnTile = itemsAtPosition[0];
-        if (itemOnTile.type === itemToDiscard) {
-            return { channelId, playerId, updatedItems: player.inventory, success: true };
+        if (this.isSameItemType(itemOnTile.type, itemToDiscard)) {
+            return this.createSuccessResponse(channelId, playerId, player.inventory);
         }
 
-        success = this.swapInventoryItem({
+        const success = this.performInventorySwap(channelId, player, itemOnTile, itemToDiscard, position);
+
+        return success
+            ? this.createSuccessResponse(channelId, playerId, player.inventory)
+            : this.createFailureResponse(channelId, playerId, player.inventory);
+    }
+
+    private getItemAtPosition(objects: WorldObject[], position: GridCoordinate): WorldObject | null {
+        const itemsAtPosition = this.getItemsAtPosition(objects, position);
+        return itemsAtPosition.length > 0 ? itemsAtPosition[0] : null;
+    }
+
+    private isSameItemType(itemTypeA: ItemType, itemTypeB: ItemType): boolean {
+        return itemTypeA === itemTypeB;
+    }
+
+    private performInventorySwap(
+        channelId: string,
+        player: SessionParticipant,
+        itemToPickup: WorldObject,
+        itemToDiscard: ItemType,
+        position: GridCoordinate,
+    ): boolean {
+        return this.swapInventoryItem({
             channelId,
             player,
-            itemToPickup: itemOnTile,
+            itemToPickup,
             itemToDiscard,
             position,
         });
+    }
 
-        if (success) {
-            updatedItems = [...player.inventory];
-        }
+    private createSuccessResponse(channelId: string, playerId: string, inventory: ItemType[]): PlayerInventoryChoiceResponseDto {
+        return {
+            channelId,
+            playerId,
+            updatedItems: [...inventory],
+            success: true,
+        };
+    }
 
-        return { channelId, playerId, updatedItems, success };
+    private createFailureResponse(channelId: string, playerId: string, inventory: ItemType[] = []): PlayerInventoryChoiceResponseDto {
+        return {
+            channelId,
+            playerId,
+            updatedItems: [...inventory],
+            success: false,
+        };
     }
 
     private checkForItemPickup(channelId: string, playerId: string, position: GridCoordinate): boolean {
@@ -80,20 +118,21 @@ export class PlayerItemPickupService {
 
         const itemsAtPosition = this.getPickableItemsAtPosition(session.worldMap.objects, position);
         if (itemsAtPosition.length === 0) {
-            return false;
+        return false;
         }
 
         return this.processItemPickup(channelId, player, itemsAtPosition[0]);
     }
 
     private setupEventListeners(): void {
-        this.eventBus.on(
-            PlayerEventType.PositionUpdated,
-            (data: PlayerPositionUpdatedEvent) => {
-                this.handlePositionUpdate(data);
-            },
-            this.subscriberId,
-        );
+        const positionUpdatedSub = this.eventBus.on(PlayerEventType.PositionUpdated, this.handlePositionUpdate.bind(this), this.subscriberId);
+        this.eventSubscriptions.add(positionUpdatedSub);
+    }
+
+    private cleanupEventListeners(): void {
+        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+        this.eventSubscriptions.clear();
+        this.eventBus.unsubscribeAll(this.subscriberId);
     }
 
     private handlePositionUpdate(data: PlayerPositionUpdatedEvent): void {
@@ -117,7 +156,17 @@ export class PlayerItemPickupService {
 
         if (isInventoryFull) {
             this.requestInventoryChoice(channelId, player, itemToPickup);
-            return true;
+            return false;
+        }
+
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
+            return false;
+        }
+
+        const itemIndex = this.findItemIndex(session.worldMap.objects, itemToPickup);
+        if (itemIndex === -1) {
+            return false;
         }
 
         player.inventory.push(itemToPickup.type);

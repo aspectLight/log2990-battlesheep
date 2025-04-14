@@ -1,11 +1,11 @@
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
 import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
+import { PlayerAbandonmentParams } from '@app/modules/live-session/interfaces/combat.interfaces';
 import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
-
-import { AbandonmentPlayer, ClientMapping, JoinRoomData } from '@app/modules/live-session/interfaces/player.interfaces';
+import { AbandonmentPlayer, ClientMapping, JoinRoomData, SessionParticipant } from '@app/modules/live-session/interfaces/player.interfaces';
 import { CombatLifecycleService } from '@app/modules/live-session/services/combat-lifecycle/combat-lifecycle.service';
 import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
@@ -25,8 +25,8 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
     constructor(
         private readonly playerAbandonmentService: PlayerAbandonmentService,
         private readonly eventBus: EventBusService,
-        @Inject(CombatOrchestratorService) private readonly combatOrchestrator: CombatOrchestratorService,
-        @Inject(CombatLifecycleService) private readonly combatLifecycleService: CombatLifecycleService,
+        private readonly combatOrchestrator: CombatOrchestratorService,
+        private readonly combatLifecycleService: CombatLifecycleService,
     ) {}
 
     onModuleInit(): void {
@@ -80,36 +80,44 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
         this.cleanupPlayerMappings(client.id, playerId);
     }
 
-    private handlePlayerAbandonedEvent(event: { playerId: string; channelId: string }): void {
-        this.handleCombatAbandonment(event);
+    private handlePlayerAbandonedEvent(event: SessionParticipant): void {
+        const { channelId, playerId } = event;
+        const combat = this.combatOrchestrator.getPlayerCombat(channelId, playerId);
+
+        if (combat) {
+            const abandonmentParams: PlayerAbandonmentParams = {
+                channelId,
+                attackerId: combat.attackerId,
+                defenderId: combat.defenderId,
+                abandoningPlayerId: playerId,
+            };
+            this.handleCombatAbandonment(abandonmentParams);
+        }
+
         const abandonmentContext = this.getAbandonmentContext(event);
         if (abandonmentContext) {
             this.broadcastAbandonmentUpdate(abandonmentContext);
         }
     }
 
-    private handleCombatAbandonment(event: { channelId: string; playerId: string }): void {
-        const { channelId, playerId } = event;
-
-        const combat = this.combatOrchestrator.getPlayerCombat(channelId, playerId);
-        if (!combat) {
-            return;
-        }
-
-        const { attackerId, defenderId } = combat;
-
-        this.combatLifecycleService.handlePlayerAbandonment(channelId, attackerId, defenderId, playerId);
+    private handleCombatAbandonment(params: PlayerAbandonmentParams): void {
+        const { channelId, attackerId, defenderId, abandoningPlayerId } = params;
+        this.combatLifecycleService.handlePlayerAbandonment(channelId, attackerId, defenderId, abandoningPlayerId);
     }
 
-    private getAbandonmentContext(event: { playerId: string; channelId: string }): AbandonmentPlayer | null {
+    private getAbandonmentContext(event: SessionParticipant): AbandonmentPlayer | null {
         const player = this.playerAbandonmentService.getAbandonedPlayer(event.channelId, event.playerId);
-        if (!player) return null;
+        if (!player) {
+            return null;
+        }
 
-        return {
+        const abandonmentContext: AbandonmentPlayer = {
             channelId: event.channelId,
             playerId: event.playerId,
             hasAbandoned: player.hasAbandoned,
         };
+
+        return player ? abandonmentContext : null;
     }
 
     private broadcastAbandonmentUpdate(attributes: AbandonmentPlayer): void {

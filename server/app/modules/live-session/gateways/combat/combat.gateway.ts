@@ -37,7 +37,7 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
     ) {}
 
     @SubscribeMessage(CombatSocketEvent.Action)
-    handleCombatAction(@ConnectedSocket() client: Socket, @MessageBody() data: CombatActionRequestDto): void {
+    handleCombatAction(@ConnectedSocket() _client: Socket, @MessageBody() data: CombatActionRequestDto): void {
         const { action, channelId, playerId } = data;
 
         if (action === CombatAction.Attack) {

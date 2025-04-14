@@ -93,22 +93,19 @@ export class CombatCalculationService {
 
     private calculateTerrainEffect(player: SessionParticipant, channelId: string, attribute: Attribute): number {
         const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session?.worldMap) return 0;
-
-        const tile = this.gridPositionService.getTileAt(player.position, session.worldMap.terrain);
-
-        if (tile && tile.type === TileType.Ice && (attribute === Attribute.Attack || attribute === Attribute.Defense)) {
-            return ICE_TILE_PENALTY;
+        if (!session?.worldMap) {
+            return 0;
         }
 
-        return 0;
+        const tile = this.gridPositionService.getTileAt(player.position, session.worldMap.terrain);
+        const isIceTile = tile && tile.type === TileType.Ice;
+        const isAttackOrDefense = attribute === Attribute.Attack || attribute === Attribute.Defense;
+
+        return isIceTile && isAttackOrDefense ? ICE_TILE_PENALTY : 0;
     }
 
     private getDiceSidesForAttribute(attribute: Attribute): number {
-        if (attribute === Attribute.Attack || attribute === Attribute.Defense) {
-            return ENHANCED_DICE_SIDES;
-        }
-        return DEFAULT_DICE_SIDES;
+        return attribute === Attribute.Attack || attribute === Attribute.Defense ? ENHANCED_DICE_SIDES : DEFAULT_DICE_SIDES;
     }
 
     private rollDiceWithDebugCheck(sides: number, attribute: Attribute, channelId: string): DiceRollResult {

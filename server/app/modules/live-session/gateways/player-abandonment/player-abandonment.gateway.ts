@@ -60,13 +60,18 @@ export class PlayerAbandonmentGateway implements OnModuleInit, OnModuleDestroy {
 
     private getPlayerAbandonmentData(channelId: string, playerId: string): AbandonmentPlayer | null {
         const player = this.playerAbandonmentService.getAbandonedPlayer(channelId, playerId);
-        if (!player) return null;
 
-        return {
+        if (!player) {
+            return null;
+        }
+
+        const abandonmentPlayer: AbandonmentPlayer = {
             channelId,
             playerId,
             hasAbandoned: player.hasAbandoned,
         };
+
+        return player ? abandonmentPlayer : null;
     }
 
     private cleanupEventListeners(): void {

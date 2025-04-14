@@ -15,9 +15,11 @@
             </div>
         </div>
         <p class="description">{{ cardDescription() }}</p>
+        @if (isAdmin()) {
         <div class="date">
             <span class="material-icons" aria-hidden="true">calendar_today</span>
             {{ cardDate() | date: 'dd MMM yyyy, HH:mm' }}
         </div>
+        }
     </div>
 </div>

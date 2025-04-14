@@ -79,11 +79,9 @@ export class CharacterCreationService implements OnDestroy {
 
         const params = this.characterConfirmation.getCharacterCreationParams(socketId);
 
-        if (this.userRoleService.isCreator()) {
-            return this.roomCreation.createRoomWithCharacter();
-        }
-
-        return this.completeCharacterCreation(params).pipe(map(() => true));
+        return this.userRoleService.isCreator()
+            ? this.roomCreation.createRoomWithCharacter()
+            : this.completeCharacterCreation(params).pipe(map(() => true));
     }
 
     setRoomStatus(status: RoomStatusType | null): void {

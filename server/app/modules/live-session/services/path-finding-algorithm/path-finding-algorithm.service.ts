@@ -1,3 +1,4 @@
+import { CARDINAL_DIRECTIONS } from '@app/modules/live-session/constants/grid.constants';
 import {
     DijkstraInitParams,
     NeighborCostUpdateParams,
@@ -165,12 +166,7 @@ export class PathFindingAlgorithmService {
     }
 
     private getDirections(): GridCoordinate[] {
-        return [
-            { row: -1, col: 0 },
-            { row: 0, col: 1 },
-            { row: 1, col: 0 },
-            { row: 0, col: -1 },
-        ];
+        return CARDINAL_DIRECTIONS;
     }
 
     private exploreNeighbors(params: NeighborExplorationParams): void {

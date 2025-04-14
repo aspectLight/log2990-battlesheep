@@ -3,7 +3,7 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { ItemType } from '@common/enums/item.enum';
-import { WorldMapContext } from './game-structure.interfaces';
+import { ParticipantData, WorldMapContext } from './game-structure.interfaces';
 import {
     CoordinatePair,
     CostData,
@@ -17,6 +17,11 @@ import {
     TerrainContextData,
     WorldMapData,
 } from './path-coordination.interfaces';
+
+export interface InventoryDropContext extends WorldMapContext, ParticipantData {
+    startPosition: GridCoordinate;
+    playerId: string;
+}
 
 export interface AvailableAction {
     type: GameplayActionType;

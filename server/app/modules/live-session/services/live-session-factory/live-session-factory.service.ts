@@ -28,12 +28,7 @@ export class LiveSessionFactory {
 
     async createLiveSession(params: SessionCreationParams): Promise<LiveSession | null> {
         const result = await tryCatch(this.executeCreateLiveSession(params));
-
-        if (result.error) {
-            return null;
-        }
-
-        return result.data;
+        return result.error ? null : result.data;
     }
 
     private async executeCreateLiveSession(params: SessionCreationParams): Promise<LiveSession | null> {

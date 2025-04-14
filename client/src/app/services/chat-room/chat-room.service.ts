@@ -79,15 +79,15 @@ export class ChatRoomService {
 
     private createChatMessageRequestDto(content: string): ChatMessageRequestDto | null {
         const channelId = this.chatPlayerContext.getChannelId();
-        if (!channelId) return null;
-
-        return {
-            channelId,
-            chatMessage: {
-                id: `${Date.now()}-${Math.random().toString(MESSAGE_ID_CONFIG.radix).substring(2, MESSAGE_ID_CONFIG.length)}`,
-                content,
-                timestamp: new Date(),
-            },
-        };
+        return !channelId
+            ? null
+            : {
+                  channelId,
+                  chatMessage: {
+                      id: `${Date.now()}-${Math.random().toString(MESSAGE_ID_CONFIG.radix).substring(2, MESSAGE_ID_CONFIG.length)}`,
+                      content,
+                      timestamp: new Date(),
+                  },
+              };
     }
 }

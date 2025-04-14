@@ -101,11 +101,6 @@ describe('CombatFactory', () => {
                 return null;
             });
 
-            // Mock the randomness in determineFirstAttacker to ensure predictable results
-            jest.spyOn(service as any, 'rollDice')
-                .mockReturnValueOnce(6) // Attacker roll
-                .mockReturnValueOnce(3); // Defender roll
-
             // Act
             const result = service.createCombat(ATTACKER_ID, DEFENDER_ID, CHANNEL_ID);
 
@@ -119,8 +114,8 @@ describe('CombatFactory', () => {
             expect(result.evasionAttemptsLeft[ATTACKER_ID]).toBe(MAX_EVASION_ATTEMPTS);
             expect(result.evasionAttemptsLeft[DEFENDER_ID]).toBe(MAX_EVASION_ATTEMPTS);
 
-            // Check combat turn
-            expect(result.combatTurn.currentAttackerId).toBe(ATTACKER_ID); // Since attacker roll > defender roll
+            // Check combat turn - attacker should go first due to higher speed (8 > 6)
+            expect(result.combatTurn.currentAttackerId).toBe(ATTACKER_ID);
             expect(result.combatTurn.turnDuration).toBe(DEFAULT_TURN_DURATION);
             expect(result.combatTurn.turnTimeRemaining).toBe(DEFAULT_TURN_DURATION - 1);
         });
@@ -157,18 +152,22 @@ describe('CombatFactory', () => {
             expect(playerManagerMock.getPlayer).toHaveBeenCalledWith(CHANNEL_ID, DEFENDER_ID);
         });
 
-        it('should set defender as first attacker when defender roll is higher', () => {
+        it('should set defender as first attacker when defender has higher speed', () => {
             // Arrange
+            // Create a modified defender with higher speed
+            const fasterDefender = {
+                ...mockDefender,
+                attributes: {
+                    ...mockDefender.attributes,
+                    [Attribute.Speed]: 10, // Higher than attacker's speed of 8
+                },
+            };
+
             playerManagerMock.getPlayer.mockImplementation((channelId, playerId) => {
                 if (playerId === ATTACKER_ID) return mockAttacker;
-                if (playerId === DEFENDER_ID) return mockDefender;
+                if (playerId === DEFENDER_ID) return fasterDefender;
                 return null;
             });
-
-            // Mock defender winning the roll
-            jest.spyOn(service as any, 'rollDice')
-                .mockReturnValueOnce(2) // Attacker roll
-                .mockReturnValueOnce(5); // Defender roll
 
             // Act
             const result = service.createCombat(ATTACKER_ID, DEFENDER_ID, CHANNEL_ID);
@@ -180,11 +179,8 @@ describe('CombatFactory', () => {
     });
 
     describe('determineFirstAttacker', () => {
-        it('should select attacker when attacker roll is higher', () => {
-            // Arrange
-            jest.spyOn(service as any, 'rollDice')
-                .mockReturnValueOnce(6) // Attacker roll
-                .mockReturnValueOnce(3); // Defender roll
+        it('should select attacker when attacker has higher speed', () => {
+            // Arrange - Using default mock participants where attacker has speed 8 and defender has speed 6
 
             // Act
             const result = (service as any).determineFirstAttacker(mockAttacker, mockDefender);
@@ -193,27 +189,35 @@ describe('CombatFactory', () => {
             expect(result).toBe(ATTACKER_ID);
         });
 
-        it('should select defender when defender roll is higher', () => {
+        it('should select defender when defender has higher speed', () => {
             // Arrange
-            jest.spyOn(service as any, 'rollDice')
-                .mockReturnValueOnce(2) // Attacker roll
-                .mockReturnValueOnce(5); // Defender roll
+            const fasterDefender = {
+                ...mockDefender,
+                attributes: {
+                    ...mockDefender.attributes,
+                    [Attribute.Speed]: 10, // Higher than attacker's speed of 8
+                },
+            };
 
             // Act
-            const result = (service as any).determineFirstAttacker(mockAttacker, mockDefender);
+            const result = (service as any).determineFirstAttacker(mockAttacker, fasterDefender);
 
             // Assert
             expect(result).toBe(DEFENDER_ID);
         });
 
-        it('should select attacker when rolls are equal', () => {
+        it('should select attacker when speeds are equal', () => {
             // Arrange
-            jest.spyOn(service as any, 'rollDice')
-                .mockReturnValueOnce(4) // Attacker roll
-                .mockReturnValueOnce(4); // Defender roll - equal
+            const defenderWithEqualSpeed = {
+                ...mockDefender,
+                attributes: {
+                    ...mockDefender.attributes,
+                    [Attribute.Speed]: mockAttacker.attributes[Attribute.Speed], // Equal speeds
+                },
+            };
 
             // Act
-            const result = (service as any).determineFirstAttacker(mockAttacker, mockDefender);
+            const result = (service as any).determineFirstAttacker(mockAttacker, defenderWithEqualSpeed);
 
             // Assert
             expect(result).toBe(ATTACKER_ID); // Attacker wins on tie (>= check)

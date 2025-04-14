@@ -6,6 +6,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MAX_INVENTORY_SIZE, NON_PICKABLE_ITEM_TYPES } from '@app/modules/live-session/constants/item-pickup.constants';
 import { PlayerInventoryChoiceEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, WorldGridEventType } from '@app/modules/live-session/events/event-types';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { WorldObject } from '@app/modules/live-session/models/world-map.model';
@@ -27,7 +28,7 @@ fdescribe('PlayerItemPickupService', () => {
     const mockPlayerId = 'player123';
     const mockPosition = { row: 5, col: 5 };
     const mockItemType = ItemType.Potion;
-    const mockSubscription = { unsubscribe: jest.fn() };
+    const mockSubscription: EventSubscription = { unsubscribe: jest.fn() };
 
     // Mock session and player
     const mockPlayer: Partial<SessionParticipant> = {
@@ -95,16 +96,67 @@ fdescribe('PlayerItemPickupService', () => {
         sessionOrchestrator = module.get<LiveSessionOrchestrator>(LiveSessionOrchestrator);
     });
 
-    describe('initialization', () => {
-        it('should subscribe to position updated events on construction', () => {
+    describe('lifecycle methods', () => {
+        it('should call setupEventListeners when onModuleInit is called', () => {
+            // Arrange
+            const setupEventListenersSpy = jest.spyOn(service as any, 'setupEventListeners').mockImplementation(() => {});
+
+            // Act
+            service.onModuleInit();
+
             // Assert
-            expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function), 'player-item-pickup-service');
+            expect(setupEventListenersSpy).toHaveBeenCalled();
         });
 
-        it('should set up event listeners and pass the event handling function', () => {
+        it('should call cleanupEventListeners when onModuleDestroy is called', () => {
+            // Arrange
+            const cleanupEventListenersSpy = jest.spyOn(service as any, 'cleanupEventListeners').mockImplementation(() => {});
+
+            // Act
+            service.onModuleDestroy();
+
+            // Assert
+            expect(cleanupEventListenersSpy).toHaveBeenCalled();
+        });
+    });
+
+    describe('initialization', () => {
+        it('should set up event listeners and store subscriptions', () => {
             // Arrange
             jest.clearAllMocks();
-            const handlePositionUpdateSpy = jest.spyOn(service as any, 'handlePositionUpdate');
+            const eventSubscriptions = new Set<EventSubscription>();
+            (service as any).eventSubscriptions = eventSubscriptions;
+            const addSpy = jest.spyOn(eventSubscriptions, 'add');
+
+            // Act
+            (service as any).setupEventListeners();
+
+            // Assert
+            expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function), 'player-item-pickup-service');
+            expect(addSpy).toHaveBeenCalledWith(mockSubscription);
+        });
+
+        it('should properly clean up event listeners', () => {
+            // Arrange
+            const unsubscribeSpy = jest.fn();
+            const mockSub1: EventSubscription = { unsubscribe: unsubscribeSpy };
+            const mockSub2: EventSubscription = { unsubscribe: unsubscribeSpy };
+            const eventSubscriptions = new Set<EventSubscription>([mockSub1, mockSub2]);
+            (service as any).eventSubscriptions = eventSubscriptions;
+            const clearSpy = jest.spyOn(eventSubscriptions, 'clear');
+
+            // Act
+            (service as any).cleanupEventListeners();
+
+            // Assert
+            expect(unsubscribeSpy).toHaveBeenCalledTimes(2);
+            expect(clearSpy).toHaveBeenCalled();
+            expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('player-item-pickup-service');
+        });
+
+        it('should handle position update events', () => {
+            // Arrange
+            const checkForItemPickupSpy = jest.spyOn(service as any, 'checkForItemPickup').mockReturnValue(true);
             const mockPositionEvent: PlayerPositionUpdatedEvent = {
                 type: PlayerEventType.PositionUpdated,
                 channelId: mockChannelId,
@@ -113,21 +165,11 @@ fdescribe('PlayerItemPickupService', () => {
                 updateType: 'MOVEMENT' as any,
             };
 
-            // Mock the on method to capture and call the callback function
-            jest.spyOn(eventBus, 'on').mockImplementation((eventType, callback) => {
-                if (eventType === PlayerEventType.PositionUpdated) {
-                    // Call the callback to simulate an event
-                    callback(mockPositionEvent);
-                }
-                return mockSubscription;
-            });
-
             // Act
-            (service as any).setupEventListeners();
+            (service as any).handlePositionUpdate(mockPositionEvent);
 
             // Assert
-            expect(eventBus.on).toHaveBeenCalled();
-            expect(handlePositionUpdateSpy).toHaveBeenCalledWith(mockPositionEvent);
+            expect(checkForItemPickupSpy).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockPosition);
         });
     });
 
@@ -339,21 +381,26 @@ fdescribe('PlayerItemPickupService', () => {
                 expect(result).toBe(false);
             });
 
-            it('should process pickup when pickable item found at position', () => {
+            it('should process pickup and return result when pickable item found at position', () => {
                 // Arrange
                 const sessionWithItems = {
                     participants: [mockPlayer],
                     worldMap: { objects: [mockWorldObject] },
                 };
                 jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(sessionWithItems as any);
-                const processItemPickupSpy = jest.spyOn(service as any, 'processItemPickup').mockReturnValue(true);
+                const processItemPickupSpy = jest.spyOn(service as any, 'processItemPickup').mockReturnValue(false);
 
                 // Act
                 const result = (service as any).checkForItemPickup(mockChannelId, mockPlayerId, mockPosition);
 
                 // Assert
-                expect(result).toBe(true);
+                expect(result).toBe(false);
                 expect(processItemPickupSpy).toHaveBeenCalledWith(mockChannelId, mockPlayer, mockWorldObject);
+
+                // Reset the mock to return true and test again
+                processItemPickupSpy.mockReturnValue(true);
+                const secondResult = (service as any).checkForItemPickup(mockChannelId, mockPlayerId, mockPosition);
+                expect(secondResult).toBe(true);
             });
         });
 
@@ -429,7 +476,7 @@ fdescribe('PlayerItemPickupService', () => {
         });
 
         describe('processItemPickup', () => {
-            it('should request inventory choice when inventory is full', () => {
+            it('should request inventory choice and return false when inventory is full', () => {
                 // Arrange
                 const fullInventoryPlayer = {
                     ...mockPlayer,
@@ -441,13 +488,51 @@ fdescribe('PlayerItemPickupService', () => {
                 const result = (service as any).processItemPickup(mockChannelId, fullInventoryPlayer, mockWorldObject);
 
                 // Assert
-                expect(result).toBe(true);
+                expect(result).toBe(false);
                 expect(requestInventoryChoiceSpy).toHaveBeenCalledWith(mockChannelId, fullInventoryPlayer, mockWorldObject);
             });
 
-            it('should add item to inventory and remove from world when inventory not full', () => {
+            it('should return false when session is not found', () => {
                 // Arrange
                 const playerWithRoom = { ...mockPlayer, inventory: [] };
+                jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
+
+                // Act
+                const result = (service as any).processItemPickup(mockChannelId, playerWithRoom, mockWorldObject);
+
+                // Assert
+                expect(result).toBe(false);
+                expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
+            });
+
+            it('should return false when item is not found in world', () => {
+                // Arrange
+                const playerWithRoom = { ...mockPlayer, inventory: [] };
+                const mockSessionData = {
+                    worldMap: {
+                        objects: [],
+                    },
+                };
+                jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSessionData as any);
+                jest.spyOn(service as any, 'findItemIndex').mockReturnValue(-1);
+
+                // Act
+                const result = (service as any).processItemPickup(mockChannelId, playerWithRoom, mockWorldObject);
+
+                // Assert
+                expect(result).toBe(false);
+            });
+
+            it('should add item to inventory, remove from world, and return true when successful', () => {
+                // Arrange
+                const playerWithRoom = { ...mockPlayer, inventory: [] };
+                const mockSessionData = {
+                    worldMap: {
+                        objects: [mockWorldObject],
+                    },
+                };
+                jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSessionData as any);
+                jest.spyOn(service as any, 'findItemIndex').mockReturnValue(0);
                 const removeItemFromWorldSpy = jest.spyOn(service as any, 'removeItemFromWorld').mockImplementation(() => {});
                 const emitItemPickupEventSpy = jest.spyOn(service as any, 'emitItemPickupEvent').mockImplementation(() => {});
 

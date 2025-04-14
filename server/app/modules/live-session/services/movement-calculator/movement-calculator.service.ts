@@ -8,6 +8,7 @@ import {
 } from '@app/modules/live-session/interfaces/movement.interface';
 import { PathCost } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
+import { TerrainTile } from '@app/modules/live-session/models/world-map.model';
 import { GridPositionService } from '@app/modules/live-session/services/grid-position/grid-position.service';
 import { PathFindingAlgorithmService } from '@app/modules/live-session/services/path-finding-algorithm/path-finding-algorithm.service';
 import { Injectable } from '@nestjs/common';
@@ -121,39 +122,55 @@ export class MovementCalculatorService {
     }
 
     private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number): GridCoordinate[] {
-        const { terrain } = mapContext;
-        const directions = this.gridPosition.getDirections();
-
         while (bfs.queue.length > 0) {
             const [position, cost] = bfs.queue.shift();
-
-            for (const direction of directions) {
-                const nextPos: GridCoordinate = {
-                    row: position.row + direction.row,
-                    col: position.col + direction.col,
-                };
-
-                if (this.gridPosition.isOutOfBounds(nextPos, terrain) || this.gridPosition.isPositionBlocked(nextPos, terrain)) {
-                    continue;
-                }
-
-                const tile = terrain[nextPos.row][nextPos.col];
-                const tileCost = this.gridPosition.getTileCost(tile);
-
-                if (tileCost < 0) {
-                    continue;
-                }
-
-                const totalCost = cost + tileCost;
-                if (totalCost > maxPoints) {
-                    continue;
-                }
-
-                this.processBfsPosition(nextPos, totalCost, maxPoints, bfs);
-            }
+            this.exploreAdjacentPositions(mapContext, position, cost, maxPoints, bfs);
         }
 
         return bfs.reachablePositions;
+    }
+
+    private exploreAdjacentPositions(
+        mapContext: WorldMapContext,
+        position: GridCoordinate,
+        currentCost: number,
+        maxPoints: number,
+        bfs: BfsData,
+    ): void {
+        const { terrain } = mapContext;
+        const directions = this.gridPosition.getDirections();
+
+        for (const direction of directions) {
+            const nextPos: GridCoordinate = {
+                row: position.row + direction.row,
+                col: position.col + direction.col,
+            };
+
+            if (this.isPositionInvalid(nextPos, terrain)) {
+                continue;
+            }
+
+            const tileCost = this.getTileCostForPosition(nextPos, terrain);
+            if (tileCost < 0) {
+                continue;
+            }
+
+            const totalCost = currentCost + tileCost;
+            if (totalCost > maxPoints) {
+                continue;
+            }
+
+            this.processBfsPosition(nextPos, totalCost, maxPoints, bfs);
+        }
+    }
+
+    private isPositionInvalid(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+        return this.gridPosition.isOutOfBounds(position, terrain) || this.gridPosition.isPositionBlocked(position, terrain);
+    }
+
+    private getTileCostForPosition(position: GridCoordinate, terrain: TerrainTile[][]): number {
+        const tile = terrain[position.row][position.col];
+        return this.gridPosition.getTileCost(tile);
     }
 
     private processBfsPosition(position: GridCoordinate, cost: number, maxPoints: number, bfs: BfsData): void {

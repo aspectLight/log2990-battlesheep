@@ -1,3 +1,5 @@
+import { ADJACENT_POSITIONS, CARDINAL_DIRECTIONS, DEFAULT_FALLBACK_POSITION } from '@app/modules/live-session/constants/grid.constants';
+import { TILE_COSTS } from '@app/modules/live-session/constants/movement.constants';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
@@ -6,14 +8,6 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class GridPositionService {
-    private readonly tileCosts: Record<TileType, number> = {
-        [TileType.Ice]: 0,
-        [TileType.Grass]: 1,
-        [TileType.Door]: 1,
-        [TileType.Water]: 2,
-        [TileType.Wall]: -1,
-    };
-
     isPositionOccupied(position: GridCoordinate, players: SessionParticipant[]): boolean {
         return players.some((player) => player.position.row === position.row && player.position.col === position.col);
     }
@@ -22,15 +16,9 @@ export class GridPositionService {
         const tile = this.getTileAt(position, terrain);
         if (!tile) return true;
 
-        if (tile.type === TileType.Wall) return true;
-
-        if (tile.type === TileType.Door) {
-            if (tile.doorState === DoorState.Closed) {
-                return true;
-            }
-        }
-
-        return false;
+        const isBlocked = tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed);
+        
+        return isBlocked;
     }
 
     isOutOfBounds(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
@@ -38,14 +26,11 @@ export class GridPositionService {
     }
 
     getTileCost(tile: TerrainTile): number {
-        return this.tileCosts[tile.type];
+        return TILE_COSTS[tile.type];
     }
 
     getTileAt(position: GridCoordinate, terrain: TerrainTile[][]): TerrainTile | null {
-        if (this.isOutOfBounds(position, terrain)) {
-            return null;
-        }
-        return terrain[position.row][position.col];
+        return this.isOutOfBounds(position, terrain) ? null : terrain[position.row][position.col];
     }
 
     getPositionKey(pos: GridCoordinate): string {
@@ -65,18 +50,7 @@ export class GridPositionService {
             return { ...spawnPoint };
         }
 
-        const offsets = [
-            { row: -1, col: 0 },
-            { row: 1, col: 0 },
-            { row: 0, col: -1 },
-            { row: 0, col: 1 },
-            { row: -1, col: -1 },
-            { row: -1, col: 1 },
-            { row: 1, col: -1 },
-            { row: 1, col: 1 },
-        ];
-
-        for (const offset of offsets) {
+        for (const offset of ADJACENT_POSITIONS) {
             const position: GridCoordinate = {
                 row: spawnPoint.row + offset.row,
                 col: spawnPoint.col + offset.col,
@@ -88,17 +62,12 @@ export class GridPositionService {
         }
 
         return {
-            row: spawnPoint.row + 2,
-            col: spawnPoint.col + 2,
+            row: spawnPoint.row + DEFAULT_FALLBACK_POSITION.row,
+            col: spawnPoint.col + DEFAULT_FALLBACK_POSITION.col,
         };
     }
 
     getDirections(): GridCoordinate[] {
-        return [
-            { row: -1, col: 0 },
-            { row: 0, col: 1 },
-            { row: 1, col: 0 },
-            { row: 0, col: -1 },
-        ];
+        return CARDINAL_DIRECTIONS;
     }
 }

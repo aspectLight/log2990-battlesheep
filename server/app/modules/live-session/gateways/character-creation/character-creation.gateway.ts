@@ -43,11 +43,7 @@ export class CharacterCreationGateway {
 
         const result = await safeAsync(async () => this.processCharacterCreation(playerId, data));
 
-        if (result.error) {
-            return { isJoined: false, reason: RoomFailureReason.ServerError };
-        }
-
-        return result.data;
+        return result.error ? { isJoined: false, reason: RoomFailureReason.ServerError } : result.data;
     }
 
     broadcastLobbyUpdate(roomId: string): void {

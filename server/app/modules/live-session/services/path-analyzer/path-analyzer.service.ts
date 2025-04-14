@@ -1,3 +1,4 @@
+import { TILE_COSTS } from '@app/modules/live-session/constants/movement.constants';
 import {
     DestinationValidationParams,
     PathValidationParams,
@@ -12,21 +13,13 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PathAnalyzerService {
-    private readonly tileCosts: Record<TileType, number> = {
-        [TileType.Ice]: 0,
-        [TileType.Grass]: 1,
-        [TileType.Door]: 1,
-        [TileType.Water]: 2,
-        [TileType.Wall]: -1,
-    };
-
     calculateMovementCost(position: GridCoordinate, terrain: TerrainTile[][]): number {
         const tile = terrain[position.row][position.col];
         return this.getTileCost(tile);
     }
 
     getTileCost(tile: TerrainTile): number {
-        return this.tileCosts[tile.type];
+        return TILE_COSTS[tile.type];
     }
 
     isPositionOccupiedByPlayer(position: GridCoordinate, players: SessionParticipant[]): boolean {
@@ -90,11 +83,7 @@ export class PathAnalyzerService {
 
         const objectMap = this.createObjectMap(terrainContext.objects);
         const positionKey = this.getPositionKey(destination);
-        if (objectMap.has(positionKey)) {
-            return false;
-        }
-
-        return true;
+        return !objectMap.has(positionKey);
     }
 
     isValidDestination(params: DestinationValidationParams): boolean {
@@ -105,16 +94,7 @@ export class PathAnalyzerService {
 
     isPathValid(params: PathValidationParams): boolean {
         const { path, availablePoints, pathCost } = params;
-
-        if (path.length === 0) {
-            return false;
-        }
-
-        if (pathCost > availablePoints) {
-            return false;
-        }
-
-        return true;
+        return path.length > 0 && pathCost <= availablePoints;
     }
 
     private isTraversableTile(position: GridCoordinate, terrain: TerrainTile[][]): boolean {

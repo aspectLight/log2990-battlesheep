@@ -48,8 +48,7 @@ export class WaitingRoomPlayerCardComponent {
     }
 
     getAttributeLabel(attribute: Attribute | null): string {
-        if (!attribute) return '';
-        return attribute.charAt(0).toUpperCase() + attribute.slice(1).toLowerCase();
+        return !attribute ? '' : attribute.charAt(0).toUpperCase() + attribute.slice(1).toLowerCase();
     }
 
     onRemovePlayer(): void {
@@ -70,8 +69,7 @@ export class WaitingRoomPlayerCardComponent {
     private createPlayerAvatarSignal(): Signal<string | null> {
         return computed(() => {
             const player = this.player();
-            if (!isCompleteParticipant(player)) return null;
-            return player.avatar ? AVATAR_IMAGES_PATHS[player.avatar] : null;
+            return !isCompleteParticipant(player) ? null : player.avatar ? AVATAR_IMAGES_PATHS[player.avatar] : null;
         });
     }
 

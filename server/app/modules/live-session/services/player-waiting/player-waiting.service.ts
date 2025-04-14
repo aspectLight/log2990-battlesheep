@@ -20,32 +20,17 @@ export class PlayerWaitingService {
 
     addPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
         const result = tryCatchSync(() => this.executeAddPlayer(channelId, participant));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     completeCharacterCreation(params: CharacterCreationParams): boolean {
         const result = tryCatchSync(() => this.executeCompleteCharacterCreation(params));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     removePlayer(participant: BasicLobbyParticipant): boolean {
         const result = tryCatchSync(() => this.executeRemovePlayer(participant));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     getPlayerLobby(participant: BasicLobbyParticipant): GameLobby | null {
@@ -59,11 +44,7 @@ export class PlayerWaitingService {
 
     private executeAddPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
         const validationResult = this.validateAddPlayer(channelId, participant);
-        if (!validationResult) {
-            return false;
-        }
-
-        return this.performAddPlayer(channelId, participant);
+        return validationResult ? this.performAddPlayer(channelId, participant) : false;
     }
 
     private validateAddPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
@@ -119,11 +100,7 @@ export class PlayerWaitingService {
 
     private executeCompleteCharacterCreation(params: CharacterCreationParams): boolean {
         const validationResult = this.validateCharacterCreation(params);
-        if (!validationResult) {
-            return false;
-        }
-
-        return this.performCharacterCreation(params, validationResult);
+        return validationResult ? this.performCharacterCreation(params, validationResult) : false;
     }
 
     private validateCharacterCreation(params: CharacterCreationParams): GameLobby | false {
@@ -180,11 +157,7 @@ export class PlayerWaitingService {
         const [lobby, playerIndex] = validationResult;
         const isHost = participant.id === lobby.hostId;
 
-        if (isHost) {
-            return this.handleHostRemoval(lobby);
-        } else {
-            return this.handlePlayerRemoval(lobby, playerIndex);
-        }
+        return isHost ? this.handleHostRemoval(lobby) : this.handlePlayerRemoval(lobby, playerIndex);
     }
 
     private validateRemovePlayer(participant: BasicLobbyParticipant): [GameLobby, number] | false {

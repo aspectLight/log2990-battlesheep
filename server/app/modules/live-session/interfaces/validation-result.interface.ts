@@ -3,6 +3,7 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { RoomFailureReason, StartGameFailureReason } from '@common/dtos/room-event.dto';
+import { ParticipantData, WorldMapContext } from './game-structure.interfaces';
 
 export interface BaseValidationResult {
     isValid: boolean;
@@ -83,3 +84,10 @@ export interface DestinationValidationParams extends DestinationContainer {
 export interface TeleportValidationParams extends DestinationContainer, TerrainContextContainer, PlayerContainer {}
 
 export interface MovementValidationResult extends BaseValidationResult, SessionContainer, ParticipantContainer {}
+
+export interface ItemPositionSearchContext extends WorldMapContext, ParticipantData {}
+
+export interface ItemPositionValidationParams {
+    pos: GridCoordinate;
+    context: ItemPositionSearchContext;
+}

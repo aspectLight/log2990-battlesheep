@@ -27,12 +27,7 @@ export class RoomJoinGateway {
     @SubscribeMessage(WaitingRoomEvent.JoinRoom)
     handleJoinSession(@ConnectedSocket() client: Socket, @MessageBody() data: JoinRoomRequestDto): RoomJoinedResponseDto {
         const { roomId } = data;
-
-        if (this.isClientInRoom(client.id, roomId)) {
-            return this.handleExistingPlayer(roomId);
-        }
-
-        return this.processNewJoin(client, roomId);
+        return this.isClientInRoom(client.id, roomId) ? this.handleExistingPlayer(roomId) : this.processNewJoin(client, roomId);
     }
 
     private isClientInRoom(clientId: string, roomId: string): boolean {
@@ -41,11 +36,7 @@ export class RoomJoinGateway {
 
     private handleExistingPlayer(roomId: string): RoomJoinedResponseDto {
         const lobby = this.getLobby(roomId);
-        if (!lobby) {
-            return { isJoined: false, reason: RoomFailureReason.RoomNotFound };
-        }
-
-        return this.createJoinedResponse(lobby);
+        return lobby ? this.createJoinedResponse(lobby) : { isJoined: false, reason: RoomFailureReason.RoomNotFound };
     }
 
     private processNewJoin(client: Socket, roomId: string): RoomJoinedResponseDto {
@@ -83,7 +74,9 @@ export class RoomJoinGateway {
 
     private broadcastRoomUpdates(roomId: string): void {
         const lobby = this.getLobby(roomId);
-        if (!lobby) return;
+        if (!lobby) {
+            return;
+        }
 
         this.broadcastPlayersChanged(roomId, lobby.players);
         this.broadcastAvailableCharacters(roomId);

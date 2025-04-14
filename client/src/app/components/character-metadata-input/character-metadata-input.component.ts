@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, WritableSignal, computed, effect, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CHARACTER_NAME_CONSTRAINTS, CHARACTER_NAME_MAX_LENGTH } from '@app/constants/character-config.constants';
@@ -29,11 +29,11 @@ export class CharacterMetadataInputComponent {
     private readonly isInvalidSignal: WritableSignal<boolean> = signal(false);
     private readonly nameLengthSignal: WritableSignal<number> = signal(0);
 
-    constructor(
-        private readonly characterBuilderService: CharacterBuilderService,
-        private readonly fb: FormBuilder,
-        private readonly destroyRef: DestroyRef,
-    ) {
+    private readonly characterBuilderService = inject(CharacterBuilderService);
+    private readonly fb = inject(FormBuilder);
+    private readonly destroyRef = inject(DestroyRef);
+
+    constructor() {
         this.form = this.initializeForm();
         this.setupFormSubscriptions();
         this.setupFormLocking();
@@ -77,12 +77,13 @@ export class CharacterMetadataInputComponent {
 
     private noSpacesValidator(control: AbstractControl): ValidationErrors | null {
         if (!control.value) return null;
-        return control.value.includes(' ') ? { [ValidationErrorType.ContainsSpace]: true } : null;
+        if (control.value.includes(' ')) return { [ValidationErrorType.ContainsSpace]: true };
+        return null;
     }
 
     private initializeForm(): FormGroup<NameForm> {
         const currentName = this.characterBuilderService.name();
-        this.nameLengthSignal.set(currentName?.length || 0);
+        this.nameLengthSignal.set(currentName?.length ?? 0);
 
         return this.fb.group({
             [this.formControls.name]: new FormControl(currentName, {

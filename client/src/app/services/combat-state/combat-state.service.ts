@@ -19,74 +19,48 @@ export class CombatStateService {
         const state = this.combatState();
         const playerIdValue = this.playerId();
 
-        if (!state || !playerIdValue) {
-            return false;
-        }
-
-        return playerIdValue === state.attackerId || playerIdValue === state.defenderId;
+        return !state || !playerIdValue ? false : playerIdValue === state.attackerId || playerIdValue === state.defenderId;
     });
 
     readonly isPlayerTurn = computed(() => {
         const state = this.combatState();
         const playerIdValue = this.playerId();
 
-        if (!state || !playerIdValue) {
-            return false;
-        }
-
-        return playerIdValue === state.currentAttackerId;
+        return !state || !playerIdValue ? false : playerIdValue === state.currentAttackerId;
     });
 
     readonly attacker = computed(() => {
         const state = this.combatState();
-        if (!state) {
-            return null;
-        }
+        if (!state) return null;
 
         const players = this.gamePlayerService.getPlayers();
         const player = players.find((p: Player) => p.id === state.attackerId);
 
-        if (!player) {
-            return null;
-        }
-
-        return this.mapPlayerToCombatParticipant(player);
+        return !player ? null : this.mapPlayerToCombatParticipant(player);
     });
 
     readonly defender = computed(() => {
         const state = this.combatState();
-        if (!state) {
-            return null;
-        }
+        if (!state) return null;
 
         const players = this.gamePlayerService.getPlayers();
         const player = players.find((p: Player) => p.id === state.defenderId);
 
-        if (!player) {
-            return null;
-        }
-
-        return this.mapPlayerToCombatParticipant(player);
+        return !player ? null : this.mapPlayerToCombatParticipant(player);
     });
 
     readonly canEvadeSignal = computed(() => {
         const state = this.combatState();
         const playerIdValue = this.playerId();
 
-        if (!state || !playerIdValue) {
-            return false;
-        }
-
-        return state.evasionAttemptsLeft[playerIdValue] > 0;
+        return !state || !playerIdValue ? false : state.evasionAttemptsLeft[playerIdValue] > 0;
     });
 
     readonly evasionAttemptsLeft = computed(() => {
         const state = this.combatState();
         const playerIdValue = this.playerId();
-        if (state && playerIdValue && state.evasionAttemptsLeft) {
-            return state.evasionAttemptsLeft[playerIdValue] ?? 0;
-        }
-        return 0;
+
+        return state && playerIdValue && state.evasionAttemptsLeft ? state.evasionAttemptsLeft[playerIdValue] ?? 0 : 0;
     });
 
     readonly turnTimeRemaining = computed(() => {

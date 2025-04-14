@@ -15,8 +15,7 @@ import { TileType } from '@common/enums/tile.enum';
 })
 export class BoardVerifierService {
     verifyFlagRequirement(items: CanvasItem[], gameMode: GameMode): boolean {
-        if (gameMode !== GameMode.CaptureTheFlag) return true;
-        return items.filter((item) => item.type === ItemType.Flag).length === 1;
+        return gameMode !== GameMode.CaptureTheFlag ? true : items.filter((item) => item.type === ItemType.Flag).length === 1;
     }
 
     verifySpawnPointRequirements(items: CanvasItem[], mapSize: GameSize): boolean {
@@ -64,9 +63,8 @@ export class BoardVerifierService {
 
         for (let r = 0; r < gridSize; r++) {
             for (let c = 0; c < gridSize; c++) {
-                if (this.isAccessibleTile(tiles[r][c]) && !visited[r][c]) {
-                    return false;
-                }
+                const isUnreachableAccessibleTile = this.isAccessibleTile(tiles[r][c]) && !visited[r][c];
+                if (isUnreachableAccessibleTile) return false;
             }
         }
 
@@ -76,11 +74,15 @@ export class BoardVerifierService {
     private findFirstAccessibleTile(tiles: CanvasTile[][]): Position | null {
         for (let r = 0; r < tiles.length; r++) {
             for (let c = 0; c < tiles.length; c++) {
-                if (this.isAccessibleTile(tiles[r][c])) {
+                const tile = tiles[r][c];
+                const isAccessible = this.isAccessibleTile(tile);
+
+                if (isAccessible) {
                     return { row: r, col: c };
                 }
             }
         }
+
         return null;
     }
 
@@ -100,8 +102,7 @@ export class BoardVerifierService {
     }
 
     private isAccessibleTile(tile: CanvasTile): boolean {
-        if (TILE_PROPERTIES[tile.type].isAccessible) return true;
-        return isOpenDoor(tile);
+        return TILE_PROPERTIES[tile.type].isAccessible ? true : isOpenDoor(tile);
     }
 
     private isSurfaceTile(tile: CanvasTile): boolean {

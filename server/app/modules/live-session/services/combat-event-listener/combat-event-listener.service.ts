@@ -5,7 +5,7 @@ import { CombatLifecycleService } from '@app/modules/live-session/services/comba
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { Attribute } from '@common/enums/attribute.enum';
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 @Injectable()
 export class CombatEventListenerService implements OnModuleInit, OnModuleDestroy {
@@ -14,8 +14,8 @@ export class CombatEventListenerService implements OnModuleInit, OnModuleDestroy
 
     constructor(
         private readonly eventBus: EventBusService,
-        @Inject(CombatLifecycleService) private readonly combatLifecycleService: CombatLifecycleService,
-        @Inject(PlayerManager) private readonly playerManager: PlayerManager,
+        private readonly combatLifecycleService: CombatLifecycleService,
+        private readonly playerManager: PlayerManager,
     ) {}
 
     onModuleInit() {
