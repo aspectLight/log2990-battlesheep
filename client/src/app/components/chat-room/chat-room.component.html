@@ -1,26 +1,21 @@
-<div class="chat-container">
+<div class="chat-room">
     <div class="chat-messages" #chatMessages>
-        @for (message of messages(); track message.id) {
-        <app-chat-message [message]="message"></app-chat-message>
-        }
+        <app-chat-message *ngFor="let message of messages()" [message]="message" />
     </div>
-
-    <div class="input-container">
-        <div class="input-wrapper">
+    <div class="chat-input">
+        <div class="input-container">
             <input
                 type="text"
                 [(ngModel)]="message"
                 (keyup.enter)="sendMessage()"
                 [maxlength]="maxMessageLength"
-                placeholder="Tapez votre message..."
-                aria-label="Message input"
+                placeholder="Écrivez votre message..."
+                [class.near-limit]="message.length >= messageNearLimitThreshold"
             />
-            <div class="character-count" [class.near-limit]="message.length > messageNearLimitThreshold">
-                {{ message.length }}/{{ maxMessageLength }}
-            </div>
+            <div class="character-count">{{ message.length }}/{{ maxMessageLength }}</div>
         </div>
-        <button (click)="sendMessage()" [disabled]="message.trim().length === 0" aria-label="Envoyer le message">
-            <i class="material-icons">send</i>
+        <button class="send-button" (click)="sendMessage()" [disabled]="!message.trim()">
+            <mat-icon>send</mat-icon>
         </button>
     </div>
 </div>
