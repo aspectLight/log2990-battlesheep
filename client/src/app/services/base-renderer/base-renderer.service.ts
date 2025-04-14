@@ -96,20 +96,32 @@ export class BaseRenderer {
             return acc;
         }, []);
 
-        const loadPromises = flattenedUrls.map(async (url: string) => {
-            try {
-                if (!this.isImageCached(url)) {
-                    const loadedImg = await this.loadImage(url);
-                    this.setCachedImage(url, loadedImg);
-                }
+        const urlsToLoad = flattenedUrls.filter((url) => !this.isImageCached(url));
+
+        flattenedUrls.forEach((url) => {
+            if (this.isImageCached(url)) {
                 const cachedImg = this.getCachedImage(url);
                 if (cachedImg) {
                     imageMap.set(url, cachedImg);
                 }
-            } catch (error) {
-                throw new Error(`Failed to load image: ${url}`);
             }
         });
+
+        if (urlsToLoad.length === 0) {
+            return;
+        }
+
+        const loadPromises = urlsToLoad.map(async (url) =>
+            this.loadImage(url)
+                .then((img) => {
+                    this.setCachedImage(url, img);
+                    imageMap.set(url, img);
+                    return img;
+                })
+                .catch(() => {
+                    throw new Error(`Failed to load image: ${url}`);
+                }),
+        );
 
         await Promise.all(loadPromises);
     }

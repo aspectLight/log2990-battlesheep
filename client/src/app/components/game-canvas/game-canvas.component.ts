@@ -128,6 +128,7 @@ export class GameCanvasComponent implements AfterViewInit {
         };
 
         this.configurePixelatedRendering(canvasLayers);
+
         this.gameRenderer.initializeCanvasLayers(canvasLayers).then(() => {
             this.isInitializedSignal.set(true);
             this.highlightMediator.initialize();
