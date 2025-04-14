@@ -17,3 +17,6 @@ export const COMBAT_TIMER_CONSTANTS = {
 };
 
 export const REQUIRED_COMBAT_WINS = 3;
+
+export const RESPAWN_DELAY_MS = 500;
+export const MAX_RANDOM_POSITION_ATTEMPTS = 20; // Maximum attempts to find random respawn position

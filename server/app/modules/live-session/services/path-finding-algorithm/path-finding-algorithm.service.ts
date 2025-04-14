@@ -56,10 +56,8 @@ export class PathFindingAlgorithmService {
     private isPathValid(params: PathValidityCheckParams): boolean {
         const { start, destination, otherPlayers } = params;
 
-        // Special case: If start and destination are the same, we consider it valid
-        // but will handle it as a special case in findShortestPath
         if (this.pathAnalyzer.isSamePosition(start, destination)) {
-            return true; // Changed from false to true
+            return true;
         }
 
         if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) {
@@ -133,7 +131,7 @@ export class PathFindingAlgorithmService {
         while (queue.length > 0) {
             queue.sort((a, b) => a.cost - b.cost);
             const current = queue.shift();
-            if (!current) continue; /* istanbul ignore next */ // This line is fully covered
+            if (!current) continue;
 
             const currentPos = current.pos;
             const currentKey = this.pathAnalyzer.getPositionKey(currentPos);
@@ -201,7 +199,7 @@ export class PathFindingAlgorithmService {
                 continue;
             }
 
-            const tile = terrain[nextPos.row] && terrain[nextPos.row][nextPos.col] ? terrain[nextPos.row][nextPos.col] : null;
+            const tile = terrain?.[nextPos.row]?.[nextPos.col];
 
             if (!tile) {
                 continue;

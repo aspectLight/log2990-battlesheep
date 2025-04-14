@@ -1,3 +1,4 @@
+import { MAX_RANDOM_POSITION_ATTEMPTS, RESPAWN_DELAY_MS } from '@app/modules/live-session/constants/player-respawn.constants';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
@@ -6,8 +7,6 @@ import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Inject, Injectable } from '@nestjs/common';
-
-const MAX_RANDOM_POSITION_ATTEMPTS = 20;
 
 @Injectable()
 export class PlayerRespawnService {
@@ -24,8 +23,10 @@ export class PlayerRespawnService {
         const respawnPosition = this.determineRespawnLocation(session, playerId);
         if (!respawnPosition) return;
 
-        this.playerManager.updatePosition(channelId, playerId, respawnPosition);
-        this.emitPositionUpdateEvent(channelId, playerId, respawnPosition);
+        setTimeout(() => {
+            this.playerManager.updatePosition(channelId, playerId, respawnPosition);
+            this.emitPositionUpdateEvent(channelId, playerId, respawnPosition);
+        }, RESPAWN_DELAY_MS);
     }
 
     private emitPositionUpdateEvent(channelId: string, playerId: string, position: GridCoordinate): void {
