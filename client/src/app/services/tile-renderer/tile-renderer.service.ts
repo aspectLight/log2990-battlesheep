@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, effect, inject } from '@angular/core';
+import { Injectable, OnDestroy, effect, inject, signal } from '@angular/core';
 import { DEFAULT_TILE_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
 import { isOpenDoor } from '@app/guards/door.guard';
@@ -16,6 +16,7 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
 export class TileRendererService implements OnDestroy {
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
+    private readonly isLoadingSignal = signal(true);
 
     constructor() {
         this.baseRenderer = new BaseRenderer(this.boardService);
@@ -36,6 +37,10 @@ export class TileRendererService implements OnDestroy {
 
     ngOnDestroy(): void {
         this.baseRenderer.destroy();
+    }
+
+    isReady(): boolean {
+        return !this.isLoadingSignal();
     }
 
     async drawImage(position: Position, imageUrl: TileImage, options: TileRenderOptions = DEFAULT_TILE_RENDER_OPTIONS): Promise<void> {
@@ -116,32 +121,37 @@ export class TileRendererService implements OnDestroy {
         try {
             const positions = Array.from(dirtyRegions);
 
-            // Skip processing if there are no dirty tiles
             if (positions.length === 0) return;
 
-            // Always preload images first, regardless of batch size
+            this.isLoadingSignal.set(true);
+
             const tileImageMap = await this.preloadTileImages(positions);
 
-            // Use direct batch rendering for all positions
             this.renderTileBatch(positions, tileImageMap);
         } finally {
             this.boardService.dirtyTiles.set(new Set());
+
+            this.isLoadingSignal.set(false);
         }
     }
 
     private async preloadTileImages(positions: Position[]): Promise<Map<string, HTMLImageElement>> {
+        this.isLoadingSignal.set(true);
+
         const tileImageMap = new Map<string, HTMLImageElement>();
         const uniqueUrls = new Set<string>();
 
-        // Collect all unique image URLs
         positions.forEach((position) => {
             const tile = this.boardService.getTileAt(position);
             uniqueUrls.add(this.getTileImageUrl(tile));
         });
 
-        // Load all unique images in parallel
-        await this.baseRenderer.loadUniqueImages(uniqueUrls, tileImageMap);
-        return tileImageMap;
+        try {
+            await this.baseRenderer.loadUniqueImages(uniqueUrls, tileImageMap);
+            return tileImageMap;
+        } finally {
+            this.isLoadingSignal.set(false);
+        }
     }
 
     private renderTileBatch(positions: Position[], tileImageMap: Map<string, HTMLImageElement>): void {

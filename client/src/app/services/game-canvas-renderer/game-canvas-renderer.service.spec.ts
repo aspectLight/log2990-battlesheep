@@ -98,7 +98,8 @@ fdescribe('GameCanvasRendererService', () => {
         mockCanvasLayers.interactionCanvas.style.pointerEvents = DYNAMIC_STYLE_VALUE;
 
         // Création des spies pour les services dépendants
-        tileRendererSpy = jasmine.createSpyObj('TileRendererService', ['initializeCanvas', 'getBoardState'], { canvas: null });
+        tileRendererSpy = jasmine.createSpyObj('TileRendererService', ['initializeCanvas', 'getBoardState', 'isReady'], { canvas: null });
+        tileRendererSpy.isReady.and.returnValue(true);
         highlightRendererSpy = jasmine.createSpyObj('HighlightRendererService', ['initializeCanvas']);
         itemRendererSpy = jasmine.createSpyObj('ItemRendererService', ['initializeCanvas']);
         avatarRendererSpy = jasmine.createSpyObj('AvatarRendererService', ['initializeCanvas']);
@@ -147,7 +148,8 @@ fdescribe('GameCanvasRendererService', () => {
         });
 
         // Create a fresh set of spies for tests that need them
-        freshTileRendererSpy = jasmine.createSpyObj('TileRendererService', ['initializeCanvas', 'getBoardState'], { canvas: null });
+        freshTileRendererSpy = jasmine.createSpyObj('TileRendererService', ['initializeCanvas', 'getBoardState', 'isReady'], { canvas: null });
+        freshTileRendererSpy.isReady.and.returnValue(true);
         freshBoardServiceSpy = jasmine.createSpyObj('BoardStateService', ['isInitialized', 'markAllPositionsDirty'], {
             tiles: jasmine.createSpy('tiles'),
         });
