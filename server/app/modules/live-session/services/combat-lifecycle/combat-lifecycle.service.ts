@@ -90,7 +90,7 @@ export class CombatLifecycleService {
         const participants = this.identifyParticipants(channelId, attackerId, defenderId, winnerId);
 
         this.handlePlayerDefeat(channelId, participants.loserId, participants.loser);
-        this.updateWinnerStats(channelId, participants.winnerId, participants.winner);
+        this.updateWinnerStats(channelId, participants.winnerId);
 
         this.emitCombatEndedEvent({
             channelId,
@@ -127,7 +127,7 @@ export class CombatLifecycleService {
 
         const remainingPlayerId = abandoningPlayerId === attackerId ? defenderId : attackerId;
 
-        this.playerManager.incrementCombatsWon(channelId, remainingPlayerId);
+        this.updateWinnerStats(channelId, remainingPlayerId);
 
         this.emitCombatEndedEvent({
             channelId,
@@ -154,11 +154,14 @@ export class CombatLifecycleService {
         };
     }
 
-    private updateWinnerStats(channelId: string, winnerId: string, winner: SessionParticipant): void {
+    private updateWinnerStats(channelId: string, winnerId: string): void {
         this.playerManager.incrementCombatsWon(channelId, winnerId);
 
-        if (winner) {
-            const winnerHealthValue = winner.maxAttributes[Attribute.Health];
+        // Get the updated player object after incrementing combatsWon
+        const updatedWinner = this.playerManager.getPlayer(channelId, winnerId);
+
+        if (updatedWinner) {
+            const winnerHealthValue = updatedWinner.maxAttributes[Attribute.Health];
             this.playerManager.updateAttributes(channelId, winnerId, {
                 [Attribute.Health]: winnerHealthValue,
             });
@@ -173,7 +176,7 @@ export class CombatLifecycleService {
             this.eventBus.emit(CombatEventType.CombatWinsUpdated, {
                 channelId,
                 playerId: winnerId,
-                newValue: winner.combatsWon,
+                newValue: updatedWinner.combatsWon,
             });
         }
     }

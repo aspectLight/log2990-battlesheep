@@ -6,6 +6,7 @@ export const NOTIFICATION_TIMING = {
     displayDelay: 100,
     safetyTimeout: 10000,
     forcedNavigationDelay: 3000,
+    combatCompletionTimeout: 3000,
 } as const;
 
 export const NOTIFICATION_TEXT = {
@@ -187,3 +188,41 @@ export const NOTIFICATION_CONTEXT_CLASSES: Partial<Record<NotificationContextTyp
     [NotificationContextType.Victory]: 'notification-context-victory',
     [NotificationContextType.Defeat]: 'notification-context-defeat',
 };
+
+export const COMBAT_NOTIFICATION = {
+    victory: {
+        type: NotificationType.Success,
+        title: 'Victoire !',
+        message: 'Vous avez gagné le combat !',
+        dismissable: true,
+        contextType: NotificationContextType.Victory,
+    },
+    defeat: {
+        type: NotificationType.Info,
+        title: 'Défaite !',
+        message: 'Vous avez perdu le combat !',
+        dismissable: true,
+        contextType: NotificationContextType.Defeat,
+    },
+    evasionSuccess: {
+        type: NotificationType.Success,
+        title: 'Fuite réussie !',
+        message: 'Vous vous êtes échappé du combat !',
+        dismissable: true,
+        contextType: NotificationContextType.Combat,
+    },
+    evasionOpponent: {
+        type: NotificationType.Info,
+        title: 'Adversaire enfui !',
+        message: "Votre adversaire s'est enfui du combat !",
+        dismissable: true,
+        contextType: NotificationContextType.Combat,
+    },
+    abandonment: {
+        type: NotificationType.Info,
+        title: 'Combat terminé',
+        message: 'Combat terminé suite à un abandon.',
+        dismissable: true,
+        contextType: NotificationContextType.Combat,
+    },
+} as const;

@@ -38,4 +38,9 @@ export const ACTION_PANEL_CONFIG: Record<ActionPanelState, ActionPanelDisplayCon
         icon: 'check_circle',
         title: '',
     },
+    [ActionPanelState.TurnTransition]: {
+        icon: 'update',
+        title: 'Transition de tour',
+        message: 'Les actions sont indisponibles pendant la transition de tour',
+    },
 };

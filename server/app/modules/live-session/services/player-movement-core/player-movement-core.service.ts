@@ -163,9 +163,7 @@ export class PlayerMovementCoreService {
 
         const newMovementPoints = availableMovementPoints - pathResult.cost;
 
-        return this.pathAnalyzer.isPathValid(pathValidationParams)
-            ? { valid: true, newMovementPoints }
-            : { valid: false };
+        return this.pathAnalyzer.isPathValid(pathValidationParams) ? { valid: true, newMovementPoints } : { valid: false };
     }
 
     private validateTeleportPreconditions(channelId: string, playerId: string): MovementValidationResult {

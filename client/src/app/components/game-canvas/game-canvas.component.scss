@@ -16,6 +16,14 @@ $spacing-large: 16px;
     margin: 0 auto;
     transform: translateZ(0);
     will-change: transform;
+
+    &.transition-state {
+        cursor: not-allowed !important;
+
+        #interaction-layer {
+            cursor: not-allowed !important;
+        }
+    }
 }
 
 .canvas-layer {

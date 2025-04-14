@@ -12,6 +12,19 @@
             <p>{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].message }}</p>
         </div>
     </div>
+    } @case (actionPanelStateEnum.TurnTransition) {
+    <div class="actions-header">
+        <div class="status-badge turn-transition-badge">
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.TurnTransition].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.TurnTransition].title }}</span>
+        </div>
+    </div>
+    <div class="actions-content">
+        <div class="status-message turn-transition-message">
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.TurnTransition].message }}</p>
+        </div>
+    </div>
     } @case (actionPanelStateEnum.NotYourTurn) {
     <div class="actions-header">
         <div class="status-badge not-your-turn-badge">

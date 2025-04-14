@@ -3,6 +3,7 @@ export enum DisabledReason {
     NoActionsRemaining = 'noActionsRemaining',
     ActionInProgress = 'actionInProgress',
     PlayerMoving = 'playerMoving',
+    TurnTransition = 'turnTransition',
     None = 'none',
 }
 
@@ -21,4 +22,5 @@ export enum ActionPanelState {
     NotYourTurn = 'notYourTurn',
     NoActionsRemaining = 'noActionsRemaining',
     ActionsAvailable = 'actionsAvailable',
+    TurnTransition = 'turnTransition',
 }

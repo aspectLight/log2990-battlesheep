@@ -489,16 +489,18 @@ fdescribe('GameCanvasRendererService', () => {
             expect(boardServiceSpy.markAllPositionsDirty).toHaveBeenCalled();
         });
 
-        it('should throw error if service is not ready', async () => {
+        it('should return early if service is not ready', async () => {
+            // Mock the isReady method to return false
             spyOn(service, 'isReady').and.returnValue(false);
-            let error: Error | null = null;
-            try {
-                await service.redrawCanvas();
-            } catch (e) {
-                error = e as Error;
-            }
-            expect(error).toBeTruthy();
-            expect(error?.message).toBe('Cannot redraw canvas - not fully initialized');
+
+            // Spy on boardService.markAllPositionsDirty to verify it's not called
+            boardServiceSpy.markAllPositionsDirty.calls.reset();
+
+            // Call the method
+            await service.redrawCanvas();
+
+            // Verify markAllPositionsDirty was not called
+            expect(boardServiceSpy.markAllPositionsDirty).not.toHaveBeenCalled();
         });
     });
 

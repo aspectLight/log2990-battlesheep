@@ -68,6 +68,11 @@ $door-color: #2196f3;
         background-color: rgba(#9c27b0, 0.05);
         border-color: rgba(#9c27b0, 0.2);
     }
+
+    &.turn-transition {
+        background-color: rgba(#ff9800, 0.05);
+        border-color: rgba(#ff9800, 0.2);
+    }
 }
 
 .action-content {

@@ -2,6 +2,7 @@
 import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CombatAction } from '@app/enums/combat.enum';
+import { CombatNotificationService } from '@app/services/combat-notification/combat-notification.service';
 import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { CombatStateService } from '@app/services/combat-state/combat-state.service';
 import {
@@ -22,6 +23,7 @@ fdescribe('CombatActionService', () => {
     let combatSocketMock: jasmine.SpyObj<CombatSocketService>;
     let combatStateMock: jasmine.SpyObj<CombatStateService>;
     let destroyRefMock: jasmine.SpyObj<DestroyRef>;
+    let combatNotificationServiceMock: jasmine.SpyObj<CombatNotificationService>;
 
     // Constants
     const MOCK_PLAYER_ID = 'player-123';
@@ -87,6 +89,8 @@ fdescribe('CombatActionService', () => {
         destroyRefMock = jasmine.createSpyObj('DestroyRef', ['onDestroy']);
         destroyRefMock.onDestroy.and.callFake((cb) => cb);
 
+        combatNotificationServiceMock = jasmine.createSpyObj('CombatNotificationService', ['initialize']);
+
         // Configure mock return values
         combatSocketMock.onCombatInitialized.and.returnValue(combatInitializedSubject.asObservable());
         combatSocketMock.onCombatTurn.and.returnValue(combatTurnSubject.asObservable());
@@ -106,6 +110,7 @@ fdescribe('CombatActionService', () => {
                 { provide: CombatSocketService, useValue: combatSocketMock },
                 { provide: CombatStateService, useValue: combatStateMock },
                 { provide: DestroyRef, useValue: destroyRefMock },
+                { provide: CombatNotificationService, useValue: combatNotificationServiceMock },
             ],
         });
 
@@ -125,6 +130,10 @@ fdescribe('CombatActionService', () => {
             expect(combatSocketMock.onCombatTimerUpdate).toHaveBeenCalled();
             expect(combatSocketMock.onEvasionAttemptsUpdated).toHaveBeenCalled();
             expect(combatSocketMock.getSocketId$).toHaveBeenCalled();
+        });
+
+        it('should initialize the combat notification service', () => {
+            expect(combatNotificationServiceMock.initialize).toHaveBeenCalled();
         });
     });
 

@@ -1,6 +1,6 @@
 import { TIMER_CONSTANTS } from '@app/modules/live-session/constants/timer.constants';
-import { MovementCompletedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
-import { PlayerAbandonmentType, PlayerEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
+import { CombatEndedEvent, MovementCompletedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
+import { CombatEventType, PlayerAbandonmentType, PlayerEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { GameplayActionTrackerService } from '@app/modules/live-session/services/gameplay-action-tracker/gameplay-action-tracker.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
@@ -25,6 +25,7 @@ export class TurnConditionService implements OnModuleInit {
         this.setupTimerExpirationHandler();
         this.setupPlayerAbandonmentHandler();
         this.setupPlayerPositionHandler();
+        this.setupCombatCompletionHandler();
     }
 
     handleForwardTurn(channelId: string, playerId: string): boolean {
@@ -105,6 +106,24 @@ export class TurnConditionService implements OnModuleInit {
         this.eventBus.on(PlayerEventType.MovementCompleted, (event: MovementCompletedEvent) => {
             this.checkAutoEndTurn(event.channelId, event.playerId);
         });
+    }
+
+    private setupCombatCompletionHandler(): void {
+        this.eventBus.on(CombatEventType.CombatEnded, (event: CombatEndedEvent) => {
+            this.handleCombatCompletion(event);
+        });
+    }
+
+    private handleCombatCompletion(event: CombatEndedEvent): void {
+        const { channelId, loserId } = event;
+        if (!loserId) return;
+
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return;
+
+        if (session.state.currentTurnPlayerId === loserId) {
+            this.turnTransition.advanceToNextPlayer(channelId);
+        }
     }
 
     private handleCurrentPlayerAbandonment(event: PlayerAbandonedEvent): void {

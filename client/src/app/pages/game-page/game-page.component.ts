@@ -21,6 +21,7 @@ import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationContextType } from '@app/enums/notification.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
 import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
@@ -65,6 +66,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
     private readonly chatPlayerContext = inject(ChatPlayerContextService);
     private readonly chatService = inject(ChatRoomService);
     private readonly gameJournalService = inject(GameJournalService);
+    private readonly debugModeStateService = inject(DebugModeStateService);
     private myId: string | null = null;
 
     @HostListener('window:beforeunload', ['$event'])
@@ -85,6 +87,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
         this.destroy$.complete();
         this.gameCleanupService.cleanupGameState();
         this.gameJournalService.clear();
+        this.debugModeStateService.clear();
     }
 
     private checkForRefresh(): void {
@@ -128,7 +131,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
         const title = isWinner ? GAME_MESSAGES.titles.victory : GAME_MESSAGES.titles.gameOver;
 
         const messages = isWinner ? GAME_MESSAGES.winner : GAME_MESSAGES.gameEnd;
-        const message = messages[reason] || (isWinner ? GAME_MESSAGES.winner.default : GAME_MESSAGES.gameEnd.default);
+        const message = messages[reason] ?? (isWinner ? GAME_MESSAGES.winner.default : GAME_MESSAGES.gameEnd.default);
 
         this.notificationService.showNotification({
             ...WARNING_NOTIFICATION_CONFIG,
