@@ -1,647 +1,501 @@
-/* eslint-disable max-lines */
-import { TimerInitializedEvent, TimerStopEvent, TimerUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
-import { TimerEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-import { TimerService } from '@app/modules/live-session/services/timer.service';
-import { TimerEvent } from '@common/dtos/time-event.dto';
+/* eslint-disable @typescript-eslint/ban-types */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
+
+import {
+    TimerInitializedEvent,
+    TimerPausedEvent,
+    TimerResumedEvent,
+    TimerStopEvent,
+    TimerUpdatedEvent,
+} from '@app/modules/live-session/events/event-payloads';
+import { TimerEventType } from '@app/modules/live-session/events/event-types';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { TimerService } from '@app/modules/live-session/services/timer/timer.service';
+import { TimerEvent } from '@common/dtos/time-event.dto';
+
 import { TimerGateway } from './timer.gateway';
 
 describe('TimerGateway', () => {
     let gateway: TimerGateway;
-    let timerServiceMock: jest.Mocked<TimerService>;
-    let eventBusMock: jest.Mocked<EventBusService>;
-    let serverMock: jest.Mocked<Server>;
-    let clientMock: jest.Mocked<Socket>;
-    let socketToMock: any;
-    let testChannel: string;
+    // eslint-disable-next-line no-unused-vars
+    let timerService: TimerService;
+    // eslint-disable-next-line no-unused-vars
+    let eventBus: EventBusService;
+    let mockServer: Server;
 
-    const createMockEventSubscription = (): jest.Mocked<EventSubscription> => ({
+    // Mock data
+    const mockChannelId = 'channel123';
+    const mockTimeRemaining = 60;
+    const mockClientId = 'client123';
+
+    // Helper to get private properties
+    const getPrivateProperty = <T>(instance: any, propertyName: string): T => {
+        return instance[propertyName] as T;
+    };
+
+    const mockSocket = {
+        id: mockClientId,
+        join: jest.fn(),
+        // eslint-disable-next-line no-unused-vars
+        on: jest.fn((event, handler) => {
+            return mockSocket;
+        }),
+    } as any as Socket;
+
+    const mockEventBus = {
+        on: jest.fn(),
+        emit: jest.fn(),
         unsubscribe: jest.fn(),
-    });
+        unsubscribeAll: jest.fn(),
+    };
+
+    const mockTimerService = {
+        startTimer: jest.fn(),
+        stopTimer: jest.fn(),
+        pauseTimer: jest.fn(),
+        resumeTimer: jest.fn(),
+    };
 
     beforeEach(async () => {
-        socketToMock = {
+        jest.clearAllMocks();
+
+        mockServer = {
+            to: jest.fn().mockReturnThis(),
             emit: jest.fn(),
-        };
-
-        serverMock = {
-            to: jest.fn().mockReturnValue(socketToMock),
-            emit: jest.fn(),
-        } as unknown as jest.Mocked<Server>;
-
-        timerServiceMock = {
-            startTimer: jest.fn(),
-            stopTimer: jest.fn(),
-        } as unknown as jest.Mocked<TimerService>;
-
-        eventBusMock = {
-            on: jest.fn().mockImplementation(() => createMockEventSubscription()),
-            emit: jest.fn(),
-            unsubscribeAll: jest.fn(),
-        } as unknown as jest.Mocked<EventBusService>;
-
-        clientMock = {
-            id: 'test-client-id',
-            join: jest.fn(),
-            on: jest.fn().mockReturnValue(clientMock),
-        } as unknown as jest.Mocked<Socket>;
-
-        testChannel = 'test-channel';
+        } as any as Server;
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 TimerGateway,
                 {
                     provide: TimerService,
-                    useValue: timerServiceMock,
+                    useValue: mockTimerService,
                 },
                 {
                     provide: EventBusService,
-                    useValue: eventBusMock,
+                    useValue: mockEventBus,
                 },
             ],
-        })
-            .setLogger({
-                log: jest.fn(),
-                error: jest.fn(),
-                warn: jest.fn(),
-                debug: jest.fn(),
-                verbose: jest.fn(),
-            })
-            .compile();
+        }).compile();
 
         gateway = module.get<TimerGateway>(TimerGateway);
-        // Set the server manually since it's using the @WebSocketServer decorator
-        (gateway as any).server = serverMock;
+        timerService = module.get<TimerService>(TimerService);
+        eventBus = module.get<EventBusService>(EventBusService);
+
+        // Set the WebSocketServer
+        (gateway as any).server = mockServer;
     });
 
-    describe('lifecycle hooks', () => {
-        it('should set up event listeners on module initialization', () => {
+    describe('lifecycle methods', () => {
+        it('should setup event listeners on module init', () => {
             // Act
             gateway.onModuleInit();
 
             // Assert
-            expect(eventBusMock.on).toHaveBeenCalledTimes(3);
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerInitialized, expect.any(Function), 'timer-gateway');
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerUpdated, expect.any(Function), 'timer-gateway');
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerStop, expect.any(Function), 'timer-gateway');
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            expect(mockEventBus.on).toHaveBeenCalledTimes(5);
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerInitialized, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerUpdated, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerStop, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerPaused, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerResumed, expect.any(Function), 'timer-gateway');
         });
 
-        it('should handle errors during module initialization', () => {
+        it('should call setupEventListeners from onModuleInit', () => {
             // Arrange
-            eventBusMock.on.mockImplementationOnce(() => {
-                throw new Error('Subscription error');
-            });
+            const setupEventListenersSpy = jest.spyOn(gateway as any, 'setupEventListeners');
 
             // Act
             gateway.onModuleInit();
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-            // But we could check that the logger was called with the error message
+            expect(setupEventListenersSpy).toHaveBeenCalledTimes(1);
         });
 
-        it('should clean up event listeners and active timers on module destruction', () => {
+        it('should call subscribeToTimerEvents from setupEventListeners', () => {
             // Arrange
-            const subscriptionMock = createMockEventSubscription();
-            (gateway as any).eventSubscriptions = new Set([subscriptionMock]);
-            (gateway as any).activeTimerChannels = new Set(['channel1', 'channel2']);
+            const subscribeToTimerEventsSpy = jest.spyOn(gateway as any, 'subscribeToTimerEvents');
+
+            const setupEventListeners = getPrivateProperty<Function>(gateway, 'setupEventListeners').bind(gateway);
+
+            // Act
+            setupEventListeners();
+
+            // Assert
+            expect(subscribeToTimerEventsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should cleanup event listeners using cleanupEventListeners method', () => {
+            // Arrange
+            const cleanupEventListeners = getPrivateProperty<Function>(gateway, 'cleanupEventListeners').bind(gateway);
+
+            // Act
+            cleanupEventListeners();
+
+            // Assert
+            expect(mockEventBus.unsubscribeAll).toHaveBeenCalledWith('timer-gateway');
+        });
+
+        it('should cleanup event listeners and stop timers on module destroy', () => {
+            // Arrange
+            const activeTimerChannels = getPrivateProperty<Set<string>>(gateway, 'activeTimerChannels');
+            activeTimerChannels.add(mockChannelId);
 
             // Act
             gateway.onModuleDestroy();
 
             // Assert
-            expect(subscriptionMock.unsubscribe).toHaveBeenCalledTimes(1);
-            expect(eventBusMock.unsubscribeAll).toHaveBeenCalledWith('timer-gateway');
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledTimes(2);
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledWith('channel1');
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledWith('channel2');
-        });
-
-        it('should handle errors during module destruction', () => {
-            // Arrange
-            eventBusMock.unsubscribeAll.mockImplementationOnce(() => {
-                throw new Error('Cleanup error');
-            });
-
-            // Act
-            gateway.onModuleDestroy();
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-
-        it('should handle errors in stopAllActiveTimers during module destruction', () => {
-            // Arrange
-            jest.spyOn(gateway as any, 'cleanupEventListeners').mockImplementation(() => {
-                // Do nothing
-            });
-            jest.spyOn(gateway as any, 'stopAllActiveTimers').mockImplementation(() => {
-                throw new Error('Error stopping timers');
-            });
-
-            // Act
-            gateway.onModuleDestroy();
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(mockEventBus.unsubscribeAll).toHaveBeenCalledWith('timer-gateway');
+            expect(mockTimerService.stopTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(activeTimerChannels.size).toBe(0);
         });
     });
 
-    describe('handleConnection', () => {
-        it('should track client connection', () => {
+    describe('gateway connection methods', () => {
+        it('should add client to connected clients on connection', () => {
             // Act
-            gateway.handleConnection(clientMock);
+            gateway.handleConnection(mockSocket);
 
             // Assert
-            expect((gateway as any).connectedClients.has('test-client-id')).toBeTruthy();
+            const connectedClients = getPrivateProperty<Set<string>>(gateway, 'connectedClients');
+            expect(connectedClients.has(mockClientId)).toBe(true);
+            expect(mockSocket.on).toHaveBeenCalledWith('joinRoom', expect.any(Function));
         });
 
-        it('should set up client room handlers', () => {
-            // Act
-            gateway.handleConnection(clientMock);
-
-            // Assert
-            expect(clientMock.on).toHaveBeenCalledWith('joinRoom', expect.any(Function));
-        });
-
-        it('should handle errors during client connection', () => {
+        it('should remove client from connected clients on disconnection', () => {
             // Arrange
-            clientMock.on.mockImplementationOnce(() => {
-                throw new Error('Connection error');
+            const connectedClients = getPrivateProperty<Set<string>>(gateway, 'connectedClients');
+            connectedClients.add(mockClientId);
+
+            // Act
+            gateway.handleDisconnect(mockSocket);
+
+            // Assert
+            expect(connectedClients.has(mockClientId)).toBe(false);
+        });
+
+        it('should handle client joining a room', () => {
+            // Arrange
+            let joinRoomHandler: (room: string) => void;
+
+            // Mock on method to capture the handler
+            jest.spyOn(mockSocket, 'on').mockImplementation((event: string, handler: any) => {
+                if (event === 'joinRoom') {
+                    joinRoomHandler = handler;
+                }
+                return mockSocket;
             });
 
             // Act
-            gateway.handleConnection(clientMock);
+            gateway.handleConnection(mockSocket);
+
+            // Call the handler directly
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            joinRoomHandler!(mockChannelId);
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(mockSocket.join).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should set up client room handlers directly', () => {
+            // Arrange
+            const setupClientRoomHandlers = getPrivateProperty<Function>(gateway, 'setupClientRoomHandlers').bind(gateway);
+
+            // Act
+            setupClientRoomHandlers(mockSocket);
+
+            // Assert
+            expect(mockSocket.on).toHaveBeenCalledWith('joinRoom', expect.any(Function));
         });
     });
 
-    describe('handleDisconnect', () => {
-        it('should remove client from tracking', () => {
-            // Arrange
-            (gateway as any).connectedClients = new Set(['test-client-id']);
-
+    describe('public methods', () => {
+        it('should emit timer update to channel', () => {
             // Act
-            gateway.handleDisconnect(clientMock);
+            gateway.emitTimerUpdate(mockChannelId, mockTimeRemaining);
 
             // Assert
-            expect((gateway as any).connectedClients.has('test-client-id')).toBeFalsy();
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(TimerEvent.Updated, { channelId: mockChannelId, timeRemaining: mockTimeRemaining });
         });
 
-        it('should handle errors during client disconnection', () => {
+        it('should stop timer for channel', () => {
             // Arrange
-            const mockSet = {
-                delete: jest.fn().mockImplementationOnce(() => {
-                    throw new Error('Disconnect error');
-                }),
-            };
-            (gateway as any).connectedClients = mockSet;
+            const activeTimerChannels = getPrivateProperty<Set<string>>(gateway, 'activeTimerChannels');
+            activeTimerChannels.add(mockChannelId);
 
             // Act
-            gateway.handleDisconnect(clientMock);
+            gateway.stopTimer(mockChannelId);
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-    });
-
-    describe('emitTimerUpdate', () => {
-        it('should broadcast timer update to channel', () => {
-            // Arrange
-            const timeRemaining = 30;
-
-            // Act
-            gateway.emitTimerUpdate(testChannel, timeRemaining);
-
-            // Assert
-            expect(serverMock.to).toHaveBeenCalledWith(testChannel);
-            expect(socketToMock.emit).toHaveBeenCalledWith(TimerEvent.Updated, {
-                channelId: testChannel,
-                timeRemaining,
-            });
-        });
-
-        it('should handle errors during timer update emission', () => {
-            // Arrange
-            serverMock.to.mockImplementationOnce(() => {
-                throw new Error('Emit error');
-            });
-
-            // Act
-            gateway.emitTimerUpdate(testChannel, 30);
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-    });
-
-    describe('stopTimer', () => {
-        it('should stop the timer for a channel and remove it from active timers', () => {
-            // Arrange
-            (gateway as any).activeTimerChannels = new Set([testChannel]);
-
-            // Act
-            gateway.stopTimer(testChannel);
-
-            // Assert
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledWith(testChannel);
-            expect((gateway as any).activeTimerChannels.has(testChannel)).toBeFalsy();
-        });
-
-        it('should handle errors when stopping a timer', () => {
-            // Arrange
-            timerServiceMock.stopTimer.mockImplementationOnce(() => {
-                throw new Error('Stop timer error');
-            });
-
-            // Act
-            gateway.stopTimer(testChannel);
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(mockTimerService.stopTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(activeTimerChannels.has(mockChannelId)).toBe(false);
         });
     });
 
     describe('event handlers', () => {
         it('should handle timer initialized event', () => {
             // Arrange
-            let initHandler: (event: TimerInitializedEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === TimerEventType.TimerInitialized) {
-                    initHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
-
             gateway.onModuleInit();
-            const event: TimerInitializedEvent = {
+            const initEvent: TimerInitializedEvent = {
+                channelId: mockChannelId,
                 type: TimerEventType.TimerInitialized,
-                channelId: testChannel,
             };
+            const initHandler = mockEventBus.on.mock.calls.find((call) => call[0] === TimerEventType.TimerInitialized)[1];
 
             // Act
-            initHandler(event);
+            initHandler(initEvent);
 
             // Assert
-            expect(timerServiceMock.startTimer).toHaveBeenCalledWith(testChannel);
-            expect((gateway as any).activeTimerChannels.has(testChannel)).toBeTruthy();
+            expect(mockTimerService.startTimer).toHaveBeenCalledWith(mockChannelId);
+            const activeTimerChannels = getPrivateProperty<Set<string>>(gateway, 'activeTimerChannels');
+            expect(activeTimerChannels.has(mockChannelId)).toBe(true);
         });
 
         it('should handle timer updated event', () => {
             // Arrange
-            let updateHandler: (event: TimerUpdatedEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === TimerEventType.TimerUpdated) {
-                    updateHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
-
             gateway.onModuleInit();
-            const event: TimerUpdatedEvent = {
+            const updateEvent: TimerUpdatedEvent = {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
                 type: TimerEventType.TimerUpdated,
-                channelId: testChannel,
-                timeRemaining: 30,
             };
+            const updateHandler = mockEventBus.on.mock.calls.find((call) => call[0] === TimerEventType.TimerUpdated)[1];
 
-            // Mock implementation to test emitTimerUpdate
-            jest.spyOn(gateway, 'emitTimerUpdate').mockImplementation();
+            const spyEmitUpdate = jest.spyOn(gateway, 'emitTimerUpdate');
 
             // Act
-            updateHandler(event);
+            updateHandler(updateEvent);
 
             // Assert
-            expect(gateway.emitTimerUpdate).toHaveBeenCalledWith(testChannel, 30);
+            expect(spyEmitUpdate).toHaveBeenCalledWith(mockChannelId, mockTimeRemaining);
         });
 
         it('should handle timer stop event', () => {
             // Arrange
-            let stopHandler: (event: TimerStopEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === TimerEventType.TimerStop) {
-                    stopHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
-
             gateway.onModuleInit();
-            const event: TimerStopEvent = {
+            const stopEvent: TimerStopEvent = {
+                channelId: mockChannelId,
                 type: TimerEventType.TimerStop,
-                channelId: testChannel,
             };
+            const stopHandler = mockEventBus.on.mock.calls.find((call) => call[0] === TimerEventType.TimerStop)[1];
 
-            // Mock implementation to test stopTimer
-            jest.spyOn(gateway, 'stopTimer').mockImplementation();
+            const spyStopTimer = jest.spyOn(gateway, 'stopTimer');
 
             // Act
-            stopHandler(event);
+            stopHandler(stopEvent);
 
             // Assert
-            expect(gateway.stopTimer).toHaveBeenCalledWith(testChannel);
+            expect(spyStopTimer).toHaveBeenCalledWith(mockChannelId);
         });
 
-        it('should handle errors in timer initialized event handler', () => {
+        it('should handle timer paused event', () => {
             // Arrange
-            let initHandler: (event: TimerInitializedEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === TimerEventType.TimerInitialized) {
-                    initHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
-
             gateway.onModuleInit();
-            timerServiceMock.startTimer.mockImplementationOnce(() => {
-                throw new Error('Start timer error');
-            });
-
-            const event: TimerInitializedEvent = {
-                type: TimerEventType.TimerInitialized,
-                channelId: testChannel,
+            const pauseEvent: TimerPausedEvent = {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
+                type: TimerEventType.TimerPaused,
             };
+            const pauseHandler = mockEventBus.on.mock.calls.find((call) => call[0] === TimerEventType.TimerPaused)[1];
 
             // Act
-            initHandler(event);
+            pauseHandler(pauseEvent);
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(mockTimerService.pauseTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(TimerEvent.Paused, { channelId: mockChannelId, timeRemaining: mockTimeRemaining });
         });
 
-        it('should handle errors in timer updated event handler', () => {
+        it('should handle timer resumed event', () => {
             // Arrange
-            let updateHandler: (event: TimerUpdatedEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === TimerEventType.TimerUpdated) {
-                    updateHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
-
             gateway.onModuleInit();
-            const event: TimerUpdatedEvent = {
+            const resumeEvent: TimerResumedEvent = {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
+                type: TimerEventType.TimerResumed,
+            };
+            const resumeHandler = mockEventBus.on.mock.calls.find((call) => call[0] === TimerEventType.TimerResumed)[1];
+
+            // Act
+            resumeHandler(resumeEvent);
+
+            // Assert
+            expect(mockTimerService.resumeTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(TimerEvent.Resumed, { channelId: mockChannelId, timeRemaining: mockTimeRemaining });
+        });
+
+        it('should handle timer stop event directly', () => {
+            // Arrange
+            const handleTimerStopEvent = getPrivateProperty<Function>(gateway, 'handleTimerStopEvent').bind(gateway);
+
+            const stopEvent: TimerStopEvent = {
+                channelId: mockChannelId,
+                type: TimerEventType.TimerStop,
+            };
+
+            const spyStopTimer = jest.spyOn(gateway, 'stopTimer');
+
+            // Act
+            handleTimerStopEvent(stopEvent);
+
+            // Assert
+            expect(spyStopTimer).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should handle timer updated event directly', () => {
+            // Arrange
+            const handleTimerUpdatedEvent = getPrivateProperty<Function>(gateway, 'handleTimerUpdatedEvent').bind(gateway);
+
+            const updateEvent: TimerUpdatedEvent = {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
                 type: TimerEventType.TimerUpdated,
-                channelId: testChannel,
-                timeRemaining: 30,
             };
 
-            // Mock implementation to throw an error
-            jest.spyOn(gateway, 'emitTimerUpdate').mockImplementationOnce(() => {
-                throw new Error('Emit timer update error');
-            });
+            const spyEmitUpdate = jest.spyOn(gateway, 'emitTimerUpdate');
 
             // Act
-            updateHandler(event);
+            handleTimerUpdatedEvent(updateEvent);
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(spyEmitUpdate).toHaveBeenCalledWith(mockChannelId, mockTimeRemaining);
         });
 
-        it('should handle errors in timer stop event handler', () => {
+        it('should handle timer initialized event directly', () => {
             // Arrange
-            let stopHandler: (event: TimerStopEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === TimerEventType.TimerStop) {
-                    stopHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
+            const handleTimerInitializedEvent = getPrivateProperty<Function>(gateway, 'handleTimerInitializedEvent').bind(gateway);
 
-            gateway.onModuleInit();
-            const event: TimerStopEvent = {
-                type: TimerEventType.TimerStop,
-                channelId: testChannel,
+            const initEvent: TimerInitializedEvent = {
+                channelId: mockChannelId,
+                type: TimerEventType.TimerInitialized,
             };
 
-            // Mock implementation to throw an error
-            jest.spyOn(gateway, 'stopTimer').mockImplementationOnce(() => {
-                throw new Error('Stop timer error');
-            });
-
             // Act
-            stopHandler(event);
+            handleTimerInitializedEvent(initEvent);
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(mockTimerService.startTimer).toHaveBeenCalledWith(mockChannelId);
+            const activeTimerChannels = getPrivateProperty<Set<string>>(gateway, 'activeTimerChannels');
+            expect(activeTimerChannels.has(mockChannelId)).toBe(true);
+        });
+
+        it('should handle timer paused event directly', () => {
+            // Arrange
+            const handleTimerPausedEvent = getPrivateProperty<Function>(gateway, 'handleTimerPausedEvent').bind(gateway);
+
+            const pauseEvent: TimerPausedEvent = {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
+                type: TimerEventType.TimerPaused,
+            };
+
+            // Act
+            handleTimerPausedEvent(pauseEvent);
+
+            // Assert
+            expect(mockTimerService.pauseTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(TimerEvent.Paused, {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
+            });
+        });
+
+        it('should handle timer resumed event directly', () => {
+            // Arrange
+            const handleTimerResumedEvent = getPrivateProperty<Function>(gateway, 'handleTimerResumedEvent').bind(gateway);
+
+            const resumeEvent: TimerResumedEvent = {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
+                type: TimerEventType.TimerResumed,
+            };
+
+            // Act
+            handleTimerResumedEvent(resumeEvent);
+
+            // Assert
+            expect(mockTimerService.resumeTimer).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(TimerEvent.Resumed, {
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
+            });
         });
     });
 
     describe('private methods', () => {
-        it('should handle client joining a room', () => {
-            // Arrange
-            let joinRoomHandler: (room: string) => void;
-            clientMock.on.mockImplementation((event, handler) => {
-                if (event === 'joinRoom') {
-                    joinRoomHandler = handler;
-                }
-                return clientMock;
-            });
-            gateway.handleConnection(clientMock);
-
+        it('should create timer update DTO correctly', () => {
             // Act
-            joinRoomHandler(testChannel);
+            const createTimerUpdateDto = getPrivateProperty<Function>(gateway, 'createTimerUpdateDto').bind(gateway);
 
-            // Assert
-            expect(clientMock.join).toHaveBeenCalledWith(testChannel);
-        });
-
-        it('should handle errors when client joins a room', () => {
-            // Arrange
-            let joinRoomHandler: (room: string) => void;
-            clientMock.on.mockImplementation((event, handler) => {
-                if (event === 'joinRoom') {
-                    joinRoomHandler = handler;
-                }
-                return clientMock;
-            });
-            gateway.handleConnection(clientMock);
-
-            clientMock.join.mockImplementationOnce(() => {
-                throw new Error('Join room error');
-            });
-
-            // Act
-            joinRoomHandler(testChannel);
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-
-        it('should create a timer update DTO', () => {
-            // Arrange
-            const timeRemaining = 30;
-
-            // Act
-            const result = (gateway as any).createTimerUpdateDto(testChannel, timeRemaining);
+            const result = createTimerUpdateDto(mockChannelId, mockTimeRemaining);
 
             // Assert
             expect(result).toEqual({
-                channelId: testChannel,
-                timeRemaining,
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
             });
         });
 
-        it('should broadcast timer updates', () => {
+        it('should broadcast timer update correctly', () => {
             // Arrange
+            const broadcastTimerUpdate = getPrivateProperty<Function>(gateway, 'broadcastTimerUpdate').bind(gateway);
+
             const updateData = {
-                channelId: testChannel,
-                timeRemaining: 30,
+                channelId: mockChannelId,
+                timeRemaining: mockTimeRemaining,
             };
 
             // Act
-            (gateway as any).broadcastTimerUpdate(testChannel, updateData);
+            broadcastTimerUpdate(mockChannelId, updateData);
 
             // Assert
-            expect(serverMock.to).toHaveBeenCalledWith(testChannel);
-            expect(socketToMock.emit).toHaveBeenCalledWith(TimerEvent.Updated, updateData);
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(TimerEvent.Updated, updateData);
         });
 
         it('should stop all active timers', () => {
             // Arrange
-            (gateway as any).activeTimerChannels = new Set(['channel1', 'channel2']);
+            const activeTimerChannels = getPrivateProperty<Set<string>>(gateway, 'activeTimerChannels');
+            activeTimerChannels.add('channel1');
+            activeTimerChannels.add('channel2');
+
+            // eslint-disable-next-line @typescript-eslint/ban-types
+            const stopAllActiveTimers = getPrivateProperty<Function>(gateway, 'stopAllActiveTimers').bind(gateway);
 
             // Act
-            (gateway as any).stopAllActiveTimers();
+            stopAllActiveTimers();
 
             // Assert
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledTimes(2);
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledWith('channel1');
-            expect(timerServiceMock.stopTimer).toHaveBeenCalledWith('channel2');
-            expect((gateway as any).activeTimerChannels.size).toBe(0);
+            expect(mockTimerService.stopTimer).toHaveBeenCalledTimes(2);
+            expect(mockTimerService.stopTimer).toHaveBeenCalledWith('channel1');
+            expect(mockTimerService.stopTimer).toHaveBeenCalledWith('channel2');
+            expect(activeTimerChannels.size).toBe(0);
         });
+    });
 
-        it('should handle case when no active timers to stop', () => {
+    describe('event listeners', () => {
+        it('should subscribe to all timer events', () => {
             // Arrange
-            (gateway as any).activeTimerChannels = new Set();
+            const subscribeToTimerEvents = getPrivateProperty<Function>(gateway, 'subscribeToTimerEvents').bind(gateway);
 
             // Act
-            (gateway as any).stopAllActiveTimers();
+            subscribeToTimerEvents();
 
             // Assert
-            expect(timerServiceMock.stopTimer).not.toHaveBeenCalled();
-        });
-
-        it('should handle errors when stopping all timers', () => {
-            // Arrange
-            (gateway as any).activeTimerChannels = new Set(['channel1']);
-            timerServiceMock.stopTimer.mockImplementationOnce(() => {
-                throw new Error('Stop all timers error');
-            });
-
-            // Act
-            (gateway as any).stopAllActiveTimers();
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-
-        it('should set up event listeners', () => {
-            // Act
-            (gateway as any).setupEventListeners();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledTimes(3);
-        });
-
-        it('should subscribe to timer initialized events', () => {
-            // Act
-            (gateway as any).subscribeToTimerInitializedEvents();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerInitialized, expect.any(Function), 'timer-gateway');
-            expect((gateway as any).eventSubscriptions.size).toBe(1);
-        });
-
-        it('should subscribe to timer updated events', () => {
-            // Act
-            (gateway as any).subscribeToTimerUpdatedEvents();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerUpdated, expect.any(Function), 'timer-gateway');
-            expect((gateway as any).eventSubscriptions.size).toBe(1);
-        });
-
-        it('should subscribe to timer stop events', () => {
-            // Act
-            (gateway as any).subscribeToTimerStopEvents();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledWith(TimerEventType.TimerStop, expect.any(Function), 'timer-gateway');
-            expect((gateway as any).eventSubscriptions.size).toBe(1);
-        });
-
-        it('should clean up event listeners', () => {
-            // Arrange
-            const subscription1 = createMockEventSubscription();
-            const subscription2 = createMockEventSubscription();
-            (gateway as any).eventSubscriptions = new Set([subscription1, subscription2]);
-
-            // Act
-            (gateway as any).cleanupEventListeners();
-
-            // Assert
-            expect(subscription1.unsubscribe).toHaveBeenCalled();
-            expect(subscription2.unsubscribe).toHaveBeenCalled();
-            expect((gateway as any).eventSubscriptions.size).toBe(0);
-            expect(eventBusMock.unsubscribeAll).toHaveBeenCalledWith('timer-gateway');
-        });
-
-        it('should handle errors during event listeners cleanup', () => {
-            // Arrange
-            const mockSubscription = {
-                unsubscribe: jest.fn().mockImplementationOnce(() => {
-                    throw new Error('Unsubscribe error');
-                }),
-            };
-            (gateway as any).eventSubscriptions = new Set([mockSubscription]);
-
-            // Act
-            (gateway as any).cleanupEventListeners();
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-
-        it('should handle error objects with message and stack', () => {
-            // Arrange
-            const errorMessage = 'Test error message';
-            const error = new Error(errorMessage);
-            error.stack = 'Test stack trace';
-
-            // Act
-            (gateway as any).handleError('Test context', error);
-
-            // Assert
-            // No direct assertions as we're primarily testing error handling behavior
-        });
-
-        it('should handle error objects with message but no stack', () => {
-            // Arrange
-            const errorMessage = 'Test error message';
-            const error = new Error(errorMessage);
-            error.stack = undefined;
-
-            // Act
-            (gateway as any).handleError('Test context', error);
-
-            // Assert
-            // No direct assertions as we're primarily testing error handling behavior
-        });
-
-        it('should handle non-Error objects', () => {
-            // Arrange
-            const error = 'String error';
-
-            // Act
-            (gateway as any).handleError('Test context', error);
-
-            // Assert
-            // No direct assertions as we're primarily testing error handling behavior
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            expect(mockEventBus.on).toHaveBeenCalledTimes(5);
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerInitialized, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerUpdated, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerStop, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerPaused, expect.any(Function), 'timer-gateway');
+            expect(mockEventBus.on).toHaveBeenCalledWith(TimerEventType.TimerResumed, expect.any(Function), 'timer-gateway');
         });
     });
 });

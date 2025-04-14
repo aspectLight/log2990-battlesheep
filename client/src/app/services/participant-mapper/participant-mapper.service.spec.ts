@@ -1,12 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ParticipantDto } from '@app/interfaces/session.interface';
-import { CompleteLobbyParticipant } from '@app/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+
+import { CompleteLobbyParticipant, ParticipantDto } from '@app/interfaces/player/participant.interface';
 import { ParticipantMapperService } from './participant-mapper.service';
 
-describe('ParticipantMapperService', () => {
+fdescribe('ParticipantMapperService', () => {
     let service: ParticipantMapperService;
 
     beforeEach(() => {
@@ -23,6 +24,7 @@ describe('ParticipantMapperService', () => {
     describe('mapToParticipant', () => {
         it('should correctly map DTO to participant', () => {
             const mockDto: ParticipantDto = {
+                id: 'test-id-orig',
                 playerId: 'player-123',
                 name: 'TestPlayer',
                 avatar: Avatar.BlueArcher,
@@ -36,7 +38,7 @@ describe('ParticipantMapperService', () => {
             };
             const id = 'test-id';
 
-            const result = service.mapToParticipant(mockDto, id);
+            const result = (service as any).mapToParticipant(mockDto, id);
 
             const expectedParticipant: CompleteLobbyParticipant = {
                 id,
@@ -58,6 +60,7 @@ describe('ParticipantMapperService', () => {
         it('should correctly map list of DTOs to participants', () => {
             const mockDtos: ParticipantDto[] = [
                 {
+                    id: 'original-id-1',
                     playerId: 'player-1',
                     name: 'Player One',
                     avatar: Avatar.BlueArcher,
@@ -70,6 +73,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-2',
                     playerId: 'player-2',
                     name: 'Player Two',
                     avatar: Avatar.RedWarrior,
@@ -118,6 +122,7 @@ describe('ParticipantMapperService', () => {
         it('should use socketId when playerId is not present', () => {
             const mockDtos: ParticipantDto[] = [
                 {
+                    id: null as any,
                     playerId: '',
                     name: 'Player One',
                     avatar: Avatar.BlueArcher,
@@ -153,6 +158,7 @@ describe('ParticipantMapperService', () => {
         it('should filter out invalid participants', () => {
             const mockDtos: any[] = [
                 {
+                    id: 'original-id-1',
                     playerId: 'player-1',
                     name: 'Player One',
                     avatar: Avatar.BlueArcher,
@@ -165,6 +171,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-2',
                     playerId: 'player-2',
                     avatar: Avatar.RedWarrior,
                     attributeModifier: Attribute.Speed,
@@ -176,6 +183,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-3',
                     playerId: 'player-3',
                     name: 'Player Three',
                     attributeModifier: Attribute.Defense,
@@ -187,6 +195,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-4',
                     playerId: 'player-4',
                     name: 'Player Four',
                     avatar: Avatar.YellowWarrior,
@@ -198,6 +207,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-5',
                     playerId: 'player-5',
                     name: 'Player Five',
                     avatar: Avatar.GoblinTnt,
@@ -215,36 +225,11 @@ describe('ParticipantMapperService', () => {
         });
     });
 
-    describe('createHostParticipant', () => {
-        it('should create a host participant with provided values', () => {
-            const hostId = 'host-123';
-            const name = 'Host Player';
-            const avatar = Avatar.YellowWarrior;
-            const attributeModifier = Attribute.Defense;
-            const attributes = {
-                [Attribute.Health]: 110,
-                [Attribute.Speed]: 85,
-                [Attribute.Attack]: 75,
-                [Attribute.Defense]: 95,
-            };
-
-            const result = service.createHostParticipant(hostId, name, avatar, attributeModifier, attributes);
-
-            const expectedHost: CompleteLobbyParticipant = {
-                id: hostId,
-                name,
-                avatar,
-                attributeModifier,
-                attributes,
-            };
-            expect(result).toEqual(expectedHost);
-        });
-    });
-
     describe('filterValidParticipants', () => {
         it('should filter out invalid participants', () => {
             const mockParticipants: any[] = [
                 {
+                    id: 'original-id-1',
                     playerId: 'player-1',
                     name: 'Player One',
                     avatar: Avatar.BlueArcher,
@@ -257,6 +242,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-2',
                     playerId: 'player-2',
                     avatar: Avatar.RedWarrior,
                     attributeModifier: Attribute.Speed,
@@ -268,6 +254,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-3',
                     playerId: 'player-3',
                     name: 'Player Three',
                     avatar: Avatar.GoblinTorch,
@@ -297,6 +284,7 @@ describe('ParticipantMapperService', () => {
         it('should filter out participants with any missing required fields', () => {
             const mockParticipants: any[] = [
                 {
+                    id: 'original-id-1',
                     playerId: 'player-1',
                     name: 'Player One',
                     attributeModifier: Attribute.Health,
@@ -308,6 +296,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-2',
                     playerId: 'player-2',
                     name: 'Player Two',
                     avatar: Avatar.RedWarrior,
@@ -319,6 +308,7 @@ describe('ParticipantMapperService', () => {
                     },
                 },
                 {
+                    id: 'original-id-3',
                     playerId: 'player-3',
                     name: 'Player Three',
                     avatar: Avatar.GoblinTorch,

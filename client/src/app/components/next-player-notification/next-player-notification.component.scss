@@ -1,0 +1,78 @@
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$label-color: #555555;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+$accent-color: #4a90e2;
+
+.next-player-notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    animation: fade-in 0.3s ease-in-out;
+}
+
+.notification-content {
+    display: flex;
+    align-items: center;
+    background-color: rgba($accent-color, 0.95);
+    border-radius: $border-radius;
+    padding: $spacing-medium $spacing-large;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    max-width: 300px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+
+    &:hover {
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        transform: translateY(-2px);
+    }
+}
+
+.next-player-avatar {
+    margin-right: $spacing-medium;
+    flex-shrink: 0;
+}
+
+.avatar-image {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid $panel-bg-color;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.notification-text {
+    color: white;
+}
+
+.label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.9;
+    margin-bottom: $spacing-small;
+    font-weight: 500;
+}
+
+.player-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

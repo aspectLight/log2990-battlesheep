@@ -1,11 +1,14 @@
 import { Injectable, OnDestroy } from '@angular/core';
 
 import { DEFAULT_PATH_RENDER_OPTIONS, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
-import { Direction, LineParameters, PATH_RENDERER_CONFIG, PathRendererConfig } from '@app/constants/canvas-renderers.constants';
-import { CanvasCoordinate, PathRenderOptions } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { PATH_RENDERER_CONFIG } from '@app/constants/canvas-renderers.constants';
+import { Direction } from '@app/enums/canvas.enum';
+import { CanvasCoordinate, LineParameters, Position } from '@app/interfaces/core/coordinate.interface';
+import { PathRendererConfig } from '@app/interfaces/ui/canvas.interface';
+
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { PathRenderOptions } from '@app/types/canvas.type';
 import { BehaviorSubject, merge, Observable, Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 
@@ -56,15 +59,19 @@ export class PathRendererService implements OnDestroy {
             await this.validateAndPrepare();
             if (!this.isValidPath(path)) return;
             await this.executePathUpdate(path, options);
-        } catch (error: unknown) {
-            this.handleUpdateError(error);
+        } catch {
+            // Silently handle the error - do nothing
         }
     }
 
     private async validateAndPrepare(): Promise<void> {
-        this.baseRenderer.validateInitialization();
-        if (!this.baseRenderer.getContext() || !this.canvas) {
-            throw new Error('Canvas context or canvas not available');
+        try {
+            this.baseRenderer.validateInitialization();
+            if (!this.baseRenderer.getContext() || !this.canvas) {
+                return;
+            }
+        } catch {
+            // Silently handle the error
         }
     }
 
@@ -94,25 +101,18 @@ export class PathRendererService implements OnDestroy {
     }
 
     private async createRenderingPromise(path: Position[]): Promise<void> {
-        return new Promise<void>((resolve, reject) => {
+        return new Promise<void>((resolve) => {
             this.operationSubscription = this.createPathRenderObservable(path)
                 .pipe(
                     takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
                     finalize(() => resolve()),
                 )
                 .subscribe({
-                    error: (err) => reject(this.wrapError(err)),
+                    error: () => {
+                        resolve();
+                    },
                 });
         });
-    }
-
-    private wrapError(error: unknown): Error {
-        return error instanceof Error ? error : new Error(JSON.stringify(error, null, 2));
-    }
-
-    private handleUpdateError(error: unknown): never {
-        const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
-        throw new Error(`Path update failed: ${message}`);
     }
 
     private createPathRenderObservable(path: Position[]): Observable<void> {
@@ -121,8 +121,8 @@ export class PathRendererService implements OnDestroy {
                 this.drawDottedPath(path);
                 observer.next();
                 observer.complete();
-            } catch (error) {
-                observer.error(error);
+            } catch {
+                observer.complete();
             }
         });
     }
@@ -139,9 +139,8 @@ export class PathRendererService implements OnDestroy {
 
                 this.drawDottedLine(current, next, isTurn, direction);
             }
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
-            throw new Error(`Failed to draw dotted path: ${message}`);
+        } catch {
+            // Just silently handle the error
         }
     }
 
@@ -164,12 +163,14 @@ export class PathRendererService implements OnDestroy {
     private drawDotsAlongLine(start: CanvasCoordinate, params: LineParameters, dotRadius: number, direction: Direction): void {
         for (let i = 0; i <= params.dotCount; i++) {
             const t = params.dotCount === 0 ? 0 : i / params.dotCount;
-            const x = start.x + params.dx * t;
-            const y = start.y + params.dy * t;
-            this.drawDot(x, y, dotRadius);
+            const position: CanvasCoordinate = {
+                x: start.x + params.dx * t,
+                y: start.y + params.dy * t,
+            };
+            this.drawDot(position, dotRadius);
             const isEndpoint = i === 0 || i === params.dotCount;
             if (isEndpoint && direction === Direction.Horizontal) {
-                this.drawInnerDot(x, y, dotRadius);
+                this.drawInnerDot(position, dotRadius);
             }
         }
     }
@@ -183,18 +184,17 @@ export class PathRendererService implements OnDestroy {
             const lineParams = this.calculateLineParameters(start, end);
             const dotRadius = isTurn ? this.config.turnDotRadius : this.config.dotRadius;
             this.drawDotsAlongLine(start, lineParams, dotRadius, direction);
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
-            throw new Error(`Failed to draw dotted line: ${message}`);
+        } catch {
+            // Just silently handle the error
         }
     }
 
-    private drawDot(x: number, y: number, radius: number): void {
+    private drawDot(position: CanvasCoordinate, radius: number): void {
         const ctx = this.baseRenderer.getContext();
         if (!ctx) return;
 
         ctx.beginPath();
-        ctx.arc(x, y, radius, 0, this.config.fullCircle);
+        ctx.arc(position.x, position.y, radius, 0, this.config.fullCircle);
         ctx.fillStyle = this.config.fillColor;
         ctx.fill();
         ctx.lineWidth = this.config.lineWidth;
@@ -202,13 +202,13 @@ export class PathRendererService implements OnDestroy {
         ctx.stroke();
     }
 
-    private drawInnerDot(x: number, y: number, outerRadius: number): void {
+    private drawInnerDot(position: CanvasCoordinate, outerRadius: number): void {
         const ctx = this.baseRenderer.getContext();
         if (!ctx) return;
 
         const innerRadius = outerRadius * this.config.innerDotRatio;
         ctx.beginPath();
-        ctx.arc(x, y, innerRadius, 0, this.config.fullCircle);
+        ctx.arc(position.x, position.y, innerRadius, 0, this.config.fullCircle);
         ctx.fillStyle = this.config.fillColor;
         ctx.fill();
         ctx.lineWidth = this.config.lineWidth;

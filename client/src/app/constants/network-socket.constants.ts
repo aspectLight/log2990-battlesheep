@@ -1,33 +1,23 @@
-/**
- * Socket connection configuration
- */
+import { environment } from 'src/environments/environment';
+
 export const SOCKET_CONFIG = {
-    url: 'http://localhost:3000',
+    url: environment.socketUrl,
     options: {
         transports: ['websocket'] as string[],
         upgrade: false,
     },
 } as const;
 
-/**
- * Socket event names for communication
- */
 export const SOCKET_EVENTS = {
     connect: 'connect',
     disconnect: 'disconnect',
     joinRoom: 'joinRoom',
 } as const;
 
-/**
- * Socket connection timeout values in milliseconds
- */
 export const SOCKET_CONNECTION_TIMEOUTS = {
-    connectionAttempt: 200,
+    connectionAttempt: 400,
 } as const;
 
-/**
- * Validation timing values in milliseconds
- */
 export const VALIDATION_TIMING = {
-    debounceTimeMs: 100,
+    debounceTimeMs: 200,
 } as const;

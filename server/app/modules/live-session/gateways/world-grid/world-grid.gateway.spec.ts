@@ -1,332 +1,226 @@
-/* eslint-disable max-lines */
-import { BoardChangedEvent } from '@app/modules/live-session/events/event-payloads';
-import { BoardChangeOperation, WorldGridEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-import { WorldGridEvent } from '@common/dtos/board-event.dto';
+/* eslint-disable @typescript-eslint/ban-types */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server } from 'socket.io';
-import { WorldGridGateway } from './world-grid.gateway';
 
-import { BoardElement } from '@app/modules/live-session/events/event-models';
-import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-import { TileType } from '@common/enums/tile.enum';
+import { BoardChangedEvent } from '@app/modules/live-session/events/event-payloads';
+import { BoardChangeOperation, WorldGridEventType } from '@app/modules/live-session/events/event-types';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { BoardUpdatedEventDto, WorldGridEvent } from '@common/dtos/board-event.dto';
+
+import { WorldGridGateway } from './world-grid.gateway';
 
 describe('WorldGridGateway', () => {
     let gateway: WorldGridGateway;
-    let eventBusMock: jest.Mocked<EventBusService>;
-    let serverMock: jest.Mocked<Server>;
-    let socketToMock: any;
-    let testChannel: string;
+    let mockServer: Server;
 
-    const createMockEventSubscription = (): jest.Mocked<EventSubscription> => ({
+    // Mock data
+    const mockChannelId = 'channel123';
+    const mockPlayerId = 'player123';
+    const mockOperationType = BoardChangeOperation.Added;
+    const mockTargetElement = {
+        position: { row: 1, col: 2 },
+        itemType: 'POTION' as any,
+        tileType: 'FLOOR' as any,
+    };
+
+    // Helper to get private properties
+    const getPrivateProperty = <T>(instance: any, propertyName: string): T => {
+        return instance[propertyName] as T;
+    };
+
+    const mockEventBus = {
+        on: jest.fn(),
+        emit: jest.fn(),
         unsubscribe: jest.fn(),
-    });
-
-    // Test constants
-    const SUBSCRIBER_ID = 'world-grid-gateway';
-    const NUM_EVENT_TYPES = 1; // Only subscribing to BoardChanged events
-
-    // Sample test data
-    const testPosition: GridCoordinate = { row: 5, col: 10 };
-    const testBoardElement: BoardElement = {
-        position: testPosition,
-        tileType: TileType.Grass,
+        unsubscribeAll: jest.fn(),
     };
 
     beforeEach(async () => {
-        socketToMock = {
-            emit: jest.fn(),
-        };
+        jest.clearAllMocks();
 
-        serverMock = {
-            to: jest.fn().mockReturnValue(socketToMock),
+        mockServer = {
+            to: jest.fn().mockReturnThis(),
             emit: jest.fn(),
-        } as unknown as jest.Mocked<Server>;
-
-        eventBusMock = {
-            on: jest.fn().mockImplementation(() => createMockEventSubscription()),
-            emit: jest.fn(),
-            unsubscribeAll: jest.fn(),
-        } as unknown as jest.Mocked<EventBusService>;
-
-        testChannel = 'test-channel';
+        } as unknown as Server;
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 WorldGridGateway,
                 {
                     provide: EventBusService,
-                    useValue: eventBusMock,
+                    useValue: mockEventBus,
                 },
             ],
-        })
-            .setLogger({
-                log: jest.fn(),
-                error: jest.fn(),
-                warn: jest.fn(),
-                debug: jest.fn(),
-                verbose: jest.fn(),
-            })
-            .compile();
+        }).compile();
 
         gateway = module.get<WorldGridGateway>(WorldGridGateway);
-        // Set the server manually since it's using the @WebSocketServer decorator
-        (gateway as any).server = serverMock;
+
+        // Set the WebSocketServer
+        (gateway as any).server = mockServer;
     });
 
-    describe('lifecycle hooks', () => {
-        it('should set up event listeners during module initialization', () => {
+    describe('lifecycle methods', () => {
+        it('should setup event listeners on module init', () => {
             // Act
             gateway.onModuleInit();
 
             // Assert
-            expect(eventBusMock.on).toHaveBeenCalledTimes(NUM_EVENT_TYPES);
-            expect(eventBusMock.on).toHaveBeenCalledWith(WorldGridEventType.BoardChanged, expect.any(Function), SUBSCRIBER_ID);
+            expect(mockEventBus.on).toHaveBeenCalledTimes(1);
+            expect(mockEventBus.on).toHaveBeenCalledWith(WorldGridEventType.BoardChanged, expect.any(Function), 'world-grid-gateway');
         });
 
-        it('should handle errors in setupEventListeners during initialization', () => {
+        it('should call setupEventListeners from onModuleInit', () => {
             // Arrange
-            jest.spyOn(gateway as any, 'subscribeToBoardChangedEvents').mockImplementationOnce(() => {
-                throw new Error('Subscription error');
-            });
-            const errorSpy = jest.spyOn((gateway as any).logger, 'error');
+            const setupEventListenersSpy = jest.spyOn(gateway as any, 'setupEventListeners');
 
             // Act
             gateway.onModuleInit();
 
             // Assert
-            expect(errorSpy).toHaveBeenCalled();
+            expect(setupEventListenersSpy).toHaveBeenCalledTimes(1);
         });
 
-        it('should clean up event listeners on module destruction', () => {
+        it('should call subscribeToBoardChangedEvents from setupEventListeners', () => {
             // Arrange
-            const subscriptionMock = createMockEventSubscription();
-            (gateway as any).eventSubscriptions = new Set([subscriptionMock]);
+            const subscribeToBoardChangedEventsSpy = jest.spyOn(gateway as any, 'subscribeToBoardChangedEvents');
 
+            const setupEventListeners = getPrivateProperty<Function>(gateway, 'setupEventListeners').bind(gateway);
+
+            // Act
+            setupEventListeners();
+
+            // Assert
+            expect(subscribeToBoardChangedEventsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should cleanup event listeners using cleanupEventListeners method', () => {
+            // Arrange
+            const cleanupEventListeners = getPrivateProperty<Function>(gateway, 'cleanupEventListeners').bind(gateway);
+
+            // Act
+            cleanupEventListeners();
+
+            // Assert
+            expect(mockEventBus.unsubscribeAll).toHaveBeenCalledWith('world-grid-gateway');
+        });
+
+        it('should cleanup event listeners on module destroy', () => {
             // Act
             gateway.onModuleDestroy();
 
             // Assert
-            expect(subscriptionMock.unsubscribe).toHaveBeenCalledTimes(1);
-            expect(eventBusMock.unsubscribeAll).toHaveBeenCalledWith(SUBSCRIBER_ID);
-        });
-
-        it('should handle errors during event listener cleanup', () => {
-            // Arrange
-            const subscriptionMock = {
-                unsubscribe: jest.fn().mockImplementationOnce(() => {
-                    throw new Error('Unsubscribe error');
-                }),
-            };
-            (gateway as any).eventSubscriptions = new Set([subscriptionMock]);
-            const errorSpy = jest.spyOn((gateway as any).logger, 'error');
-
-            // Act
-            gateway.onModuleDestroy();
-
-            // Assert
-            expect(errorSpy).toHaveBeenCalled();
-        });
-
-        it('should log initialization message when afterInit is called', () => {
-            // Arrange
-            const logSpy = jest.spyOn((gateway as any).logger, 'log');
-
-            // Act
-            gateway.afterInit();
-
-            // Assert
-            expect(logSpy).toHaveBeenCalledWith('WorldGridGateway initialized');
+            expect(mockEventBus.unsubscribeAll).toHaveBeenCalledWith('world-grid-gateway');
         });
     });
 
-    describe('event handling', () => {
-        it('should handle board changed events', () => {
+    describe('event handlers', () => {
+        it('should handle board changed event', () => {
             // Arrange
-            let boardChangedHandler: (event: BoardChangedEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === WorldGridEventType.BoardChanged) {
-                    boardChangedHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
-
             gateway.onModuleInit();
-            const event: BoardChangedEvent = {
+            const boardChangedEvent: BoardChangedEvent = {
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
                 type: WorldGridEventType.BoardChanged,
-                channelId: testChannel,
-                operationType: BoardChangeOperation.Added,
-                targetElement: testBoardElement,
             };
 
+            const boardChangedHandler = mockEventBus.on.mock.calls.find((call) => call[0] === WorldGridEventType.BoardChanged)[1];
+
             // Act
-            boardChangedHandler(event);
+            boardChangedHandler(boardChangedEvent);
 
             // Assert
-            expect(serverMock.to).toHaveBeenCalledWith(testChannel);
-            expect(socketToMock.emit).toHaveBeenCalledWith(WorldGridEvent.GridUpdated, {
-                channelId: testChannel,
-                operationType: BoardChangeOperation.Added,
-                targetElement: testBoardElement,
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(WorldGridEvent.GridUpdated, {
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
             });
         });
 
-        it('should handle errors during board changed event processing', () => {
+        it('should handle board changed event directly', () => {
             // Arrange
-            let boardChangedHandler: (event: BoardChangedEvent) => void;
-            eventBusMock.on.mockImplementation((eventType, handler) => {
-                if (eventType === WorldGridEventType.BoardChanged) {
-                    boardChangedHandler = handler;
-                }
-                return createMockEventSubscription();
-            });
+            const handleBoardChangedEvent = getPrivateProperty<Function>(gateway, 'handleBoardChangedEvent').bind(gateway);
 
-            gateway.onModuleInit();
-            const event: BoardChangedEvent = {
+            const boardChangedEvent: BoardChangedEvent = {
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
                 type: WorldGridEventType.BoardChanged,
-                channelId: testChannel,
-                operationType: BoardChangeOperation.Added,
-                targetElement: testBoardElement,
             };
 
-            // Mock implementation to throw an error
-            serverMock.to.mockImplementationOnce(() => {
-                throw new Error('Broadcast error');
-            });
-
             // Act
-            boardChangedHandler(event);
+            handleBoardChangedEvent(boardChangedEvent);
 
             // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(WorldGridEvent.GridUpdated, {
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
+            });
         });
     });
 
     describe('private methods', () => {
-        it('should set up event listeners', () => {
-            // Act
-            (gateway as any).setupEventListeners();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledTimes(NUM_EVENT_TYPES);
-        });
-
-        it('should handle errors during event listener setup', () => {
+        it('should create board update DTO correctly', () => {
             // Arrange
-            eventBusMock.on.mockImplementationOnce(() => {
-                throw new Error('Setup error');
-            });
+            const createBoardUpdateDto = getPrivateProperty<Function>(gateway, 'createBoardUpdateDto').bind(gateway);
 
-            // Act
-            (gateway as any).setupEventListeners();
-
-            // Assert
-            // No assertion needed - the main thing is that the error was caught and didn't crash the test
-        });
-
-        it('should subscribe to board changed events', () => {
-            // Act
-            (gateway as any).subscribeToBoardChangedEvents();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledWith(WorldGridEventType.BoardChanged, expect.any(Function), SUBSCRIBER_ID);
-            expect((gateway as any).eventSubscriptions.size).toBe(1);
-        });
-
-        it('should create a board update DTO', () => {
-            // Arrange
-            const event: BoardChangedEvent = {
+            const boardChangedEvent: BoardChangedEvent = {
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
                 type: WorldGridEventType.BoardChanged,
-                channelId: testChannel,
-                operationType: BoardChangeOperation.Added,
-                targetElement: testBoardElement,
             };
 
             // Act
-            const result = (gateway as any).createBoardUpdateDto(event);
+            const result = createBoardUpdateDto(boardChangedEvent);
 
             // Assert
             expect(result).toEqual({
-                channelId: testChannel,
-                operationType: BoardChangeOperation.Added,
-                targetElement: testBoardElement,
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
             });
         });
 
-        it('should broadcast board updates', () => {
+        it('should broadcast board update correctly', () => {
             // Arrange
-            const boardUpdate = {
-                channelId: testChannel,
-                operationType: BoardChangeOperation.Added,
-                targetElement: testBoardElement,
+            const broadcastBoardUpdate = getPrivateProperty<Function>(gateway, 'broadcastBoardUpdate').bind(gateway);
+
+            const boardUpdate: BoardUpdatedEventDto = {
+                channelId: mockChannelId,
+                operationType: mockOperationType,
+                targetElement: mockTargetElement,
+                playerId: mockPlayerId,
             };
 
             // Act
-            (gateway as any).broadcastBoardUpdate(testChannel, boardUpdate);
+            broadcastBoardUpdate(mockChannelId, boardUpdate);
 
             // Assert
-            expect(serverMock.to).toHaveBeenCalledWith(testChannel);
-            expect(socketToMock.emit).toHaveBeenCalledWith(WorldGridEvent.GridUpdated, boardUpdate);
+            expect(mockServer.to).toHaveBeenCalledWith(mockChannelId);
+            expect(mockServer.emit).toHaveBeenCalledWith(WorldGridEvent.GridUpdated, boardUpdate);
         });
 
-        it('should clean up event listeners', () => {
+        it('should subscribe to board changed events', () => {
             // Arrange
-            const subscription1 = createMockEventSubscription();
-            const subscription2 = createMockEventSubscription();
-            (gateway as any).eventSubscriptions = new Set([subscription1, subscription2]);
+            const subscribeToBoardChangedEvents = getPrivateProperty<Function>(gateway, 'subscribeToBoardChangedEvents').bind(gateway);
 
             // Act
-            (gateway as any).cleanupEventListeners();
+            subscribeToBoardChangedEvents();
 
             // Assert
-            expect(subscription1.unsubscribe).toHaveBeenCalled();
-            expect(subscription2.unsubscribe).toHaveBeenCalled();
-            expect((gateway as any).eventSubscriptions.size).toBe(0);
-            expect(eventBusMock.unsubscribeAll).toHaveBeenCalledWith(SUBSCRIBER_ID);
-        });
-
-        it('should handle error objects with message and stack', () => {
-            // Arrange
-            const errorMessage = 'Test error message';
-            const error = new Error(errorMessage);
-            error.stack = 'Test stack trace';
-            const logSpy = jest.spyOn((gateway as any).logger, 'error');
-
-            // Act
-            (gateway as any).handleError('Test context', error);
-
-            // Assert
-            expect(logSpy).toHaveBeenCalledWith(`Test context: ${errorMessage}`);
-            expect(logSpy).toHaveBeenCalledWith('Test stack trace');
-        });
-
-        it('should handle error objects with message but no stack', () => {
-            // Arrange
-            const errorMessage = 'Test error message';
-            const error = new Error(errorMessage);
-            error.stack = undefined;
-            const logSpy = jest.spyOn((gateway as any).logger, 'error');
-
-            // Act
-            (gateway as any).handleError('Test context', error);
-
-            // Assert
-            expect(logSpy).toHaveBeenCalledWith(`Test context: ${errorMessage}`);
-            expect(logSpy).toHaveBeenCalledWith('No stack trace available');
-        });
-
-        it('should handle non-Error objects', () => {
-            // Arrange
-            const error = 'String error';
-            const logSpy = jest.spyOn((gateway as any).logger, 'error');
-
-            // Act
-            (gateway as any).handleError('Test context', error);
-
-            // Assert
-            expect(logSpy).toHaveBeenCalledWith('Test context: Unknown error');
-            expect(logSpy).toHaveBeenCalledWith('No stack trace available');
+            expect(mockEventBus.on).toHaveBeenCalledTimes(1);
+            expect(mockEventBus.on).toHaveBeenCalledWith(WorldGridEventType.BoardChanged, expect.any(Function), 'world-grid-gateway');
         });
     });
 });

@@ -1,0 +1,39 @@
+<section class="info-panel" aria-labelledby="game-info-title">
+    <h2 id="game-info-title">
+        <i class="material-icons" aria-hidden="true">info</i>
+        <span>Partie</span>
+    </h2>
+
+    @if (hasGameInfo()) {
+    <dl class="info-list">
+        <div class="info-item">
+            <dt class="label">
+                <i class="material-icons" aria-hidden="true">grid_on</i>
+                <span>Taille:</span>
+            </dt>
+            <dd class="value">{{ gameSize() }}</dd>
+        </div>
+
+        <div class="info-item">
+            <dt class="label">
+                <i class="material-icons" aria-hidden="true">group</i>
+                <span>Joueurs:</span>
+            </dt>
+            <dd class="value">{{ playerCount() }}</dd>
+        </div>
+
+        <div class="info-item">
+            <dt class="label">
+                <i class="material-icons" aria-hidden="true">person</i>
+                <span>Actif:</span>
+            </dt>
+            <dd class="value">{{ currentPlayer() }}</dd>
+        </div>
+    </dl>
+    } @else {
+    <div class="info-content">
+        <i class="material-icons" aria-hidden="true">hourglass_empty</i>
+        <p>Aucune information disponible</p>
+    </div>
+    }
+</section>

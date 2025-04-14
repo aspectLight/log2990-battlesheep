@@ -1,0 +1,283 @@
+.player-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: #ffffff;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    &.active {
+        background-color: #e7f0fd;
+        border-left: 4px solid #007bff;
+        animation: pulse 1.5s infinite;
+    }
+
+    &.admin {
+        border-left: 4px solid #ffc107;
+    }
+
+    &.my-player {
+        background-color: #f0f9ff;
+        border: 1px solid #90caf9;
+    }
+
+    &.threat {
+        background: linear-gradient(to right, #ffebee 0%, #fff 100%);
+        box-shadow: 0 3px 10px rgba(220, 53, 69, 0.2);
+        animation: threat-pulse 2s infinite;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 25px 25px 0;
+            border-color: transparent #dc3545 transparent transparent;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #dc3545, #ffebee, #dc3545);
+            opacity: 0.8;
+        }
+
+        .player-name {
+            position: relative;
+
+            &::after {
+                content: '';
+                position: absolute;
+                bottom: -3px;
+                left: 0;
+                width: 100%;
+                height: 1px;
+                background: rgba(220, 53, 69, 0.3);
+            }
+        }
+
+        .combats-won {
+            color: #dc3545;
+            font-weight: 600;
+
+            &::before {
+                content: '⚔️';
+                font-size: 14px;
+                filter: drop-shadow(0 0 2px rgba(220, 53, 69, 0.5));
+            }
+        }
+    }
+
+    &.active.admin {
+        background-color: #e7f0fd;
+        border-left: 4px solid #007bff;
+        border-right: 4px solid #ffc107;
+    }
+
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #f8f9fa, #dee2e6, #f8f9fa);
+        opacity: 0.5;
+    }
+}
+
+.avatar-container {
+    width: 42px;
+    height: 42px;
+    margin-right: 12px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #e0e0e0;
+    background-color: #f5f5f5;
+    flex-shrink: 0;
+
+    .active & {
+        border-color: #007bff;
+        box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.3);
+    }
+
+    .my-player & {
+        border-color: #4caf50;
+    }
+
+    .threat & {
+        border-color: #dc3545;
+        box-shadow: 0 0 5px rgba(220, 53, 69, 0.7);
+    }
+}
+
+.avatar {
+    width: 100%;
+    height: 100%;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.content-container {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow: hidden;
+}
+
+.player-name {
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #343a40;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.inactive-name {
+        text-decoration: line-through;
+        opacity: 0.7;
+        color: #6c757d;
+    }
+}
+
+.admin-icon,
+.current-turn-icon,
+.my-player-icon,
+.threat-icon {
+    font-size: 14px;
+    opacity: 0.9;
+    flex-shrink: 0;
+}
+
+.threat-icon {
+    animation: danger-flash 1.5s infinite;
+    color: #dc3545;
+    font-size: 16px;
+    margin-left: 2px;
+    filter: drop-shadow(0 0 2px rgba(220, 53, 69, 0.7));
+}
+
+.player-status {
+    display: flex;
+    gap: 6px;
+}
+
+.status-badge,
+.organizer-badge,
+.abandoned-badge,
+.turn-badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge {
+    background-color: #4caf50;
+    color: white;
+
+    &.inactive {
+        background-color: #9e9e9e;
+    }
+}
+
+.organizer-badge {
+    background-color: #ff9800;
+    color: white;
+}
+
+.abandoned-badge {
+    background-color: #f44336;
+    color: white;
+}
+
+.player-stats {
+    font-size: 13px;
+    color: #6c757d;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.1);
+    width: 100%;
+
+    .combats-won {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        &::before {
+            content: '🏆';
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+    }
+}
+
+.current-turn-indicator {
+    margin-top: 8px;
+    text-align: right;
+}
+
+.turn-badge {
+    background-color: #2196f3;
+    color: white;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.4);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(0, 123, 255, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(0, 123, 255, 0);
+    }
+}
+
+@keyframes threat-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.5);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+    }
+}
+
+@keyframes danger-flash {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.8;
+        transform: scale(1.3);
+    }
+}

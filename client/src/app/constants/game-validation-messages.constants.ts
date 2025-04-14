@@ -1,6 +1,3 @@
-/**
- * Game validation messages for board validation
- */
 export const VALIDATION_MESSAGES = {
     boardNotInitialized: "Le plateau n'est pas initialisé",
     flagRequirement: 'Le mode Capture The Flag nécessite exactement un drapeau',
@@ -12,32 +9,24 @@ export const VALIDATION_MESSAGES = {
     invalidMetadata: 'Veuillez compléter correctement le formulaire de métadonnées du jeu',
 } as const;
 
-/**
- * Form control names
- */
+export const GAME_CREATION_ERRORS = {
+    nameAlreadyExists: 'Un jeu avec ce nom existe déjà',
+} as const;
+
 export const GAME_EDITOR_FORM_CONTROLS = {
     name: 'name',
     description: 'description',
 } as const;
 
-/**
- * Form error messages
- */
 export const GAME_EDITOR_FORM_ERRORS = {
     initError: "Les contrôles du formulaire n'ont pas été correctement initialisés.",
 } as const;
 
-/**
- * Metadata validation messages prefixes
- */
 export const METADATA_VALIDATION_MESSAGES = {
     namePrefix: 'Nom du jeu : ',
     descriptionPrefix: 'Description du jeu : ',
 } as const;
 
-/**
- * Game metadata length limits
- */
 export const GAME_METADATA_LIMITS = {
     name: {
         maxLength: 10,
@@ -49,18 +38,15 @@ export const GAME_METADATA_LIMITS = {
     },
 } as const;
 
-/**
- * Game metadata validation configuration
- */
 export const GAME_METADATA = {
     name: {
         maxLength: GAME_METADATA_LIMITS.name.maxLength,
         minLength: GAME_METADATA_LIMITS.name.minLength,
         validation: {
-            minLengthError: `Le nom doit comporter au moins ${GAME_METADATA_LIMITS.name.minLength} caractères`,
-            maxLengthError: `Le nom ne peut pas dépasser ${GAME_METADATA_LIMITS.name.maxLength} caractères`,
-            invalidCharsError: 'Le nom ne peut contenir que des lettres, des chiffres, des espaces et des tirets',
-            whitespaceError: "Le nom ne peut pas être constitué uniquement d'espaces",
+            minLengthError: `Nom: minimum ${GAME_METADATA_LIMITS.name.minLength} caractères`,
+            maxLengthError: `Nom: maximum ${GAME_METADATA_LIMITS.name.maxLength} caractères`,
+            invalidCharsError: 'Nom: caractères autorisés (lettres, chiffres, espaces, tirets)',
+            whitespaceError: 'Nom: ne peut contenir que des espaces',
         },
         pattern: /^[a-zA-Z0-9\s-]+$/,
     },
@@ -68,9 +54,9 @@ export const GAME_METADATA = {
         maxLength: GAME_METADATA_LIMITS.description.maxLength,
         minLength: GAME_METADATA_LIMITS.description.minLength,
         validation: {
-            minLengthError: `La description doit comporter au moins ${GAME_METADATA_LIMITS.description.minLength} caractères`,
-            maxLengthError: `La description ne peut pas dépasser ${GAME_METADATA_LIMITS.description.maxLength} caractères`,
-            whitespaceError: "La description ne peut pas être constituée uniquement d'espaces",
+            minLengthError: `Description: minimum ${GAME_METADATA_LIMITS.description.minLength} caractères`,
+            maxLengthError: `Description: maximum ${GAME_METADATA_LIMITS.description.maxLength} caractères`,
+            whitespaceError: 'Description: ne peut contenir que des espaces',
         },
     },
 } as const;

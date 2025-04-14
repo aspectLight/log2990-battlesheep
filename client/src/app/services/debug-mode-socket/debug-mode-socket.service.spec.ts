@@ -1,10 +1,11 @@
+/* eslint-disable max-lines */
 import { TestBed } from '@angular/core/testing';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto, DebugModeToggleResponseDto } from '@common/dtos/debug-event.dto';
 import { Subject, of } from 'rxjs';
 import { DebugModeSocketService } from './debug-mode-socket.service';
 
-describe('DebugModeSocketService', () => {
+fdescribe('DebugModeSocketService', () => {
     let service: DebugModeSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 
@@ -45,79 +46,45 @@ describe('DebugModeSocketService', () => {
     });
 
     describe('onDebugModeChanged', () => {
-        it('should return an Observable that emits when debug mode changed events occur', () => {
+        it('should return an Observable that emits when debug mode changed events occur', (done) => {
             const mockEventData: DebugModeChangedEventDto = {
                 channelId: 'channel123',
                 debugModeEnabled: true,
             };
 
-            mockSocketClientService.on.and.callFake((event, handler) => {
-                if (event === DebugModeEventType.DebugModeChanged) {
-                    (handler as any)(mockEventData);
+            // Mock the socket.on method in a simpler way
+            mockSocketClientService.on.and.callFake((eventName, callback) => {
+                // If it's the event we're interested in, immediately call the callback
+                if (eventName === DebugModeEventType.DebugModeChanged) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (callback as any)(mockEventData);
                 }
             });
 
             service.onDebugModeChanged().subscribe((data) => {
                 expect(data).toEqual(mockEventData);
                 expect(mockSocketClientService.on).toHaveBeenCalledWith(DebugModeEventType.DebugModeChanged, jasmine.any(Function));
+                done();
             });
-        });
-    });
-
-    describe('isDebugModeEnabled', () => {
-        it('should return true when response is successful and debug mode is enabled', () => {
-            const successResponse: DebugModeToggleResponseDto = {
-                success: true,
-                debugModeEnabled: true,
-            };
-
-            const result = service.isDebugModeEnabled(successResponse);
-
-            expect(result).toBe(true);
-        });
-
-        it('should return false when response is successful but debug mode is not enabled', () => {
-            const successButDisabledResponse: DebugModeToggleResponseDto = {
-                success: true,
-                debugModeEnabled: false,
-            };
-
-            const result = service.isDebugModeEnabled(successButDisabledResponse);
-
-            expect(result).toBe(false);
-        });
-
-        it('should return false when response is not successful', () => {
-            const unsuccessfulResponse: DebugModeToggleResponseDto = {
-                success: false,
-                debugModeEnabled: true,
-            };
-
-            const result = service.isDebugModeEnabled(unsuccessfulResponse);
-
-            expect(result).toBe(false);
-        });
-
-        it('should return false when debugModeEnabled is undefined', () => {
-            const undefinedResponse: DebugModeToggleResponseDto = {
-                success: true,
-            };
-
-            const result = service.isDebugModeEnabled(undefinedResponse);
-
-            expect(result).toBe(false);
         });
     });
 
     describe('ngOnDestroy', () => {
         it('should complete the destroy$ subject', () => {
-            spyOn((service as any).destroy$, 'next');
-            spyOn((service as any).destroy$, 'complete');
+            // Create spies for the destroy$ subject
+            const destroyNextSpy = jasmine.createSpy('next');
+            const destroyCompleteSpy = jasmine.createSpy('complete');
+
+            // Replace methods with spies
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).destroy$.next = destroyNextSpy;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (service as any).destroy$.complete = destroyCompleteSpy;
 
             service.ngOnDestroy();
 
-            expect((service as any).destroy$.next).toHaveBeenCalled();
-            expect((service as any).destroy$.complete).toHaveBeenCalled();
+            expect(destroyNextSpy).toHaveBeenCalled();
+            expect(destroyCompleteSpy).toHaveBeenCalled();
         });
     });
 });

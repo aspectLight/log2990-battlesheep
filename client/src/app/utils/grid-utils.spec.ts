@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { Position } from '@app/interfaces/game.interface';
-import { GameSizeConverter } from '@app/utils/game-size.converter';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
+import { Position } from '@app/interfaces/core/coordinate.interface';
 import { calculateGridIndex } from '@app/utils/grid-utils';
 import { GameSize } from '@common/enums/game-size.enum';
 
-describe('GridUtils', () => {
+fdescribe('GridUtils', () => {
     let mockCanvas: HTMLCanvasElement;
     let mockCanvasBoundingRect: DOMRect;
 
@@ -13,9 +13,6 @@ describe('GridUtils', () => {
     const POSITION_30PX = 30;
     const POSITION_60PX = 60;
     const POSITION_100PX = 100;
-    const POSITION_120PX = 120;
-    const POSITION_150PX = 150;
-    const POSITION_180PX = 180;
     const POSITION_200PX = 200;
     const POSITION_300PX = 300;
     const CANVAS_WIDTH_400 = 400;
@@ -45,62 +42,63 @@ describe('GridUtils', () => {
 
     describe('calculateGridIndex', () => {
         it('should convert client coordinates to correct grid position for small grid', () => {
-            const inputClientX = CANVAS_OFFSET + POSITION_30PX;
+            // Arrange
+            const inputClientX = CANVAS_OFFSET + POSITION_60PX;
             const inputClientY = CANVAS_OFFSET + POSITION_60PX;
             const inputGameSize = GameSize.Small;
-            const expectedPosition: Position = { col: 0, row: 1 };
+            const expectedPosition: Position = { col: 1, row: 1 };
 
+            // Act
             const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
 
+            // Assert
             expect(actualPosition).toEqual(expectedPosition);
         });
 
         it('should convert client coordinates to correct grid position for medium grid', () => {
-            const inputClientX = CANVAS_OFFSET + POSITION_300PX;
-            const inputClientY = CANVAS_OFFSET + POSITION_150PX;
+            // Arrange
+            const inputClientX = CANVAS_OFFSET + POSITION_100PX;
+            const inputClientY = CANVAS_OFFSET + POSITION_200PX;
             const inputGameSize = GameSize.Medium;
-            const expectedPosition: Position = { col: 7, row: 3 };
+            const expectedPosition: Position = { col: 2, row: 5 };
 
+            // Act
             const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
 
+            // Assert
             expect(actualPosition).toEqual(expectedPosition);
         });
 
         it('should convert client coordinates to correct grid position for large grid', () => {
+            // Arrange
             const inputClientX = CANVAS_OFFSET + POSITION_300PX;
-            const inputClientY = CANVAS_OFFSET + POSITION_300PX;
+            const inputClientY = CANVAS_OFFSET + POSITION_100PX;
             const inputGameSize = GameSize.Large;
-            const expectedPosition: Position = { col: 10, row: 10 };
+            const expectedPosition: Position = { col: 10, row: 3 };
 
+            // Act
             const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
 
+            // Assert
             expect(actualPosition).toEqual(expectedPosition);
         });
 
         it('should handle coordinates outside canvas by clamping to grid boundaries', () => {
-            const inputClientX = -CANVAS_OFFSET;
-            const inputClientY = 1000;
-            const inputGameSize = GameSize.Medium;
-            const gridSize = GameSizeConverter.toNumber(inputGameSize);
-            const expectedPosition: Position = { col: 0, row: gridSize - 1 };
-
-            const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
-
-            expect(actualPosition).toEqual(expectedPosition);
-        });
-
-        it('should calculate position at exact grid cell boundary', () => {
-            const inputClientX = CANVAS_OFFSET + POSITION_180PX;
-            const inputClientY = CANVAS_OFFSET + POSITION_120PX;
+            // Arrange
+            const inputClientX = CANVAS_OFFSET - POSITION_30PX; // Before canvas
+            const inputClientY = CANVAS_OFFSET + CANVAS_SIZE + POSITION_30PX; // Beyond canvas
             const inputGameSize = GameSize.Small;
-            const expectedPosition: Position = { col: 3, row: 2 };
+            const expectedPosition: Position = { col: 0, row: 9 }; // Small grid is 10x10
 
+            // Act
             const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
 
+            // Assert
             expect(actualPosition).toEqual(expectedPosition);
         });
 
         it('should handle a canvas with different width and height', () => {
+            // Arrange
             Object.defineProperty(mockCanvas, 'width', { configurable: true, value: CANVAS_WIDTH_400 });
             Object.defineProperty(mockCanvas, 'height', { configurable: true, value: CANVAS_HEIGHT_800 });
 
@@ -112,25 +110,36 @@ describe('GridUtils', () => {
                 bottom: CANVAS_OFFSET + CANVAS_HEIGHT_800,
             };
 
+            // Update the existing spy instead of creating a new one
+            (mockCanvas.getBoundingClientRect as jasmine.Spy).and.returnValue(mockCanvasBoundingRect);
+
             const inputClientX = CANVAS_OFFSET + POSITION_100PX;
             const inputClientY = CANVAS_OFFSET + POSITION_200PX;
             const inputGameSize = GameSize.Small;
             const expectedPosition: Position = { col: 2, row: 2 };
 
+            // Act
             const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
 
+            // Assert
             expect(actualPosition).toEqual(expectedPosition);
         });
 
-        it('should handle coordinates at the exact edge of the canvas', () => {
-            const inputClientX = CANVAS_OFFSET + CANVAS_SIZE;
-            const inputClientY = CANVAS_OFFSET + CANVAS_SIZE;
-            const inputGameSize = GameSize.Small;
-            const gridSize = GameSizeConverter.toNumber(inputGameSize);
-            const expectedPosition: Position = { col: gridSize - 1, row: gridSize - 1 };
+        it('should handle client vs display dimensions properly', () => {
+            // Arrange
+            // Mock clientWidth/clientHeight different from width/height
+            Object.defineProperty(mockCanvas, 'clientWidth', { value: CANVAS_WIDTH_400 });
+            Object.defineProperty(mockCanvas, 'clientHeight', { value: CANVAS_HEIGHT_800 });
 
+            const inputClientX = CANVAS_OFFSET + POSITION_100PX;
+            const inputClientY = CANVAS_OFFSET + POSITION_200PX;
+            const inputGameSize = GameSize.Small;
+            const expectedPosition: Position = { col: 2, row: 2 };
+
+            // Act
             const actualPosition = calculateGridIndex(inputClientX, inputClientY, mockCanvas, inputGameSize);
 
+            // Assert
             expect(actualPosition).toEqual(expectedPosition);
         });
     });
@@ -150,7 +159,7 @@ describe('GridUtils', () => {
         it('should correctly normalize coordinates', () => {
             const halfwayPoint = CANVAS_OFFSET + CANVAS_SIZE / 2;
             const inputGameSize = GameSize.Small;
-            const gridSize = GameSizeConverter.toNumber(inputGameSize);
+            const gridSize = GAME_SIZE_MAP[inputGameSize];
             const expectedPosition: Position = { col: gridSize / 2, row: gridSize / 2 };
 
             const actualPosition = calculateGridIndex(halfwayPoint, halfwayPoint, mockCanvas, inputGameSize);

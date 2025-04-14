@@ -1,0 +1,29 @@
+@if (gameDisplay()) {
+<div class="admin-card-container">
+    <app-game-card [gameDisplay]="gameDisplay()" [isAdmin]="true"></app-game-card>
+
+    <div class="actions">
+        <button type="button" class="action-button" [disabled]="isButtonsDisabled()" (click)="onEditGame()" aria-label="Modifier le jeu">
+            <mat-icon>edit</mat-icon>
+        </button>
+
+        <button
+            type="button"
+            class="action-button"
+            [disabled]="isButtonsDisabled()"
+            (click)="onToggleVisibility()"
+            aria-label="Basculer la visibilité du jeu"
+        >
+            <mat-icon>{{ visibilityIcon() }}</mat-icon>
+        </button>
+
+        <button type="button" class="action-button delete" [disabled]="isButtonsDisabled()" (click)="onDeleteGame()" aria-label="Supprimer le jeu">
+            <mat-icon>delete</mat-icon>
+        </button>
+    </div>
+
+    @if (errorMessage()) {
+    <app-error-message [message]="errorMessage()"></app-error-message>
+    }
+</div>
+}

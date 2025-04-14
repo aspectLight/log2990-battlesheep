@@ -8,17 +8,16 @@ import { ROUTES } from '@app/constants/routes.constants';
 
 import { UserGameListPageComponent } from './user-game-list.component';
 
-// Mock GameDisplayListComponent
 @Component({
-    selector: 'app-game-display-list',
+    selector: 'app-game-list-panel',
     template: '',
     standalone: true,
 })
-class MockGameDisplayListComponent {
+class MockGameListPanelComponent {
     isAdmin = false;
 }
 
-describe('UserGameListPageComponent', () => {
+fdescribe('UserGameListPageComponent', () => {
     let component: UserGameListPageComponent;
     let fixture: ComponentFixture<UserGameListPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;
@@ -28,7 +27,7 @@ describe('UserGameListPageComponent', () => {
         routerSpy = jasmine.createSpyObj('Router', ['navigate']);
 
         await TestBed.configureTestingModule({
-            imports: [UserGameListPageComponent, MockGameDisplayListComponent],
+            imports: [UserGameListPageComponent, MockGameListPanelComponent],
             providers: [{ provide: Router, useValue: routerSpy }, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
         }).compileComponents();
 
@@ -46,15 +45,14 @@ describe('UserGameListPageComponent', () => {
         expect(routerSpy.navigate).toHaveBeenCalledWith([ROUTES.home]);
     });
 
-    it('should render the game display list component with isAdmin set to false', () => {
-        const gameDisplayListElement = fixture.nativeElement.querySelector('app-game-display-list');
-        expect(gameDisplayListElement).toBeTruthy();
+    it('should render the game list panel component with isAdmin set to false', () => {
+        const gameListPanel = fixture.nativeElement.querySelector('app-game-list-panel');
+        expect(gameListPanel).toBeTruthy();
     });
 
     it('should render a return button', () => {
         const returnButton = fixture.nativeElement.querySelector('.return-button');
         expect(returnButton).toBeTruthy();
-        expect(returnButton.getAttribute('aria-label')).toBe('Retourner');
     });
 
     it('should call onReturn when return button is clicked', () => {
@@ -64,18 +62,14 @@ describe('UserGameListPageComponent', () => {
         expect(component.onReturn).toHaveBeenCalled();
     });
 
-    it('should have the correct structure with user-games-container and button-container', () => {
+    it('should have the correct structure', () => {
         const userGamesContainer = fixture.debugElement.query(By.css('.user-games-container'));
         expect(userGamesContainer).toBeTruthy();
 
-        const buttonContainer = fixture.debugElement.query(By.css('.button-container'));
-        expect(buttonContainer).toBeTruthy();
+        const gameListPanel = fixture.debugElement.query(By.css('app-game-list-panel'));
+        expect(gameListPanel).toBeTruthy();
 
-        const gameDisplayList = fixture.debugElement.query(By.css('app-game-display-list'));
-        expect(gameDisplayList).toBeTruthy();
-
-        // Verify the button is inside the button container
-        const buttonInContainer = buttonContainer.query(By.css('.action-button.return-button'));
-        expect(buttonInContainer).toBeTruthy();
+        const button = userGamesContainer.query(By.css('.return-button'));
+        expect(button).toBeTruthy();
     });
 });

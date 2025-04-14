@@ -1,13 +1,18 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardState } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameInitMapper } from '@app/services/game-init-mapper/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { WorldGridSocketService } from '@app/services/world-grid-socket/world-grid-socket.service';
 import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dtos/board-event.dto';
 import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
-import { DoorState, TileType } from '@common/enums/tile.enum';
+import { ItemType } from '@common/enums/item.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { Subject, takeUntil } from 'rxjs';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable({
     providedIn: 'root',
@@ -45,26 +50,6 @@ export class GameBoardService implements OnDestroy {
         }
     }
 
-    async setDoorState(position: Position, newState: DoorState): Promise<void> {
-        const currentState = this.boardState.getStateSnapshot();
-        const tile = currentState.tiles[position.row][position.col];
-
-        if (tile.type !== TileType.Door) {
-            return;
-        }
-
-        const updatedTiles = [...currentState.tiles];
-        updatedTiles[position.row] = [...updatedTiles[position.row]];
-        updatedTiles[position.row][position.col] = {
-            ...tile,
-            doorState: newState,
-        };
-
-        const newBoardState = { ...currentState, tiles: updatedTiles };
-        this.boardState.state.set(newBoardState);
-        await this.boardState.markTileDirty(position);
-    }
-
     private setupBoardUpdatesSubscription(): void {
         this.worldGridSocket
             .onBoardUpdated()
@@ -95,6 +80,14 @@ export class GameBoardService implements OnDestroy {
         if (!element.tileType) return;
 
         const currentState = this.boardState.getStateSnapshot();
+        const updatedTiles = this.prepareUpdatedTiles(currentState, position);
+
+        this.updateTileBasedOnOperation(updatedTiles, operation, element, position);
+
+        await this.applyTileStateChange(currentState, updatedTiles, position);
+    }
+
+    private prepareUpdatedTiles(currentState: BoardState, position: Position): CanvasTile[][] {
         const updatedTiles = [...currentState.tiles];
 
         if (!updatedTiles[position.row]) {
@@ -103,23 +96,48 @@ export class GameBoardService implements OnDestroy {
             updatedTiles[position.row] = [...updatedTiles[position.row]];
         }
 
+        return updatedTiles;
+    }
+
+    private updateTileBasedOnOperation(
+        updatedTiles: CanvasTile[][],
+        operation: BoardChangeOperation,
+        element: BoardElement,
+        position: Position,
+    ): void {
         switch (operation) {
             case BoardChangeOperation.Added:
             case BoardChangeOperation.Changed:
-                updatedTiles[position.row][position.col] = {
-                    type: element.tileType,
-                    position: { ...position },
-                };
+                updatedTiles[position.row][position.col] = this.createUpdatedTile(element, position);
                 break;
 
             case BoardChangeOperation.Removed:
-                updatedTiles[position.row][position.col] = {
-                    type: TileType.Grass,
-                    position: { ...position },
-                };
+                updatedTiles[position.row][position.col] = this.createDefaultTile(position);
                 break;
         }
+    }
 
+    private createUpdatedTile(element: BoardElement, position: Position): CanvasTile {
+        const tile: CanvasTile = {
+            type: element.tileType as TileType,
+            position: { ...position },
+        };
+
+        if (element.doorState !== undefined) {
+            tile.doorState = element.doorState;
+        }
+
+        return tile;
+    }
+
+    private createDefaultTile(position: Position): CanvasTile {
+        return {
+            type: TileType.Grass,
+            position: { ...position },
+        };
+    }
+
+    private async applyTileStateChange(currentState: BoardState, updatedTiles: CanvasTile[][], position: Position): Promise<void> {
         const newBoardState = { ...currentState, tiles: updatedTiles };
         this.boardState.state.set(newBoardState);
 
@@ -127,43 +145,76 @@ export class GameBoardService implements OnDestroy {
     }
 
     private async applyItemUpdate(operation: BoardChangeOperation, element: BoardElement, position: Position): Promise<void> {
-        if (!element.itemType) return;
-
-        const currentState = this.boardState.getStateSnapshot();
-        let updatedItems = [...currentState.items];
-
-        const itemIndex = updatedItems.findIndex((item) => item.position.row === position.row && item.position.col === position.col);
-
-        switch (operation) {
-            case BoardChangeOperation.Added:
-                updatedItems.push({
-                    type: element.itemType,
-                    position: { ...position },
-                });
-                break;
-
-            case BoardChangeOperation.Changed:
-                if (itemIndex >= 0) {
-                    updatedItems[itemIndex] = {
-                        type: element.itemType,
-                        position: { ...position },
-                    };
-                } else {
-                    updatedItems.push({
-                        type: element.itemType,
-                        position: { ...position },
-                    });
-                }
-                break;
-
-            case BoardChangeOperation.Removed:
-                updatedItems = updatedItems.filter((item) => !(item.position.row === position.row && item.position.col === position.col));
-                break;
+        if (operation === BoardChangeOperation.Removed) {
+            await this.boardState.removeItemAtPosition(position);
+            return;
         }
 
+        if (!element.itemType) {
+            return;
+        }
+
+        const currentState = this.boardState.getStateSnapshot();
+        const updatedItems = this.getUpdatedItemsBasedOnOperation(currentState.items, operation, element, position);
+        await this.applyItemStateChange(currentState, updatedItems, position);
+    }
+
+    private getUpdatedItemsBasedOnOperation(
+        currentItems: CanvasItem[],
+        operation: BoardChangeOperation,
+        element: BoardElement,
+        position: Position,
+    ): CanvasItem[] {
+        switch (operation) {
+            case BoardChangeOperation.Added:
+                return this.handleItemAddition(currentItems, element, position);
+
+            case BoardChangeOperation.Changed:
+                return this.handleItemChange(currentItems, element, position);
+
+            case BoardChangeOperation.Removed:
+                return this.handleItemRemoval(currentItems, position);
+
+            default:
+                return [...currentItems];
+        }
+    }
+
+    private handleItemAddition(items: CanvasItem[], element: BoardElement, position: Position): CanvasItem[] {
+        return [...items, this.createItemObject(element, position)];
+    }
+
+    private handleItemChange(items: CanvasItem[], element: BoardElement, position: Position): CanvasItem[] {
+        const itemIndex = this.findItemIndex(items, position);
+
+        if (itemIndex >= 0) {
+            const updatedItems = [...items];
+            updatedItems[itemIndex] = this.createItemObject(element, position);
+            return updatedItems;
+        } else {
+            return this.handleItemAddition(items, element, position);
+        }
+    }
+
+    private handleItemRemoval(items: CanvasItem[], position: Position): CanvasItem[] {
+        return items.filter((item) => !(item.position.row === position.row && item.position.col === position.col));
+    }
+
+    private findItemIndex(items: CanvasItem[], position: Position): number {
+        return items.findIndex((item) => item.position.row === position.row && item.position.col === position.col);
+    }
+
+    private createItemObject(element: BoardElement, position: Position): CanvasItem {
+        return {
+            id: uuidv4(),
+            type: element.itemType as ItemType,
+            position: { ...position },
+        };
+    }
+
+    private async applyItemStateChange(currentState: BoardState, updatedItems: CanvasItem[], position: Position): Promise<void> {
         const newBoardState = { ...currentState, items: updatedItems };
         this.boardState.state.set(newBoardState);
-
         await this.boardState.markItemDirty(position);
     }
 }

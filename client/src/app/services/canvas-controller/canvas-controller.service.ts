@@ -2,9 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
 import { MouseButton } from '@app/enums/game.enum';
 import { isValidItemType } from '@app/guards/item.guard';
-import { DragState } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
-import { BoardContainerMediator } from '@app/services/board-container/board-container-mediator.service';
+import { DragState } from '@app/interfaces/core/base.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardContainerMediator } from '@app/services/board-container-mediator/board-container-mediator.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
 import { TileSelectionService } from '@app/services/tile-selection/tile-selection.service';
@@ -39,16 +39,24 @@ export class CanvasControllerService {
     }
 
     async onMouseMove(event: MouseEvent, position: Position): Promise<void> {
-        if (this.shouldResetDragState(event)) {
+        if (event.buttons === 0) {
             this.resetDragState();
             return;
         }
 
-        if (!this.shouldProcessMouseMovement(position)) {
+        if (!this.dragState.isMouseDown) {
             return;
         }
 
-        await this.handleMouseDragByButton(position);
+        if (this.dragState.lastPosition && this.boardService.isSamePosition(this.dragState.lastPosition, position)) {
+            return;
+        }
+
+        if (this.dragState.button === MouseButton.Right) {
+            await this.handleRightDrag(position);
+        } else if (this.dragState.button === MouseButton.Left) {
+            await this.handleLeftDrag(position);
+        }
 
         this.dragState.lastPosition = position;
     }
@@ -66,30 +74,6 @@ export class CanvasControllerService {
         }
 
         await this.gameMediator.dropItem(itemType, position);
-    }
-
-    private shouldResetDragState(event: MouseEvent): boolean {
-        return event.buttons === 0;
-    }
-
-    private shouldProcessMouseMovement(position: Position): boolean {
-        if (!this.dragState.isMouseDown) {
-            return false;
-        }
-
-        if (this.dragState.lastPosition && this.boardService.isSamePosition(this.dragState.lastPosition, position)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    private async handleMouseDragByButton(position: Position): Promise<void> {
-        if (this.dragState.button === MouseButton.Right) {
-            await this.handleRightDrag(position);
-        } else if (this.dragState.button === MouseButton.Left) {
-            await this.handleLeftDrag(position);
-        }
     }
 
     private async handleRightClick(position: Position): Promise<void> {
@@ -113,7 +97,8 @@ export class CanvasControllerService {
 
         const item = this.boardStateService.findItemAtPosition(position);
         if (item) {
-            this.dragState.selectedItem = { type: item.type, position };
+            this.dragState.selectedItem = { ...item };
+            this.dragState.itemId = item.id;
             return;
         }
 
@@ -142,19 +127,21 @@ export class CanvasControllerService {
     }
 
     private async handleItemDrag(position: Position): Promise<void> {
-        if (!this.dragState.isMouseDown || !this.dragState.selectedItem) {
+        if (!this.dragState.isMouseDown || !this.dragState.selectedItem || !this.dragState.itemId) {
             return;
         }
 
-        const sourcePosition = { ...this.dragState.selectedItem.position };
-        const currentItem = this.boardStateService.findItemAtPosition(sourcePosition);
+        const items = this.boardStateService.items();
+        const currentItem = items.find((item) => item.id === this.dragState.itemId);
 
         if (!currentItem) {
             this.resetDragState();
             return;
         }
 
+        const sourcePosition = { ...currentItem.position };
         const newPosition = await this.boardService.moveItemWithValidation(sourcePosition, position);
+
         if (newPosition) {
             this.dragState.selectedItem.position = newPosition;
         }
@@ -209,6 +196,7 @@ export class CanvasControllerService {
             lastPosition: null,
             selectedItem: null,
             button: null,
+            itemId: undefined,
         };
     }
 

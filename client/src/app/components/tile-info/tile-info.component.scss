@@ -1,0 +1,44 @@
+.tile-info-tooltip {
+    position: absolute;
+    background-color: rgba(0, 0, 0, 0.85);
+    color: white;
+    border-radius: 8px;
+    width: 250px;
+    z-index: 1000;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    animation: fadeIn 0.3s ease-in-out;
+
+    .tooltip-header {
+        background-color: rgba(50, 50, 50, 0.9);
+        padding: 10px 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+        .tooltip-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            text-transform: capitalize;
+        }
+    }
+
+    .tooltip-content {
+        padding: 12px 15px;
+
+        .tooltip-description {
+            font-size: 0.95em;
+            line-height: 1.6;
+            white-space: pre-line; // Preserve line breaks in description
+        }
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

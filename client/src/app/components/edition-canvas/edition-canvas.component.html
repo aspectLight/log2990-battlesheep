@@ -1,0 +1,22 @@
+<div
+    class="canvas-container"
+    role="application"
+    aria-label="Canvas d'édition pour le plateau de jeu"
+    [style.width.px]="canvasDimension"
+    [style.height.px]="canvasDimension"
+>
+    <canvas #interactionCanvas class="canvas-layer" id="interaction-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #tilesCanvas class="canvas-layer" id="tiles-layer" aria-hidden="true" tabindex="-1"></canvas>
+    <canvas #itemsCanvas class="canvas-layer" id="items-layer" aria-hidden="true" tabindex="-1"></canvas>
+
+    @if (isLoading()) {
+    <output class="loading-overlay" aria-live="polite">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p class="loading-text">Chargement du plateau de jeu...</p>
+    </output>
+    } @if (tooltip().visible) {
+    <div class="item-tooltip" [style.transform]="'translate(' + tooltip().x + 'px, ' + tooltip().y + 'px)'" role="tooltip">
+        {{ tooltip().text }}
+    </div>
+    }
+</div>

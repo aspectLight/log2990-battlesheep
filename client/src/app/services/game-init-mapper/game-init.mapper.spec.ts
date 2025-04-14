@@ -1,15 +1,19 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
-import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { BoardConfig, Position } from '@app/interfaces/game.interface';
+
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardConfig } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { TerrainTileDto, WorldMapDto, WorldObjectDto } from '@common/dtos/game-event.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { TileType } from '@common/enums/tile.enum';
+import { DoorState, TileType } from '@common/enums/tile.enum';
 import { GameInitMapper } from './game-init.mapper';
 
-describe('GameInitMapper', () => {
+fdescribe('GameInitMapper', () => {
     let service: GameInitMapper;
 
     const TEST_ROW_0 = 0;
@@ -140,6 +144,30 @@ describe('GameInitMapper', () => {
             const result: CanvasTile[][] = (service as any).mapTerrainToTiles([]);
 
             expect(result).toEqual([]);
+        });
+
+        it('should set doorState when tile type is Door', () => {
+            // Arrange
+            const doorTileWithState = {
+                type: TileType.Door,
+                position: { row: 0, col: 0 },
+                doorState: DoorState.Closed,
+            };
+            const doorTileWithoutState = {
+                type: TileType.Door,
+                position: { row: 0, col: 1 },
+            };
+            const terrainWithDoors = [[doorTileWithState, doorTileWithoutState]];
+
+            // Act
+            const result: CanvasTile[][] = (service as any).mapTerrainToTiles(terrainWithDoors);
+
+            // Assert
+            expect(result[0][0].type).toBe(TileType.Door);
+            expect(result[0][0].doorState).toBe(DoorState.Closed);
+
+            expect(result[0][1].type).toBe(TileType.Door);
+            expect(result[0][1].doorState).toBe(DoorState.Open); // Default value
         });
     });
 

@@ -1,7 +1,6 @@
 import { Injectable, Injector, OnDestroy, Signal, WritableSignal, computed, effect, inject, runInInjectionContext, signal } from '@angular/core';
 
 import {
-    CANVAS_DIMENSION_PX,
     DOM_ELEMENT_TYPES,
     DYNAMIC_STYLE_VALUE,
     EXPORT_IMAGE_FORMAT,
@@ -9,8 +8,9 @@ import {
     LAYER_STACK_ORDER,
     STANDARD_CONTEXT_TYPE,
 } from '@app/constants/canvas-core.constants';
-import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { EditionCanvasLayers } from '@app/interfaces/ui/canvas.interface';
+
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { ItemRendererService } from '@app/services/item-renderer/item-renderer.service';
 import { TileRendererService } from '@app/services/tile-renderer/tile-renderer.service';
@@ -56,12 +56,6 @@ export class EditionCanvasRendererService implements OnDestroy {
         return calculateGridIndex(x, y, this.interactionCanvas, this.boardService.gameSize());
     }
 
-    cleanup(): void {
-        this.isInitialized.set(false);
-        this.boardReady.set(false);
-        this.interactionCanvas = null;
-    }
-
     async captureCanvasAsImage(): Promise<string> {
         if (!this.isReady()) {
             throw new Error('Canvas is not ready for capture');
@@ -81,15 +75,23 @@ export class EditionCanvasRendererService implements OnDestroy {
         }
         ctx.drawImage(tilesCanvas, 0, 0);
         ctx.drawImage(itemsCanvas, 0, 0);
-        return resultCanvas.toDataURL(EXPORT_IMAGE_FORMAT);
+
+        const imageQuality = 0.2;
+        return resultCanvas.toDataURL(EXPORT_IMAGE_FORMAT, imageQuality);
     }
 
-    async redrawCanvas(): Promise<void> {
+    private async redrawCanvas(): Promise<void> {
         if (!this.isReady()) {
             throw new Error('Cannot redraw canvas - not fully initialized');
         }
 
         await this.boardService.markAllPositionsDirty();
+    }
+
+    private cleanup(): void {
+        this.isInitialized.set(false);
+        this.boardReady.set(false);
+        this.interactionCanvas = null;
     }
 
     private initializeBaseCanvasLayers(tilesCanvas: HTMLCanvasElement, itemsCanvas: HTMLCanvasElement): void {
@@ -102,8 +104,6 @@ export class EditionCanvasRendererService implements OnDestroy {
         if (!interactionContext) {
             throw new Error('Could not get canvas context');
         }
-        interactionCanvas.width = CANVAS_DIMENSION_PX;
-        interactionCanvas.height = CANVAS_DIMENSION_PX;
         interactionCanvas.style.zIndex = LAYER_STACK_ORDER.highlight.toString();
         interactionCanvas.style.pointerEvents = DYNAMIC_STYLE_VALUE;
         this.interactionCanvas = interactionCanvas;
@@ -128,6 +128,7 @@ export class EditionCanvasRendererService implements OnDestroy {
         runInInjectionContext(this.injector, () => {
             effect(() => {
                 this.boardReady.set(this.boardService.isInitialized());
+
                 if (this.isInitialized() && this.boardReady()) {
                     this.redrawCanvas();
                 }

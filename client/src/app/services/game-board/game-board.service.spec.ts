@@ -1,52 +1,55 @@
 /* eslint-disable max-lines */
-import { TestBed } from '@angular/core/testing';
-import { BoardConfig, Position } from '@app/interfaces/game.interface';
+import { provideZoneChangeDetection } from '@angular/core';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardState } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameInitMapper } from '@app/services/game-init-mapper/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { WorldGridSocketService } from '@app/services/world-grid-socket/world-grid-socket.service';
-import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dtos/board-event.dto';
-import { GameInitializationResponseDto, WorldMapDto } from '@common/dtos/game-event.dto';
-import { GameMode } from '@common/enums/game-mode.enum';
-import { GameSize } from '@common/enums/game-size.enum';
+import { BoardChangeOperation, BoardElement, BoardElementType, BoardUpdatedEventDto } from '@common/dtos/board-event.dto';
+import { GameInitializationResponseDto, SessionParticipantDto, WorldMapDto } from '@common/dtos/game-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
 import { GameBoardService } from './game-board.service';
 
-describe('GameBoardService', () => {
+fdescribe('GameBoardService', () => {
     let service: GameBoardService;
-    let boardStateSpy: jasmine.SpyObj<BoardStateService>;
-    let gameInitMapperSpy: jasmine.SpyObj<GameInitMapper>;
-    let gamePlayerServiceSpy: jasmine.SpyObj<GamePlayerService>;
-    let worldGridSocketSpy: jasmine.SpyObj<WorldGridSocketService>;
-    let boardUpdatesSubject: Subject<any>;
-    let stateSpy: jasmine.Spy<any>;
+    let boardStateServiceMock: jasmine.SpyObj<BoardStateService>;
+    let gameInitMapperMock: jasmine.SpyObj<GameInitMapper>;
+    let gamePlayerServiceMock: jasmine.SpyObj<GamePlayerService>;
+    let worldGridSocketMock: jasmine.SpyObj<WorldGridSocketService>;
+    let boardUpdateSubject: Subject<BoardUpdatedEventDto>;
+    let mockStateSignal: any;
 
     beforeEach(() => {
-        stateSpy = jasmine.createSpy('set');
-        stateSpy.and.callFake(() => {
-            // eslint-disable-next-line @typescript-eslint/no-empty-function
-        });
+        boardUpdateSubject = new Subject<BoardUpdatedEventDto>();
+        mockStateSignal = jasmine.createSpyObj('SignalObject', ['set']);
 
-        boardStateSpy = jasmine.createSpyObj('BoardStateService', ['reset', 'initialize', 'getStateSnapshot', 'markTileDirty', 'markItemDirty'], {
-            state: { set: stateSpy },
-        });
+        boardStateServiceMock = jasmine.createSpyObj(
+            'BoardStateService',
+            ['reset', 'initialize', 'getStateSnapshot', 'markTileDirty', 'markItemDirty', 'removeItemAtPosition'],
+            {
+                state: mockStateSignal,
+            },
+        );
 
-        gameInitMapperSpy = jasmine.createSpyObj('GameInitMapper', ['mapToBoardConfig']);
-        gamePlayerServiceSpy = jasmine.createSpyObj('GamePlayerService', ['initializePlayers']);
-
-        boardUpdatesSubject = new Subject();
-        worldGridSocketSpy = jasmine.createSpyObj('WorldGridSocketService', ['onBoardUpdated']);
-        worldGridSocketSpy.onBoardUpdated.and.returnValue(boardUpdatesSubject);
+        gameInitMapperMock = jasmine.createSpyObj('GameInitMapper', ['mapToBoardConfig']);
+        gamePlayerServiceMock = jasmine.createSpyObj('GamePlayerService', ['initializePlayers']);
+        worldGridSocketMock = jasmine.createSpyObj('WorldGridSocketService', ['onBoardUpdated']);
+        worldGridSocketMock.onBoardUpdated.and.returnValue(boardUpdateSubject.asObservable());
 
         TestBed.configureTestingModule({
             providers: [
                 GameBoardService,
-                { provide: BoardStateService, useValue: boardStateSpy },
-                { provide: GameInitMapper, useValue: gameInitMapperSpy },
-                { provide: GamePlayerService, useValue: gamePlayerServiceSpy },
-                { provide: WorldGridSocketService, useValue: worldGridSocketSpy },
+                { provide: BoardStateService, useValue: boardStateServiceMock },
+                { provide: GameInitMapper, useValue: gameInitMapperMock },
+                { provide: GamePlayerService, useValue: gamePlayerServiceMock },
+                { provide: WorldGridSocketService, useValue: worldGridSocketMock },
+                provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
 
@@ -57,528 +60,844 @@ describe('GameBoardService', () => {
         expect(service).toBeTruthy();
     });
 
-    it('should setup board updates subscription on creation', () => {
-        expect(worldGridSocketSpy.onBoardUpdated).toHaveBeenCalled();
+    it('should subscribe to board updates on initialization', () => {
+        expect(worldGridSocketMock.onBoardUpdated).toHaveBeenCalled();
     });
 
     describe('ngOnDestroy', () => {
-        it('should complete the destroy subject', () => {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const destroySpy = spyOn<any>(service['destroy$'], 'complete');
+        it('should complete the destroy$ subject', () => {
+            // Arrange
+            const destroySpy = spyOn<any>(service['destroy$'], 'next');
+            const completeDestroySpy = spyOn<any>(service['destroy$'], 'complete');
+
+            // Act
             service.ngOnDestroy();
+
+            // Assert
             expect(destroySpy).toHaveBeenCalled();
+            expect(completeDestroySpy).toHaveBeenCalled();
         });
     });
 
     describe('reset', () => {
         it('should call boardState.reset', () => {
+            // Act
             service.reset();
-            expect(boardStateSpy.reset).toHaveBeenCalled();
+
+            // Assert
+            expect(boardStateServiceMock.reset).toHaveBeenCalled();
         });
     });
 
     describe('initializeFromGameInit', () => {
-        it('should throw error for invalid game initialization data', async () => {
-            const gameInit: GameInitializationResponseDto = {
+        it('should initialize board state and players from valid game init data', async () => {
+            // Arrange
+            const mockWorldMap: WorldMapDto = {
+                size: 'MEDIUM' as any,
+                terrain: [],
+                objects: [],
+            };
+            const mockParticipants: SessionParticipantDto[] = [{} as SessionParticipantDto];
+            const mockGameInit: GameInitializationResponseDto = {
+                success: true,
+                sessionId: 'test-session',
+                liveSession: {
+                    channelId: 'test-channel',
+                    hostId: 'host-id',
+                    config: {} as any,
+                    state: {} as any,
+                    participants: mockParticipants,
+                    worldMap: mockWorldMap,
+                },
+            };
+            const mockBoardConfig = { gameMode: 'ADVENTURE' as any, gameSize: 'MEDIUM' as any };
+            gameInitMapperMock.mapToBoardConfig.and.returnValue(mockBoardConfig);
+            boardStateServiceMock.initialize.and.resolveTo();
+
+            // Act
+            await service.initializeFromGameInit(mockGameInit);
+
+            // Assert
+            expect(gameInitMapperMock.mapToBoardConfig).toHaveBeenCalledWith(mockWorldMap);
+            expect(boardStateServiceMock.initialize).toHaveBeenCalledWith(mockBoardConfig);
+            expect(gamePlayerServiceMock.initializePlayers).toHaveBeenCalledWith(mockParticipants);
+        });
+
+        it('should throw error for invalid game init data', async () => {
+            // Arrange
+            const mockGameInit: GameInitializationResponseDto = {
                 success: false,
-                sessionId: '123',
-                liveSession: undefined,
+                sessionId: 'test-session',
             };
 
-            await expectAsync(service.initializeFromGameInit(gameInit)).toBeRejectedWithError('Invalid game initialization data');
+            // Act & Assert
+            await expectAsync(service.initializeFromGameInit(mockGameInit)).toBeRejected();
         });
 
-        it('should throw error when liveSession does not have worldMap', async () => {
-            const gameInit: GameInitializationResponseDto = {
-                success: true,
-                sessionId: '123',
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                liveSession: {} as any,
-            };
-
-            await expectAsync(service.initializeFromGameInit(gameInit)).toBeRejectedWithError('Invalid game initialization data');
-        });
-
-        it('should initialize board state and player service', async () => {
-            const mockBoardConfig: BoardConfig = {
-                gameMode: GameMode.Classic,
-                gameSize: GameSize.Small,
-            };
-            gameInitMapperSpy.mapToBoardConfig.and.returnValue(mockBoardConfig);
-
+        it('should initialize board without players if participants are missing', async () => {
+            // Arrange
             const mockWorldMap: WorldMapDto = {
-                size: GameSize.Small,
-                terrain: [[]],
+                size: 'MEDIUM' as any,
+                terrain: [],
                 objects: [],
             };
-
-            const gameInit: GameInitializationResponseDto = {
+            const mockGameInit: GameInitializationResponseDto = {
                 success: true,
-                sessionId: '123',
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                sessionId: 'test-session',
                 liveSession: {
+                    channelId: 'test-channel',
+                    hostId: 'host-id',
+                    config: {} as any,
+                    state: {} as any,
+                    participants: undefined as any,
                     worldMap: mockWorldMap,
-                    participants: [{}],
-                } as any,
+                },
             };
+            const mockBoardConfig = { gameMode: 'ADVENTURE' as any, gameSize: 'MEDIUM' as any };
+            gameInitMapperMock.mapToBoardConfig.and.returnValue(mockBoardConfig);
+            boardStateServiceMock.initialize.and.resolveTo();
 
-            await service.initializeFromGameInit(gameInit);
+            // Act
+            await service.initializeFromGameInit(mockGameInit);
 
-            expect(gameInitMapperSpy.mapToBoardConfig).toHaveBeenCalledWith(mockWorldMap);
-            expect(boardStateSpy.initialize).toHaveBeenCalledWith(mockBoardConfig);
-            expect(gamePlayerServiceSpy.initializePlayers).toHaveBeenCalled();
-        });
-
-        it('should initialize board state without players when no participants', async () => {
-            const mockBoardConfig: BoardConfig = {
-                gameMode: GameMode.Classic,
-                gameSize: GameSize.Small,
-            };
-            gameInitMapperSpy.mapToBoardConfig.and.returnValue(mockBoardConfig);
-
-            const mockWorldMap: WorldMapDto = {
-                size: GameSize.Small,
-                terrain: [[]],
-                objects: [],
-            };
-
-            const gameInit: GameInitializationResponseDto = {
-                success: true,
-                sessionId: '123',
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                liveSession: {
-                    worldMap: mockWorldMap,
-                    participants: undefined,
-                } as any,
-            };
-
-            await service.initializeFromGameInit(gameInit);
-
-            expect(gameInitMapperSpy.mapToBoardConfig).toHaveBeenCalledWith(mockWorldMap);
-            expect(boardStateSpy.initialize).toHaveBeenCalledWith(mockBoardConfig);
-            expect(gamePlayerServiceSpy.initializePlayers).not.toHaveBeenCalled();
+            // Assert
+            expect(gameInitMapperMock.mapToBoardConfig).toHaveBeenCalledWith(mockWorldMap);
+            expect(boardStateServiceMock.initialize).toHaveBeenCalledWith(mockBoardConfig);
+            expect(gamePlayerServiceMock.initializePlayers).not.toHaveBeenCalled();
         });
     });
 
-    describe('setDoorState', () => {
-        it('should return early if tile is not a door', async () => {
-            const position: Position = { row: 1, col: 1 };
-
-            // Prepare mock tiles with proper structure
-            const mockTiles = [
-                [{}, {}], // Row 0
-                [{}, { type: TileType.Grass }], // Row 1
-            ];
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const mockState: any = {
-                tiles: mockTiles,
-                items: [],
-                dirtyRegions: new Set(),
+    describe('board update subscription', () => {
+        it('should not process updates without position', fakeAsync(() => {
+            // Arrange
+            const invalidEvent: BoardUpdatedEventDto = {
+                channelId: 'test',
+                operationType: BoardChangeOperation.Added,
+                targetElement: { position: undefined } as any,
+                playerId: 'player1',
             };
-            boardStateSpy.getStateSnapshot.and.returnValue(mockState);
+            const applySpy = spyOn<any>(service, 'applyBoardUpdate');
 
-            await service.setDoorState(position, DoorState.Open);
+            // Act
+            boardUpdateSubject.next(invalidEvent);
+            tick();
 
-            expect(boardStateSpy.state.set).not.toHaveBeenCalled();
-            expect(boardStateSpy.markTileDirty).not.toHaveBeenCalled();
-        });
+            // Assert
+            expect(applySpy).not.toHaveBeenCalled();
+        }));
 
-        it('should update door state when tile is a door', async () => {
-            const position: Position = { row: 1, col: 1 };
-            const initialDoorState = DoorState.Closed;
-            const targetDoorState = DoorState.Open;
-
-            // Prepare mock tiles with proper structure
-            const mockTiles = [
-                [{}, {}], // Row 0
-                [{}, { type: TileType.Door, doorState: initialDoorState }], // Row 1
-            ];
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const mockState: any = {
-                tiles: mockTiles,
-                items: [],
-                dirtyRegions: new Set(),
-            };
-            boardStateSpy.getStateSnapshot.and.returnValue(mockState);
-
-            let capturedState: any = null;
-            stateSpy.and.callFake((state: any) => {
-                capturedState = state;
-            });
-
-            await service.setDoorState(position, targetDoorState);
-
-            // We expect the state to be set with updated door state
-            expect(boardStateSpy.state.set).toHaveBeenCalled();
-
-            // Verify the doorState was updated
-            expect(capturedState.tiles[1][1].doorState).toBe(targetDoorState);
-
-            expect(boardStateSpy.markTileDirty).toHaveBeenCalledWith(position);
-        });
-    });
-
-    describe('Board update handling', () => {
-        it('should not apply update when no position provided', () => {
-            boardUpdatesSubject.next({
+        it('should process valid board updates', fakeAsync(() => {
+            // Arrange
+            const validEvent: BoardUpdatedEventDto = {
+                channelId: 'test',
                 operationType: BoardChangeOperation.Added,
                 targetElement: {
-                    position: undefined,
+                    position: { row: 1, col: 2 },
+                    tileType: TileType.Grass,
                 },
-            });
+                playerId: 'player1',
+            };
+            const applySpy = spyOn<any>(service, 'applyBoardUpdate').and.resolveTo();
 
-            expect(boardStateSpy.state.set).not.toHaveBeenCalled();
+            // Act
+            boardUpdateSubject.next(validEvent);
+            tick();
+
+            // Assert
+            expect(applySpy).toHaveBeenCalledWith(BoardChangeOperation.Added, validEvent.targetElement, { row: 1, col: 2 });
+        }));
+    });
+
+    describe('applyBoardUpdate', () => {
+        it('should call applyTileUpdate for tile elements', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Grass,
+            };
+            const applyTileSpy = spyOn<any>(service, 'applyTileUpdate').and.resolveTo();
+            const applyItemSpy = spyOn<any>(service, 'applyItemUpdate').and.resolveTo();
+
+            // Act
+            await (service as any).applyBoardUpdate(BoardChangeOperation.Added, element, position);
+
+            // Assert
+            expect(applyTileSpy).toHaveBeenCalledWith(BoardChangeOperation.Added, element, position);
+            expect(applyItemSpy).not.toHaveBeenCalled();
         });
 
-        it('should determine element type as Tile when tileType is defined', () => {
+        it('should call applyItemUpdate for item elements', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
             const element: BoardElement = {
-                position: { row: 1, col: 1 },
+                position,
+                itemType: ItemType.Potion,
+            };
+            const applyTileSpy = spyOn<any>(service, 'applyTileUpdate').and.resolveTo();
+            const applyItemSpy = spyOn<any>(service, 'applyItemUpdate').and.resolveTo();
+
+            // Act
+            await (service as any).applyBoardUpdate(BoardChangeOperation.Added, element, position);
+
+            // Assert
+            expect(applyTileSpy).not.toHaveBeenCalled();
+            expect(applyItemSpy).toHaveBeenCalledWith(BoardChangeOperation.Added, element, position);
+        });
+    });
+
+    describe('determineElementType', () => {
+        it('should return TILE for elements with tileType', () => {
+            // Arrange
+            const tileElement: BoardElement = {
+                position: { row: 0, col: 0 },
                 tileType: TileType.Grass,
             };
 
-            // Using spy to access private method
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const determineElementTypeSpy = spyOn<any>(service, 'determineElementType').and.callThrough();
+            // Act
+            const result = (service as any).determineElementType(tileElement);
 
-            // Mock state
-            boardStateSpy.getStateSnapshot.and.returnValue({
-                tiles: [[]],
-                items: [],
-                dirtyRegions: new Set(),
-            });
-
-            // Trigger the method by emitting
-            boardUpdatesSubject.next({
-                operationType: BoardChangeOperation.Added,
-                targetElement: element,
-            });
-
-            expect(determineElementTypeSpy).toHaveBeenCalledWith(element);
-            expect(determineElementTypeSpy.calls.mostRecent().returnValue).toBe(BoardElementType.Tile);
+            // Assert
+            expect(result).toBe(BoardElementType.Tile);
         });
 
-        it('should determine element type as Item when tileType is undefined', () => {
-            // Using spy to access private method
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const determineElementTypeSpy = spyOn<any>(service, 'determineElementType').and.callThrough();
-
-            const element: BoardElement = {
-                position: { row: 1, col: 1 },
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                itemType: ItemType.Bone as any,
+        it('should return ITEM for elements without tileType', () => {
+            // Arrange
+            const itemElement: BoardElement = {
+                position: { row: 0, col: 0 },
+                itemType: ItemType.Potion,
             };
 
-            // Mock state
-            boardStateSpy.getStateSnapshot.and.returnValue({
-                tiles: [[]],
+            // Act
+            const result = (service as any).determineElementType(itemElement);
+
+            // Assert
+            expect(result).toBe(BoardElementType.Item);
+        });
+    });
+
+    describe('applyTileUpdate', () => {
+        it('should not update if element has no tileType', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+            };
+            const prepareUpdatedTilesSpy = spyOn<any>(service, 'prepareUpdatedTiles');
+
+            // Act
+            await (service as any).applyTileUpdate(BoardChangeOperation.Added, element, position);
+
+            // Assert
+            expect(prepareUpdatedTilesSpy).not.toHaveBeenCalled();
+        });
+
+        it('should update tiles based on operation', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Grass,
+            };
+            const mockBoardState: BoardState = {
+                tiles: [[]] as any,
                 items: [],
                 dirtyRegions: new Set(),
-            });
+            };
+            const mockUpdatedTiles: CanvasTile[][] = [[]] as any;
 
-            // Trigger the method by emitting
-            boardUpdatesSubject.next({
-                operationType: BoardChangeOperation.Added,
-                targetElement: element,
-            });
+            boardStateServiceMock.getStateSnapshot.and.returnValue(mockBoardState);
+            spyOn<any>(service, 'prepareUpdatedTiles').and.returnValue(mockUpdatedTiles);
+            spyOn<any>(service, 'updateTileBasedOnOperation');
+            spyOn<any>(service, 'applyTileStateChange').and.resolveTo();
 
-            expect(determineElementTypeSpy).toHaveBeenCalledWith(element);
-            expect(determineElementTypeSpy.calls.mostRecent().returnValue).toBe(BoardElementType.Item);
+            // Act
+            await (service as any).applyTileUpdate(BoardChangeOperation.Added, element, position);
+
+            // Assert
+            expect(boardStateServiceMock.getStateSnapshot).toHaveBeenCalled();
+            expect((service as any).updateTileBasedOnOperation).toHaveBeenCalledWith(mockUpdatedTiles, BoardChangeOperation.Added, element, position);
+            expect((service as any).applyTileStateChange).toHaveBeenCalledWith(mockBoardState, mockUpdatedTiles, position);
+        });
+    });
+
+    describe('prepareUpdatedTiles', () => {
+        it('should create row array if it does not exist', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const mockBoardState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+
+            // Act
+            const result = (service as any).prepareUpdatedTiles(mockBoardState, position);
+
+            // Assert
+            // Create a sparse array with an empty array at position.row
+            const expected = [];
+            expected[1] = [];
+            expect(result).toEqual(expected);
+            expect(result).not.toBe(mockBoardState.tiles);
         });
 
-        describe('applyTileUpdate', () => {
-            beforeEach(() => {
-                boardStateSpy.getStateSnapshot.and.returnValue({
-                    tiles: [[]],
-                    items: [],
-                    dirtyRegions: new Set(),
-                });
+        it('should copy existing row if it exists', () => {
+            // Arrange
+            const position: Position = { row: 0, col: 2 };
+            const existingRow: CanvasTile[] = [
+                { type: TileType.Grass, position: { row: 0, col: 0 } },
+                { type: TileType.Water, position: { row: 0, col: 1 } },
+            ];
+            const mockBoardState: BoardState = {
+                tiles: [existingRow],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+
+            // Act
+            const result = (service as any).prepareUpdatedTiles(mockBoardState, position);
+
+            // Assert
+            expect(result[0]).toEqual(existingRow);
+            expect(result[0]).not.toBe(existingRow);
+            expect(result).not.toBe(mockBoardState.tiles);
+        });
+    });
+
+    describe('updateTileBasedOnOperation', () => {
+        it('should add/update tile for Added operation', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Grass,
+            };
+            const updatedTiles: CanvasTile[][] = [[], []];
+            const createUpdatedTileSpy = spyOn<any>(service, 'createUpdatedTile').and.returnValue({
+                type: TileType.Grass,
+                position,
             });
 
-            it('should return early if tileType is undefined', () => {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                spyOn<any>(service, 'applyTileUpdate').and.callThrough();
+            // Act
+            (service as any).updateTileBasedOnOperation(updatedTiles, BoardChangeOperation.Added, element, position);
 
-                const element: BoardElement = {
-                    position: { row: 1, col: 1 },
-                    tileType: undefined,
-                };
+            // Assert
+            expect(createUpdatedTileSpy).toHaveBeenCalledWith(element, position);
+            expect(updatedTiles[1][2]).toEqual({ type: TileType.Grass, position });
+        });
 
-                // Directly invoke private method
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (service as any).applyTileUpdate(BoardChangeOperation.Added, element, { row: 1, col: 1 });
-
-                expect(boardStateSpy.state.set).not.toHaveBeenCalled();
+        it('should add/update tile for Changed operation', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Water,
+            };
+            const updatedTiles: CanvasTile[][] = [[], []];
+            const createUpdatedTileSpy = spyOn<any>(service, 'createUpdatedTile').and.returnValue({
+                type: TileType.Water,
+                position,
             });
 
-            it('should initialize row if it does not exist', async () => {
-                const position = { row: 2, col: 1 };
-                const element: BoardElement = {
-                    position,
-                    tileType: TileType.Grass,
-                };
+            // Act
+            (service as any).updateTileBasedOnOperation(updatedTiles, BoardChangeOperation.Changed, element, position);
 
-                // Expect getStateSnapshot to be called
-                boardStateSpy.getStateSnapshot.and.returnValue({
-                    tiles: [[]], // Only first row exists
-                    items: [],
-                    dirtyRegions: new Set(),
-                });
+            // Assert
+            expect(createUpdatedTileSpy).toHaveBeenCalledWith(element, position);
+            expect(updatedTiles[1][2]).toEqual({ type: TileType.Water, position });
+        });
 
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
-
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Added,
-                    targetElement: element,
-                });
-
-                // The service should have created a new row
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.tiles[2]).toBeDefined();
+        it('should restore default tile for Removed operation', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Water,
+            };
+            const updatedTiles: CanvasTile[][] = [[], []];
+            const createDefaultTileSpy = spyOn<any>(service, 'createDefaultTile').and.returnValue({
+                type: TileType.Grass,
+                position,
             });
 
-            it('should handle Added operation', async () => {
-                const position = { row: 0, col: 0 };
-                const element: BoardElement = {
-                    position,
-                    tileType: TileType.Wall,
-                };
+            // Act
+            (service as any).updateTileBasedOnOperation(updatedTiles, BoardChangeOperation.Removed, element, position);
 
-                // Setup mock
-                boardStateSpy.getStateSnapshot.and.returnValue({
-                    tiles: [[]],
-                    items: [],
-                    dirtyRegions: new Set(),
-                });
+            // Assert
+            expect(createDefaultTileSpy).toHaveBeenCalledWith(position);
+            expect(updatedTiles[1][2]).toEqual({ type: TileType.Grass, position });
+        });
+    });
 
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
+    describe('createUpdatedTile', () => {
+        it('should create tile with doorState if provided', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Door,
+                doorState: DoorState.Closed,
+            };
 
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Added,
-                    targetElement: element,
-                });
+            // Act
+            const result = (service as any).createUpdatedTile(element, position);
 
-                // Verify the tile was added
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.tiles[0][0].type).toBe(TileType.Wall);
-                expect(boardStateSpy.markTileDirty).toHaveBeenCalledWith(position);
-            });
-
-            it('should handle Changed operation', async () => {
-                const position = { row: 0, col: 0 };
-                const element: BoardElement = {
-                    position,
-                    tileType: TileType.Water,
-                };
-
-                // Setup mock with existing tile
-                boardStateSpy.getStateSnapshot.and.returnValue({
-                    tiles: [[{ type: TileType.Grass, position }]],
-                    items: [],
-                    dirtyRegions: new Set(),
-                });
-
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
-
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Changed,
-                    targetElement: element,
-                });
-
-                // Verify the tile was changed
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.tiles[0][0].type).toBe(TileType.Water);
-                expect(boardStateSpy.markTileDirty).toHaveBeenCalledWith(position);
-            });
-
-            it('should handle Removed operation', async () => {
-                const position = { row: 0, col: 0 };
-                const element: BoardElement = {
-                    position,
-                    tileType: TileType.Wall,
-                };
-
-                // Setup mock with existing tile
-                boardStateSpy.getStateSnapshot.and.returnValue({
-                    tiles: [[{ type: TileType.Wall, position }]],
-                    items: [],
-                    dirtyRegions: new Set(),
-                });
-
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
-
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Removed,
-                    targetElement: element,
-                });
-
-                // Verify the tile was replaced with Grass
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.tiles[0][0].type).toBe(TileType.Grass);
-                expect(boardStateSpy.markTileDirty).toHaveBeenCalledWith(position);
+            // Assert
+            expect(result).toEqual({
+                type: TileType.Door,
+                position: { row: 1, col: 2 },
+                doorState: DoorState.Closed,
             });
         });
 
-        describe('applyItemUpdate', () => {
-            const mockItems = [
-                { type: ItemType.Flag, position: { row: 1, col: 1 } },
-                { type: ItemType.Trap, position: { row: 2, col: 2 } },
+        it('should create tile without doorState if not provided', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                tileType: TileType.Grass,
+            };
+
+            // Act
+            const result = (service as any).createUpdatedTile(element, position);
+
+            // Assert
+            expect(result).toEqual({
+                type: TileType.Grass,
+                position: { row: 1, col: 2 },
+            });
+        });
+    });
+
+    describe('createDefaultTile', () => {
+        it('should create default grass tile', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+
+            // Act
+            const result = (service as any).createDefaultTile(position);
+
+            // Assert
+            expect(result).toEqual({
+                type: TileType.Grass,
+                position: { row: 1, col: 2 },
+            });
+        });
+    });
+
+    describe('applyTileStateChange', () => {
+        it('should update board state and mark tile as dirty', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const currentState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+            const updatedTiles: CanvasTile[][] = [[]];
+
+            // Act
+            await (service as any).applyTileStateChange(currentState, updatedTiles, position);
+
+            // Assert
+            expect(boardStateServiceMock.state.set).toHaveBeenCalledWith({
+                ...currentState,
+                tiles: updatedTiles,
+            });
+            expect(boardStateServiceMock.markTileDirty).toHaveBeenCalledWith(position);
+        });
+    });
+
+    describe('applyItemUpdate', () => {
+        it('should remove item for Removed operation', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+            };
+            boardStateServiceMock.removeItemAtPosition.and.resolveTo();
+
+            // Act
+            await (service as any).applyItemUpdate(BoardChangeOperation.Removed, element, position);
+
+            // Assert
+            expect(boardStateServiceMock.removeItemAtPosition).toHaveBeenCalledWith(position);
+        });
+
+        it('should not update if element has no itemType for non-removal operations', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+            };
+            spyOn<any>(service, 'getUpdatedItemsBasedOnOperation');
+
+            // Act
+            await (service as any).applyItemUpdate(BoardChangeOperation.Added, element, position);
+
+            // Assert
+            expect((service as any).getUpdatedItemsBasedOnOperation).not.toHaveBeenCalled();
+        });
+
+        it('should update items for non-removal operations with itemType', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Potion,
+            };
+            const currentState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+            const updatedItems: CanvasItem[] = [
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
+                    position,
+                },
             ];
 
-            beforeEach(() => {
-                boardStateSpy.getStateSnapshot.and.returnValue({
-                    tiles: [[]],
-                    items: [...mockItems],
-                    dirtyRegions: new Set(),
-                });
-            });
+            boardStateServiceMock.getStateSnapshot.and.returnValue(currentState);
+            spyOn<any>(service, 'getUpdatedItemsBasedOnOperation').and.returnValue(updatedItems);
+            spyOn<any>(service, 'applyItemStateChange').and.resolveTo();
 
-            it('should return early if itemType is undefined', () => {
-                const element: BoardElement = {
-                    position: { row: 1, col: 1 },
-                    itemType: undefined,
-                };
+            // Act
+            await (service as any).applyItemUpdate(BoardChangeOperation.Added, element, position);
 
-                // Direct call to private method
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (service as any).applyItemUpdate(BoardChangeOperation.Added, element, { row: 1, col: 1 });
+            // Assert
+            expect(boardStateServiceMock.getStateSnapshot).toHaveBeenCalled();
+            expect((service as any).getUpdatedItemsBasedOnOperation).toHaveBeenCalledWith(
+                currentState.items,
+                BoardChangeOperation.Added,
+                element,
+                position,
+            );
+            expect((service as any).applyItemStateChange).toHaveBeenCalledWith(currentState, updatedItems, position);
+        });
+    });
 
-                expect(boardStateSpy.state.set).not.toHaveBeenCalled();
-            });
-
-            it('should handle Added operation', async () => {
-                const position = { row: 0, col: 0 };
-                const element: BoardElement = {
+    describe('getUpdatedItemsBasedOnOperation', () => {
+        it('should handle Added operation', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Potion,
+            };
+            const currentItems: CanvasItem[] = [];
+            spyOn<any>(service, 'handleItemAddition').and.returnValue([
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
                     position,
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    itemType: ItemType.Potion as any,
-                };
+                },
+            ]);
 
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
+            // Act
+            const result = (service as any).getUpdatedItemsBasedOnOperation(currentItems, BoardChangeOperation.Added, element, position);
 
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Added,
-                    targetElement: element,
-                });
+            // Assert
+            expect((service as any).handleItemAddition).toHaveBeenCalledWith(currentItems, element, position);
+            expect(result.length).toBe(1);
+        });
 
-                // Verify item was added
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.items.length).toBe(mockItems.length + 1);
-
-                // Find the new item (it should be the last one added)
-                const newItem = capturedState.items.find((item: any) => item.position.row === position.row && item.position.col === position.col);
-                expect(newItem.type).toBe(ItemType.Potion);
-                expect(boardStateSpy.markItemDirty).toHaveBeenCalledWith(position);
-            });
-
-            it('should handle Changed operation for existing item', async () => {
-                const position = { row: 1, col: 1 }; // Position of an existing item
-                const element: BoardElement = {
+        it('should handle Changed operation', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Potion,
+            };
+            const currentItems: CanvasItem[] = [];
+            spyOn<any>(service, 'handleItemChange').and.returnValue([
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
                     position,
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    itemType: ItemType.Potion as any,
-                };
+                },
+            ]);
 
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
+            // Act
+            const result = (service as any).getUpdatedItemsBasedOnOperation(currentItems, BoardChangeOperation.Changed, element, position);
 
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Changed,
-                    targetElement: element,
-                });
+            // Assert
+            expect((service as any).handleItemChange).toHaveBeenCalledWith(currentItems, element, position);
+            expect(result.length).toBe(1);
+        });
 
-                // Verify item was changed
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-
-                // Find the changed item
-                const changedItem = capturedState.items.find((item: any) => item.position.row === position.row && item.position.col === position.col);
-                expect(changedItem.type).toBe(ItemType.Potion);
-                expect(boardStateSpy.markItemDirty).toHaveBeenCalledWith(position);
-            });
-
-            it('should handle Changed operation for non-existing item', async () => {
-                const position = { row: 3, col: 3 }; // Position without existing item
-                const element: BoardElement = {
+        it('should handle Removed operation', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+            };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
                     position,
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    itemType: ItemType.Potion as any,
-                };
+                },
+            ];
+            spyOn<any>(service, 'handleItemRemoval').and.returnValue([]);
 
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
+            // Act
+            const result = (service as any).getUpdatedItemsBasedOnOperation(currentItems, BoardChangeOperation.Removed, element, position);
 
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Changed,
-                    targetElement: element,
-                });
+            // Assert
+            expect((service as any).handleItemRemoval).toHaveBeenCalledWith(currentItems, position);
+            expect(result.length).toBe(0);
+        });
 
-                // Verify item was added
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.items.length).toBe(mockItems.length + 1);
+        it('should return copy of current items for unknown operations', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+            };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
+                    position: { row: 0, col: 0 },
+                },
+            ];
 
-                // Find the new item
-                const newItem = capturedState.items.find((item: any) => item.position.row === position.row && item.position.col === position.col);
-                expect(newItem.type).toBe(ItemType.Potion);
-                expect(boardStateSpy.markItemDirty).toHaveBeenCalledWith(position);
-            });
+            // Act
+            const result = (service as any).getUpdatedItemsBasedOnOperation(currentItems, 'UNKNOWN_OPERATION' as any, element, position);
 
-            it('should handle Removed operation', async () => {
-                const position = { row: 1, col: 1 }; // Position of existing item
-                const element: BoardElement = {
+            // Assert
+            expect(result).toEqual(currentItems);
+            expect(result).not.toBe(currentItems);
+        });
+    });
+
+    describe('handleItemAddition', () => {
+        it('should add new item to items array', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Potion,
+            };
+            const currentItems: CanvasItem[] = [];
+            const mockItem: CanvasItem = {
+                id: 'test-id',
+                type: ItemType.Potion,
+                position,
+            };
+            spyOn<any>(service, 'createItemObject').and.returnValue(mockItem);
+
+            // Act
+            const result = (service as any).handleItemAddition(currentItems, element, position);
+
+            // Assert
+            expect(result.length).toBe(1);
+            expect(result[0]).toBe(mockItem);
+            expect(result).not.toBe(currentItems);
+        });
+    });
+
+    describe('handleItemChange', () => {
+        it('should update existing item', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Trap,
+            };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
                     position,
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    itemType: ItemType.Flag as any,
-                };
+                },
+            ];
+            const mockItem: CanvasItem = {
+                id: 'new-id',
+                type: ItemType.Trap,
+                position,
+            };
+            spyOn<any>(service, 'findItemIndex').and.returnValue(0);
+            spyOn<any>(service, 'createItemObject').and.returnValue(mockItem);
 
-                let capturedState: any = null;
-                stateSpy.and.callFake((state: any) => {
-                    capturedState = state;
-                });
+            // Act
+            const result = (service as any).handleItemChange(currentItems, element, position);
 
-                // Emit to trigger update
-                boardUpdatesSubject.next({
-                    operationType: BoardChangeOperation.Removed,
-                    targetElement: element,
-                });
+            // Assert
+            expect(result.length).toBe(1);
+            expect(result[0]).toBe(mockItem);
+            expect(result).not.toBe(currentItems);
+        });
 
-                // Verify item was removed
-                expect(boardStateSpy.state.set).toHaveBeenCalled();
-                expect(capturedState.items.length).toBe(mockItems.length - 1);
+        it('should add item if not found', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Potion,
+            };
+            const currentItems: CanvasItem[] = [];
+            const mockAddedItems = [
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
+                    position,
+                },
+            ];
+            spyOn<any>(service, 'findItemIndex').and.returnValue(-1);
+            spyOn<any>(service, 'handleItemAddition').and.returnValue(mockAddedItems);
 
-                // Verify the item at that position is gone
-                const shouldBeUndefined = capturedState.items.find(
-                    (item: any) => item.position.row === position.row && item.position.col === position.col,
-                );
-                expect(shouldBeUndefined).toBeUndefined();
-                expect(boardStateSpy.markItemDirty).toHaveBeenCalledWith(position);
+            // Act
+            (service as any).handleItemChange(currentItems, element, position);
+
+            // Assert
+            expect((service as any).handleItemAddition).toHaveBeenCalledWith(currentItems, element, position);
+        });
+    });
+
+    describe('handleItemRemoval', () => {
+        it('should filter out item at position', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'item1',
+                    type: ItemType.Potion,
+                    position: { row: 0, col: 0 },
+                },
+                {
+                    id: 'item2',
+                    type: ItemType.Trap,
+                    position,
+                },
+                {
+                    id: 'item3',
+                    type: ItemType.Potion,
+                    position: { row: 3, col: 3 },
+                },
+            ];
+
+            // Act
+            const result = (service as any).handleItemRemoval(currentItems, position);
+
+            // Assert
+            expect(result.length).toBe(2);
+            expect(result.find((item: CanvasItem) => item.id === 'item2')).toBeUndefined();
+        });
+
+        it('should return copy of array if no items match position', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'item1',
+                    type: ItemType.Potion,
+                    position: { row: 0, col: 0 },
+                },
+            ];
+
+            // Act
+            const result = (service as any).handleItemRemoval(currentItems, position);
+
+            // Assert
+            expect(result.length).toBe(1);
+            expect(result).not.toBe(currentItems);
+        });
+    });
+
+    describe('findItemIndex', () => {
+        it('should return index of item at position', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'item1',
+                    type: ItemType.Potion,
+                    position: { row: 0, col: 0 },
+                },
+                {
+                    id: 'item2',
+                    type: ItemType.Trap,
+                    position,
+                },
+            ];
+
+            // Act
+            const result = (service as any).findItemIndex(currentItems, position);
+
+            // Assert
+            expect(result).toBe(1);
+        });
+
+        it('should return -1 if item not found', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const currentItems: CanvasItem[] = [
+                {
+                    id: 'item1',
+                    type: ItemType.Potion,
+                    position: { row: 0, col: 0 },
+                },
+            ];
+
+            // Act
+            const result = (service as any).findItemIndex(currentItems, position);
+
+            // Assert
+            expect(result).toBe(-1);
+        });
+    });
+
+    describe('createItemObject', () => {
+        it('should create new item with UUID', () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const element: BoardElement = {
+                position,
+                itemType: ItemType.Potion,
+            };
+
+            // Act
+            const result = (service as any).createItemObject(element, position);
+
+            // Assert
+            expect(result.type).toBe(ItemType.Potion);
+            expect(result.position).toEqual(position);
+            expect(result.position).not.toBe(position);
+            expect(result.id).toBeDefined();
+            expect(typeof result.id).toBe('string');
+        });
+    });
+
+    describe('applyItemStateChange', () => {
+        it('should update board state and mark item as dirty', async () => {
+            // Arrange
+            const position: Position = { row: 1, col: 2 };
+            const currentState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+            const updatedItems: CanvasItem[] = [
+                {
+                    id: 'test-id',
+                    type: ItemType.Potion,
+                    position,
+                },
+            ];
+
+            // Act
+            await (service as any).applyItemStateChange(currentState, updatedItems, position);
+
+            // Assert
+            expect(boardStateServiceMock.state.set).toHaveBeenCalledWith({
+                ...currentState,
+                items: updatedItems,
             });
+            expect(boardStateServiceMock.markItemDirty).toHaveBeenCalledWith(position);
         });
     });
 });

@@ -1,0 +1,148 @@
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$text-color: #555555;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+$accent-color: #4a90e2;
+$icon-color: #4caf50;
+
+.inventory-container {
+    background-color: $panel-bg-color;
+    border-radius: $border-radius;
+    padding: $spacing-medium $spacing-large;
+    width: 100%;
+    height: 100%;
+    border: 1px solid $border-color;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+}
+
+.inventory-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: $spacing-medium;
+    padding-bottom: $spacing-medium;
+    border-bottom: 1px solid $border-color;
+    flex-shrink: 0;
+
+    .material-icons {
+        font-size: 1.2rem;
+        color: $accent-color;
+        margin-right: $spacing-small;
+    }
+}
+
+.inventory-title {
+    color: $title-color;
+    font-size: 1.1rem;
+    margin: 0;
+    font-weight: 600;
+}
+
+.inventory-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+}
+
+.inventory-items {
+    display: flex;
+    justify-content: center;
+    gap: $spacing-large;
+    width: auto;
+    padding: $spacing-medium;
+}
+
+.inventory-item {
+    position: relative;
+    background-color: rgba(0, 0, 0, 0.02);
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.2s ease;
+
+    &:hover {
+        transform: translateY(-2px);
+        border-color: $accent-color;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+}
+
+.item-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: $spacing-small;
+}
+
+.item-icon {
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
+    margin-bottom: $spacing-small;
+}
+
+.item-name {
+    color: $title-color;
+    font-size: 0.75rem;
+    text-align: center;
+    font-weight: 500;
+    margin: 0;
+    word-break: break-word;
+    max-width: 100%;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    max-height: 2.4em; /* 1.2em (line-height) × 2 lines */
+    line-height: 1.2em;
+}
+
+.empty-inventory {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: $spacing-large;
+
+    .empty-icon {
+        font-size: 2rem;
+        color: $text-color;
+        opacity: 0.5;
+        margin-bottom: $spacing-small;
+    }
+
+    p {
+        color: $text-color;
+        font-size: 0.9rem;
+        text-align: center;
+        margin: 0;
+        font-style: italic;
+    }
+}
+
+::ng-deep .item-tooltip {
+    white-space: pre-line;
+    font-size: 0.9rem;
+    max-width: 250px;
+    padding: $spacing-medium;
+    line-height: 1.4;
+    background-color: rgba(0, 0, 0, 0.9);
+    border-radius: $border-radius;
+}

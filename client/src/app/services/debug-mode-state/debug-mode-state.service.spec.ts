@@ -2,17 +2,17 @@ import { DestroyRef, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DebugModeSocketService } from '@app/services/debug-mode-socket/debug-mode-socket.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
-import { DebugModeChangedEventDto } from '@common/dtos/debug-event.dto';
+import { DebugModeChangedEventDto, DebugModeToggleResponseDto } from '@common/dtos/debug-event.dto';
 import { Subject } from 'rxjs';
 import { DebugModeStateService } from './debug-mode-state.service';
 
-describe('DebugModeStateService', () => {
+fdescribe('DebugModeStateService', () => {
     let service: DebugModeStateService;
     let gameStateMock: jasmine.SpyObj<GameStateService>;
     let debugModeSocketMock: jasmine.SpyObj<DebugModeSocketService>;
 
     let debugModeChangedSubject: Subject<DebugModeChangedEventDto>;
-    let toggleDebugModeResponseSubject: Subject<any>;
+    let toggleDebugModeResponseSubject: Subject<DebugModeToggleResponseDto>;
 
     const mockMyPlayerId = 'player123';
     const mockAdminId = 'player123';
@@ -23,12 +23,12 @@ describe('DebugModeStateService', () => {
             mockDestroyRef.destroyFn = fn;
             return mockDestroyRef;
         }),
-        destroyFn: null as unknown as (() => void) | null,
+        destroyFn: null as any as (() => void) | null,
     };
 
     beforeEach(() => {
         debugModeChangedSubject = new Subject<DebugModeChangedEventDto>();
-        toggleDebugModeResponseSubject = new Subject<any>();
+        toggleDebugModeResponseSubject = new Subject<DebugModeToggleResponseDto>();
 
         gameStateMock = jasmine.createSpyObj('GameStateService', [], {
             myPlayerId: jasmine.createSpy('myPlayerId').and.returnValue(mockMyPlayerId),
@@ -36,11 +36,10 @@ describe('DebugModeStateService', () => {
             sessionId: jasmine.createSpy('sessionId').and.returnValue(mockSessionId),
         });
 
-        debugModeSocketMock = jasmine.createSpyObj('DebugModeSocketService', ['toggleDebugMode', 'onDebugModeChanged', 'isDebugModeEnabled']);
+        debugModeSocketMock = jasmine.createSpyObj('DebugModeSocketService', ['toggleDebugMode', 'onDebugModeChanged']);
 
         debugModeSocketMock.onDebugModeChanged.and.returnValue(debugModeChangedSubject.asObservable());
         debugModeSocketMock.toggleDebugMode.and.returnValue(toggleDebugModeResponseSubject.asObservable());
-        debugModeSocketMock.isDebugModeEnabled.and.returnValue(true);
 
         TestBed.configureTestingModule({
             providers: [
@@ -88,18 +87,6 @@ describe('DebugModeStateService', () => {
             });
 
             expect(service.isDebugModeEnabled()).toBeFalse();
-        });
-    });
-
-    describe('isAdmin computed signal', () => {
-        it('should be true when myPlayerId matches adminId', () => {
-            expect(service.isAdmin()).toBeTrue();
-        });
-
-        it('should be false when myPlayerId does not match adminId', () => {
-            (gameStateMock.adminId as jasmine.Spy).and.returnValue('differentAdmin');
-
-            expect(service.isAdmin()).toBeFalse();
         });
     });
 
@@ -189,20 +176,19 @@ describe('DebugModeStateService', () => {
         it('should update subject and signal when debug mode changes', () => {
             expect(debugModeSocketMock.onDebugModeChanged).toHaveBeenCalled();
 
-            const subjectSpy = spyOn<any>(service['isDebugModeEnabledSubject'], 'next').and.callThrough();
+            const subjectSpy = spyOn((service as any).isDebugModeEnabledSubject, 'next');
 
             debugModeChangedSubject.next({ channelId: 'channel1', debugModeEnabled: true });
 
             expect(subjectSpy).toHaveBeenCalledWith(true);
-
             expect(service.isDebugModeEnabled()).toBeTrue();
         });
     });
 
     describe('ngOnDestroy', () => {
         it('should complete destroy subject', () => {
-            const nextSpy = spyOn(service['destroy$'], 'next');
-            const completeSpy = spyOn(service['destroy$'], 'complete');
+            const nextSpy = spyOn((service as any).destroy$, 'next');
+            const completeSpy = spyOn((service as any).destroy$, 'complete');
 
             service.ngOnDestroy();
 

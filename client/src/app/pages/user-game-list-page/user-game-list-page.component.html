@@ -1,7 +1,13 @@
 <div class="user-games-container">
-    <app-game-display-list [isAdmin]="false"></app-game-display-list>
-
-    <div class="button-container">
-        <button type="button" class="action-button return-button" (click)="onReturn()" aria-label="Retourner"></button>
+    <div class="title-container">
+        <h1 class="page-title">Liste des jeux</h1>
+        <p class="subtitle">Sélectionnez un jeu pour commencer une partie</p>
     </div>
+
+    <app-game-list-panel [isAdmin]="false"></app-game-list-panel>
+
+    <button class="return-button" (click)="onReturn()">
+        <span class="material-icons">arrow_back</span>
+        Retour
+    </button>
 </div>

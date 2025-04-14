@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { GAME_CREATION_ERRORS } from '@app/constants/game-validation-messages.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { EditionBoardService } from '@app/services/edition-board/edition-board.service';
@@ -66,7 +67,7 @@ export class GameCreationService {
         const gameData = this.buildGameData(imageData);
         return this.gameManagerService.updateGame(gameId, gameData).pipe(
             map(() => undefined),
-            catchError(this.handleCreationError),
+            catchError((error) => this.handleCreationError(error)),
         );
     }
 
@@ -74,7 +75,7 @@ export class GameCreationService {
         const gameData = this.buildGameData(imageData);
         return this.gameManagerService.createGame(gameData).pipe(
             map(() => undefined),
-            catchError(this.handleCreationError),
+            catchError((error) => this.handleCreationError(error)),
         );
     }
 
@@ -94,13 +95,13 @@ export class GameCreationService {
         };
     }
 
-    private readonly handleCreationError = (error: HttpErrorResponse): Observable<never> => {
+    private handleCreationError(error: HttpErrorResponse): Observable<never> {
         if (error.status === HttpStatusCode.Conflict) {
             this.boardValidationService.setValidation({
                 isValid: false,
-                errors: ['A game with this name already exists'],
+                errors: [GAME_CREATION_ERRORS.nameAlreadyExists],
             });
         }
         return throwError(() => error);
-    };
+    }
 }

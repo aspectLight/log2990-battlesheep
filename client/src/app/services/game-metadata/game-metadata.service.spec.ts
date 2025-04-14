@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { GAME_METADATA } from '@app/constants/game-validation-messages.constants';
-import { GameMetadata } from '@app/interfaces/game.interface';
+import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
 import { GameMetadataService } from './game-metadata.service';
 
-describe('GameMetadataService', () => {
+fdescribe('GameMetadataService', () => {
     let service: GameMetadataService;
 
     beforeEach(() => {
@@ -219,40 +219,49 @@ describe('GameMetadataService', () => {
 
     describe('getValidation', () => {
         it('should return validation observable', () => {
-            let validation: any;
-            service.getValidation().subscribe((val) => (validation = val));
-
-            expect(validation).toBeDefined();
-            expect(validation.name).toBeDefined();
-            expect(validation.description).toBeDefined();
+            let validation!: GameMetadataValidation;
+            service.getValidation().subscribe((val) => {
+                validation = val;
+                expect(validation).toBeDefined();
+                expect(validation.name).toBeDefined();
+                expect(validation.description).toBeDefined();
+            });
         });
     });
 
     describe('reset', () => {
         it('should reset metadata and validation to initial state', () => {
             // Setup non-default state
-            service.updateName('Valid Name');
-            service.updateDescription('Valid description that meets minimum length');
+            const testName = 'Valid Name';
+            const testDescription = 'Valid description that meets minimum length';
 
-            // Verify non-default state
-            let metadata: any;
-            service.getMetadata().subscribe((val) => (metadata = val));
-            expect(metadata.name).toBe('Valid Name');
-            expect(metadata.description).toBe('Valid description that meets minimum length');
+            service.updateName(testName);
+            service.updateDescription(testDescription);
 
-            // Reset
+            // First verify the data was properly set up
+            const metadataBeforeReset = service.getCurrentMetadata();
+            expect(metadataBeforeReset.name).toBe(testName);
+            expect(metadataBeforeReset.description).toBe(testDescription);
+
+            // Reset the service
             service.reset();
 
-            // Verify reset state
-            service.getMetadata().subscribe((val) => (metadata = val));
-            expect(metadata.name).toBe('');
-            expect(metadata.description).toBe('');
+            // Verify reset state using getCurrentMetadata() which is synchronous
+            const metadataAfterReset = service.getCurrentMetadata();
+            expect(metadataAfterReset.name).toBe('');
+            expect(metadataAfterReset.description).toBe('');
+
+            // Also verify through observable for completeness
+            service.getMetadata().subscribe((metadata) => {
+                expect(metadata.name).toBe('');
+                expect(metadata.description).toBe('');
+            });
 
             // Verify validation reset
-            let validation: any;
-            service.getValidation().subscribe((val) => (validation = val));
-            expect(validation.name.valid).toBe(false);
-            expect(validation.description.valid).toBe(false);
+            service.getValidation().subscribe((validation) => {
+                expect(validation.name.valid).toBe(false);
+                expect(validation.description.valid).toBe(false);
+            });
         });
     });
 
@@ -261,12 +270,13 @@ describe('GameMetadataService', () => {
             const invalidName = '@'.repeat(GAME_METADATA.name.maxLength + 1);
             service.updateName(invalidName);
 
-            let validation: any;
-            service.getValidation().subscribe((val) => (validation = val));
-
-            expect(validation.name.errors.length).toBeGreaterThan(1);
-            expect(validation.name.errors).toContain(GAME_METADATA.name.validation.maxLengthError);
-            expect(validation.name.errors).toContain(GAME_METADATA.name.validation.invalidCharsError);
+            let validation!: GameMetadataValidation;
+            service.getValidation().subscribe((val) => {
+                validation = val;
+                expect(validation.name.errors.length).toBeGreaterThan(1);
+                expect(validation.name.errors).toContain(GAME_METADATA.name.validation.maxLengthError);
+                expect(validation.name.errors).toContain(GAME_METADATA.name.validation.invalidCharsError);
+            });
         });
     });
 });

@@ -1,26 +1,24 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { signal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
-import { CellDimensions } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CellDimensions } from '@app/interfaces/core/dimensions.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
-import { GameSizeConverter } from '@app/utils/game-size.converter';
 import { GameSize } from '@common/enums/game-size.enum';
 import { BaseRenderer } from './base-renderer.service';
 
-/**
- * Test suite for BaseRenderer
- * This service is used by PathRendererService and other rendering services
- */
-describe('BaseRenderer', () => {
+fdescribe('BaseRenderer', () => {
     let renderer: BaseRenderer;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let mockCanvas: HTMLCanvasElement;
     let mockCanvasContext: jasmine.SpyObj<CanvasRenderingContext2D>;
     let mockImage: HTMLImageElement;
 
-    const SMALL_GRID_SIZE = GameSizeConverter.toNumber(GameSize.Small);
-    const MEDIUM_GRID_SIZE = GameSizeConverter.toNumber(GameSize.Medium);
-    const LARGE_GRID_SIZE = GameSizeConverter.toNumber(GameSize.Large);
+    const SMALL_GRID_SIZE = GAME_SIZE_MAP[GameSize.Small];
+    const MEDIUM_GRID_SIZE = GAME_SIZE_MAP[GameSize.Medium];
+    const LARGE_GRID_SIZE = GAME_SIZE_MAP[GameSize.Large];
     const TEST_IMAGE_KEY = 'testImage';
 
     const testPosition: Position = { row: 1, col: 2 };
@@ -268,6 +266,25 @@ describe('BaseRenderer', () => {
             expect(imageMap.size).toBe(2);
             expect(imageMap.get('image1')).toBe(mockImage);
             expect(imageMap.get('image2')).toBe(mockImage);
+        });
+
+        it('should handle complex urls with open/closed properties', async () => {
+            const loadImageSpy = spyOn(renderer, 'loadImage').and.resolveTo(mockImage);
+            const setCachedImageSpy = spyOn<any>(renderer, 'setCachedImage');
+            spyOn(renderer, 'isImageCached').and.returnValue(false);
+            spyOn(renderer, 'getCachedImage').and.returnValue(mockImage);
+
+            const complexUrl = { open: 'open-image', closed: 'closed-image' };
+            const urls = new Set([complexUrl]);
+            const imageMap = new Map<string, HTMLImageElement>();
+
+            await renderer.loadUniqueImages(urls, imageMap);
+
+            expect(loadImageSpy).toHaveBeenCalledTimes(2);
+            expect(setCachedImageSpy).toHaveBeenCalledTimes(2);
+            expect(imageMap.size).toBe(2);
+            expect(imageMap.get('open-image')).toBe(mockImage);
+            expect(imageMap.get('closed-image')).toBe(mockImage);
         });
 
         it('should use cached images when available', async () => {

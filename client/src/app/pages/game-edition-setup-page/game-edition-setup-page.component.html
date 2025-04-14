@@ -1,26 +1,85 @@
 <div class="setup-container">
-    <div class="setup-form">
-        <h2>Configuration du jeu</h2>
+    <h1 class="page-title">Configuration du jeu</h1>
 
-        <div class="form-group">
-            <label for="gameMode">Mode de jeu</label>
-            <select id="gameMode" [formControl]="gameMode">
-                @for (mode of gameModes; track mode) {
-                <option [value]="mode">{{ mode }}</option>
-                }
-            </select>
+    <div class="content-grid">
+        <div class="setup-form">
+            <h2>Paramètres de la partie</h2>
+
+            <div class="form-options">
+                <div class="form-group">
+                    <label for="gameMode">Mode de jeu</label>
+                    <div class="mode-cards">
+                        @for (mode of gameModes; track mode) {
+                        <button
+                            type="button"
+                            class="mode-card"
+                            [class.selected]="gameMode.value === mode"
+                            [class.disabled]="isModeDisabled(mode)"
+                            (click)="selectGameMode(mode)"
+                            [disabled]="isModeDisabled(mode)"
+                        >
+                            <div class="mode-icon">
+                                <span class="material-icons">
+                                    {{ getModeIcon(mode) }}
+                                </span>
+                            </div>
+                            <div class="mode-info">
+                                <h3>{{ mode }}</h3>
+                                <p>{{ getModeDescription(mode) }}</p>
+                                @if (isModeDisabled(mode)) {
+                                <span class="coming-soon-badge">Disponible prochainement</span>
+                                }
+                            </div>
+                        </button>
+                        }
+                    </div>
+                    <select id="gameMode" [formControl]="gameMode" class="visually-hidden">
+                        @for (mode of gameModes; track mode) {
+                        <option [value]="mode" [disabled]="isModeDisabled(mode)">{{ mode }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="gameSize">Taille du jeu</label>
+                    <div class="size-cards">
+                        @for (size of gameSizes; track size) {
+                        <button type="button" class="size-card" [class.selected]="gameSize.value === size" (click)="selectGameSize(size)">
+                            <div class="size-icon">
+                                <span class="material-icons">
+                                    {{ getSizeIcon(size) }}
+                                </span>
+                            </div>
+                            <div class="size-info">
+                                <h3>{{ size }}</h3>
+                                <p class="main-desc">{{ getSizeDescription(size) }}</p>
+                                <div class="size-details">
+                                    <span><i class="material-icons">people</i> {{ getMaxPlayersForSize(size) }}</span>
+                                    <span><i class="material-icons">category</i> {{ getRequiredItemsForSize(size) }}</span>
+                                </div>
+                            </div>
+                        </button>
+                        }
+                    </div>
+                    <select id="gameSize" [formControl]="gameSize" class="visually-hidden">
+                        @for (size of gameSizes; track size) {
+                        <option [value]="size">{{ size }}</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="button" class="create-button" (click)="onSubmit()">
+                    <span class="material-icons">play_arrow</span>
+                    Créer la partie
+                </button>
+            </div>
         </div>
-
-        <div class="form-group">
-            <label for="gameSize">Taille du jeu</label>
-            <select id="gameSize" [formControl]="gameSize">
-                @for (size of gameSizes; track size) {
-                <option [value]="size">{{ size }}</option>
-                }
-            </select>
-        </div>
-
-        <button type="button" (click)="onSubmit()">Créer la partie</button>
-        <button type="button" (click)="returnToGames()">Retour à la liste des parties</button>
     </div>
+
+    <button type="button" class="return-button" (click)="returnToGames()">
+        <span class="material-icons">arrow_back</span>
+        Retour à la liste des parties
+    </button>
 </div>

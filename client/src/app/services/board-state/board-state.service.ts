@@ -1,11 +1,15 @@
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { DEFAULT_TILE } from '@app/constants/game-board-editor.constants';
-import { CanvasItem, CanvasTile } from '@app/interfaces/canvas.interface';
-import { BoardConfig, BoardState, Position } from '@app/interfaces/game.interface';
-import { GameSizeConverter } from '@app/utils/game-size.converter';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { BoardConfig, BoardState } from '@app/interfaces/game/board.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable({
     providedIn: 'root',
@@ -18,26 +22,17 @@ export class BoardStateService implements OnDestroy {
 
     readonly tiles = computed(() => {
         const currentState = this.state();
-        if (!currentState) {
-            throw new Error('Board state has not been initialized');
-        }
-        return currentState.tiles;
+        return currentState?.tiles ?? [];
     });
 
     readonly items = computed(() => {
         const currentState = this.state();
-        if (!currentState) {
-            throw new Error('Board state has not been initialized');
-        }
-        return currentState.items;
+        return currentState?.items ?? [];
     });
 
     readonly gameSize = computed(() => {
         const currentConfig = this.config();
-        if (!currentConfig) {
-            throw new Error('Board config has not been initialized');
-        }
-        return currentConfig.gameSize;
+        return currentConfig?.gameSize ?? GameSize.Small;
     });
 
     readonly isInitialized = computed(() => this.state() !== null && this.config() !== null);
@@ -86,8 +81,11 @@ export class BoardStateService implements OnDestroy {
         }
 
         this.clearDirtyRegions();
-        this.dirtyTiles.set(allPositions);
-        this.dirtyItems.set(new Set(allPositions));
+
+        setTimeout(() => {
+            this.dirtyTiles.set(allPositions);
+            this.dirtyItems.set(new Set(allPositions));
+        }, 0);
     }
 
     findItemAtPosition(position: Position): CanvasItem | undefined {
@@ -127,17 +125,6 @@ export class BoardStateService implements OnDestroy {
         return currentState;
     }
 
-    getConfigOrDefault(): BoardConfig {
-        return (
-            this.config() ?? {
-                gameSize: GameSize.Small,
-                gameMode: GameMode.Classic,
-                tiles: [],
-                items: [],
-            }
-        );
-    }
-
     getConfigSnapshot(): BoardConfig {
         const currentConfig = this.config();
         if (!currentConfig) {
@@ -148,22 +135,46 @@ export class BoardStateService implements OnDestroy {
 
     getGridSize(): number {
         const currentConfig = this.isInitialized() ? this.getConfigSnapshot() : this.getConfigOrDefault();
-        return GameSizeConverter.toNumber(currentConfig.gameSize);
+        return GAME_SIZE_MAP[currentConfig.gameSize];
     }
 
-    protected clearDirtyRegions(): void {
+    async removeItemAtPosition(position: Position): Promise<boolean> {
+        if (!this.isInitialized()) {
+            return false;
+        }
+
+        const currentState = this.getStateSnapshot();
+        const itemIndex = currentState.items.findIndex((item) => item.position.row === position.row && item.position.col === position.col);
+
+        if (itemIndex === -1) {
+            return false;
+        }
+
+        const updatedItems = [...currentState.items.slice(0, itemIndex), ...currentState.items.slice(itemIndex + 1)];
+
+        const newState = {
+            ...currentState,
+            items: updatedItems,
+        };
+
+        this.state.set(newState);
+        await this.markItemDirty(position);
+        return true;
+    }
+
+    private clearDirtyRegions(): void {
         this.dirtyTiles.set(new Set<Position>());
         this.dirtyItems.set(new Set<Position>());
     }
 
-    protected createInitialState(config: BoardConfig): BoardState {
+    private createInitialState(config: BoardConfig): BoardState {
         const state: BoardState = this.createBaseState();
         state.tiles = this.createTiles(config);
         state.items = this.createItems(config.items);
         return state;
     }
 
-    protected createBaseState(): BoardState {
+    private createBaseState(): BoardState {
         return {
             tiles: [],
             items: [],
@@ -171,15 +182,15 @@ export class BoardStateService implements OnDestroy {
         };
     }
 
-    protected createTiles(config: BoardConfig): CanvasTile[][] {
+    private createTiles(config: BoardConfig): CanvasTile[][] {
         if (!config.tiles?.length) {
             return this.createDefaultTiles(config.gameSize);
         }
         return this.createTilesFromConfig(config.tiles);
     }
 
-    protected createDefaultTiles(gameSize: GameSize): CanvasTile[][] {
-        const gridSize = GameSizeConverter.toNumber(gameSize);
+    private createDefaultTiles(gameSize: GameSize): CanvasTile[][] {
+        const gridSize = GAME_SIZE_MAP[gameSize];
         return Array.from({ length: gridSize }, (_, rowIndex: number) =>
             Array.from({ length: gridSize }, (__, colIndex: number) => ({
                 type: DEFAULT_TILE,
@@ -188,23 +199,43 @@ export class BoardStateService implements OnDestroy {
         );
     }
 
-    protected createTilesFromConfig(configTiles: CanvasTile[][]): CanvasTile[][] {
+    private createTilesFromConfig(configTiles: CanvasTile[][]): CanvasTile[][] {
         return configTiles.map((row: CanvasTile[]) =>
-            row.map((tile: CanvasTile) => ({
-                type: tile.type,
-                position: { ...tile.position },
-            })),
+            row.map((tile: CanvasTile) => {
+                const newTile: CanvasTile = {
+                    type: tile.type,
+                    position: { ...tile.position },
+                };
+
+                if (tile.type === TileType.Door && tile.doorState) {
+                    newTile.doorState = tile.doorState;
+                }
+
+                return newTile;
+            }),
         );
     }
 
-    protected createItems(configItems?: CanvasItem[]): CanvasItem[] {
+    private createItems(configItems?: CanvasItem[]): CanvasItem[] {
         if (!configItems?.length) {
             return [];
         }
 
         return configItems.map((item: CanvasItem) => ({
+            id: item.id || uuidv4(),
             type: item.type,
             position: { ...item.position },
         }));
+    }
+
+    private getConfigOrDefault(): BoardConfig {
+        return (
+            this.config() ?? {
+                gameSize: GameSize.Small,
+                gameMode: GameMode.Classic,
+                tiles: [],
+                items: [],
+            }
+        );
     }
 }

@@ -1,13 +1,13 @@
 import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Player } from '@app/interfaces/player.interface';
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { TimerSocketService } from '@app/services/timer-socket/timer-socket.service';
 import { GameSize } from '@common/enums/game-size.enum';
-import { map } from 'rxjs/operators';
+import { map } from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
@@ -23,11 +23,9 @@ export class GameStateService {
     readonly myPlayerId: Signal<string | null>;
     readonly adminId = signal<string | undefined>(undefined);
     readonly sessionId = signal<string | undefined>(undefined);
-    readonly turnTimeRemaining = signal<number | undefined>(undefined);
-    readonly activeParticipantCount = signal<number | undefined>(undefined);
-    readonly isInitialized = signal<boolean>(false);
     readonly isMyTurn: Signal<boolean>;
     readonly gameSize = signal<GameSize | undefined>(undefined);
+    readonly isTimerPaused = signal<boolean>(false);
 
     private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
@@ -53,6 +51,7 @@ export class GameStateService {
         this.otherPlayers = this.createOtherPlayersSignal();
         this.setupPlayerUpdateSubscriptions();
         this.setupGameInitSubscription();
+        this.setupTimerSubscriptions();
     }
 
     private setupPlayerUpdateSubscriptions(): void {
@@ -92,16 +91,14 @@ export class GameStateService {
             .onGameInitialized()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((data) => {
-                if (data.success && data.liveSession) {
+                if (data.liveSession) {
                     this.adminId.set(data.liveSession.hostId);
                     this.sessionId.set(data.sessionId);
                     this.gameSize.set(data.liveSession.config.size);
                     const state = data.liveSession.state;
                     this.currentPlayerIdSignal.set(state.currentTurnPlayerId);
                     this.nextPlayerIdSignal.set(state.activePlayerId);
-                    this.turnTimeRemaining.set(state.turnTimeRemaining);
-                    this.activeParticipantCount.set(state.activeParticipantCount);
-                    this.isInitialized.set(true);
+                    this.isTimerPaused.set(false);
                 }
             });
     }
@@ -137,5 +134,21 @@ export class GameStateService {
             const players = this.gamePlayerService.players();
             return players.filter((player) => player.id !== myId);
         });
+    }
+
+    private setupTimerSubscriptions(): void {
+        this.timerSocket
+            .onTimerPaused()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.isTimerPaused.set(true);
+            });
+
+        this.timerSocket
+            .onTimerResumed()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.isTimerPaused.set(false);
+            });
     }
 }

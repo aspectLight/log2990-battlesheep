@@ -16,6 +16,7 @@ import {
     PlayerKickedNotificationDto,
     PlayerKickedResponseDto,
     RoomCreatedResponseDto,
+    RoomFullEventDto,
     RoomJoinedResponseDto,
     RoomLockStatusChangedDto,
     StartLiveSessionRequestDto,
@@ -144,6 +145,14 @@ export class WaitingRoomSocketService implements OnDestroy {
         }).pipe(takeUntil(this.destroy$));
     }
 
+    onRoomFull(): Observable<RoomFullEventDto> {
+        return new Observable<RoomFullEventDto>((observer) => {
+            this.socketClient.on(WaitingRoomEvent.RoomFull, (data: WaitingRoomEventMap[typeof WaitingRoomEvent.RoomFull]) => {
+                observer.next(data);
+            });
+        }).pipe(takeUntil(this.destroy$));
+    }
+
     claimAvatar(data: ClaimAvatarRequestDto): Observable<ClaimAvatarResponseDto> {
         return this.socketClient.sendObservable(WaitingRoomEvent.ClaimAvatar, data, this.destroy$);
     }
@@ -162,9 +171,5 @@ export class WaitingRoomSocketService implements OnDestroy {
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
-    }
-
-    getSocketId(): string | undefined {
-        return this.socketClient.getSocketId();
     }
 }

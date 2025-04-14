@@ -1,0 +1,125 @@
+.admin-card-container {
+    position: relative;
+    margin-bottom: 1.5rem;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    background-color: white;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+
+        .actions {
+            opacity: 1;
+            visibility: visible;
+        }
+    }
+
+    &.error {
+        border: 2px solid #f44336;
+    }
+
+    app-game-card {
+        display: block;
+
+        ::ng-deep .game-card {
+            box-shadow: none;
+            border-radius: 8px;
+
+            /* Disable the hover transform on the inner card */
+            &:hover {
+                transform: none;
+                box-shadow: none;
+            }
+        }
+    }
+}
+
+.error-message {
+    color: #f44336;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background-color: rgba(244, 67, 54, 0.1);
+    border-radius: 4px;
+    text-align: center;
+}
+
+.actions {
+    position: absolute;
+    bottom: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+    z-index: 5;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 0.2s ease,
+        visibility 0.2s ease;
+    background-color: rgba(255, 255, 255, 0.7);
+    border-radius: 4px;
+    padding: 0.25rem;
+}
+
+.action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+
+    &:hover {
+        background-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .mat-icon {
+        color: #555;
+        transition: color 0.2s ease;
+
+        &:hover {
+            color: #333;
+        }
+    }
+
+    &.delete {
+        .mat-icon {
+            color: #f44336;
+
+            &:hover {
+                color: #d32f2f;
+            }
+        }
+
+        &:hover {
+            background-color: rgba(244, 67, 54, 0.1);
+        }
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+}
+
+@media (max-width: 768px) {
+    .actions {
+        position: static;
+        justify-content: flex-end;
+        background-color: transparent;
+        margin-top: 0;
+        border-radius: 0 0 8px 8px;
+        opacity: 1;
+        visibility: visible;
+    }
+}

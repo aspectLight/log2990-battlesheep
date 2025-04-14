@@ -1,0 +1,97 @@
+<div class="gameplay-actions-container" [class.your-turn]="actionPanelState() === actionPanelStateEnum.ActionsAvailable">
+    @switch (actionPanelState()) { @case (actionPanelStateEnum.PlayerMoving) {
+    <div class="actions-header">
+        <div class="status-badge player-moving-badge">
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].title }}</span>
+        </div>
+    </div>
+    <div class="actions-content">
+        <div class="status-message player-moving-message">
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.PlayerMoving].message }}</p>
+        </div>
+    </div>
+    } @case (actionPanelStateEnum.NotYourTurn) {
+    <div class="actions-header">
+        <div class="status-badge not-your-turn-badge">
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.NotYourTurn].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.NotYourTurn].title }}</span>
+        </div>
+    </div>
+    <div class="actions-content">
+        <div class="status-message not-your-turn-message">
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.NotYourTurn].message }}</p>
+        </div>
+    </div>
+    } @case (actionPanelStateEnum.NoActionsRemaining) {
+    <div class="actions-header">
+        <div class="status-badge no-actions-badge">
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.NoActionsRemaining].icon }}</i>
+            <span>{{ actionPanelConfig[actionPanelStateEnum.NoActionsRemaining].title }}</span>
+        </div>
+    </div>
+    <div class="actions-content">
+        <div class="status-message actions-exhausted-message">
+            <i class="material-icons" aria-hidden="true">info</i>
+            <p>{{ actionPanelConfig[actionPanelStateEnum.NoActionsRemaining].message }}</p>
+        </div>
+    </div>
+    } @case (actionPanelStateEnum.ActionsAvailable) {
+    <div class="actions-header">
+        <div class="status-badge actions-badge">
+            <i class="material-icons" aria-hidden="true">{{ actionPanelConfig[actionPanelStateEnum.ActionsAvailable].icon }}</i>
+            <span>{{ actionsRemaining() }} actions restantes</span>
+        </div>
+    </div>
+    <div class="actions-content">
+        @if (hasAvailableActions()) {
+        <div class="action-groups-container">
+            @if (attackActions().length > 0) {
+            <div class="action-group">
+                <div class="group-title">
+                    <i class="material-icons group-icon attack-icon" aria-hidden="true">gavel</i>
+                    <h4>Joueurs à proximité</h4>
+                </div>
+                <div class="action-list">
+                    @for (action of attackActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
+                    <app-gameplay-action-button
+                        [action]="action"
+                        [disabled]="isActionDisabled()"
+                        [disabledReason]="getDisabledReason()"
+                        (actionClick)="onActionClick($event)"
+                    >
+                    </app-gameplay-action-button>
+                    }
+                </div>
+            </div>
+            } @if (doorActions().length > 0) {
+            <div class="action-group">
+                <div class="group-title">
+                    <i class="material-icons group-icon door-icon" aria-hidden="true">meeting_room</i>
+                    <h4>Portes</h4>
+                </div>
+                <div class="action-list">
+                    @for (action of doorActions(); track action.targetPosition.row + '_' + action.targetPosition.col) {
+                    <app-gameplay-action-button
+                        [action]="action"
+                        [disabled]="isActionDisabled()"
+                        [disabledReason]="getDisabledReason()"
+                        (actionClick)="onActionClick($event)"
+                    >
+                    </app-gameplay-action-button>
+                    }
+                </div>
+            </div>
+            }
+        </div>
+        } @else {
+        <div class="status-message no-actions-message">
+            <i class="material-icons" aria-hidden="true">search</i>
+            <p>Aucune action disponible pour le moment</p>
+        </div>
+        }
+    </div>
+    } }
+</div>

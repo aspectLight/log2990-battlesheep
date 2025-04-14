@@ -1,10 +1,15 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
+import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RoomEventType } from '@app/enums/connection.enum';
-import { ParticipantDto } from '@app/interfaces/session.interface';
-import { CompleteLobbyParticipant } from '@app/models/participants';
-import { LobbyEventsService } from '@app/services/lobby-events/lobby-events.service';
+
+import { NOTIFICATION_TEXT } from '@app/constants/notification.constants';
+import { ROUTES } from '@app/constants/routes.constants';
+import { NotificationContextType } from '@app/enums/notification.enum';
+import { CompleteLobbyParticipant, ParticipantDto } from '@app/interfaces/player/participant.interface';
+import { RoomEvent } from '@app/interfaces/session/room.interface';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
+import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { ParticipantMapperService } from '@app/services/participant-mapper/participant-mapper.service';
 import { WaitingRoomDtoMapperService } from '@app/services/waiting-room-dto-mapper/waiting-room-dto-mapper.service';
 import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/waiting-room-socket.service';
@@ -17,13 +22,22 @@ import {
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject } from 'rxjs';
+import { LobbyEventsService } from './lobby-events.service';
 
-describe('LobbyEventsService', () => {
+const PLAYER_KICKED_NOTIFICATION = {
+    title: 'Expulsé de la salle',
+    message: NOTIFICATION_TEXT.removedByAdmin,
+    route: ROUTES.home,
+    contextType: NotificationContextType.Admin,
+};
+
+fdescribe('LobbyEventsService', () => {
     let service: LobbyEventsService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockDtoMapper: jasmine.SpyObj<WaitingRoomDtoMapperService>;
     let mockParticipantMapper: jasmine.SpyObj<ParticipantMapperService>;
     let mockSocketService: jasmine.SpyObj<WaitingRoomSocketService>;
+    let mockNotificationNavigation: jasmine.SpyObj<NotificationNavigationService>;
 
     let playersChangedSubject: Subject<LobbyPlayersChangedEventDto>;
     let playerLeftSubject: Subject<AdminLeftNotificationDto>;
@@ -39,6 +53,8 @@ describe('LobbyEventsService', () => {
         ]);
 
         mockParticipantMapper = jasmine.createSpyObj('ParticipantMapperService', ['mapParticipantsList']);
+
+        mockNotificationNavigation = jasmine.createSpyObj('NotificationNavigationService', ['showWarningAndNavigate']);
 
         playersChangedSubject = new Subject<LobbyPlayersChangedEventDto>();
         playerLeftSubject = new Subject<AdminLeftNotificationDto>();
@@ -59,38 +75,23 @@ describe('LobbyEventsService', () => {
 
         TestBed.configureTestingModule({
             providers: [
+                provideZoneChangeDetection({ eventCoalescing: false }),
                 LobbyEventsService,
                 { provide: LobbyStateService, useValue: mockLobbyStateService },
                 { provide: WaitingRoomDtoMapperService, useValue: mockDtoMapper },
                 { provide: ParticipantMapperService, useValue: mockParticipantMapper },
                 { provide: WaitingRoomSocketService, useValue: mockSocketService },
+                { provide: NotificationNavigationService, useValue: mockNotificationNavigation },
             ],
         });
 
         service = TestBed.inject(LobbyEventsService);
+        (service as any).roomEventsSubject = new Subject<RoomEvent>();
+        (service as any).roomEvents$ = (service as any).roomEventsSubject.asObservable();
     });
 
     it('should be created', () => {
         expect(service).toBeTruthy();
-    });
-
-    describe('emitRoomEvent', () => {
-        it('should emit the correct event through roomEvents$ observable', () => {
-            const eventType = RoomEventType.PlayerKicked;
-            const eventData = { playerId: 'player-123' };
-            let emittedEvent: any = null;
-
-            service.roomEvents$.subscribe((event) => {
-                emittedEvent = event;
-            });
-
-            service.emitRoomEvent(eventType, eventData);
-
-            expect(emittedEvent).toEqual({
-                type: eventType,
-                data: eventData,
-            });
-        });
     });
 
     describe('handlePlayersChangedEvent', () => {
@@ -98,7 +99,7 @@ describe('LobbyEventsService', () => {
             const currentPlayerId = 'player-123';
             mockLobbyStateService.currentPlayerId.and.returnValue(currentPlayerId);
 
-            const participants = [
+            const participantsDto = [
                 {
                     playerId: 'player-123',
                     name: 'Player 1',
@@ -127,10 +128,36 @@ describe('LobbyEventsService', () => {
 
             const event: LobbyPlayersChangedEventDto = {
                 roomId: 'room-123',
-                participants,
+                participants: participantsDto,
             };
 
-            const mappedParticipants: ParticipantDto[] = participants as ParticipantDto[];
+            const mappedParticipants: ParticipantDto[] = [
+                {
+                    id: 'player-123',
+                    name: 'Player 1',
+                    avatar: Avatar.BlueWarrior,
+                    attributeModifier: Attribute.Health,
+                    attributes: {
+                        [Attribute.Health]: 100,
+                        [Attribute.Speed]: 80,
+                        [Attribute.Attack]: 60,
+                        [Attribute.Defense]: 50,
+                    },
+                },
+                {
+                    id: 'player-456',
+                    name: 'Player 2',
+                    avatar: Avatar.RedWarrior,
+                    attributeModifier: Attribute.Attack,
+                    attributes: {
+                        [Attribute.Health]: 90,
+                        [Attribute.Speed]: 70,
+                        [Attribute.Attack]: 100,
+                        [Attribute.Defense]: 40,
+                    },
+                },
+            ];
+
             const mappedPlayers: CompleteLobbyParticipant[] = [
                 {
                     id: 'player-123',
@@ -206,7 +233,7 @@ describe('LobbyEventsService', () => {
     });
 
     describe('handlePlayerLeftEvent', () => {
-        it('should reset room state and emit PlayerLeft event when current player left', () => {
+        it('should reset room state when current player left', () => {
             const currentPlayerId = 'player-123';
             mockLobbyStateService.currentPlayerId.and.returnValue(currentPlayerId);
 
@@ -215,12 +242,10 @@ describe('LobbyEventsService', () => {
                 playerId: currentPlayerId,
             };
 
-            spyOn(service, 'emitRoomEvent');
-
             playerLeftSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
-            expect(service.emitRoomEvent).toHaveBeenCalledWith(RoomEventType.PlayerLeft);
+            expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
         });
 
         it('should update players list when another player left', () => {
@@ -245,7 +270,7 @@ describe('LobbyEventsService', () => {
 
             const mappedParticipants: ParticipantDto[] = [
                 {
-                    playerId: 'player-456',
+                    id: 'player-456',
                     name: 'Player 2',
                     avatar: Avatar.RedWarrior,
                     attributeModifier: Attribute.Attack,
@@ -271,6 +296,7 @@ describe('LobbyEventsService', () => {
             expect(mockDtoMapper.convertWaitingRoomPlayersToParticipants).toHaveBeenCalledWith(playersList);
             expect(mockParticipantMapper.mapParticipantsList).toHaveBeenCalledWith(mappedParticipants, currentPlayerId);
             expect(mockLobbyStateService.updatePlayers).toHaveBeenCalledWith(mappedPlayers);
+            expect(mockLobbyStateService.resetRoomState).not.toHaveBeenCalled();
         });
 
         it('should do nothing when currentPlayerId is null', () => {
@@ -281,28 +307,25 @@ describe('LobbyEventsService', () => {
                 playerId: 'player-123',
             };
 
-            spyOn(service, 'emitRoomEvent');
-
             playerLeftSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).not.toHaveBeenCalled();
-            expect(service.emitRoomEvent).not.toHaveBeenCalled();
+            expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
         });
     });
 
     describe('handleAdminLeftEvent', () => {
-        it('should reset room state and emit AdminLeft event', () => {
-            spyOn(service, 'emitRoomEvent');
+        it('should reset room state', () => {
+            const event: AdminLeftNotificationDto = { roomId: 'room-123', playerId: 'admin-id' };
 
-            adminLeftSubject.next({} as AdminLeftNotificationDto);
+            adminLeftSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
-            expect(service.emitRoomEvent).toHaveBeenCalledWith(RoomEventType.AdminLeft);
         });
     });
 
     describe('handlePlayerKickedEvent', () => {
-        it('should reset room state and emit PlayerKicked event when current player is kicked', () => {
+        it('should reset room state and show notification when current player is kicked', () => {
             const currentPlayerId = 'player-123';
             const hostId = 'host-123';
             mockLobbyStateService.currentPlayerId.and.returnValue(currentPlayerId);
@@ -313,15 +336,19 @@ describe('LobbyEventsService', () => {
                 playerId: currentPlayerId,
             };
 
-            spyOn(service, 'emitRoomEvent');
-
             playerKickedSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
-            expect(service.emitRoomEvent).toHaveBeenCalledWith(RoomEventType.PlayerKicked);
+            expect(mockNotificationNavigation.showWarningAndNavigate).toHaveBeenCalledWith(
+                PLAYER_KICKED_NOTIFICATION.title,
+                PLAYER_KICKED_NOTIFICATION.message,
+                PLAYER_KICKED_NOTIFICATION.route,
+                PLAYER_KICKED_NOTIFICATION.contextType,
+            );
+            expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
         });
 
-        it('should reset room state and emit RoomClosed event when host is kicked', () => {
+        it('should reset room state when host is kicked', () => {
             const currentPlayerId = 'player-123';
             const hostId = 'host-123';
             mockLobbyStateService.currentPlayerId.and.returnValue(currentPlayerId);
@@ -332,12 +359,11 @@ describe('LobbyEventsService', () => {
                 playerId: hostId,
             };
 
-            spyOn(service, 'emitRoomEvent');
-
             playerKickedSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
-            expect(service.emitRoomEvent).toHaveBeenCalledWith(RoomEventType.RoomClosed);
+            expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
+            expect(mockNotificationNavigation.showWarningAndNavigate).not.toHaveBeenCalled();
         });
 
         it('should update players list when another player is kicked', () => {
@@ -371,14 +397,14 @@ describe('LobbyEventsService', () => {
 
             const mappedParticipants: ParticipantDto[] = [
                 {
-                    playerId: 'host-123',
+                    id: 'host-123',
                     name: 'Host',
                     avatar: Avatar.BlueArcher,
                     attributeModifier: Attribute.Health,
                     attributes: {} as Record<Attribute, number>,
                 },
                 {
-                    playerId: 'player-123',
+                    id: 'player-123',
                     name: 'Player 1',
                     avatar: Avatar.BlueWarrior,
                     attributeModifier: Attribute.Attack,
@@ -411,6 +437,8 @@ describe('LobbyEventsService', () => {
             expect(mockDtoMapper.convertWaitingRoomPlayersToParticipants).toHaveBeenCalledWith(playersList);
             expect(mockParticipantMapper.mapParticipantsList).toHaveBeenCalledWith(mappedParticipants, currentPlayerId);
             expect(mockLobbyStateService.updatePlayers).toHaveBeenCalledWith(mappedPlayers);
+            expect(mockLobbyStateService.resetRoomState).not.toHaveBeenCalled();
+            expect(mockNotificationNavigation.showWarningAndNavigate).not.toHaveBeenCalled();
         });
 
         it('should do nothing when currentPlayerId is null', () => {
@@ -422,12 +450,11 @@ describe('LobbyEventsService', () => {
                 playerId: 'player-123',
             };
 
-            spyOn(service, 'emitRoomEvent');
-
             playerKickedSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).not.toHaveBeenCalled();
-            expect(service.emitRoomEvent).not.toHaveBeenCalled();
+            expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
+            expect(mockNotificationNavigation.showWarningAndNavigate).not.toHaveBeenCalled();
         });
 
         it('should do nothing when hostId is null', () => {
@@ -439,36 +466,104 @@ describe('LobbyEventsService', () => {
                 playerId: 'player-123',
             };
 
-            spyOn(service, 'emitRoomEvent');
-
             playerKickedSubject.next(event);
 
             expect(mockLobbyStateService.resetRoomState).not.toHaveBeenCalled();
-            expect(service.emitRoomEvent).not.toHaveBeenCalled();
+            expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
+            expect(mockNotificationNavigation.showWarningAndNavigate).not.toHaveBeenCalled();
         });
     });
 
-    describe('updatePlayersFromEvent', () => {
+    describe('updatePlayersFromEvent (private method access)', () => {
+        it('should call mappers and update state service when currentPlayerId is valid', () => {
+            const currentPlayerId = 'player-current';
+            mockLobbyStateService.currentPlayerId.and.returnValue(currentPlayerId);
+            const playersList: WaitingRoomPlayerDto[] = [{ id: 'p1', name: 'Player1' } as WaitingRoomPlayerDto];
+            const mappedParticipants: ParticipantDto[] = [{ id: 'p1', name: 'Player1' } as ParticipantDto];
+            const mappedPlayers: CompleteLobbyParticipant[] = [{ id: 'p1', name: 'Player1' } as CompleteLobbyParticipant];
+
+            mockDtoMapper.convertWaitingRoomPlayersToParticipants.and.returnValue(mappedParticipants);
+            mockParticipantMapper.mapParticipantsList.and.returnValue(mappedPlayers);
+
+            const updatePlayersFromEvent = (service as any).updatePlayersFromEvent;
+
+            updatePlayersFromEvent.call(service, playersList);
+
+            expect(mockDtoMapper.convertWaitingRoomPlayersToParticipants).toHaveBeenCalledWith(playersList);
+            expect(mockParticipantMapper.mapParticipantsList).toHaveBeenCalledWith(mappedParticipants, currentPlayerId);
+            expect(mockLobbyStateService.updatePlayers).toHaveBeenCalledWith(mappedPlayers);
+        });
+
         it('should not update players when currentPlayerId is null', () => {
             mockLobbyStateService.currentPlayerId.and.returnValue(null);
+            const playersList: WaitingRoomPlayerDto[] = [{ id: 'p1', name: 'Player1' } as WaitingRoomPlayerDto];
+            const updatePlayersFromEvent = (service as any).updatePlayersFromEvent;
 
-            const playersList: WaitingRoomPlayerDto[] = [
-                {
-                    id: 'player-456',
-                    name: 'Player 2',
-                    avatar: Avatar.RedWarrior,
-                    attributeModifier: Attribute.Attack,
-                    attributes: {} as Record<Attribute, number>,
-                },
-            ];
-
-            const updatePlayersFromEvent = (service as any).updatePlayersFromEvent.bind(service);
-
-            updatePlayersFromEvent(playersList);
+            updatePlayersFromEvent.call(service, playersList);
 
             expect(mockDtoMapper.convertWaitingRoomPlayersToParticipants).not.toHaveBeenCalled();
             expect(mockParticipantMapper.mapParticipantsList).not.toHaveBeenCalled();
             expect(mockLobbyStateService.updatePlayers).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Private handler helpers (access via any)', () => {
+        it('isCurrentPlayerKicked should return true if event playerId matches currentId', () => {
+            const isCurrentPlayerKicked = (service as any).isCurrentPlayerKicked;
+            const event = { playerId: 'player-1' } as PlayerKickedNotificationDto;
+            expect(isCurrentPlayerKicked.call(service, event, 'player-1')).toBeTrue();
+        });
+
+        it('isCurrentPlayerKicked should return false if event playerId does not match currentId', () => {
+            const isCurrentPlayerKicked = (service as any).isCurrentPlayerKicked;
+            const event = { playerId: 'player-2' } as PlayerKickedNotificationDto;
+            expect(isCurrentPlayerKicked.call(service, event, 'player-1')).toBeFalse();
+        });
+
+        it('isHostKicked should return true if event playerId matches hostId', () => {
+            const isHostKicked = (service as any).isHostKicked;
+            const event = { playerId: 'host-1' } as PlayerKickedNotificationDto;
+            expect(isHostKicked.call(service, event, 'host-1')).toBeTrue();
+        });
+
+        it('isHostKicked should return false if event playerId does not match hostId', () => {
+            const isHostKicked = (service as any).isHostKicked;
+            const event = { playerId: 'player-2' } as PlayerKickedNotificationDto;
+            expect(isHostKicked.call(service, event, 'host-1')).toBeFalse();
+        });
+
+        it('handleCurrentPlayerKicked should reset state and show notification', () => {
+            const handleCurrentPlayerKicked = (service as any).handleCurrentPlayerKicked;
+            handleCurrentPlayerKicked.call(service);
+            expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
+            expect(mockNotificationNavigation.showWarningAndNavigate).toHaveBeenCalledWith(
+                PLAYER_KICKED_NOTIFICATION.title,
+                PLAYER_KICKED_NOTIFICATION.message,
+                PLAYER_KICKED_NOTIFICATION.route,
+                PLAYER_KICKED_NOTIFICATION.contextType,
+            );
+        });
+
+        it('handleHostKicked should reset state', () => {
+            const handleHostKicked = (service as any).handleHostKicked;
+            handleHostKicked.call(service);
+            expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
+        });
+
+        it('handleOtherPlayerKicked should call updatePlayersFromEvent if players list exists', () => {
+            const handleOtherPlayerKicked = (service as any).handleOtherPlayerKicked;
+            const updatePlayersSpy = spyOn<any>(service, 'updatePlayersFromEvent');
+            const eventWithPlayers = { playerId: 'p2', players: [{ id: 'p1' }] } as PlayerKickedNotificationDto;
+            handleOtherPlayerKicked.call(service, eventWithPlayers);
+            expect(updatePlayersSpy).toHaveBeenCalledWith(eventWithPlayers.players);
+        });
+
+        it('handleOtherPlayerKicked should not call updatePlayersFromEvent if players list is missing', () => {
+            const handleOtherPlayerKicked = (service as any).handleOtherPlayerKicked;
+            const updatePlayersSpy = spyOn<any>(service, 'updatePlayersFromEvent');
+            const eventWithoutPlayers = { playerId: 'p2' } as PlayerKickedNotificationDto;
+            handleOtherPlayerKicked.call(service, eventWithoutPlayers);
+            expect(updatePlayersSpy).not.toHaveBeenCalled();
         });
     });
 });

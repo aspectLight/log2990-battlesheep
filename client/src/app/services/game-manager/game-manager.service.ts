@@ -11,41 +11,40 @@ import { environment } from 'src/environments/environment';
 })
 export class GameManagerService {
     private readonly baseUrl: string = environment.serverUrl;
-    private readonly gamesEndpoint: string = `${this.baseUrl}${API_PATHS.games.base}`;
 
     constructor(private readonly http: HttpClient) {}
 
     getGamesDisplay(visibility?: Visibility): Observable<DisplayGameDto[]> {
         const headers = visibility ? { visibility: visibility.toString() } : undefined;
-        return this.http.get<DisplayGameDto[]>(`${this.gamesEndpoint}/displays`, { headers });
+        return this.http.get<DisplayGameDto[]>(`${this.baseUrl}${API_PATHS.games.displays}`, { headers });
     }
 
     getGame(gameId: string): Observable<GameDto> {
-        return this.http.get<GameDto>(`${this.gamesEndpoint}/${gameId}`);
+        return this.http.get<GameDto>(`${this.baseUrl}${API_PATHS.games.byId(gameId)}`);
     }
 
     createGame(game: CreateGameDto): Observable<void> {
-        return this.http.post<void>(this.gamesEndpoint, game);
+        return this.http.post<void>(`${this.baseUrl}${API_PATHS.games.base}`, game);
     }
 
     updateGame(gameId: string, game: UpdateGameDto): Observable<void> {
-        return this.http.patch<void>(`${this.gamesEndpoint}/${gameId}`, game);
+        return this.http.patch<void>(`${this.baseUrl}${API_PATHS.games.byId(gameId)}`, game);
     }
 
     deleteGame(gameId: string): Observable<void> {
-        return this.http.delete<void>(`${this.gamesEndpoint}/${gameId}`);
+        return this.http.delete<void>(`${this.baseUrl}${API_PATHS.games.byId(gameId)}`);
     }
 
     toggleVisibility(gameId: string, newVisibility: boolean): Observable<{ visibility: boolean }> {
-        const params = new HttpParams().set(API_PATHS.games.queryParams.visibility, newVisibility.toString());
-        return this.http.patch<{ visibility: boolean }>(`${this.gamesEndpoint}/${gameId}/${API_PATHS.games.visibility}`, null, { params });
+        const params = new HttpParams().set(API_PATHS.queryParams.visibility, newVisibility.toString());
+        return this.http.patch<{ visibility: boolean }>(`${this.baseUrl}${API_PATHS.games.visibility(gameId)}`, null, { params });
     }
 
     getGameVisibility(gameId: string): Observable<boolean> {
-        return this.http.get<boolean>(`${this.gamesEndpoint}/${gameId}/${API_PATHS.games.visibility}`);
+        return this.http.get<boolean>(`${this.baseUrl}${API_PATHS.games.visibility(gameId)}`);
     }
 
     verifyGameExists(gameId: string): Observable<void> {
-        return this.http.head<void>(`${this.gamesEndpoint}/${gameId}`);
+        return this.http.head<void>(`${this.baseUrl}${API_PATHS.games.byId(gameId)}`);
     }
 }

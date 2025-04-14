@@ -1,7 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { ROOM_ENDED_MESSAGES, ROOM_ENDED_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
-import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 
 @Injectable({
     providedIn: 'root',
@@ -17,12 +15,28 @@ export class NotificationService {
         this.notification.set(null);
     }
 
-    showRoomEndedNotification(reason: RoomEndReason | RoomFailureReason): void {
-        const message = ROOM_ENDED_MESSAGES[reason] ?? ROOM_ENDED_MESSAGES.default;
-
+    showConfirmation(notification: NotificationMessage, onConfirm: () => void, onCancel?: () => void): void {
         this.showNotification({
-            ...ROOM_ENDED_NOTIFICATION_CONFIG,
-            message: message ?? ROOM_ENDED_MESSAGES.default ?? '',
+            ...notification,
+            confirmable: true,
+            onConfirm,
+            onCancel: onCancel || (() => this.clearNotification()),
         });
+    }
+
+    confirmAction(): void {
+        const currentNotification = this.notification();
+        if (currentNotification?.onConfirm) {
+            currentNotification.onConfirm();
+        }
+        this.clearNotification();
+    }
+
+    cancelAction(): void {
+        const currentNotification = this.notification();
+        if (currentNotification?.onCancel) {
+            currentNotification.onCancel();
+        }
+        this.clearNotification();
     }
 }

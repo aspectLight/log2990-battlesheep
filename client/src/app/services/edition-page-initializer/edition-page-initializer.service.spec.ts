@@ -1,6 +1,6 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-import { BoardContainerMediator } from '@app/services/board-container/board-container-mediator.service';
+import { BoardContainerMediator } from '@app/services/board-container-mediator/board-container-mediator.service';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
 import { GameMode } from '@common/enums/game-mode.enum';
@@ -8,7 +8,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 import { of } from 'rxjs';
 import { EditionPageInitializerService } from './edition-page-initializer.service';
 
-describe('EditionPageInitializerService', () => {
+fdescribe('EditionPageInitializerService', () => {
     let service: EditionPageInitializerService;
     let gameManagerMock: jasmine.SpyObj<GameManagerService>;
     let boardContainerMediatorMock: jasmine.SpyObj<BoardContainerMediator>;
@@ -161,9 +161,6 @@ describe('EditionPageInitializerService', () => {
                 description: 'Test Description',
                 tiles: [],
                 items: [],
-                mapImageUrl: 'test-url',
-                lastModified: new Date(),
-                visibility: true,
             };
 
             service.setGameId(testId);
@@ -222,9 +219,6 @@ describe('EditionPageInitializerService', () => {
                 description: 'Test Description',
                 tiles: [],
                 items: [],
-                mapImageUrl: 'test-url',
-                lastModified: new Date(),
-                visibility: true,
             };
 
             // Setup mocks

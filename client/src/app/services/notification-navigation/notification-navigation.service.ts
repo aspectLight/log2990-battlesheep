@@ -8,7 +8,8 @@ import {
     ROOM_ENDED_NOTIFICATION_CONFIG,
     WARNING_NOTIFICATION_CONFIG,
 } from '@app/constants/notification.constants';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { NotificationContextType } from '@app/enums/notification.enum';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { RoomEndReason, RoomFailureReason } from '@common/dtos/room-event.dto';
 
@@ -19,23 +20,25 @@ export class NotificationNavigationService {
     private readonly notificationService = inject(NotificationService);
     private readonly router = inject(Router);
 
-    showErrorAndNavigate(title: string, message: string, targetRoute: string): void {
+    showErrorAndNavigate(title: string, message: string, targetRoute: string, contextType?: NotificationContextType): void {
         this.showNotificationAndNavigate(
             {
                 ...ERROR_NOTIFICATION_CONFIG,
                 title,
                 message,
+                contextType: contextType || null,
             },
             targetRoute,
         );
     }
 
-    showWarningAndNavigate(title: string, message: string, targetRoute: string): void {
+    showWarningAndNavigate(title: string, message: string, targetRoute: string, contextType?: NotificationContextType): void {
         this.showNotificationAndNavigate(
             {
                 ...WARNING_NOTIFICATION_CONFIG,
                 title,
                 message,
+                contextType: contextType || null,
             },
             targetRoute,
         );
@@ -48,6 +51,7 @@ export class NotificationNavigationService {
             {
                 ...ROOM_ENDED_NOTIFICATION_CONFIG,
                 message: message ?? ROOM_ENDED_MESSAGES.default ?? '',
+                contextType: NotificationContextType.Room,
             },
             targetRoute,
         );

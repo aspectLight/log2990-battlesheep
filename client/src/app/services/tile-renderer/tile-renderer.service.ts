@@ -2,10 +2,12 @@ import { Injectable, OnDestroy, effect, inject } from '@angular/core';
 import { DEFAULT_TILE_RENDER_OPTIONS, HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
 import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
 import { isDoor, isOpenDoor } from '@app/guards/door.guard';
-import { CanvasTile, TileRenderOptions } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { TileRenderOptions } from '@app/types/canvas.type';
+import { TileImage } from '@app/types/image.type';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
 @Injectable({
@@ -36,7 +38,37 @@ export class TileRendererService implements OnDestroy {
         this.baseRenderer.destroy();
     }
 
-    async updateTileView(tile: CanvasTile): Promise<void> {
+    async drawImage(position: Position, imageUrl: TileImage, options: TileRenderOptions = DEFAULT_TILE_RENDER_OPTIONS): Promise<void> {
+        this.baseRenderer.validateInitialization();
+        try {
+            await this.validateAndPrepare(position);
+            const img = await this.getOrLoadImage(position, imageUrl);
+            await this.renderImage(position, img, options);
+        } catch (error: unknown) {
+            this.handleDrawError(error);
+        }
+    }
+
+    private resolveImageUrl(position: Position, imageUrl: TileImage): string {
+        if (typeof imageUrl === 'string') {
+            return imageUrl;
+        }
+        const tile = this.boardService.getTileAt(position);
+        return isOpenDoor(tile) ? imageUrl.open : imageUrl.closed;
+    }
+
+    private getTileImageUrl(tile: CanvasTile): string {
+        if (tile.type === TileType.Door) {
+            const doorImages = TILE_IMAGES_PATHS[TileType.Door] as {
+                open: string;
+                closed: string;
+            };
+            return tile.doorState === DoorState.Open ? doorImages.open : doorImages.closed;
+        }
+        return TILE_IMAGES_PATHS[tile.type] as string;
+    }
+
+    private async updateTileView(tile: CanvasTile): Promise<void> {
         this.baseRenderer.validateInitialization();
 
         try {
@@ -62,41 +94,11 @@ export class TileRendererService implements OnDestroy {
         }
     }
 
-    async drawImage(position: Position, imageUrl: string | DoorState, options: TileRenderOptions = DEFAULT_TILE_RENDER_OPTIONS): Promise<void> {
-        this.baseRenderer.validateInitialization();
-        try {
-            await this.validateAndPrepare(position);
-            const img = await this.getOrLoadImage(position, imageUrl);
-            await this.renderImage(position, img, options);
-        } catch (error: unknown) {
-            this.handleDrawError(error);
-        }
-    }
-
-    resolveImageUrl(position: Position, imageUrl: string | { open: string; closed: string }): string {
-        if (typeof imageUrl === 'string') {
-            return imageUrl;
-        }
-        const tile = this.boardService.getTileAt(position);
-        return isOpenDoor(tile) ? imageUrl.open : imageUrl.closed;
-    }
-
-    getTileImageUrl(tile: CanvasTile): string {
-        if (isDoor(tile)) {
-            const doorImages = TILE_IMAGES_PATHS[TileType.Door] as {
-                open: string;
-                closed: string;
-            };
-            return tile.doorState === DoorState.Open ? doorImages.open : doorImages.closed;
-        }
-        return TILE_IMAGES_PATHS[tile.type] as string;
-    }
-
     private async validateAndPrepare(position: Position): Promise<void> {
         this.baseRenderer.validatePosition(position);
     }
 
-    private async getOrLoadImage(position: Position, imageUrl: string | DoorState): Promise<HTMLImageElement> {
+    private async getOrLoadImage(position: Position, imageUrl: TileImage): Promise<HTMLImageElement> {
         const actualImageUrl = this.resolveImageUrl(position, imageUrl);
         return this.baseRenderer.isImageCached(actualImageUrl) ? this.getImageFromCache(actualImageUrl) : this.loadAndCacheImage(actualImageUrl);
     }
@@ -175,6 +177,7 @@ export class TileRendererService implements OnDestroy {
             const tile = this.boardService.getTileAt(position);
             const imageUrl = this.getTileImageUrl(tile);
             const img = tileImageMap.get(imageUrl) || this.baseRenderer.getCachedImage(imageUrl);
+
             if (img) {
                 this.baseRenderer.drawImageAtPosition(position, img);
             }

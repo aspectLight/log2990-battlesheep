@@ -1,9 +1,0 @@
-<ul class="draggable-items-list" aria-label="Éléments glissables disponibles">
-    @if (hasItems()) { @for (item of items(); track itemTracking().trackBy(item)) {
-    <li class="item-wrapper">
-        <app-draggable-item [item]="item" />
-    </li>
-    } } @else {
-    <li class="no-items-message">Aucun élément disponible</li>
-    }
-</ul>

@@ -1,10 +1,11 @@
 import { signal, WritableSignal } from '@angular/core';
 import { CANVAS_DIMENSION_PX, HIDDEN_STYLE_VALUE, STANDARD_CONTEXT_TYPE } from '@app/constants/canvas-core.constants';
-import { CellDimensions } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CellDimensions } from '@app/interfaces/core/dimensions.interface';
+import { ImageUrlPair } from '@app/interfaces/ui/image.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 
-import { GameSizeConverter } from '@app/utils/game-size.converter';
+import { GAME_SIZE_MAP } from '@app/constants/game-size.constants';
 import { Subject } from 'rxjs';
 
 export class BaseRenderer {
@@ -27,11 +28,12 @@ export class BaseRenderer {
     }
 
     get cellSize(): number {
-        return this.calculateCellSize();
+        return CANVAS_DIMENSION_PX / GAME_SIZE_MAP[this.boardService.gameSize()];
     }
 
     destroy(): void {
-        this.notifyDestroy();
+        this.destroy$.next();
+        this.destroy$.complete();
         this.clearImageCache();
     }
 
@@ -47,16 +49,15 @@ export class BaseRenderer {
     }
 
     clearCanvas(): void {
-        if (!this.isCanvasContextValid()) return;
-        this.clearEntireCanvas();
+        if (!this.canvasContext || !this._canvas) return;
+        this.canvasContext.clearRect(0, 0, this._canvas.width, this._canvas.height);
     }
 
     validatePosition(position: Position): void {
         const { row, col } = position;
-        const gridSize = this.getGridSize();
-
-        if (this.isPositionOutOfBounds(row, col, gridSize)) {
-            this.throwInvalidPositionError(position);
+        const gridSize = GAME_SIZE_MAP[this.boardService.gameSize()];
+        if (row < 0 || col < 0 || row >= gridSize || col >= gridSize) {
+            throw new Error(`Invalid position: ${JSON.stringify(position)}`);
         }
     }
 
@@ -67,21 +68,49 @@ export class BaseRenderer {
     }
 
     async loadImage(url: string): Promise<HTMLImageElement> {
-        return this.createImageLoadPromise(url);
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+            img.src = url;
+        });
     }
 
     drawImageAtPosition(position: Position, image: HTMLImageElement): void {
         const dimensions = this.calculateCellDimensions(position);
-        this.drawImageWithDimensions(image, dimensions);
+        this.canvasContext?.drawImage(image, dimensions.x, dimensions.y, dimensions.width, dimensions.height);
     }
 
     clearCellAtPosition(position: Position): void {
         const dimensions = this.calculateCellDimensions(position);
-        this.clearRectangle(dimensions);
+        this.canvasContext?.clearRect(dimensions.x, dimensions.y, dimensions.width, dimensions.height);
     }
 
-    async loadUniqueImages(urls: Set<string>, imageMap: Map<string, HTMLImageElement>): Promise<void> {
-        const loadPromises = this.createLoadPromisesForUrls(urls, imageMap);
+    async loadUniqueImages(urls: Set<string | ImageUrlPair>, imageMap: Map<string, HTMLImageElement>): Promise<void> {
+        const flattenedUrls: string[] = Array.from(urls).reduce<string[]>((acc, url) => {
+            if (typeof url === 'string') {
+                acc.push(url);
+            } else {
+                acc.push(url.open, url.closed);
+            }
+            return acc;
+        }, []);
+
+        const loadPromises = flattenedUrls.map(async (url: string) => {
+            try {
+                if (!this.isImageCached(url)) {
+                    const loadedImg = await this.loadImage(url);
+                    this.setCachedImage(url, loadedImg);
+                }
+                const cachedImg = this.getCachedImage(url);
+                if (cachedImg) {
+                    imageMap.set(url, cachedImg);
+                }
+            } catch (error) {
+                throw new Error(`Failed to load image: ${url}`);
+            }
+        });
+
         await Promise.all(loadPromises);
     }
 
@@ -109,82 +138,6 @@ export class BaseRenderer {
         return this.isInitialized();
     }
 
-    private calculateCellSize(): number {
-        return CANVAS_DIMENSION_PX / this.getGridSize();
-    }
-
-    private getGridSize(): number {
-        return GameSizeConverter.toNumber(this.boardService.gameSize());
-    }
-
-    private isPositionOutOfBounds(row: number, col: number, gridSize: number): boolean {
-        return row < 0 || col < 0 || row >= gridSize || col >= gridSize;
-    }
-
-    private throwInvalidPositionError(position: Position): void {
-        throw new Error(`Invalid position: ${JSON.stringify(position)}`);
-    }
-
-    private notifyDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
-    }
-
-    private async createImageLoadPromise(url: string): Promise<HTMLImageElement> {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
-            img.src = url;
-        });
-    }
-
-    private createLoadPromisesForUrls(urls: Set<string>, imageMap: Map<string, HTMLImageElement>): Promise<void>[] {
-        return Array.from(urls).map(async (url) => {
-            try {
-                await this.processImageUrl(url, imageMap);
-            } catch (error) {
-                throw new Error(`Failed to load image: ${url}`);
-            }
-        });
-    }
-
-    private async processImageUrl(url: string, imageMap: Map<string, HTMLImageElement>): Promise<void> {
-        if (!this.isImageCached(url)) {
-            await this.cacheImageFromUrl(url);
-        }
-        this.addCachedImageToMap(url, imageMap);
-    }
-
-    private async cacheImageFromUrl(url: string): Promise<void> {
-        const loadedImg = await this.loadImage(url);
-        this.setCachedImage(url, loadedImg);
-    }
-
-    private addCachedImageToMap(url: string, imageMap: Map<string, HTMLImageElement>): void {
-        const cachedImg = this.getCachedImage(url);
-        if (cachedImg) {
-            imageMap.set(url, cachedImg);
-        }
-    }
-
-    private isCanvasContextValid(): boolean {
-        return !!this.canvasContext && !!this._canvas;
-    }
-
-    private clearEntireCanvas(): void {
-        if (!this._canvas) return;
-        this.canvasContext?.clearRect(0, 0, this._canvas.width, this._canvas.height);
-    }
-
-    private clearRectangle(dimensions: CellDimensions): void {
-        this.canvasContext?.clearRect(dimensions.x, dimensions.y, dimensions.width, dimensions.height);
-    }
-
-    private drawImageWithDimensions(image: HTMLImageElement, dimensions: CellDimensions): void {
-        this.canvasContext?.drawImage(image, dimensions.x, dimensions.y, dimensions.width, dimensions.height);
-    }
-
     private setupCanvas(canvas: HTMLCanvasElement): void {
         this._canvas = canvas;
         this.canvasContext = null;
@@ -197,86 +150,37 @@ export class BaseRenderer {
     }
 
     private setupCanvasContext(canvas: HTMLCanvasElement): void {
-        const ctx = this.getCanvasContext(canvas);
-        this.validateCanvasContext(ctx);
-        this.canvasContext = ctx;
-    }
-
-    private getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
-        return canvas.getContext(STANDARD_CONTEXT_TYPE);
-    }
-
-    private validateCanvasContext(ctx: CanvasRenderingContext2D | null): void {
+        const ctx = canvas.getContext(STANDARD_CONTEXT_TYPE);
         if (!ctx || !(ctx instanceof CanvasRenderingContext2D)) {
             throw new Error('Failed to get canvas context');
         }
+        this.canvasContext = ctx;
     }
 
     private configureCanvasStyle(canvas: HTMLCanvasElement, zIndex: number, pointerEvents: string): void {
-        this.setCanvasZIndex(canvas, zIndex);
-        this.setCanvasPointerEvents(canvas, pointerEvents);
-    }
-
-    private setCanvasZIndex(canvas: HTMLCanvasElement, zIndex: number): void {
         canvas.style.zIndex = zIndex.toString();
-    }
-
-    private setCanvasPointerEvents(canvas: HTMLCanvasElement, pointerEvents: string): void {
         canvas.style.pointerEvents = pointerEvents;
     }
 
     private clearCanvasAndSetInitialized(): void {
-        this.validateCanvasInitialization();
-        this.clearEntireCanvas();
-        this.setInitializedFlag();
-    }
-
-    private validateCanvasInitialization(): void {
         if (!this.canvasContext || !this._canvas) {
             throw new Error('Canvas not properly initialized');
         }
-    }
-
-    private setInitializedFlag(): void {
+        this.canvasContext.clearRect(0, 0, this._canvas.width, this._canvas.height);
         this.isInitialized.set(true);
     }
 
     private calculateCellDimensions(position: Position): CellDimensions {
-        this.validateCanvasExists();
-
-        const { width, height } = this.getCanvasDimensions();
-        const gridSize = this.getGridSize();
-
-        const cellWidth = this.calculateDimension(width, gridSize);
-        const cellHeight = this.calculateDimension(height, gridSize);
-
-        const x = this.calculateCoordinate(position.col, cellWidth);
-        const y = this.calculateCoordinate(position.row, cellHeight);
-
+        if (!this._canvas) {
+            throw new Error('Canvas not initialized');
+        }
+        const canvasWidth = this._canvas.width;
+        const canvasHeight = this._canvas.height;
+        const gridSize = GAME_SIZE_MAP[this.boardService.gameSize()];
+        const cellWidth = canvasWidth / gridSize;
+        const cellHeight = canvasHeight / gridSize;
+        const x = position.col * cellWidth;
+        const y = position.row * cellHeight;
         return { x, y, width: cellWidth, height: cellHeight };
-    }
-
-    private validateCanvasExists(): void {
-        if (!this._canvas) {
-            throw new Error('Canvas not initialized');
-        }
-    }
-
-    private getCanvasDimensions(): { width: number; height: number } {
-        if (!this._canvas) {
-            throw new Error('Canvas not initialized');
-        }
-        return {
-            width: this._canvas.width,
-            height: this._canvas.height,
-        };
-    }
-
-    private calculateDimension(canvasDimension: number, gridSize: number): number {
-        return canvasDimension / gridSize;
-    }
-
-    private calculateCoordinate(index: number, cellDimension: number): number {
-        return index * cellDimension;
     }
 }

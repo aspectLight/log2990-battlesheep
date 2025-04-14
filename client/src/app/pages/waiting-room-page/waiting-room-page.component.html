@@ -1,14 +1,16 @@
 <div class="waiting-room-container">
     <h1 class="page-title">Salle d'attente</h1>
+    <p class="subtitle">Préparez-vous pour l'aventure qui vous attend</p>
 
     <div class="waiting-room-content">
         <div class="waiting-room-left-panel">
             <div class="top-controls">
-                <div class="room-info-panel" *appHasRole="'creator'">
+                @if(isCreator()) {
+                <div class="room-info-panel">
                     <app-access-code-display />
                 </div>
 
-                <div class="admin-dashboard" *appHasRole="'creator'">
+                <div class="admin-dashboard">
                     <div class="control-container">
                         <div class="lock-control">
                             <button
@@ -40,7 +42,7 @@
                             <button
                                 class="start-game-button"
                                 (click)="startGame()"
-                                [disabled]="isStartingGame() || isLoading() || !isRoomLocked()"
+                                [disabled]="isStartingGame() || isLoading() || !isRoomLocked() || hasOnlyOnePlayer()"
                                 [class.disabled-not-locked]="!isRoomLocked() && !isStartingGame() && !isLoading()"
                             >
                                 @if (!isStartingGame() && !isLoading()) {
@@ -68,11 +70,16 @@
                     </div>
                     }
                 </div>
+                }
             </div>
 
             <div class="players-panel">
                 <h3 class="panel-title">Joueurs</h3>
+                @if (hasOnlyOnePlayer()) {
+                <p class="waiting-message">En attente d'un autre joueur pour pouvoir démarrer la partie...</p>
+                } @else {
                 <p class="waiting-message">En attente de joueurs supplémentaires...</p>
+                }
                 <app-waiting-room-player-list />
             </div>
 

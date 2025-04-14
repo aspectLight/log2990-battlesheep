@@ -2,8 +2,9 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto, DebugModeToggleResponseDto } from '@common/dtos/debug-event.dto';
+
+import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 
 @Injectable({
     providedIn: 'root',
@@ -32,10 +33,6 @@ export class DebugModeSocketService implements OnDestroy {
                 observer.next(data);
             });
         }).pipe(takeUntil(this.destroy$));
-    }
-
-    isDebugModeEnabled(response: DebugModeToggleResponseDto): boolean {
-        return response.success && response.debugModeEnabled === true;
     }
 
     ngOnDestroy(): void {

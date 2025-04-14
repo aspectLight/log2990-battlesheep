@@ -1,0 +1,20 @@
+<div class="draggable-items-container">
+    <div class="items-header">
+        <i class="material-icons" aria-hidden="true">category</i>
+        <span>Éléments disponibles</span>
+    </div>
+
+    <ul class="draggable-items-list" aria-label="Éléments glissables disponibles">
+        @if (hasItems()) { @for (item of items(); track itemTracking().trackBy(item)) {
+        <li class="item-wrapper">
+            <app-draggable-item [item]="item" />
+            <div class="stock-label">{{ item.stock }}</div>
+        </li>
+        } } @else {
+        <div class="no-items-message">
+            <i class="material-icons" aria-hidden="true">inbox</i>
+            <p>Aucun élément disponible</p>
+        </div>
+        }
+    </ul>
+</div>

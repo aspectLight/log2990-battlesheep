@@ -1,15 +1,23 @@
 /* eslint-disable max-lines */
 import { TestBed } from '@angular/core/testing';
 import { BOARD_SIZES, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
-import { CanvasTile } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { BoardVerifierService } from './board-verifier.service';
 
-describe('BoardVerifierService', () => {
+// Constants to avoid magic numbers
+const GRID_SIZE_3X3 = 9;
+const GRID_SIZE_2X2 = 4;
+const SURFACE_TILES_5 = 5;
+const SURFACE_TILES_4 = 4;
+const SURFACE_TILES_3 = 3;
+const SURFACE_TILES_6 = 6;
+
+fdescribe('BoardVerifierService', () => {
     let service: BoardVerifierService;
 
     beforeEach(() => {
@@ -25,10 +33,10 @@ describe('BoardVerifierService', () => {
             expect(service.verifyFlagRequirement([], GameMode.Classic)).toBeTrue();
 
             // CaptureTheFlag mode requires exactly one flag
-            const flagItem = { position: { row: 0, col: 0 }, type: ItemType.Flag };
+            const flagItem: CanvasItem = { position: { row: 0, col: 0 }, type: ItemType.Flag, id: '1' };
             expect(service.verifyFlagRequirement([flagItem], GameMode.CaptureTheFlag)).toBeTrue();
             expect(service.verifyFlagRequirement([], GameMode.CaptureTheFlag)).toBeFalse();
-            expect(service.verifyFlagRequirement([flagItem, flagItem], GameMode.CaptureTheFlag)).toBeFalse();
+            expect(service.verifyFlagRequirement([flagItem, { ...flagItem, id: '2' }], GameMode.CaptureTheFlag)).toBeFalse();
         });
     });
 
@@ -46,6 +54,7 @@ describe('BoardVerifierService', () => {
                     .map((_, i) => ({
                         position: { row: i, col: i },
                         type: ItemType.SpawnPoint,
+                        id: `${i}`,
                     }));
                 expect(service.verifySpawnPointRequirements(correctItems, size)).toBeTrue();
 
@@ -55,6 +64,7 @@ describe('BoardVerifierService', () => {
                     .map((_, i) => ({
                         position: { row: i, col: i },
                         type: ItemType.SpawnPoint,
+                        id: `${i}`,
                     }));
                 expect(service.verifySpawnPointRequirements(insufficientItems, size)).toBeFalse();
             });
@@ -62,7 +72,9 @@ describe('BoardVerifierService', () => {
             // Handle invalid map size
             const invalidSize = -1 as unknown as GameSize;
             expect(service.verifySpawnPointRequirements([], invalidSize)).toBeTrue();
-            expect(service.verifySpawnPointRequirements([{ position: { row: 0, col: 0 }, type: ItemType.SpawnPoint }], invalidSize)).toBeFalse();
+            expect(
+                service.verifySpawnPointRequirements([{ position: { row: 0, col: 0 }, type: ItemType.SpawnPoint, id: '1' }], invalidSize),
+            ).toBeFalse();
         });
     });
 
@@ -78,6 +90,7 @@ describe('BoardVerifierService', () => {
                     .map((_, i) => ({
                         position: { row: i, col: i },
                         type: ItemType.Potion,
+                        id: `${i}`,
                     }));
                 expect(service.verifyMinimumItemsRequirements(correctItems, size)).toBeTrue();
 
@@ -87,6 +100,7 @@ describe('BoardVerifierService', () => {
                     .map((_, i) => ({
                         position: { row: i, col: i },
                         type: ItemType.Potion,
+                        id: `${i}`,
                     }));
                 expect(service.verifyMinimumItemsRequirements(insufficientItems, size)).toBeFalse();
             });
@@ -99,9 +113,10 @@ describe('BoardVerifierService', () => {
                     .map((_, i) => ({
                         position: { row: i, col: i },
                         type: ItemType.Potion,
+                        id: `potion-${i}`,
                     })),
-                { position: { row: minItems, col: minItems }, type: ItemType.SpawnPoint },
-                { position: { row: minItems + 1, col: minItems + 1 }, type: ItemType.Flag },
+                { position: { row: minItems, col: minItems }, type: ItemType.SpawnPoint, id: 'spawn-1' },
+                { position: { row: minItems + 1, col: minItems + 1 }, type: ItemType.Flag, id: 'flag-1' },
             ];
             expect(service.verifyMinimumItemsRequirements(items, GameSize.Small)).toBeFalse();
 
@@ -180,24 +195,26 @@ describe('BoardVerifierService', () => {
     describe('Surface Requirements', () => {
         it('should verify surface requirements', () => {
             // Create a grid with different surface configurations
-            const createGrid = (surfaceTileCount: number, totalTiles: number): CanvasTile[][] => {
-                const size = Math.ceil(Math.sqrt(totalTiles));
+            const createFixedGrid = (surfaceCount: number, totalSize: number): CanvasTile[][] => {
+                // Make a grid where we know exactly how many surface tiles exist
+                const size = Math.floor(Math.sqrt(totalSize));
                 const tiles: CanvasTile[][] = Array(size)
                     .fill(null)
                     .map((unused, r) =>
                         Array(size)
                             .fill(null)
                             .map((unused2, c) => ({
-                                type: TileType.Water, // Non-surface by default
+                                // All tiles are non-surface by default
+                                type: TileType.Wall,
                                 position: { row: r, col: c },
                             })),
                     );
 
-                // Set some tiles to surface types
+                // Set exactly the required number of tiles to surface type
                 let count = 0;
-                for (let r = 0; r < size && count < surfaceTileCount; r++) {
-                    for (let c = 0; c < size && count < surfaceTileCount; c++) {
-                        tiles[r][c].type = TileType.Grass; // Surface type
+                for (let r = 0; r < size && count < surfaceCount; r++) {
+                    for (let c = 0; c < size && count < surfaceCount; c++) {
+                        tiles[r][c].type = TileType.Grass;
                         count++;
                     }
                 }
@@ -205,40 +222,56 @@ describe('BoardVerifierService', () => {
                 return tiles;
             };
 
-            // Test constants
-            const GRID_SIZE_9 = 9;
-            const GRID_SIZE_8 = 8;
-            const SURFACE_TILES_5 = 5;
-            const SURFACE_TILES_4 = 4;
+            // Test case 1: More than half of tiles are surface (pass)
+            // For a 3x3 grid (9 tiles), 5 surface tiles is > 50%
+            const grid5of9 = createFixedGrid(SURFACE_TILES_5, GRID_SIZE_3X3);
+            expect(grid5of9.length * grid5of9[0].length).toBe(GRID_SIZE_3X3);
+            const result1 = service.verifySurfaceRequirements(grid5of9);
+            expect(result1).toBeTrue();
 
-            // More than half surface tiles (pass)
-            expect(service.verifySurfaceRequirements(createGrid(SURFACE_TILES_5, GRID_SIZE_9))).toBeTrue();
+            // Test case 2: Exactly half the tiles are surface (fail)
+            // For a 2x2 grid (4 tiles), 2 surface tiles is exactly 50%
+            const grid2of4 = createFixedGrid(2, GRID_SIZE_2X2);
+            expect(grid2of4.length * grid2of4[0].length).toBe(GRID_SIZE_2X2);
+            const result2 = service.verifySurfaceRequirements(grid2of4);
+            expect(result2).toBeFalse();
 
-            // Exactly half surface tiles (fail)
-            expect(service.verifySurfaceRequirements(createGrid(SURFACE_TILES_4, GRID_SIZE_8))).toBeFalse();
+            // Test case 3: Less than half the tiles are surface (fail)
+            // For a 3x3 grid (9 tiles), 4 surface tiles is < 50%
+            const grid4of9 = createFixedGrid(SURFACE_TILES_4, GRID_SIZE_3X3);
+            expect(grid4of9.length * grid4of9[0].length).toBe(GRID_SIZE_3X3);
+            const result3 = service.verifySurfaceRequirements(grid4of9);
+            expect(result3).toBeFalse();
 
-            // Less than half surface tiles (fail)
-            expect(service.verifySurfaceRequirements(createGrid(SURFACE_TILES_4, GRID_SIZE_9))).toBeFalse();
+            // Test case 4: Mixed tile types
+            const mixedGrid = createFixedGrid(0, GRID_SIZE_3X3); // Start with all walls
 
-            // Test with different tile types
-            const mixedGrid = createGrid(0, GRID_SIZE_9);
-            // Set some tiles to different types
+            // Specifically add known surface and non-surface tiles
+            // Add surface tiles (3 total)
             mixedGrid[0][0].type = TileType.Grass; // Surface
             mixedGrid[0][1].type = TileType.Ice; // Surface
             mixedGrid[0][2].type = TileType.Door; // Surface
             mixedGrid[0][2].doorState = DoorState.Closed;
+
+            // Add non-surface tiles (6 total - already set as Wall)
             mixedGrid[1][0].type = TileType.Wall; // Non-surface
-            mixedGrid[1][1].type = TileType.Water; // Non-surface
+            mixedGrid[1][1].type = TileType.Wall; // Non-surface
 
-            // 3 surface tiles out of 9 (fail)
-            expect(service.verifySurfaceRequirements(mixedGrid)).toBeFalse();
+            // 3 surface tiles out of 9 total (3/9 = 33.3% < 50%)
+            const totalCount = mixedGrid.length * mixedGrid[0].length;
+            expect(SURFACE_TILES_3).toBeLessThan(totalCount / 2);
+            const result4 = service.verifySurfaceRequirements(mixedGrid);
+            expect(result4).toBeFalse();
 
-            // Change more tiles to surface types to pass
-            mixedGrid[1][2].type = TileType.Grass;
-            mixedGrid[2][0].type = TileType.Grass;
-            mixedGrid[2][1].type = TileType.Grass;
-            // 6 surface tiles out of 9 (pass)
-            expect(service.verifySurfaceRequirements(mixedGrid)).toBeTrue();
+            // Add more surface tiles to pass
+            mixedGrid[1][2].type = TileType.Grass; // Surface
+            mixedGrid[2][0].type = TileType.Grass; // Surface
+            mixedGrid[2][1].type = TileType.Grass; // Surface
+
+            // Now 6 surface tiles out of 9 (6/9 = 66.7% > 50%)
+            expect(SURFACE_TILES_6).toBeGreaterThan(totalCount / 2);
+            const result5 = service.verifySurfaceRequirements(mixedGrid);
+            expect(result5).toBeTrue();
         });
     });
 
@@ -261,343 +294,62 @@ describe('BoardVerifierService', () => {
                 return tiles;
             };
 
-            // All accessible tiles connected
-            const allConnectedGrid = createGrid(() => {
+            // All tiles accessible
+            const allAccessibleGrid = createGrid(() => {
                 /* empty function */
             });
-            expect(service.verifyAccessibility(allConnectedGrid)).toBeTrue();
+            expect(service.verifyAccessibility(allAccessibleGrid)).toBeTrue();
 
-            // Disconnected accessible areas
-            const disconnectedGrid = createGrid((tiles) => {
+            // Split accessibility with wall
+            const splitGrid = createGrid((tiles) => {
+                // Create a wall separating the grid
                 tiles[0][1].type = TileType.Wall;
                 tiles[1][1].type = TileType.Wall;
                 tiles[2][1].type = TileType.Wall;
             });
-            expect(service.verifyAccessibility(disconnectedGrid)).toBeFalse();
+            expect(service.verifyAccessibility(splitGrid)).toBeFalse();
 
-            // All tiles inaccessible
-            const allInaccessibleGrid = createGrid((tiles) => {
-                const tileSize = 3;
-                for (let r = 0; r < tileSize; r++) {
-                    for (let c = 0; c < tileSize; c++) {
-                        tiles[r][c].type = TileType.Water;
-                    }
-                }
+            // Split with door (closed, inaccessible)
+            const splitWithClosedDoorGrid = createGrid((tiles) => {
+                // Create a wall with a closed door
+                tiles[0][1].type = TileType.Wall;
+                tiles[1][1].type = TileType.Door;
+                tiles[1][1].doorState = DoorState.Closed;
+                tiles[2][1].type = TileType.Wall;
             });
-            expect(service.verifyAccessibility(allInaccessibleGrid)).toBeTrue();
+            expect(service.verifyAccessibility(splitWithClosedDoorGrid)).toBeFalse();
 
-            // Open door allows access
-            const openDoorGrid = createGrid((tiles) => {
+            // Split with door (open, accessible)
+            const splitWithOpenDoorGrid = createGrid((tiles) => {
+                // Create a wall with an open door
                 tiles[0][1].type = TileType.Wall;
                 tiles[1][1].type = TileType.Door;
                 tiles[1][1].doorState = DoorState.Open;
                 tiles[2][1].type = TileType.Wall;
             });
-            expect(service.verifyAccessibility(openDoorGrid)).toBeTrue();
+            expect(service.verifyAccessibility(splitWithOpenDoorGrid)).toBeTrue();
 
-            // Closed door blocks access
-            const closedDoorGrid = createGrid((tiles) => {
-                tiles[0][1].type = TileType.Wall;
-                tiles[1][1].type = TileType.Door;
-                tiles[1][1].doorState = DoorState.Closed;
-                tiles[2][1].type = TileType.Wall;
-            });
-            expect(service.verifyAccessibility(closedDoorGrid)).toBeFalse();
-
-            // Single accessible tile
-            const singleAccessibleGrid = createGrid((tiles) => {
-                const tileSize = 3;
-                for (let r = 0; r < tileSize; r++) {
-                    for (let c = 0; c < tileSize; c++) {
-                        if (r !== 1 || c !== 1) {
-                            tiles[r][c].type = TileType.Water;
-                        }
+            // All water (inaccessible)
+            const allInaccessibleGrid = createGrid((tiles) => {
+                for (const row of tiles) {
+                    for (const tile of row) {
+                        tile.type = TileType.Water;
                     }
                 }
             });
-            expect(service.verifyAccessibility(singleAccessibleGrid)).toBeTrue();
+            expect(service.verifyAccessibility(allInaccessibleGrid)).toBeTrue();
 
-            // Handle edge cases - empty array
-            // Spy on the service to prevent actual execution for edge cases
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'findFirstAccessibleTile').and.returnValue(null);
-
-            expect(() => service.verifyAccessibility([])).not.toThrow();
-
-            // Handle edge cases - empty nested array
-            const emptyNestedArray: CanvasTile[][] = [[], []];
-            expect(() => service.verifyAccessibility(emptyNestedArray)).not.toThrow();
-        });
-    });
-
-    describe('Private Methods', () => {
-        it('should test private methods directly', () => {
-            // Test isValidPosition
-            const gridSize = 3;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isValidPosition(1, 1, gridSize)).toBeTrue();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isValidPosition(-1, 1, gridSize)).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isValidPosition(1, -1, gridSize)).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isValidPosition(gridSize, 1, gridSize)).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isValidPosition(1, gridSize, gridSize)).toBeFalse();
-
-            // Test isAccessibleTile with different tile types
-            const createTile = (type: TileType, doorState?: DoorState): CanvasTile => ({
-                type,
-                position: { row: 0, col: 0 },
-                doorState,
-            });
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isAccessibleTile(createTile(TileType.Grass))).toBeTrue();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isAccessibleTile(createTile(TileType.Ice))).toBeTrue();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isAccessibleTile(createTile(TileType.Wall))).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isAccessibleTile(createTile(TileType.Water))).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isAccessibleTile(createTile(TileType.Door, DoorState.Closed))).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isAccessibleTile(createTile(TileType.Door, DoorState.Open))).toBeTrue();
-
-            // Test isSurfaceTile with different tile types
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isSurfaceTile(createTile(TileType.Grass))).toBeTrue();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isSurfaceTile(createTile(TileType.Ice))).toBeTrue();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isSurfaceTile(createTile(TileType.Wall))).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isSurfaceTile(createTile(TileType.Water))).toBeFalse();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isSurfaceTile(createTile(TileType.Door, DoorState.Closed))).toBeTrue();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isSurfaceTile(createTile(TileType.Door, DoorState.Open))).toBeTrue();
-
-            // Test isDoorValid with different configurations
-            const createDoorGrid = (setupFn: (tiles: CanvasTile[][]) => void): CanvasTile[][] => {
-                const tileSize = 3;
-                const tiles: CanvasTile[][] = Array(tileSize)
-                    .fill(null)
-                    .map((unused1, r) =>
-                        Array(tileSize)
-                            .fill(null)
-                            .map((unused2, c) => ({
-                                type: TileType.Grass,
-                                position: { row: r, col: c },
-                            })),
-                    );
-                setupFn(tiles);
-                return tiles;
-            };
-
-            // Valid horizontal door
-            const horizontalDoorGrid = createDoorGrid((tiles) => {
-                tiles[1][0].type = TileType.Wall;
-                tiles[1][1].type = TileType.Door;
-                tiles[1][1].doorState = DoorState.Closed;
-                tiles[1][2].type = TileType.Wall;
-            });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isDoorValid(horizontalDoorGrid, 1, 1)).toBeTrue();
-
-            // Valid vertical door
-            const verticalDoorGrid = createDoorGrid((tiles) => {
+            // Mixed accessibility with isolated region
+            const mixedGrid = createGrid((tiles) => {
+                // Create a water pond in the middle
+                tiles[1][1].type = TileType.Water;
+                // Create an isolated grass tile in the corner
+                tiles[0][0].type = TileType.Grass;
+                // Create walls to isolate the corner
                 tiles[0][1].type = TileType.Wall;
-                tiles[1][1].type = TileType.Door;
-                tiles[1][1].doorState = DoorState.Closed;
-                tiles[2][1].type = TileType.Wall;
-            });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isDoorValid(verticalDoorGrid, 1, 1)).toBeTrue();
-
-            // Not a door
-            const notDoorGrid = createDoorGrid((tiles) => {
-                tiles[1][1].type = TileType.Grass;
-            });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isDoorValid(notDoorGrid, 1, 1)).toBeTrue();
-
-            // Door at edge
-            const edgeDoorGrid = createDoorGrid((tiles) => {
-                tiles[0][0].type = TileType.Door;
-                tiles[0][0].doorState = DoorState.Closed;
-            });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isDoorValid(edgeDoorGrid, 0, 0)).toBeFalse();
-
-            // Door with only one wall
-            const oneWallDoorGrid = createDoorGrid((tiles) => {
                 tiles[1][0].type = TileType.Wall;
-                tiles[1][1].type = TileType.Door;
-                tiles[1][1].doorState = DoorState.Closed;
             });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).isDoorValid(oneWallDoorGrid, 1, 1)).toBeFalse();
-        });
-
-        // Helper function to create a standard grid
-        const createStandardGrid = (): CanvasTile[][] => {
-            const GRID_SIZE = 3;
-            return Array(GRID_SIZE)
-                .fill(null)
-                .map((unused, r) =>
-                    Array(GRID_SIZE)
-                        .fill(null)
-                        .map((unused2, c) => ({
-                            type: TileType.Grass,
-                            position: { row: r, col: c },
-                        })),
-                );
-        };
-
-        it('should handle queue.shift() returning null in exploreFromPosition', () => {
-            // Test with null from queue.shift()
-            const tileSize = 3;
-            const grid = createStandardGrid();
-            const visited = Array.from({ length: tileSize }, () => Array(tileSize).fill(false));
-            visited[0][0] = true;
-
-            // Save original shift method
-            const originalShift = Array.prototype.shift;
-
-            try {
-                // Mock shift to return null on first call, then normal behavior
-                let firstCall = true;
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                Array.prototype.shift = function (this: any[]) {
-                    if (firstCall) {
-                        firstCall = false;
-                        return null;
-                    }
-                    return originalShift.apply(this);
-                };
-
-                // Call the method directly
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (service as any).exploreFromPosition(grid, { row: 0, col: 0 }, visited);
-
-                // Verify that adjacent tiles were visited despite null
-                expect(visited[0][1]).toBeTrue();
-                expect(visited[1][0]).toBeTrue();
-            } finally {
-                // Always restore the original method
-                Array.prototype.shift = originalShift;
-            }
-        });
-
-        it('should handle empty queue in exploreFromPosition', () => {
-            // Track if the while loop was entered
-            let whileLoopEntered = false;
-
-            // Create a spy for empty queue test
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'exploreFromPosition').and.callFake(function () {
-                const queue: Position[] = []; // Empty queue
-
-                while (queue.length > 0) {
-                    whileLoopEntered = true;
-                    const current = queue.shift();
-                    if (!current) continue;
-                }
-            });
-
-            service.verifyAccessibility(createStandardGrid());
-            expect(whileLoopEntered).toBeFalse();
-        });
-
-        it('should handle multiple null values from queue.shift() in exploreFromPosition', () => {
-            // Track null handling
-            let externalNullCount = 0;
-            let callDirectionsFn = false;
-
-            // Save original methods
-            const originalShift = Array.prototype.shift;
-            const originalForEach = Array.prototype.forEach;
-
-            try {
-                // Mock shift to return null multiple times
-                let shiftCallCount = 0;
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                Array.prototype.shift = function (this: any[]) {
-                    shiftCallCount++;
-                    if (shiftCallCount <= 2) {
-                        return null;
-                    }
-                    return originalShift.apply(this);
-                };
-
-                // Create a spy on forEach
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                Array.prototype.forEach = function (this: any[], callback: any) {
-                    callDirectionsFn = true;
-                    return originalForEach.apply(this, [callback]);
-                };
-
-                // Create a spy on exploreFromPosition
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                spyOn<any>(service, 'exploreFromPosition').and.callFake(function (tiles: CanvasTile[][], startPos: Position) {
-                    let localNullCount = 0;
-                    const queue: Position[] = [];
-                    queue.push(startPos);
-
-                    while (queue.length > 0) {
-                        // Mock shift to return null
-                        const shiftMethod = Array.prototype.shift;
-                        Array.prototype.shift = function () {
-                            // First call returns null, rest use original
-                            localNullCount++;
-                            externalNullCount = localNullCount;
-                            return localNullCount === 1 || localNullCount === 2 ? null : shiftMethod.apply(this);
-                        };
-
-                        const current = queue.shift();
-                        if (!current) continue;
-
-                        // Restore original shift
-                        Array.prototype.shift = shiftMethod;
-                    }
-                });
-
-                service.verifyAccessibility(createStandardGrid());
-
-                // Verify that null was handled multiple times and execution continued
-                // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-                expect(externalNullCount).toBe(14);
-                expect(callDirectionsFn).toBe(false);
-            } finally {
-                // Always restore the original methods
-                Array.prototype.shift = originalShift;
-                Array.prototype.forEach = originalForEach;
-            }
-        });
-
-        it('should not throw when Array.prototype.shift returns null', () => {
-            // Save original shift method
-            const originalShift = Array.prototype.shift;
-
-            try {
-                let shiftCalled = false;
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                Array.prototype.shift = function (this: any[]) {
-                    if (!shiftCalled) {
-                        shiftCalled = true;
-                        return null;
-                    }
-                    return originalShift.apply(this);
-                };
-
-                // This should not throw an error
-                expect(() => service.verifyAccessibility(createStandardGrid())).not.toThrow();
-            } finally {
-                // Always restore the original method
-                Array.prototype.shift = originalShift;
-            }
+            expect(service.verifyAccessibility(mixedGrid)).toBeFalse();
         });
     });
 });

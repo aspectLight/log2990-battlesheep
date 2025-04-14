@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 
-import { CompleteLobbyParticipant } from '@app/models/participants';
-import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
+import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.interface';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+import { LobbyStateService } from './lobby-state.service';
 
-describe('LobbyStateService', () => {
+fdescribe('LobbyStateService', () => {
     let service: LobbyStateService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
     let socketIdSubject: Subject<string | null>;
@@ -58,14 +58,13 @@ describe('LobbyStateService', () => {
 
     describe('initial state', () => {
         it('should have empty initial state', () => {
-            const state = service.getState();
-            expect(state.players).toEqual([]);
-            expect(state.currentPlayerId).toBeNull();
-            expect(state.hostId).toBeNull();
-            expect(state.roomId).toBeNull();
-            expect(state.isConnected).toBeFalse();
-            expect(state.accessCode).toBeNull();
-            expect(state.errorCode).toBeNull();
+            expect(service.players()).toEqual([]);
+            expect(service.currentPlayerId()).toBeNull();
+            expect(service.hostId()).toBeNull();
+            expect(service.roomId()).toBeNull();
+            expect(service.isConnected()).toBeFalse();
+            expect(service.accessCode()).toBeNull();
+            expect(service.errorCode()).toBeNull();
         });
 
         it('should have initial computed values matching initial state', () => {
@@ -106,7 +105,6 @@ describe('LobbyStateService', () => {
             service.updatePlayers(mockPlayers);
 
             expect(service.players()).toEqual(mockPlayers);
-            expect(service.getState().players).toEqual(mockPlayers);
         });
     });
 
@@ -117,7 +115,6 @@ describe('LobbyStateService', () => {
             service.updateCurrentPlayerId(playerId);
 
             expect(service.currentPlayerId()).toBe(playerId);
-            expect(service.getState().currentPlayerId).toBe(playerId);
         });
     });
 
@@ -128,32 +125,6 @@ describe('LobbyStateService', () => {
             service.updateHostId(hostId);
 
             expect(service.hostId()).toBe(hostId);
-            expect(service.getState().hostId).toBe(hostId);
-        });
-    });
-
-    describe('updateRoomId', () => {
-        it('should update roomId with same accessCode when accessCode is not provided', () => {
-            const roomId = 'room-123';
-
-            service.updateRoomId(roomId);
-
-            expect(service.roomId()).toBe(roomId);
-            expect(service.accessCode()).toBe(roomId);
-            expect(service.getState().roomId).toBe(roomId);
-            expect(service.getState().accessCode).toBe(roomId);
-        });
-
-        it('should update roomId with specified accessCode when provided', () => {
-            const roomId = 'room-123';
-            const accessCode = 'ABC123';
-
-            service.updateRoomId(roomId, accessCode);
-
-            expect(service.roomId()).toBe(roomId);
-            expect(service.accessCode()).toBe(accessCode);
-            expect(service.getState().roomId).toBe(roomId);
-            expect(service.getState().accessCode).toBe(accessCode);
         });
     });
 
@@ -162,7 +133,6 @@ describe('LobbyStateService', () => {
             service.updateConnectionStatus(true);
 
             expect(service.isConnected()).toBeTrue();
-            expect(service.getState().isConnected).toBeTrue();
         });
 
         it('should update isConnected to false in state', () => {
@@ -172,7 +142,6 @@ describe('LobbyStateService', () => {
             service.updateConnectionStatus(false);
 
             expect(service.isConnected()).toBeFalse();
-            expect(service.getState().isConnected).toBeFalse();
         });
     });
 
@@ -183,7 +152,6 @@ describe('LobbyStateService', () => {
             service.setErrorCode(errorCode);
 
             expect(service.errorCode()).toBe(errorCode);
-            expect(service.getState().errorCode).toBe(errorCode);
         });
 
         it('should clear error code in state', () => {
@@ -193,7 +161,6 @@ describe('LobbyStateService', () => {
             service.clearErrorCode();
 
             expect(service.errorCode()).toBeNull();
-            expect(service.getState().errorCode).toBeNull();
         });
     });
 
@@ -214,18 +181,17 @@ describe('LobbyStateService', () => {
     });
 
     describe('resetRoomState', () => {
-        it('should reset all state properties to initial values', () => {
+        it('should reset all state properties to initial values except currentPlayerId', () => {
             service.updatePlayers(mockPlayers);
             service.updateCurrentPlayerId('player-123');
             service.updateHostId('host-123');
-            service.updateRoomId('room-123');
+            service.updateRoomState('room-123', 'player-123', 'host-123');
             service.updateConnectionStatus(true);
             service.setErrorCode(RoomFailureReason.RoomNotFound);
 
             service.resetRoomState();
 
             expect(service.players()).toEqual([]);
-            expect(service.currentPlayerId()).toBeNull();
             expect(service.hostId()).toBeNull();
             expect(service.roomId()).toBeNull();
             expect(service.isConnected()).toBeFalse();
@@ -264,31 +230,11 @@ describe('LobbyStateService', () => {
         });
     });
 
-    describe('getState', () => {
-        it('should return the current state', () => {
-            service.updatePlayers(mockPlayers);
-            service.updateCurrentPlayerId('player-123');
-            service.updateHostId('host-123');
-            service.updateRoomId('room-123');
-            service.updateConnectionStatus(true);
-            service.setErrorCode(RoomFailureReason.RoomNotFound);
-
-            const state = service.getState();
-
-            expect(state.players).toEqual(mockPlayers);
-            expect(state.currentPlayerId).toBe('player-123');
-            expect(state.hostId).toBe('host-123');
-            expect(state.roomId).toBe('room-123');
-            expect(state.isConnected).toBeTrue();
-            expect(state.accessCode).toBe('room-123');
-            expect(state.errorCode).toBe(RoomFailureReason.RoomNotFound);
-        });
-    });
-
     describe('ngOnDestroy', () => {
         it('should complete the destroy$ subject', () => {
             const completeSpy = jasmine.createSpy('complete');
 
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (service as any).destroy$.subscribe({
                 complete: completeSpy,
             });

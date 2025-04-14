@@ -1,8 +1,8 @@
+import { TileImage } from '@app/types/image.type';
+import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { Avatar } from '@common/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
-
-type TileImage = string | { open: string; closed: string };
 
 export const TILE_IMAGES_PATHS: Record<TileType, TileImage> = {
     [TileType.Water]: './assets/shared/tiles/water.png',
@@ -44,4 +44,9 @@ export const AVATAR_IMAGES_PATHS: Record<Avatar, string> = {
 export const VISIBILITY_ICON = {
     visible: 'visibility',
     hidden: 'visibility_off',
+} as const;
+
+export const ACTION_ICONS: Record<GameplayActionType, string> = {
+    [GameplayActionType.AttackPlayer]: 'sword-icon',
+    [GameplayActionType.ToggleDoor]: 'door-open-icon',
 } as const;

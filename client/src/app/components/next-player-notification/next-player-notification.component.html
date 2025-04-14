@@ -1,0 +1,13 @@
+@if (showNotification() && nextPlayer()) {
+<output class="next-player-notification">
+    <div class="notification-content">
+        <div class="next-player-avatar">
+            <img [src]="getAvatarPath(nextPlayer())" [alt]="nextPlayer()?.name + ' avatar'" class="avatar-image" />
+        </div>
+        <div class="notification-text">
+            <div class="label">Prochain joueur</div>
+            <div class="player-name">{{ nextPlayer()?.name || '' }}</div>
+        </div>
+    </div>
+</output>
+}

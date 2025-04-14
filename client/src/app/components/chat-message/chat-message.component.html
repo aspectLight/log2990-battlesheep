@@ -1,0 +1,14 @@
+@if (isSystemMessage()) {
+<div class="message system-message">
+    <div class="message-content">{{ message().content }}</div>
+    <span class="timestamp">{{ formattedTime(message().timestamp) }}</span>
+</div>
+} @else {
+<div class="message" [ngClass]="{ 'my-message': isCurrentUser(), 'other-message': !isCurrentUser() }">
+    <div class="message-header">
+        <span class="sender">{{ senderName() }}</span>
+        <span class="timestamp">{{ formattedTime(message().timestamp) }}</span>
+    </div>
+    <div class="message-content">{{ message().content }}</div>
+</div>
+}

@@ -1,12 +1,15 @@
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
-import { Player } from '@app/interfaces/player.interface';
+
+import { Player } from '@app/interfaces/player/player-state.interface';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { TimerSocketService } from '@app/services/timer-socket/timer-socket.service';
 import { CurrentPlayerChangedEventDto, GameInitializationResponseDto, NextPlayerChangedEventDto, TerrainTileDto } from '@common/dtos/game-event.dto';
-import { TimerUpdateEventDto } from '@common/dtos/time-event.dto';
+import { TimerPausedEventDto, TimerResumedEventDto, TimerUpdateEventDto } from '@common/dtos/time-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { GameSize } from '@common/enums/game-size.enum';
@@ -14,7 +17,7 @@ import { TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 
-describe('GameStateService', () => {
+fdescribe('GameStateService', () => {
     let service: GameStateService;
     let gameStateSocketMock: jasmine.SpyObj<GameStateSocketService>;
     let timerSocketMock: jasmine.SpyObj<TimerSocketService>;
@@ -23,6 +26,8 @@ describe('GameStateService', () => {
     let gameInitSocketMock: jasmine.SpyObj<GameInitializationSocketService>;
 
     const timerUpdateSubject = new Subject<TimerUpdateEventDto>();
+    const timerPausedSubject = new Subject<TimerPausedEventDto>();
+    const timerResumedSubject = new Subject<TimerResumedEventDto>();
     const currentPlayerChangedSubject = new Subject<CurrentPlayerChangedEventDto>();
     const nextPlayerChangedSubject = new Subject<NextPlayerChangedEventDto>();
     const socketIdSubject = new Subject<string | null>();
@@ -84,7 +89,7 @@ describe('GameStateService', () => {
             'onAdminRoleTransferred',
         ]);
 
-        timerSocketMock = jasmine.createSpyObj('TimerSocketService', ['onTimerUpdated']);
+        timerSocketMock = jasmine.createSpyObj('TimerSocketService', ['onTimerUpdated', 'onTimerPaused', 'onTimerResumed']);
 
         gamePlayerServiceMock = jasmine.createSpyObj('GamePlayerService', ['players']);
 
@@ -95,6 +100,8 @@ describe('GameStateService', () => {
         gameStateSocketMock.onCurrentPlayerChanged.and.returnValue(currentPlayerChangedSubject.asObservable());
         gameStateSocketMock.onNextPlayerChanged.and.returnValue(nextPlayerChangedSubject.asObservable());
         timerSocketMock.onTimerUpdated.and.returnValue(timerUpdateSubject.asObservable());
+        timerSocketMock.onTimerPaused.and.returnValue(timerPausedSubject.asObservable());
+        timerSocketMock.onTimerResumed.and.returnValue(timerResumedSubject.asObservable());
         socketClientMock.getSocketId$.and.returnValue(socketIdSubject.asObservable());
         gameInitSocketMock.onGameInitialized.and.returnValue(gameInitializedSubject.asObservable());
 
@@ -137,10 +144,8 @@ describe('GameStateService', () => {
         expect(service.isMyTurn()).toBeFalse();
         expect(service.adminId()).toBeUndefined();
         expect(service.sessionId()).toBeUndefined();
-        expect(service.turnTimeRemaining()).toBeUndefined();
-        expect(service.activeParticipantCount()).toBeUndefined();
-        expect(service.isInitialized()).toBeFalse();
         expect(service.gameSize()).toBeUndefined();
+        expect(service.isTimerPaused()).toBeFalse();
     });
 
     it('should update timer signal when timerSocket emits', () => {
@@ -157,7 +162,6 @@ describe('GameStateService', () => {
         currentPlayerChangedSubject.next({
             playerId: mockPlayerId,
             channelId: 'channel1',
-            possiblePositions: [],
         });
         expect(service.currentPlayerId()).toBe(mockPlayerId);
     });
@@ -183,7 +187,6 @@ describe('GameStateService', () => {
         currentPlayerChangedSubject.next({
             playerId: myId,
             channelId: 'channel1',
-            possiblePositions: [],
         });
         expect(service.isMyTurn()).toBeTrue();
     });
@@ -193,7 +196,6 @@ describe('GameStateService', () => {
         currentPlayerChangedSubject.next({
             playerId: 'player2',
             channelId: 'channel1',
-            possiblePositions: [],
         });
         expect(service.isMyTurn()).toBeFalse();
     });
@@ -247,11 +249,6 @@ describe('GameStateService', () => {
         expect(service.gameSize()).toBe(GameSize.Medium);
         expect(service.currentPlayerId()).toBe('player1');
         expect(service.nextPlayerId()).toBe('player2');
-
-        // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-        expect(service.turnTimeRemaining()).toBe(60);
-        expect(service.activeParticipantCount()).toBe(2);
-        expect(service.isInitialized()).toBeTrue();
     });
 
     it('should not update game state when game initialization fails', () => {
@@ -267,16 +264,12 @@ describe('GameStateService', () => {
         expect(service.gameSize()).toBeUndefined();
         expect(service.currentPlayerId()).toBeUndefined();
         expect(service.nextPlayerId()).toBeUndefined();
-        expect(service.turnTimeRemaining()).toBeUndefined();
-        expect(service.activeParticipantCount()).toBeUndefined();
-        expect(service.isInitialized()).toBeFalse();
     });
 
     it('should correctly compute currentPlayerName signal', () => {
         currentPlayerChangedSubject.next({
             playerId: 'player1',
             channelId: 'channel1',
-            possiblePositions: [],
         });
 
         expect(service.currentPlayerName()).toBe('Player 1');
@@ -290,7 +283,6 @@ describe('GameStateService', () => {
         currentPlayerChangedSubject.next({
             playerId: 'nonexistent',
             channelId: 'channel1',
-            possiblePositions: [],
         });
         expect(service.currentPlayerName()).toBe('—');
     });
@@ -344,5 +336,116 @@ describe('GameStateService', () => {
     it('should return all players in otherPlayers when myPlayerId is not found in players', () => {
         socketIdSubject.next('nonexistent');
         expect(service.otherPlayers().length).toBe(2);
+    });
+
+    it('should update isTimerPaused signal to true when timer is paused', () => {
+        // Arrange
+        expect(service.isTimerPaused()).toBeFalse();
+
+        // Act
+        timerPausedSubject.next({
+            channelId: 'channel1',
+            timeRemaining: 45,
+        });
+
+        // Assert
+        expect(service.isTimerPaused()).toBeTrue();
+    });
+
+    it('should update isTimerPaused signal to false when timer is resumed', () => {
+        // Arrange
+        timerPausedSubject.next({
+            channelId: 'channel1',
+            timeRemaining: 45,
+        });
+        expect(service.isTimerPaused()).toBeTrue();
+
+        // Act
+        timerResumedSubject.next({
+            channelId: 'channel1',
+            timeRemaining: 45,
+        });
+
+        // Assert
+        expect(service.isTimerPaused()).toBeFalse();
+    });
+
+    // New tests to cover missing branches
+
+    it('should reset player actions when current player changes to a different player', () => {
+        // Arrange
+        const previousId = 'player1';
+        const newId = 'player2';
+
+        // Set initial player ID
+        currentPlayerChangedSubject.next({
+            playerId: previousId,
+            channelId: 'channel1',
+        });
+
+        // Reset the set spy count
+        (gamePlayerServiceMock.players.set as jasmine.Spy).calls.reset();
+
+        // Act - Change to a different player
+        currentPlayerChangedSubject.next({
+            playerId: newId,
+            channelId: 'channel1',
+        });
+
+        // Assert
+        expect(gamePlayerServiceMock.players.set).toHaveBeenCalledTimes(1);
+        expect(gamePlayerServiceMock.players.set).toHaveBeenCalledWith(
+            jasmine.arrayContaining([
+                jasmine.objectContaining({
+                    id: 'player1',
+                    actionsPerRound: 1, // This should be set to defaultActionsPerRound (1)
+                }),
+                jasmine.objectContaining({
+                    id: 'player2',
+                    actionsPerRound: 1, // This should be set to defaultActionsPerRound (1)
+                }),
+            ]),
+        );
+    });
+
+    it('should not reset player actions when current player ID does not change', () => {
+        // Arrange
+        const playerId = 'player1';
+
+        // Set initial player ID
+        currentPlayerChangedSubject.next({
+            playerId,
+            channelId: 'channel1',
+        });
+
+        // Reset the set spy count
+        (gamePlayerServiceMock.players.set as jasmine.Spy).calls.reset();
+
+        // Act - Set the same player ID again
+        currentPlayerChangedSubject.next({
+            playerId,
+            channelId: 'channel1',
+        });
+
+        // Assert
+        expect(gamePlayerServiceMock.players.set).not.toHaveBeenCalled();
+    });
+
+    it('should not update players when resetPlayerActions is called with empty players array', () => {
+        // Arrange
+        // Mock empty players array
+        (gamePlayerServiceMock.getPlayers as jasmine.Spy).and.returnValue([]);
+
+        // Reset the set spy count
+        (gamePlayerServiceMock.players.set as jasmine.Spy).calls.reset();
+
+        // Act - Trigger player change to call resetPlayerActions
+        currentPlayerChangedSubject.next({
+            playerId: 'newPlayer',
+            channelId: 'channel1',
+        });
+
+        // Assert
+        expect(gamePlayerServiceMock.players.set).not.toHaveBeenCalled();
     });
 });

@@ -1,0 +1,95 @@
+@if (isVisible) {
+<div class="modal-overlay">
+    <dialog open class="modal-container" aria-labelledby="inventory-choice-title">
+        <div class="modal-header">
+            <h2 id="inventory-choice-title">Inventaire plein</h2>
+        </div>
+
+        <div class="modal-content">
+            <div class="instruction-container">
+                <div class="modal-step">
+                    <div class="step-number">1</div>
+                    <h3 class="step-title">Nouvel objet trouvé</h3>
+                </div>
+                <div class="new-item-container">
+                    <button
+                        class="new-item clickable"
+                        [class.selected]="isNewItemSelected"
+                        (click)="!autoSelectionMade && selectNewItem()"
+                        [disabled]="autoSelectionMade !== null"
+                        type="button"
+                        [attr.aria-label]="'Rejeter ' + getItemName(newItemType!)"
+                        [matTooltip]="getItemTooltip(newItemType!)"
+                        matTooltipClass="item-tooltip"
+                    >
+                        <img [src]="getItemIcon(newItemType!)" [alt]="getItemName(newItemType!)" class="item-icon new-item-icon" />
+                        <span class="item-name">{{ getItemName(newItemType!) }}</span>
+                        @if (isNewItemSelected) {
+                        <div class="selected-indicator">
+                            <mat-icon aria-hidden="true">check_circle</mat-icon>
+                        </div>
+                        }
+                    </button>
+                    <p class="selection-hint" [class.active]="isNewItemSelected">
+                        <mat-icon *ngIf="isNewItemSelected">info</mat-icon>
+                        <span *ngIf="isNewItemSelected">Cliquez sur "Confirmer" pour rejeter cet objet</span>
+                        <span *ngIf="!isNewItemSelected">Cliquez pour rejeter ce nouvel objet</span>
+                    </p>
+                </div>
+            </div>
+
+            @if (autoSelectionMade) {
+            <div class="auto-selection-notification">
+                <mat-icon>timer</mat-icon>
+                <p class="auto-selection-message">
+                    Temps écoulé ! L'objet <strong>{{ getItemName(autoSelectionMade) }}</strong> a été automatiquement abandonné.
+                </p>
+            </div>
+            } @else {
+            <div class="divider">
+                <span>OU</span>
+            </div>
+
+            <div class="instruction-container">
+                <div class="modal-step">
+                    <div class="step-number">2</div>
+                    <h3 class="step-title">Remplacer un objet existant</h3>
+                </div>
+
+                <p class="inventory-instruction">Sélectionnez un objet de votre inventaire à remplacer:</p>
+
+                <div class="item-grid">
+                    @for (itemType of currentItems; track itemType) {
+                    <button
+                        class="inventory-item"
+                        [class.selected]="isItemSelected(itemType)"
+                        (click)="!autoSelectionMade && selectItem(itemType)"
+                        [disabled]="autoSelectionMade !== null"
+                        type="button"
+                        [attr.aria-label]="'Abandonner ' + getItemName(itemType)"
+                        [matTooltip]="getItemTooltip(itemType)"
+                        matTooltipClass="item-tooltip"
+                    >
+                        <img [src]="getItemIcon(itemType)" [alt]="getItemName(itemType)" class="item-icon" />
+                        <span class="item-name">{{ getItemName(itemType) }}</span>
+                        @if (isItemSelected(itemType)) {
+                        <div class="selected-indicator">
+                            <mat-icon aria-hidden="true">check_circle</mat-icon>
+                        </div>
+                        }
+                    </button>
+                    }
+                </div>
+            </div>
+            }
+        </div>
+
+        <div class="modal-footer">
+            <button class="action-button" [disabled]="isConfirmDisabled" (click)="processSelection()">
+                <mat-icon>check</mat-icon>
+                <span>Confirmer</span>
+            </button>
+        </div>
+    </dialog>
+</div>
+}

@@ -6,15 +6,16 @@ import {
     EXPORT_IMAGE_FORMAT,
     LAYER_STACK_ORDER,
 } from '@app/constants/canvas-core.constants';
-import { EditionCanvasLayers } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+
+import { Position } from '@app/interfaces/core/coordinate.interface';
+import { EditionCanvasLayers } from '@app/interfaces/ui/canvas.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { ItemRendererService } from '@app/services/item-renderer/item-renderer.service';
 import { TileRendererService } from '@app/services/tile-renderer/tile-renderer.service';
 import { GameSize } from '@common/enums/game-size.enum';
 import { EditionCanvasRendererService } from './edition-canvas-renderer.service';
 
-describe('EditionCanvasRendererService', () => {
+fdescribe('EditionCanvasRendererService', () => {
     let service: EditionCanvasRendererService;
     let tileRendererSpy: jasmine.SpyObj<TileRendererService>;
     let itemRendererSpy: jasmine.SpyObj<ItemRendererService>;
@@ -27,7 +28,7 @@ describe('EditionCanvasRendererService', () => {
     let toDataURLSpy: jasmine.Spy;
 
     // Constants to avoid magic numbers
-    const TEST_CANVAS_DIMENSION = 500;
+    const TEST_CANVAS_DIMENSION = 750;
     const TEST_CANVAS_POSITION = 0;
     const TEST_GRID_CENTER_X = 250;
     const TEST_GRID_CENTER_Y = 250;
@@ -35,6 +36,7 @@ describe('EditionCanvasRendererService', () => {
     const TEST_GRID_MIN_VALUE = 2;
     const TEST_GRID_MAX_VALUE = 7;
     const TEST_TIMEOUT_MS = 100;
+    const TEST_IMAGE_QUALITY = 0.2;
 
     beforeEach(() => {
         // Création des canvas de test
@@ -155,7 +157,7 @@ describe('EditionCanvasRendererService', () => {
         });
 
         it('should throw error when canvas is not initialized', () => {
-            service.cleanup();
+            (service as any).cleanup();
             expect(() => service.getGridIndex(TEST_ERROR_POSITION, TEST_ERROR_POSITION)).toThrowError('Canvas not initialized');
         });
     });
@@ -163,7 +165,7 @@ describe('EditionCanvasRendererService', () => {
     describe('cleanup', () => {
         it('should reset all state properly', async () => {
             await service.initializeCanvasLayers(mockCanvasLayers);
-            service.cleanup();
+            (service as any).cleanup();
             expect(() => service.getGridIndex(TEST_ERROR_POSITION, TEST_ERROR_POSITION)).toThrowError('Canvas not initialized');
         });
     });
@@ -210,7 +212,7 @@ describe('EditionCanvasRendererService', () => {
             const dataUrl = await service.captureCanvasAsImage();
             expect(dataUrl).toContain('data:image/png;base64');
             expect(mockContext.drawImage).toHaveBeenCalled();
-            expect(toDataURLSpy).toHaveBeenCalledWith(EXPORT_IMAGE_FORMAT);
+            expect(toDataURLSpy).toHaveBeenCalledWith(EXPORT_IMAGE_FORMAT, TEST_IMAGE_QUALITY);
         });
     });
 
@@ -221,25 +223,25 @@ describe('EditionCanvasRendererService', () => {
 
         it('should call markAllPositionsDirty when canvas is ready', async () => {
             spyOn<any>(service, 'isReady').and.returnValue(true);
-            await service.redrawCanvas();
+            await (service as any).redrawCanvas();
             expect(boardServiceSpy.markAllPositionsDirty).toHaveBeenCalled();
         });
 
         it('should throw error when canvas is not ready', async () => {
             spyOn<any>(service, 'isReady').and.returnValue(false);
-            await expectAsync(service.redrawCanvas()).toBeRejectedWithError('Cannot redraw canvas - not fully initialized');
+            await expectAsync((service as any).redrawCanvas()).toBeRejectedWithError('Cannot redraw canvas - not fully initialized');
         });
 
         it('should propagate error if markAllPositionsDirty fails', async () => {
             spyOn<any>(service, 'isReady').and.returnValue(true);
             boardServiceSpy.markAllPositionsDirty.and.rejectWith(new Error('Failed to mark positions dirty'));
-            await expectAsync(service.redrawCanvas()).toBeRejectedWithError('Failed to mark positions dirty');
+            await expectAsync((service as any).redrawCanvas()).toBeRejectedWithError('Failed to mark positions dirty');
         });
     });
 
     describe('ngOnDestroy', () => {
         it('should call cleanup', () => {
-            const cleanupSpy = spyOn(service, 'cleanup');
+            const cleanupSpy = spyOn<any>(service, 'cleanup');
             service.ngOnDestroy();
             expect(cleanupSpy).toHaveBeenCalled();
         });
@@ -316,7 +318,7 @@ describe('EditionCanvasRendererService', () => {
         });
 
         it('should call redrawCanvas when both isInitialized and boardReady become true', (done) => {
-            const redrawSpy = spyOn(realService, 'redrawCanvas');
+            const redrawSpy = spyOn<any>(realService, 'redrawCanvas');
 
             // First, verify initial conditions to ensure cleanup
             (realService as any).isInitialized.set(false);

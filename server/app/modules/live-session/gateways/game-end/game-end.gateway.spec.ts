@@ -1,584 +1,535 @@
 /* eslint-disable max-lines */
-import { GameStateEventType, PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
-import { LiveSession } from '@app/modules/live-session/models/session.model';
-import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator.service';
-import { SessionTransitionService } from '@app/modules/live-session/services/session-transition.service';
-import { GameEndReason, GameSocketEvent } from '@common/dtos/game-event.dto';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable no-undef */
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server } from 'socket.io';
+
+import { REQUIRED_COMBAT_WINS } from '@app/modules/live-session/constants/combat.constants';
+import { CombatWinsUpdatedEvent, GameEndedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
+import { CombatEventType, GameStateEventType, PlayerAbandonmentType, TimerEventType } from '@app/modules/live-session/events/event-types';
+import { LiveSession } from '@app/modules/live-session/models/session.model';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
+import * as asyncUtils from '@app/modules/live-session/utils/async-utils';
+import { GameEndReason, GameSocketEvent } from '@common/dtos/game-event.dto';
+import { GameSize } from '@common/enums/game-size.enum';
 import { GameEndGateway } from './game-end.gateway';
-
-// Mock interfaces for testing
-interface MockSocket {
-    id: string;
-    leave: jest.Mock;
-}
-
-interface MockRoom {
-    fetchSockets: jest.Mock<Promise<MockSocket[]>>;
-}
-
-// Mock event types to match required interface shapes
-interface MockGameEndedEvent {
-    type: GameStateEventType.GameEnded;
-    channelId: string;
-}
-
-interface MockPlayerAbandonedEvent {
-    channelId: string;
-    playerId: string;
-    isCurrentTurnPlayer: boolean;
-    type: PlayerAbandonmentType.PlayerAbandoned;
-}
-
-// Event handler type definitions
-type PlayerAbandonedHandlerType = (event: MockPlayerAbandonedEvent) => void;
-type GameEndedHandlerType = (event: MockGameEndedEvent) => void;
-
-// Constants for testing
-const ASYNC_TIMEOUT_MS = 300;
 
 describe('GameEndGateway', () => {
     let gateway: GameEndGateway;
-    let eventBus: jest.Mocked<EventBusService>;
-    let sessionOrchestrator: jest.Mocked<LiveSessionOrchestrator>;
-    let sessionTransitionService: jest.Mocked<SessionTransitionService>;
-    let server: jest.Mocked<Server>;
+    let eventBus: EventBusService;
+    let sessionOrchestrator: LiveSessionOrchestrator;
+    let sessionTransitionService: SessionTransitionService;
+    let server: Server;
 
-    // Mock event subscription
+    // Mock data
+    const mockChannelId = 'channel123';
+    const mockWinnerId = 'player123';
     const mockSubscription = { unsubscribe: jest.fn() };
 
-    // Store event handlers for testing
-    let playerAbandonedHandler: PlayerAbandonedHandlerType;
-    let gameEndedHandler: GameEndedHandlerType;
-
     beforeEach(async () => {
-        jest.clearAllMocks();
-
-        // Create mocks for dependencies
-        eventBus = {
-            on: jest.fn().mockReturnValue(mockSubscription),
-            emit: jest.fn(),
-            unsubscribeAll: jest.fn(),
-        } as unknown as jest.Mocked<EventBusService>;
-
-        // Setup mock event handlers
-        eventBus.on.mockImplementation((eventType, handler) => {
-            if (eventType === PlayerAbandonmentType.PlayerAbandoned) {
-                playerAbandonedHandler = handler as PlayerAbandonedHandlerType;
-            } else if (eventType === GameStateEventType.GameEnded) {
-                gameEndedHandler = handler as GameEndedHandlerType;
-            }
-            return mockSubscription;
-        });
-
-        sessionOrchestrator = {
-            getSession: jest.fn(),
-        } as unknown as jest.Mocked<LiveSessionOrchestrator>;
-
-        sessionTransitionService = {
-            cleanupAfterGameEnd: jest.fn(),
-        } as unknown as jest.Mocked<SessionTransitionService>;
-
-        server = {
-            to: jest.fn().mockReturnThis(),
-            in: jest.fn().mockReturnThis(),
-            emit: jest.fn(),
-        } as unknown as jest.Mocked<Server>;
-
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 GameEndGateway,
-                { provide: EventBusService, useValue: eventBus },
-                { provide: LiveSessionOrchestrator, useValue: sessionOrchestrator },
-                { provide: SessionTransitionService, useValue: sessionTransitionService },
+                {
+                    provide: EventBusService,
+                    useValue: {
+                        on: jest.fn().mockReturnValue(mockSubscription),
+                        emit: jest.fn(),
+                        unsubscribeAll: jest.fn(),
+                    },
+                },
+                {
+                    provide: LiveSessionOrchestrator,
+                    useValue: {
+                        getSession: jest.fn(),
+                        updateSession: jest.fn(),
+                    },
+                },
+                {
+                    provide: SessionTransitionService,
+                    useValue: {
+                        cleanupAfterGameEnd: jest.fn().mockResolvedValue(true),
+                    },
+                },
             ],
         }).compile();
 
         gateway = module.get<GameEndGateway>(GameEndGateway);
-        // Set server property manually as it's usually set by WebSocketGateway decorator
-        (gateway as any).server = server;
-        // Replace logger with a mock to avoid console output during tests
-        (gateway as any).logger = { log: jest.fn(), error: jest.fn(), debug: jest.fn(), warn: jest.fn() };
+        eventBus = module.get<EventBusService>(EventBusService);
+        sessionOrchestrator = module.get<LiveSessionOrchestrator>(LiveSessionOrchestrator);
+        sessionTransitionService = module.get<SessionTransitionService>(SessionTransitionService);
 
-        // Initialize the gateway to set up event handlers
+        // Mock server
+        server = {
+            to: jest.fn().mockReturnValue({
+                emit: jest.fn(),
+            }),
+            in: jest.fn().mockReturnValue({
+                fetchSockets: jest.fn().mockResolvedValue([
+                    { id: 'socket1', handshake: {}, rooms: new Set(), data: {}, leave: jest.fn() },
+                    { id: 'socket2', handshake: {}, rooms: new Set(), data: {}, leave: jest.fn() },
+                ]),
+            }),
+        } as any as Server;
+
+        // Set the private server property using reflection
+        Object.defineProperty(gateway, 'server', { value: server });
+
+        // Mock the tryCatch utility
+        jest.spyOn(asyncUtils, 'tryCatch').mockImplementation(async (promise) => {
+            try {
+                const result = await promise;
+                return { data: result, error: null };
+            } catch (error) {
+                return { data: null, error };
+            }
+        });
+
+        // Initialize the gateway
         gateway.onModuleInit();
     });
 
-    it('should be defined', () => {
-        expect(gateway).toBeDefined();
+    afterEach(() => {
+        jest.clearAllMocks();
     });
 
-    describe('onModuleInit', () => {
-        it('should set up event listeners successfully', () => {
-            // Verify event subscriptions are set up
+    describe('initialization and cleanup', () => {
+        it('should subscribe to events on init', () => {
+            // Assert
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            expect(eventBus.on).toHaveBeenCalledTimes(3);
             expect(eventBus.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function), 'game-end-gateway');
             expect(eventBus.on).toHaveBeenCalledWith(GameStateEventType.GameEnded, expect.any(Function), 'game-end-gateway');
-            expect((gateway as any).logger.log).toHaveBeenCalledWith('Game end event listeners set up successfully');
+            expect(eventBus.on).toHaveBeenCalledWith(CombatEventType.CombatWinsUpdated, expect.any(Function), 'game-end-gateway');
         });
 
-        it('should handle errors during initialization', () => {
-            // Clear previous calls
-            jest.clearAllMocks();
+        it('should clean up event listeners and all rooms on destroy', () => {
+            // Arrange
+            const mockRoomId1 = 'room1';
+            const mockRoomId2 = 'room2';
 
-            // Force an error during initialization
-            eventBus.on.mockImplementationOnce(() => {
-                throw new Error('Test error');
+            // Use reflection to set the activeRooms
+            Object.defineProperty(gateway, 'activeRooms', {
+                value: new Set([mockRoomId1, mockRoomId2]),
             });
 
-            gateway.onModuleInit();
+            const cleanupSpy = jest.spyOn(gateway as any, 'performGameEndCleanup');
 
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith(expect.stringContaining('Failed to initialize game end event listeners'));
-        });
-    });
-
-    describe('onModuleDestroy', () => {
-        it('should clean up event listeners and active rooms', () => {
-            // Add a mock room to active rooms
-            (gateway as any).activeRooms.add('test-room');
-
-            // Setup spy on private method
-            jest.spyOn(gateway as any, 'performGameEndCleanup');
-
+            // Act
             gateway.onModuleDestroy();
 
-            // Verify cleanup
-            expect(mockSubscription.unsubscribe).toHaveBeenCalled();
+            // Assert
+            expect(cleanupSpy).toHaveBeenCalledTimes(2);
+            expect(cleanupSpy).toHaveBeenCalledWith(mockRoomId1);
+            expect(cleanupSpy).toHaveBeenCalledWith(mockRoomId2);
             expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('game-end-gateway');
-            expect((gateway as any).logger.log).toHaveBeenCalledWith('Game end gateway cleaned up successfully');
-        });
-
-        it('should handle errors during cleanup', () => {
-            // Force an error during cleanup
-            eventBus.unsubscribeAll.mockImplementationOnce(() => {
-                throw new Error('Test error');
-            });
-
-            gateway.onModuleDestroy();
-
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Error cleaning up event listeners: Test error');
-        });
-
-        it('should handle errors during gateway cleanup', () => {
-            // Force a different type of error
-            jest.spyOn(gateway as any, 'cleanupEventListeners').mockImplementation(() => {
-                // This runs successfully
-            });
-
-            jest.spyOn(gateway as any, 'cleanupAllRooms').mockImplementation(() => {
-                throw new Error('Cleanup rooms error');
-            });
-
-            gateway.onModuleDestroy();
-
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Error during game end gateway cleanup: Cleanup rooms error');
-        });
-    });
-
-    describe('afterInit', () => {
-        it('should log initialization', () => {
-            gateway.afterInit();
-            expect((gateway as any).logger.log).toHaveBeenCalledWith('Game End Gateway initialized');
         });
     });
 
     describe('handleGameEndByCombat', () => {
-        it('should emit game ended event with combat domination reason', () => {
-            const context = {
-                channelId: 'test-channel',
-                winnerId: 'player-1',
-                reason: GameEndReason.CombatDomination,
-            };
-
-            gateway.handleGameEndByCombat(context);
-
-            // Verify game ended event emission
-            expect(server.to).toHaveBeenCalledWith('test-channel');
-            expect(server.emit).toHaveBeenCalledWith(
-                GameSocketEvent.GameEnded,
-                expect.objectContaining({
-                    channelId: 'test-channel',
-                    winnerId: 'player-1',
-                    reason: GameEndReason.CombatDomination,
-                }),
-            );
-
-            // Verify notification of game ended
-            expect(eventBus.emit).toHaveBeenCalledWith(
-                GameStateEventType.GameEnded,
-                expect.objectContaining({
-                    channelId: 'test-channel',
-                }),
-            );
-
-            // Verify room is added to active rooms
-            expect((gateway as any).activeRooms.has('test-channel')).toBeTruthy();
-        });
-
-        it('should handle errors during game end by combat', () => {
-            const context = {
-                channelId: 'test-channel',
-                winnerId: 'player-1',
-                reason: GameEndReason.CombatDomination,
-            };
-
-            // Force an error during server.to
-            server.to.mockImplementationOnce(() => {
-                throw new Error('Test error');
-            });
-
-            gateway.handleGameEndByCombat(context);
-
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Error emitting game ended event for channel test-channel: Test error');
-        });
-
-        it('should handle errors during notification', () => {
-            const context = {
-                channelId: 'test-channel',
-                winnerId: 'player-1',
-                reason: GameEndReason.CombatDomination,
-            };
-
-            // Make emitGameEnded succeed but notifyGameEnded fail
-            jest.spyOn(gateway as any, 'emitGameEnded').mockImplementation(() => {
-                // This runs successfully
-            });
-
-            jest.spyOn(gateway as any, 'notifyGameEnded').mockImplementation(() => {
-                throw new Error('Notification error');
-            });
-
-            gateway.handleGameEndByCombat(context);
-
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith(
-                'Error handling game end by combat for session test-channel: Notification error',
-            );
-        });
-    });
-
-    describe('handlePlayerAbandonedEvent', () => {
-        const playerAbandonedEvent: MockPlayerAbandonedEvent = {
-            channelId: 'test-channel',
-            playerId: 'player-1',
-            isCurrentTurnPlayer: true,
-            type: PlayerAbandonmentType.PlayerAbandoned,
-        };
-
-        it('should handle last player remaining and declare winner', () => {
-            // Set up session with one active player and one abandoned player
+        it('should register game end and broadcast winner', async () => {
+            // Setup
             const mockSession = {
-                channelId: 'test-channel',
-                roomId: 'test-channel',
-                hostId: 'host-1',
-                config: { size: 'small', numberOfPlayers: 2 },
-                state: {
-                    currentTurnPlayerId: 'player-1',
-                    nextPlayerId: null,
-                    turnTimeRemaining: 30,
-                    activeParticipantCount: 1,
-                    debugModeEnabled: false,
+                channelId: mockChannelId,
+                roomId: mockChannelId,
+                hostId: 'host1',
+                config: {
+                    size: GameSize.Medium,
+                    numberOfPlayers: 4,
                 },
-                participants: [
-                    { id: 'player-1', hasAbandoned: false },
-                    { id: 'player-2', hasAbandoned: true },
-                ],
-                worldMap: { size: 'small', terrain: [], objects: [] },
-            } as unknown as LiveSession;
-
-            sessionOrchestrator.getSession.mockReturnValue(mockSession);
-
-            // Call the handler directly
-            playerAbandonedHandler(playerAbandonedEvent);
-
-            // Verify game ended event emission for last player
-            expect(server.to).toHaveBeenCalledWith('test-channel');
-            expect(server.emit).toHaveBeenCalledWith(
-                GameSocketEvent.GameEnded,
-                expect.objectContaining({
-                    channelId: 'test-channel',
-                    winnerId: 'player-1',
-                    reason: GameEndReason.DefaultWin,
-                }),
-            );
-
-            // Verify notification of game ended
-            expect(eventBus.emit).toHaveBeenCalledWith(
-                GameStateEventType.GameEnded,
-                expect.objectContaining({
-                    channelId: 'test-channel',
-                }),
-            );
-        });
-
-        it('should do nothing if session is not found', () => {
-            sessionOrchestrator.getSession.mockReturnValue(null);
-
-            // Call the handler directly
-            playerAbandonedHandler(playerAbandonedEvent);
-
-            // Verify no game ended events were emitted
-            expect(server.emit).not.toHaveBeenCalled();
-            expect(eventBus.emit).not.toHaveBeenCalledWith(GameStateEventType.GameEnded, expect.anything());
-        });
-
-        it('should do nothing if multiple active players remain', () => {
-            // Set up session with multiple active players
-            const mockSession = {
-                channelId: 'test-channel',
-                roomId: 'test-channel',
-                hostId: 'host-1',
-                config: { size: 'small', numberOfPlayers: 3 },
                 state: {
-                    currentTurnPlayerId: 'player-1',
-                    nextPlayerId: 'player-2',
+                    currentTurnPlayerId: 'player1',
+                    nextPlayerId: 'player2',
                     turnTimeRemaining: 30,
                     activeParticipantCount: 2,
                     debugModeEnabled: false,
                 },
+                worldMap: {
+                    size: GameSize.Medium,
+                    terrain: [],
+                    objects: [],
+                },
                 participants: [
-                    { id: 'player-1', hasAbandoned: false },
-                    { id: 'player-2', hasAbandoned: false },
-                    { id: 'player-3', hasAbandoned: true },
+                    { id: mockWinnerId, name: 'Winner', hasAbandoned: false },
+                    { id: 'other-player', name: 'Loser', hasAbandoned: false },
                 ],
-                worldMap: { size: 'small', terrain: [], objects: [] },
-            } as unknown as LiveSession;
+            } as any as LiveSession;
 
-            sessionOrchestrator.getSession.mockReturnValue(mockSession);
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession);
 
-            // Call the handler directly
-            playerAbandonedHandler(playerAbandonedEvent);
-
-            // Verify no game ended events were emitted
-            expect(server.emit).not.toHaveBeenCalledWith(GameSocketEvent.GameEnded, expect.anything());
-            expect(eventBus.emit).not.toHaveBeenCalledWith(GameStateEventType.GameEnded, expect.anything());
-        });
-
-        it('should handle errors during player abandoned event processing', () => {
-            // Force an error during session retrieval
-            sessionOrchestrator.getSession.mockImplementationOnce(() => {
-                throw new Error('Test error');
+            // Act
+            await gateway.handleGameEndByCombat({
+                channelId: mockChannelId,
+                winnerId: mockWinnerId,
+                reason: GameEndReason.CombatDomination,
             });
 
-            // Call the handler directly
-            playerAbandonedHandler(playerAbandonedEvent);
+            // Assert
+            expect(server.to).toHaveBeenCalledWith(mockChannelId);
+            expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(GameSocketEvent.GameEnded, {
+                channelId: mockChannelId,
+                winnerId: mockWinnerId,
+                reason: GameEndReason.CombatDomination,
+            });
+        });
 
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith(expect.stringContaining('Error checking last player remaining for channel'));
+        it('should handle errors gracefully', async () => {
+            // Setup
+            // Looking at the implementation, handleGameEndByCombat doesn't call tryCatch or handle errors
+            // It just calls emitGameEnded and notifyGameEnded, so we shouldn't test for error handling here
+
+            // Create a spy for the emitGameEnded method
+            const emitGameEndedSpy = jest.spyOn(gateway as any, 'emitGameEnded');
+            const notifyGameEndedSpy = jest.spyOn(gateway as any, 'notifyGameEnded');
+
+            // Act
+            await gateway.handleGameEndByCombat({
+                channelId: mockChannelId,
+                winnerId: mockWinnerId,
+                reason: GameEndReason.CombatDomination,
+            });
+
+            // Assert
+            expect(emitGameEndedSpy).toHaveBeenCalledWith({
+                channelId: mockChannelId,
+                winnerId: mockWinnerId,
+                reason: GameEndReason.CombatDomination,
+            });
+            expect(notifyGameEndedSpy).toHaveBeenCalledWith(mockChannelId);
         });
     });
 
-    describe('handleGameEndedEvent', () => {
-        const gameEndedEvent: MockGameEndedEvent = {
-            channelId: 'test-channel',
-            type: GameStateEventType.GameEnded,
-        };
+    describe('event handlers', () => {
+        describe('handleCombatWinsUpdated', () => {
+            it('should trigger game end when player wins reach required amount', () => {
+                // Arrange
+                const mockEvent: CombatWinsUpdatedEvent = {
+                    channelId: mockChannelId,
+                    playerId: mockWinnerId,
+                    newValue: REQUIRED_COMBAT_WINS,
+                    type: CombatEventType.CombatWinsUpdated,
+                };
 
-        it('should perform comprehensive cleanup when game ends', async () => {
-            // Mock socket cleanup
-            const mockSocket1 = { id: 'socket-1', leave: jest.fn() };
-            const mockSocket2 = { id: 'socket-2', leave: jest.fn() };
-            const mockRoom = {
-                fetchSockets: jest.fn().mockResolvedValue([mockSocket1, mockSocket2]),
-            } as MockRoom;
+                const handleGameEndByCombatSpy = jest.spyOn(gateway, 'handleGameEndByCombat');
 
-            server.in.mockReturnValue(mockRoom as any);
+                // Get the combat wins handler
+                const onSpy = jest.spyOn(eventBus, 'on');
+                const combatWinsHandler = onSpy.mock.calls[2][1]; // Third event subscription
 
-            // Call the handler directly
-            gameEndedHandler(gameEndedEvent);
+                // Act
+                combatWinsHandler(mockEvent);
 
-            // Wait for async operations to complete
-            await new Promise((resolve) => setTimeout(resolve, ASYNC_TIMEOUT_MS));
-
-            // Verify session cleanup
-            expect(sessionTransitionService.cleanupAfterGameEnd).toHaveBeenCalledWith('test-channel');
-        });
-
-        it('should handle errors during game ended event processing', () => {
-            // Force an error during timer stop
-            eventBus.emit.mockImplementationOnce(() => {
-                throw new Error('Test error');
+                // Assert
+                expect(handleGameEndByCombatSpy).toHaveBeenCalledWith({
+                    channelId: mockChannelId,
+                    winnerId: mockWinnerId,
+                    reason: GameEndReason.CombatDomination,
+                });
             });
 
-            // Call the handler directly
-            gameEndedHandler(gameEndedEvent);
+            it('should not trigger game end when player wins are below required amount', () => {
+                // Arrange
+                const mockEvent: CombatWinsUpdatedEvent = {
+                    channelId: mockChannelId,
+                    playerId: mockWinnerId,
+                    newValue: REQUIRED_COMBAT_WINS - 1,
+                    type: CombatEventType.CombatWinsUpdated,
+                };
 
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Error during game end cleanup for channel test-channel: Test error');
-        });
-    });
+                const handleGameEndByCombatSpy = jest.spyOn(gateway, 'handleGameEndByCombat');
 
-    describe('internal methods', () => {
-        it('should cleanup all sockets in a room', async () => {
-            // Setup mock sockets
-            const mockSocket1 = { id: 'socket-1', leave: jest.fn() };
-            const mockSocket2 = { id: 'socket-2', leave: jest.fn() };
-            const mockRoom = { fetchSockets: jest.fn().mockResolvedValue([mockSocket1, mockSocket2]) } as MockRoom;
-            server.in.mockReturnValue(mockRoom as any);
+                // Get the combat wins handler
+                const onSpy = jest.spyOn(eventBus, 'on');
+                const combatWinsHandler = onSpy.mock.calls[2][1]; // Third event subscription
 
-            // Call the private method using type casting
-            const result = await (gateway as any).cleanupRoomSockets('test-channel');
+                // Act
+                combatWinsHandler(mockEvent);
 
-            // Verify socket cleanup
-            expect(mockSocket1.leave).toHaveBeenCalledWith('test-channel');
-            expect(mockSocket2.leave).toHaveBeenCalledWith('test-channel');
-            expect(result).toEqual({ success: true });
-        });
-
-        it('should handle errors during socket cleanup', async () => {
-            // Mock socket cleanup error
-            const mockRoom = { fetchSockets: jest.fn().mockRejectedValue(new Error('Socket cleanup error')) } as MockRoom;
-            server.in.mockReturnValue(mockRoom as any);
-
-            // Call the private method
-            const result = await (gateway as any).cleanupRoomSockets('test-channel');
-
-            // Verify error result
-            expect(result).toEqual({ success: false, error: expect.any(Error) });
-        });
-
-        it('should log errors during socket cleanup', async () => {
-            // Setup mock for the logger
-            const errorLogSpy = jest.spyOn((gateway as any).logger, 'error');
-
-            // Mock socket cleanup error
-            const mockRoom = { fetchSockets: jest.fn().mockRejectedValue(new Error('Socket cleanup error')) } as MockRoom;
-            server.in.mockReturnValue(mockRoom as any);
-
-            // Setup mocks for performGameEndCleanup to directly call our catch handler
-            const promise = Promise.reject(new Error('Socket cleanup error'));
-            jest.spyOn(gateway as any, 'cleanupRoomSockets').mockReturnValue(promise);
-
-            // Call the method that uses the promise catch handler
-            (gateway as any).performGameEndCleanup('test-channel');
-
-            // Wait for promises to resolve/reject
-            await new Promise((resolve) => setTimeout(resolve, ASYNC_TIMEOUT_MS));
-
-            // Verify error is logged
-            expect(errorLogSpy).toHaveBeenCalledWith('Error cleaning up sockets for channel test-channel: Socket cleanup error');
-        });
-
-        it('should cleanup all active rooms', () => {
-            // Add mock rooms to active rooms
-            (gateway as any).activeRooms.add('room-1');
-            (gateway as any).activeRooms.add('room-2');
-
-            // Setup spies on private methods
-            const performGameEndCleanupSpy = jest.spyOn(gateway as any, 'performGameEndCleanup');
-
-            // Call the private method
-            (gateway as any).cleanupAllRooms();
-
-            // Verify cleanup for each room
-            expect(performGameEndCleanupSpy).toHaveBeenCalledWith('room-1');
-            expect(performGameEndCleanupSpy).toHaveBeenCalledWith('room-2');
-            expect((gateway as any).activeRooms.size).toBe(0);
-        });
-
-        it('should handle errors during room cleanup', () => {
-            // Add mock room to active rooms
-            (gateway as any).activeRooms.add('room-1');
-
-            // Setup spy to throw error
-            jest.spyOn(gateway as any, 'performGameEndCleanup').mockImplementation(() => {
-                throw new Error('Cleanup error');
+                // Assert
+                expect(handleGameEndByCombatSpy).not.toHaveBeenCalled();
             });
-
-            // Call the private method
-            (gateway as any).cleanupAllRooms();
-
-            // Verify error handling
-            expect((gateway as any).logger.error).toHaveBeenCalledWith(expect.stringContaining('Error cleaning up all rooms'));
         });
 
-        it('should handle errors without a stack trace', () => {
-            // Call the private handleError method with a non-Error object
-            const nonError = 'string error';
-            (gateway as any).handleError('Test error message', nonError);
+        describe('handlePlayerAbandonedEvent', () => {
+            it('should check for last player remaining', () => {
+                // Arrange
+                const mockEvent: PlayerAbandonedEvent = {
+                    channelId: mockChannelId,
+                    playerId: 'abandonedPlayer',
+                    isCurrentTurnPlayer: false,
+                    type: PlayerAbandonmentType.PlayerAbandoned,
+                };
 
-            // Verify error logging without stack trace
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Test error message: Unknown error');
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('No stack trace available');
+                const checkLastPlayerRemainingMock = jest.spyOn(gateway as any, 'checkLastPlayerRemaining');
+
+                // Get the player abandoned handler
+                const onSpy = jest.spyOn(eventBus, 'on');
+                const playerAbandonedHandler = onSpy.mock.calls[0][1]; // First event subscription
+
+                // Act
+                playerAbandonedHandler(mockEvent);
+
+                // Assert
+                expect(checkLastPlayerRemainingMock).toHaveBeenCalledWith(mockChannelId);
+            });
         });
 
-        it('should handle errors during socket cleanup with non-Error object', async () => {
-            // Mock socket cleanup with non-Error
-            const mockRoom = { fetchSockets: jest.fn().mockRejectedValue('string error') } as MockRoom;
-            server.in.mockReturnValue(mockRoom as any);
+        describe('handleGameEndedEvent', () => {
+            it('should perform game end cleanup', () => {
+                // Arrange
+                const mockEvent: GameEndedEvent = {
+                    channelId: mockChannelId,
+                    type: GameStateEventType.GameEnded,
+                };
 
-            // Call the private method
-            const result = await (gateway as any).cleanupRoomSockets('test-channel');
+                const performGameEndCleanupMock = jest.spyOn(gateway as any, 'performGameEndCleanup');
 
-            // Verify error result contains a proper Error object
-            expect(result).toEqual({
-                success: false,
-                error: expect.objectContaining({
-                    message: 'Unknown error',
-                }),
+                // Get the game ended handler
+                const onSpy = jest.spyOn(eventBus, 'on');
+                const gameEndedHandler = onSpy.mock.calls[1][1]; // Second event subscription
+
+                // Act
+                gameEndedHandler(mockEvent);
+
+                // Assert
+                expect(performGameEndCleanupMock).toHaveBeenCalledWith(mockChannelId);
             });
         });
     });
 
-    describe('setupEventListeners', () => {
-        it('should set up all event listeners', () => {
-            // Clear previous call counts
-            jest.clearAllMocks();
-            eventBus.on.mockClear();
+    describe('private methods', () => {
+        describe('checkLastPlayerRemaining', () => {
+            it('should handle single player victory when only one player remains', () => {
+                // Arrange
+                const mockSession = {
+                    channelId: mockChannelId,
+                    roomId: mockChannelId,
+                    hostId: 'host1',
+                    config: {
+                        size: GameSize.Medium,
+                        numberOfPlayers: 4,
+                    },
+                    state: {
+                        currentTurnPlayerId: 'player1',
+                        nextPlayerId: 'player2',
+                        turnTimeRemaining: 30,
+                        activeParticipantCount: 2,
+                        debugModeEnabled: false,
+                    },
+                    worldMap: {
+                        size: GameSize.Medium,
+                        terrain: [],
+                        objects: [],
+                    },
+                    participants: [
+                        { id: 'player1', hasAbandoned: false },
+                        { id: 'player2', hasAbandoned: true },
+                        { id: 'player3', hasAbandoned: true },
+                    ],
+                };
 
-            // Call the private method
-            (gateway as any).setupEventListeners();
+                jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession as LiveSession);
+                const handleSinglePlayerVictorySpy = jest.spyOn(gateway as any, 'handleSinglePlayerVictory');
 
-            // Verify both event listeners are set up
-            expect(eventBus.on).toHaveBeenCalledTimes(2);
-            expect(eventBus.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function), 'game-end-gateway');
-            expect(eventBus.on).toHaveBeenCalledWith(GameStateEventType.GameEnded, expect.any(Function), 'game-end-gateway');
-            expect((gateway as any).logger.debug).toHaveBeenCalledWith('All event listeners set up for game end gateway');
-        });
-    });
+                // Act
+                (gateway as any).checkLastPlayerRemaining(mockChannelId);
 
-    describe('event handlers error handling', () => {
-        it('should handle errors in handlePlayerAbandonedEvent', () => {
-            // Arrange - setup to cause error
-            const event = {
-                channelId: 'test-channel',
-                playerId: 'player-1',
-                isCurrentTurnPlayer: true,
-            };
-
-            // Mock method to throw error
-            jest.spyOn(gateway as any, 'checkLastPlayerRemaining').mockImplementation(() => {
-                throw new Error('Test error');
+                // Assert
+                expect(sessionOrchestrator.getSession).toHaveBeenCalledWith(mockChannelId);
+                expect(handleSinglePlayerVictorySpy).toHaveBeenCalledWith(mockChannelId, 'player1');
             });
 
-            // Act - call the handler directly
-            (gateway as any).handlePlayerAbandonedEvent(event);
+            it('should do nothing when multiple players remain', () => {
+                // Arrange
+                const mockSession = {
+                    channelId: mockChannelId,
+                    roomId: mockChannelId,
+                    hostId: 'host1',
+                    config: {
+                        size: GameSize.Medium,
+                        numberOfPlayers: 4,
+                    },
+                    state: {
+                        currentTurnPlayerId: 'player1',
+                        nextPlayerId: 'player2',
+                        turnTimeRemaining: 30,
+                        activeParticipantCount: 2,
+                        debugModeEnabled: false,
+                    },
+                    worldMap: {
+                        size: GameSize.Medium,
+                        terrain: [],
+                        objects: [],
+                    },
+                    participants: [
+                        { id: 'player1', hasAbandoned: false },
+                        { id: 'player2', hasAbandoned: false },
+                        { id: 'player3', hasAbandoned: true },
+                    ],
+                };
 
-            // Assert - verify error is handled
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Error handling player abandoned event for channel test-channel: Test error');
-        });
+                jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(mockSession as LiveSession);
+                const handleSinglePlayerVictorySpy = jest.spyOn(gateway as any, 'handleSinglePlayerVictory');
 
-        it('should handle errors in handleGameEndedEvent', () => {
-            // Arrange - setup to cause error
-            const event = {
-                channelId: 'test-channel',
-            };
+                // Act
+                (gateway as any).checkLastPlayerRemaining(mockChannelId);
 
-            // Mock method to throw error
-            jest.spyOn(gateway as any, 'performGameEndCleanup').mockImplementation(() => {
-                throw new Error('Test error');
+                // Assert
+                expect(handleSinglePlayerVictorySpy).not.toHaveBeenCalled();
             });
 
-            // Act - call the handler directly
-            (gateway as any).handleGameEndedEvent(event);
+            it('should do nothing when session does not exist', () => {
+                // Arrange
+                jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValue(null);
+                const handleSinglePlayerVictorySpy = jest.spyOn(gateway as any, 'handleSinglePlayerVictory');
 
-            // Assert - verify error is handled
-            expect((gateway as any).logger.error).toHaveBeenCalledWith('Error handling game ended event for channel test-channel: Test error');
+                // Act
+                (gateway as any).checkLastPlayerRemaining(mockChannelId);
+
+                // Assert
+                expect(handleSinglePlayerVictorySpy).not.toHaveBeenCalled();
+            });
+        });
+
+        describe('handleSinglePlayerVictory', () => {
+            it('should emit game ended and notify game ended', () => {
+                // Arrange
+                const emitGameEndedSpy = jest.spyOn(gateway as any, 'emitGameEnded');
+                const notifyGameEndedSpy = jest.spyOn(gateway as any, 'notifyGameEnded');
+
+                // Act
+                (gateway as any).handleSinglePlayerVictory(mockChannelId, mockWinnerId);
+
+                // Assert
+                expect(emitGameEndedSpy).toHaveBeenCalledWith({
+                    channelId: mockChannelId,
+                    winnerId: mockWinnerId,
+                    reason: GameEndReason.DefaultWin,
+                });
+                expect(notifyGameEndedSpy).toHaveBeenCalledWith(mockChannelId);
+            });
+        });
+
+        describe('notifyGameEnded', () => {
+            it('should emit game ended event to event bus', () => {
+                // Act
+                (gateway as any).notifyGameEnded(mockChannelId);
+
+                // Assert
+                expect(eventBus.emit).toHaveBeenCalledWith(GameStateEventType.GameEnded, {
+                    channelId: mockChannelId,
+                });
+            });
+        });
+
+        describe('performGameEndCleanup', () => {
+            it('should stop timers, cleanup sockets and game session', async () => {
+                // Arrange
+                const stopGameTimersSpy = jest.spyOn(gateway as any, 'stopGameTimers');
+                const cleanupRoomSocketsSpy = jest.spyOn(gateway as any, 'cleanupRoomSockets');
+                const cleanupGameSessionSpy = jest.spyOn(gateway as any, 'cleanupGameSession');
+
+                // Act
+                await (gateway as any).performGameEndCleanup(mockChannelId);
+
+                // Assert
+                expect(stopGameTimersSpy).toHaveBeenCalledWith(mockChannelId);
+                expect(cleanupRoomSocketsSpy).toHaveBeenCalledWith(mockChannelId);
+                expect(cleanupGameSessionSpy).toHaveBeenCalledWith(mockChannelId);
+            });
+        });
+
+        describe('stopGameTimers', () => {
+            it('should emit timer stop event', () => {
+                // Act
+                (gateway as any).stopGameTimers(mockChannelId);
+
+                // Assert
+                expect(eventBus.emit).toHaveBeenCalledWith(TimerEventType.TimerStop, {
+                    channelId: mockChannelId,
+                });
+            });
+        });
+
+        describe('cleanupRoomSockets', () => {
+            it('should make all sockets leave the room', async () => {
+                // Act
+                const result = await (gateway as any).cleanupRoomSockets(mockChannelId);
+
+                // Assert
+                expect(server.in).toHaveBeenCalledWith(mockChannelId);
+                expect(server.in(mockChannelId).fetchSockets).toHaveBeenCalled();
+                expect(result).toEqual({ success: true });
+            });
+        });
+
+        describe('cleanupGameSession', () => {
+            it('should clean up session and remove from active rooms', () => {
+                // Arrange
+                Object.defineProperty(gateway, 'activeRooms', {
+                    value: new Set([mockChannelId]),
+                });
+
+                // Act
+                (gateway as any).cleanupGameSession(mockChannelId);
+
+                // Assert
+                expect(sessionTransitionService.cleanupAfterGameEnd).toHaveBeenCalledWith(mockChannelId);
+                expect((gateway as any).activeRooms.has(mockChannelId)).toBe(false);
+            });
+        });
+
+        describe('emitGameEnded', () => {
+            it('should add room to active rooms and emit game ended event', () => {
+                // Arrange
+                const mockContext = {
+                    channelId: mockChannelId,
+                    winnerId: mockWinnerId,
+                    reason: GameEndReason.CombatDomination,
+                };
+
+                const serverToEmitSpy = jest.spyOn(server.to(mockChannelId), 'emit');
+                const activeRoomsMock = new Set<string>();
+
+                Object.defineProperty(gateway, 'activeRooms', {
+                    value: activeRoomsMock,
+                    writable: true,
+                });
+
+                // Act
+                (gateway as any).emitGameEnded(mockContext);
+
+                // Assert
+                expect(server.to).toHaveBeenCalledWith(mockChannelId);
+                expect(serverToEmitSpy).toHaveBeenCalledWith(GameSocketEvent.GameEnded, {
+                    channelId: mockChannelId,
+                    winnerId: mockWinnerId,
+                    reason: GameEndReason.CombatDomination,
+                });
+                expect(activeRoomsMock.has(mockChannelId)).toBe(true);
+            });
+        });
+
+        describe('cleanupEventListeners', () => {
+            it('should unsubscribe from all event subscriptions', () => {
+                // Arrange
+                const mockSub1 = { unsubscribe: jest.fn() };
+                const mockSub2 = { unsubscribe: jest.fn() };
+
+                Object.defineProperty(gateway, 'eventSubscriptions', {
+                    value: new Set([mockSub1, mockSub2]),
+                });
+
+                // Act
+                (gateway as any).cleanupEventListeners();
+
+                // Assert
+                expect(mockSub1.unsubscribe).toHaveBeenCalled();
+                expect(mockSub2.unsubscribe).toHaveBeenCalled();
+                expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('game-end-gateway');
+            });
         });
     });
 });

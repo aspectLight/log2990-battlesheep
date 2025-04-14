@@ -1,0 +1,122 @@
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$text-color: #333333;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+$accent-color: #4a90e2;
+$icon-color: #4caf50;
+$pause-color: #ff5252;
+
+// Timer States
+$timer-normal-bg: #3d3d3d;
+$timer-paused-bg: #4a4a4a;
+
+:host {
+    display: block;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+.timer-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $border-radius;
+    background-color: $panel-bg-color;
+    border: 1px solid $border-color;
+    padding: 0 $spacing-large;
+    height: 40px;
+    min-width: 120px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.timer-icon {
+    color: $accent-color;
+    margin-right: $spacing-medium;
+    font-size: 1.1rem;
+}
+
+.timer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+
+.timer-text {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: $title-color;
+    transition: all 0.3s ease;
+    letter-spacing: 1px;
+
+    &.paused {
+        color: $pause-color;
+        animation: pulse 1.5s infinite;
+    }
+}
+
+// Progress indicator at the bottom of the timer
+.timer-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    transition: width 1s linear;
+    border-radius: 0 0 0 $border-radius;
+
+    &.high {
+        background-color: $icon-color;
+    }
+
+    &.medium {
+        background-color: #ff9800;
+    }
+
+    &.low {
+        background-color: $pause-color;
+    }
+}
+
+.combat-message {
+    position: absolute;
+    width: 100%;
+    top: 40px;
+    left: 0;
+    color: $title-color;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    background-color: rgba($panel-bg-color, 0.95);
+    padding: $spacing-small;
+    border-radius: 0 0 $border-radius $border-radius;
+    border: 1px solid $border-color;
+    border-top: none;
+    z-index: 5;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+
+    &.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

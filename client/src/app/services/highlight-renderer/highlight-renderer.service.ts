@@ -1,6 +1,6 @@
 import { inject, Injectable, OnDestroy } from '@angular/core';
 import { HIDDEN_STYLE_VALUE, HIGHLIGHT_COLOR } from '@app/constants/canvas-core.constants';
-import { Position } from '@app/interfaces/game.interface';
+import { Position } from '@app/interfaces/core/coordinate.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { merge, Observable, Subject, Subscription } from 'rxjs';
@@ -22,14 +22,6 @@ export class HighlightRendererService implements OnDestroy {
         this.baseRenderer = new BaseRenderer(this.boardService);
     }
 
-    get canvas(): HTMLCanvasElement | null {
-        return this.baseRenderer.canvas;
-    }
-
-    get cellSize(): number {
-        return this.baseRenderer.cellSize;
-    }
-
     initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 0, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
@@ -49,54 +41,70 @@ export class HighlightRendererService implements OnDestroy {
     }
 
     async update(positions: Position[]): Promise<void> {
-        if (!this.boardService.isInitialized()) {
-            // Board not ready yet, silently return without error
+        if (!this.validateServiceState()) {
             return;
+        }
+
+        this.cancelOngoingOperation();
+
+        try {
+            this.processPositions(positions);
+            return this.executeUpdate();
+        } catch (error: unknown) {
+            return Promise.resolve();
+        }
+    }
+
+    private validateServiceState(): boolean {
+        if (!this.boardService.isInitialized()) {
+            return false;
         }
 
         try {
             this.baseRenderer.validateInitialization();
+            return true;
         } catch (error) {
-            // Canvas not fully initialized yet, silently return
-            return;
+            return false;
         }
+    }
+
+    private cancelOngoingOperation(): void {
         this.cancelOperation$.next();
+    }
 
-        try {
-            this.highlightedPositions.clear();
+    private processPositions(positions: Position[]): void {
+        this.highlightedPositions.clear();
 
-            positions.forEach((position) => {
-                try {
-                    this.baseRenderer.validatePosition(position);
-                    this.highlightedPositions.add(position);
-                } catch (error) {
-                    // Skip invalid positions without crashing
-                }
-            });
+        positions.forEach((position) => {
+            try {
+                this.baseRenderer.validatePosition(position);
+                this.highlightedPositions.add(position);
+            } catch (error) {
+                // Skip invalid positions without crashing
+            }
+        });
 
-            this.baseRenderer.clearCanvas();
+        this.baseRenderer.clearCanvas();
+    }
 
-            return new Promise<void>((resolve, reject) => {
-                if (this.operationSubscription) {
-                    this.operationSubscription.unsubscribe();
-                }
+    private async executeUpdate(): Promise<void> {
+        return new Promise<void>((resolve, reject) => {
+            if (this.operationSubscription) {
+                this.operationSubscription.unsubscribe();
+            }
 
-                this.operationSubscription = this.createUpdateObservable()
-                    .pipe(
-                        takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
-                        finalize(() => resolve()),
-                    )
-                    .subscribe({
-                        error: (err) => {
-                            const wrappedError = err instanceof Error ? err : new Error(JSON.stringify(err, null, 2));
-                            reject(wrappedError);
-                        },
-                    });
-            });
-        } catch (error: unknown) {
-            // Fail gracefully rather than crashing the application for visual elements
-            return Promise.resolve();
-        }
+            this.operationSubscription = this.createUpdateObservable()
+                .pipe(
+                    takeUntil(merge(this.cancelOperation$, this.baseRenderer.getDestroySubject())),
+                    finalize(() => resolve()),
+                )
+                .subscribe({
+                    error: (err) => {
+                        const wrappedError = err instanceof Error ? err : new Error(JSON.stringify(err, null, 2));
+                        reject(wrappedError);
+                    },
+                });
+        });
     }
 
     private createUpdateObservable(): Observable<void> {

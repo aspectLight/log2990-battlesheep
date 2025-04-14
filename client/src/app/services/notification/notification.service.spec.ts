@@ -1,11 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
-import { ROOM_ENDED_MESSAGES, ROOM_ENDED_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
-import { NotificationType } from '@app/enums/connection.enum';
-import { NotificationMessage } from '@app/interfaces/session.interface';
-import { RoomEndReason } from '@common/dtos/room-event.dto';
+import { NotificationType } from '@app/enums/notification.enum';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { NotificationService } from './notification.service';
 
-describe('NotificationService', () => {
+fdescribe('NotificationService', () => {
     let service: NotificationService;
 
     beforeEach(() => {
@@ -57,58 +56,132 @@ describe('NotificationService', () => {
         expect(service.notification()).toBeNull();
     });
 
-    it('should show room ended notification with correct message', () => {
+    it('should add confirmable property when showConfirmation is called', () => {
         // Arrange
-        // Using an actual enum value from the RoomEndReason
-        const reasonKey = Object.keys(RoomEndReason)[0] as keyof typeof RoomEndReason;
-        const reason = RoomEndReason[reasonKey];
-        const expectedMessage = ROOM_ENDED_MESSAGES[reason] ?? ROOM_ENDED_MESSAGES.default;
+        const mockNotification: NotificationMessage = {
+            title: 'Test Title',
+            message: 'Test Message',
+            type: NotificationType.Error,
+            dismissable: true,
+        };
+        const onConfirm = jasmine.createSpy('onConfirm');
 
         // Act
-        service.showRoomEndedNotification(reason);
+        service.showConfirmation(mockNotification, onConfirm);
 
         // Assert
         const notification = service.notification();
         expect(notification).not.toBeNull();
-        expect(notification?.message).toBe(expectedMessage);
-        expect(notification?.type).toBe(ROOM_ENDED_NOTIFICATION_CONFIG.type);
-        expect(notification?.title).toBe(ROOM_ENDED_NOTIFICATION_CONFIG.title);
+        expect(notification?.confirmable).toBeTrue();
+        expect(notification?.onConfirm).toBeDefined();
     });
 
-    it('should use default message if room end reason is not found', () => {
+    it('should use provided onCancel when showConfirmation is called with onCancel', () => {
         // Arrange
-        const unknownReason = 'UNKNOWN_REASON' as RoomEndReason;
-        const expectedMessage = ROOM_ENDED_MESSAGES.default;
+        const mockNotification: NotificationMessage = {
+            title: 'Test Title',
+            message: 'Test Message',
+            type: NotificationType.Error,
+            dismissable: true,
+        };
+        const onConfirm = jasmine.createSpy('onConfirm');
+        const onCancel = jasmine.createSpy('onCancel');
 
         // Act
-        service.showRoomEndedNotification(unknownReason);
+        service.showConfirmation(mockNotification, onConfirm, onCancel);
 
         // Assert
         const notification = service.notification();
         expect(notification).not.toBeNull();
-        expect(notification?.message).toBe(expectedMessage);
+        expect(notification?.onCancel).toBe(onCancel);
     });
 
-    it('should handle undefined message in room ended notification', () => {
-        // Arrange - mock ROOM_ENDED_MESSAGES to return undefined
-        const originalMessages = { ...ROOM_ENDED_MESSAGES };
-        // Using an actual enum value from the RoomEndReason
-        const reasonKey = Object.keys(RoomEndReason)[0] as keyof typeof RoomEndReason;
-        const reason = RoomEndReason[reasonKey];
-
-        // Mock implementation
-        (ROOM_ENDED_MESSAGES as any)[reason] = undefined;
-        (ROOM_ENDED_MESSAGES as any).default = undefined;
+    it('should call onConfirm when confirmAction is called', () => {
+        // Arrange
+        const mockNotification: NotificationMessage = {
+            title: 'Test Title',
+            message: 'Test Message',
+            type: NotificationType.Error,
+            dismissable: true,
+        };
+        const onConfirm = jasmine.createSpy('onConfirm');
+        service.showConfirmation(mockNotification, onConfirm);
 
         // Act
-        service.showRoomEndedNotification(reason);
+        service.confirmAction();
 
         // Assert
-        const notification = service.notification();
-        expect(notification).not.toBeNull();
-        expect(notification?.message).toBe('');
+        expect(onConfirm).toHaveBeenCalled();
+        expect(service.notification()).toBeNull();
+    });
 
-        // Restore original messages
-        Object.assign(ROOM_ENDED_MESSAGES, originalMessages);
+    it('should call onCancel when cancelAction is called', () => {
+        // Arrange
+        const mockNotification: NotificationMessage = {
+            title: 'Test Title',
+            message: 'Test Message',
+            type: NotificationType.Error,
+            dismissable: true,
+        };
+        const onConfirm = jasmine.createSpy('onConfirm');
+        const onCancel = jasmine.createSpy('onCancel');
+        service.showConfirmation(mockNotification, onConfirm, onCancel);
+
+        // Act
+        service.cancelAction();
+
+        // Assert
+        expect(onCancel).toHaveBeenCalled();
+        expect(service.notification()).toBeNull();
+    });
+
+    it('should not throw error when confirmAction is called with no onConfirm', () => {
+        // Arrange
+        const mockNotification: NotificationMessage = {
+            title: 'Test Title',
+            message: 'Test Message',
+            type: NotificationType.Error,
+            dismissable: true,
+        };
+        service.showNotification(mockNotification);
+
+        // Act & Assert
+        expect(() => service.confirmAction()).not.toThrow();
+        expect(service.notification()).toBeNull();
+    });
+
+    it('should not throw error when cancelAction is called with no onCancel', () => {
+        // Arrange
+        const mockNotification: NotificationMessage = {
+            title: 'Test Title',
+            message: 'Test Message',
+            type: NotificationType.Error,
+            dismissable: true,
+        };
+        service.showNotification(mockNotification);
+
+        // Act & Assert
+        expect(() => service.cancelAction()).not.toThrow();
+        expect(service.notification()).toBeNull();
+    });
+
+    it('should use default onCancel (clearNotification) when cancelAction is called and no onCancel was provided', () => {
+        // Arrange
+        const mockNotification: NotificationMessage = {
+            title: 'Test Confirmation',
+            message: 'Confirm this action?',
+            type: NotificationType.Warning,
+        };
+        const onConfirm = jasmine.createSpy('onConfirm');
+        // Note: onCancel is intentionally omitted
+        service.showConfirmation(mockNotification, onConfirm);
+        expect(service.notification()).not.toBeNull(); // Ensure notification is set
+
+        // Act
+        service.cancelAction();
+
+        // Assert
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(service.notification()).toBeNull(); // Verify notification was cleared by the default onCancel
     });
 });

@@ -58,15 +58,4 @@ export class LobbyErrorHandlerService {
         }
         return null;
     }
-
-    validateIsParticipant(): Observable<never> | null {
-        const currentId = this.lobbyState.currentPlayerId();
-        const players = this.lobbyState.players();
-        const isParticipant = players.some((p) => p.id === currentId);
-
-        if (!isParticipant) {
-            return this.handleError(RoomFailureReason.PlayerAlreadyInRoom);
-        }
-        return null;
-    }
 }

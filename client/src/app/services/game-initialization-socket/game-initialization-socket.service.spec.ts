@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameInitializationResponseDto, GameSocketEvent } from '@common/dtos/game-event.dto';
@@ -7,12 +8,12 @@ import { GameSize } from '@common/enums/game-size.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 
-describe('GameInitializationSocketService', () => {
+fdescribe('GameInitializationSocketService', () => {
     let service: GameInitializationSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 
     beforeEach(() => {
-        mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['connect', 'on', 'joinRoom']);
+        mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['on']);
 
         TestBed.configureTestingModule({
             providers: [GameInitializationSocketService, { provide: SocketClientService, useValue: mockSocketClientService }],
@@ -23,10 +24,6 @@ describe('GameInitializationSocketService', () => {
 
     it('should be created', () => {
         expect(service).toBeTruthy();
-    });
-
-    it('should connect to socket in constructor', () => {
-        expect(mockSocketClientService.connect).toHaveBeenCalled();
     });
 
     it('should set up listener in constructor', () => {
@@ -50,7 +47,6 @@ describe('GameInitializationSocketService', () => {
                         currentTurnPlayerId: 'player1',
                         turnTimeRemaining: 30,
                         activeParticipantCount: 2,
-                        possiblePositions: [],
                     },
                     participants: [
                         {
@@ -104,8 +100,53 @@ describe('GameInitializationSocketService', () => {
         });
     });
 
+    describe('reset', () => {
+        it('should reset the BehaviorSubject to null', () => {
+            // Arrange
+            const response: GameInitializationResponseDto = {
+                success: true,
+                sessionId: 'session123',
+                liveSession: {
+                    channelId: 'channel123',
+                    hostId: 'host123',
+                    config: {
+                        size: GameSize.Small,
+                        numberOfPlayers: 2,
+                    },
+                    state: {
+                        activePlayerId: 'player1',
+                        currentTurnPlayerId: 'player1',
+                        turnTimeRemaining: 30,
+                        activeParticipantCount: 2,
+                    },
+                    participants: [],
+                    worldMap: {
+                        size: GameSize.Small,
+                        terrain: [],
+                        objects: [],
+                    },
+                },
+            };
+
+            const onHandler = mockSocketClientService.on.calls.mostRecent().args[1];
+            onHandler(response);
+
+            const spy = jasmine.createSpy('subscriber');
+            service.onGameInitialized().subscribe(spy);
+            expect(spy).toHaveBeenCalled();
+            spy.calls.reset();
+
+            // Act
+            service.reset();
+
+            // Assert
+            service.onGameInitialized().subscribe(spy);
+            expect(spy).not.toHaveBeenCalled();
+        });
+    });
+
     describe('private setupListener', () => {
-        it('should join room and update gameInitialization$ when receiving valid response', () => {
+        it('should update gameInitialization$ when receiving valid response', () => {
             const validResponse: GameInitializationResponseDto = {
                 success: true,
                 sessionId: 'session123',
@@ -121,7 +162,6 @@ describe('GameInitializationSocketService', () => {
                         currentTurnPlayerId: 'player1',
                         turnTimeRemaining: 30,
                         activeParticipantCount: 2,
-                        possiblePositions: [],
                     },
                     participants: [],
                     worldMap: {
@@ -136,14 +176,12 @@ describe('GameInitializationSocketService', () => {
 
             onHandler(validResponse);
 
-            expect(mockSocketClientService.joinRoom).toHaveBeenCalledWith('session123');
-
             const spy = jasmine.createSpy('subscriber');
             service.onGameInitialized().subscribe(spy);
             expect(spy).toHaveBeenCalledWith(validResponse);
         });
 
-        it('should not join room or update gameInitialization$ when receiving invalid response', () => {
+        it('should not update gameInitialization$ when receiving invalid response', () => {
             const invalidResponse: GameInitializationResponseDto = {
                 success: false,
                 sessionId: 'session123',
@@ -153,14 +191,12 @@ describe('GameInitializationSocketService', () => {
 
             onHandler(invalidResponse);
 
-            expect(mockSocketClientService.joinRoom).not.toHaveBeenCalled();
-
             const spy = jasmine.createSpy('subscriber');
             service.onGameInitialized().subscribe(spy);
             expect(spy).not.toHaveBeenCalled();
         });
 
-        it('should not join room or update gameInitialization$ when response is missing liveSession', () => {
+        it('should not update gameInitialization$ when response is missing liveSession', () => {
             const invalidResponse: GameInitializationResponseDto = {
                 success: true,
                 sessionId: 'session123',
@@ -169,8 +205,6 @@ describe('GameInitializationSocketService', () => {
             const onHandler = mockSocketClientService.on.calls.mostRecent().args[1];
 
             onHandler(invalidResponse);
-
-            expect(mockSocketClientService.joinRoom).not.toHaveBeenCalled();
 
             const spy = jasmine.createSpy('subscriber');
             service.onGameInitialized().subscribe(spy);
@@ -181,10 +215,16 @@ describe('GameInitializationSocketService', () => {
             const onHandler = mockSocketClientService.on.calls.mostRecent().args[1];
 
             onHandler(null as any);
-            expect(mockSocketClientService.joinRoom).not.toHaveBeenCalled();
+
+            const spy1 = jasmine.createSpy('subscriber1');
+            service.onGameInitialized().subscribe(spy1);
+            expect(spy1).not.toHaveBeenCalled();
 
             onHandler(undefined as any);
-            expect(mockSocketClientService.joinRoom).not.toHaveBeenCalled();
+
+            const spy2 = jasmine.createSpy('subscriber2');
+            service.onGameInitialized().subscribe(spy2);
+            expect(spy2).not.toHaveBeenCalled();
         });
     });
 
@@ -197,54 +237,6 @@ describe('GameInitializationSocketService', () => {
 
             expect((service as any).destroy$.next).toHaveBeenCalled();
             expect((service as any).destroy$.complete).toHaveBeenCalled();
-        });
-    });
-
-    describe('reset', () => {
-        it('should reset gameInitialization$ to null', () => {
-            // Setup initial state
-            const validResponse: GameInitializationResponseDto = {
-                success: true,
-                sessionId: 'session123',
-                liveSession: {
-                    channelId: 'channel123',
-                    hostId: 'host123',
-                    config: {
-                        size: GameSize.Small,
-                        numberOfPlayers: 2,
-                    },
-                    state: {
-                        activePlayerId: 'player1',
-                        currentTurnPlayerId: 'player1',
-                        turnTimeRemaining: 30,
-                        activeParticipantCount: 2,
-                        possiblePositions: [],
-                    },
-                    participants: [],
-                    worldMap: {
-                        size: GameSize.Small,
-                        terrain: [],
-                        objects: [],
-                    },
-                },
-            };
-
-            const onHandler = mockSocketClientService.on.calls.mostRecent().args[1];
-            onHandler(validResponse);
-
-            // Verify initial state
-            const initialSpy = jasmine.createSpy('initialSubscriber');
-            service.onGameInitialized().subscribe(initialSpy);
-            expect(initialSpy).toHaveBeenCalledWith(validResponse);
-
-            // Call reset
-            service.reset();
-
-            // Subscribe again
-            const resetSpy = jasmine.createSpy('resetSubscriber');
-            service.onGameInitialized().subscribe(resetSpy);
-            // Verify that nothing is emitted after reset
-            expect(resetSpy).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,0 +1,316 @@
+@use 'sass:color';
+
+// Variables
+$primary-color: #4a90e2;
+$secondary-color: #e67e22;
+$text-color: #333;
+$light-bg: #ffffff;
+$border-color: #e0e0e0;
+$disabled-color: #cccccc;
+$shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+$border-radius: 8px;
+$transition: all 0.2s ease;
+
+// Attribute Colors
+$health-color: #e74c3c;
+$speed-color: #2ecc71;
+$attack-color: #e67e22;
+$defense-color: #3498db;
+
+// Container for both sections
+.attribute-sections-container {
+    display: flex;
+    gap: 0.4rem;
+
+    @media (max-width: 768px) {
+        flex-direction: column;
+    }
+}
+
+// Base Component
+.attribute-section {
+    margin-bottom: 0.4rem;
+    padding: 0.4rem;
+    background-color: white;
+    border-radius: $border-radius;
+    box-shadow: $shadow;
+    flex: 1;
+
+    &__title {
+        margin: 0 0 0.25rem 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: $text-color;
+        padding-bottom: 0.2rem;
+        border-bottom: 1px solid $border-color;
+    }
+}
+
+// Attribute Cards
+.attribute-cards {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.2rem;
+
+    @media (max-width: 768px) {
+        flex-direction: column;
+    }
+}
+
+.attribute-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.35rem;
+    border-radius: $border-radius;
+    background-color: white;
+    border: 1px solid $border-color;
+    transition: $transition;
+    cursor: pointer;
+    position: relative;
+    text-align: center;
+
+    // Reset button styles
+    font-family: inherit;
+    line-height: normal;
+    outline: none;
+
+    &:hover:not(&--disabled) {
+        border-color: #c0c0c0;
+    }
+
+    &:active:not(&--disabled) {
+        background-color: #f9f9f9;
+    }
+
+    &--selected {
+        &:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: $primary-color;
+            border-top-left-radius: $border-radius - 1px;
+            border-top-right-radius: $border-radius - 1px;
+        }
+
+        &.attribute-card--combat:before {
+            background-color: $secondary-color;
+        }
+    }
+
+    &--disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        background-color: #f5f5f5;
+    }
+
+    &__icon-container {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background-color: #f5f5f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.15rem;
+        transition: $transition;
+
+        &--health {
+            color: $health-color;
+        }
+
+        &--speed {
+            color: $speed-color;
+        }
+
+        &--attack {
+            color: $attack-color;
+        }
+
+        &--defense {
+            color: $defense-color;
+        }
+    }
+
+    &--selected &__icon-container {
+        &--health {
+            background-color: rgba($health-color, 0.1);
+        }
+
+        &--speed {
+            background-color: rgba($speed-color, 0.1);
+        }
+
+        &--attack {
+            background-color: rgba($attack-color, 0.1);
+        }
+
+        &--defense {
+            background-color: rgba($defense-color, 0.1);
+        }
+    }
+
+    &:hover:not(&--disabled) &__icon-container {
+        transform: scale(1.05);
+    }
+
+    &__icon {
+        font-size: 13px;
+    }
+
+    &__name {
+        font-weight: 600;
+        font-size: 0.65rem;
+        color: $text-color;
+        margin-bottom: 0.1rem;
+    }
+
+    &__value {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: $text-color;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1rem;
+        height: 1.2rem;
+    }
+
+    &__badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background-color: $primary-color;
+        color: white;
+        font-size: 0.55rem;
+        font-weight: 700;
+        border-bottom-left-radius: 6px;
+        padding: 0.1rem 0.25rem;
+
+        .attribute-card--combat & {
+            background-color: $secondary-color;
+        }
+    }
+
+    &__dice-container {
+        display: flex;
+        align-items: center;
+        margin-left: 0.1rem;
+    }
+
+    &__plus {
+        font-size: 0.65rem;
+        margin: 0 0.1rem;
+        color: rgba($text-color, 0.7);
+    }
+
+    // Tooltip styles
+    &__tooltip {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%) translateY(-100%);
+        width: 180px;
+        background-color: white;
+        border-radius: $border-radius;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        padding: 8px;
+        z-index: 100;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 0.3s,
+            visibility 0.3s,
+            transform 0.3s;
+        pointer-events: none;
+        text-align: left;
+        border: 1px solid $border-color;
+
+        // Arrow at bottom of tooltip
+        &:after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 8px solid white;
+            z-index: 1;
+        }
+
+        h4 {
+            margin: 0 0 4px 0;
+            font-size: 0.75rem;
+            color: $text-color;
+            font-weight: 600;
+            border-bottom: 1px solid rgba($border-color, 0.5);
+            padding-bottom: 4px;
+        }
+
+        p {
+            margin: 0 0 6px 0;
+            font-size: 0.65rem;
+            line-height: 1.25;
+            color: $text-color;
+            font-style: normal;
+            font-weight: normal;
+
+            &:last-child {
+                margin-bottom: 0;
+            }
+        }
+
+        &-bonus {
+            font-weight: 500;
+            color: $primary-color;
+
+            .attribute-card--combat & {
+                color: $secondary-color;
+            }
+        }
+    }
+
+    // Show tooltip on hover
+    &:hover &__tooltip {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    // Hide tooltip immediately when hover ends
+    &:not(:hover) &__tooltip {
+        transition-duration: 0.1s;
+    }
+
+    // Special positioning for the tooltip on small screens
+    @media (max-width: 768px) {
+        &__tooltip {
+            width: 160px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100%);
+
+            &:after {
+                left: 50%;
+            }
+        }
+
+        &:hover &__tooltip {
+            transform: translateX(-50%) translateY(-100%);
+        }
+    }
+}
+
+// Description
+.attribute-description {
+    text-align: center;
+    font-size: 0.6rem;
+    color: rgba($text-color, 0.7);
+    margin-top: 0.15rem;
+    font-style: italic;
+}

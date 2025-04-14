@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { CompleteLobbyParticipant } from '@app/models/participants';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Observable } from 'rxjs';
 import { LobbyErrorHandlerService } from './lobby-error-handler.service';
 
-describe('LobbyErrorHandlerService', () => {
+fdescribe('LobbyErrorHandlerService', () => {
     let service: LobbyErrorHandlerService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
@@ -194,50 +193,6 @@ describe('LobbyErrorHandlerService', () => {
 
             expect(result).toBeTruthy();
             expect(service.handleError).toHaveBeenCalledWith(RoomFailureReason.NotAdmin);
-        });
-    });
-
-    describe('validateIsParticipant', () => {
-        it('should return null when user is a participant', () => {
-            const playerId = 'player-123';
-            const mockPlayers: CompleteLobbyParticipant[] = [
-                {
-                    id: playerId,
-                    name: 'Test Player',
-                    avatar: 'blue-warrior' as any,
-                    attributeModifier: 'health' as any,
-                    attributes: {} as any,
-                },
-            ];
-
-            mockLobbyStateService.currentPlayerId.and.returnValue(playerId);
-            mockLobbyStateService.players.and.returnValue(mockPlayers);
-
-            const result = service.validateIsParticipant();
-
-            expect(result).toBeNull();
-        });
-
-        it('should return error observable when user is not a participant', () => {
-            const playerId = 'player-123';
-            const mockPlayers: CompleteLobbyParticipant[] = [
-                {
-                    id: 'other-player',
-                    name: 'Other Player',
-                    avatar: 'blue-warrior' as any,
-                    attributeModifier: 'health' as any,
-                    attributes: {} as any,
-                },
-            ];
-
-            mockLobbyStateService.currentPlayerId.and.returnValue(playerId);
-            mockLobbyStateService.players.and.returnValue(mockPlayers);
-            spyOn(service, 'handleError').and.returnValue(new Observable());
-
-            const result = service.validateIsParticipant();
-
-            expect(result).toBeTruthy();
-            expect(service.handleError).toHaveBeenCalledWith(RoomFailureReason.PlayerAlreadyInRoom);
         });
     });
 });

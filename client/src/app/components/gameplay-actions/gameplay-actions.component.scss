@@ -1,0 +1,307 @@
+@use 'sass:color';
+
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$text-color: #555555;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+$accent-color: #4a90e2;
+$icon-color: #4caf50;
+
+// State Colors
+$success-color: #4caf50;
+$warning-color: #ffc107;
+$info-color: #2196f3;
+$error-color: #f44336;
+$purple-color: #9c27b0;
+
+@keyframes subtleGlow {
+    0% {
+        box-shadow:
+            0 0 0 0 rgba($success-color, 0.3),
+            0 0 0 0 rgba($success-color, 0.1);
+    }
+    50% {
+        box-shadow:
+            0 0 15px 5px rgba($success-color, 0.2),
+            0 0 30px 10px rgba($success-color, 0.1);
+    }
+    100% {
+        box-shadow:
+            0 0 0 0 rgba($success-color, 0.3),
+            0 0 0 0 rgba($success-color, 0.1);
+    }
+}
+
+@keyframes borderFlow {
+    0% {
+        border-image: linear-gradient(45deg, $success-color, transparent) 1;
+    }
+    50% {
+        border-image: linear-gradient(45deg, transparent, $success-color) 1;
+    }
+    100% {
+        border-image: linear-gradient(45deg, $success-color, transparent) 1;
+    }
+}
+
+@keyframes highlightPulse {
+    0% {
+        background-color: rgba($success-color, 0.05);
+    }
+    50% {
+        background-color: rgba($success-color, 0.1);
+    }
+    100% {
+        background-color: rgba($success-color, 0.05);
+    }
+}
+
+.gameplay-actions-container {
+    width: 100%;
+    padding: $spacing-medium;
+    background-color: $panel-bg-color;
+    transition: all 0.3s ease;
+    border-radius: $border-radius;
+    border: 1px solid $border-color;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    margin-top: $spacing-medium;
+
+    &.your-turn {
+        animation: subtleGlow 3s infinite;
+        border-color: $success-color;
+
+        .actions-badge {
+            background-color: rgba($success-color, 0.2);
+            color: color.adjust($success-color, $lightness: -10%);
+            transform: scale(1.05);
+            transition: transform 0.3s ease;
+        }
+    }
+}
+
+.actions-group {
+    margin-bottom: 20px;
+
+    h3 {
+        margin-top: 0;
+        margin-bottom: 10px;
+        font-size: 16px;
+        color: #333;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 5px;
+    }
+}
+
+.actions-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.gameplay-actions {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 8px 0;
+    background-color: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    display: block;
+}
+
+.actions-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: $spacing-medium;
+    padding-bottom: $spacing-small;
+    border-bottom: 1px solid $border-color;
+}
+
+.status-badge {
+    display: flex;
+    align-items: center;
+    padding: $spacing-small $spacing-medium;
+    border-radius: $border-radius;
+    font-size: 0.8rem;
+    font-weight: 500;
+    gap: $spacing-small;
+
+    i.material-icons {
+        font-size: 1rem;
+    }
+}
+
+.actions-badge {
+    background-color: rgba($success-color, 0.1);
+    color: $success-color;
+}
+
+.no-actions-badge {
+    background-color: rgba($warning-color, 0.1);
+    color: color.adjust($warning-color, $lightness: -25%);
+}
+
+.not-your-turn-badge {
+    background-color: rgba($info-color, 0.1);
+    color: color.adjust($info-color, $lightness: -15%);
+}
+
+.player-moving-badge {
+    background-color: rgba($purple-color, 0.1);
+    color: color.adjust($purple-color, $lightness: -10%);
+}
+
+.actions-content {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-medium;
+
+    .action-groups-container {
+        display: flex;
+        gap: $spacing-large;
+        flex-wrap: wrap;
+    }
+}
+
+.status-message {
+    display: flex;
+    align-items: center;
+    gap: $spacing-medium;
+    padding: $spacing-medium;
+    border-radius: $border-radius;
+    margin-bottom: $spacing-small;
+
+    i.material-icons {
+        font-size: 1.1rem;
+    }
+
+    p {
+        margin: 0;
+        font-size: 0.9rem;
+    }
+}
+
+.actions-exhausted-message {
+    background-color: rgba($warning-color, 0.05);
+    border-left: 4px solid $warning-color;
+
+    i.material-icons {
+        color: color.adjust($warning-color, $lightness: -15%);
+    }
+
+    p {
+        color: color.adjust($warning-color, $lightness: -25%);
+    }
+}
+
+.not-your-turn-message {
+    background-color: rgba($info-color, 0.05);
+    border-left: 4px solid $info-color;
+
+    i.material-icons {
+        color: color.adjust($info-color, $lightness: -10%);
+    }
+
+    p {
+        color: color.adjust($info-color, $lightness: -20%);
+    }
+}
+
+.player-moving-message {
+    background-color: rgba($purple-color, 0.05);
+    border-left: 4px solid $purple-color;
+
+    i.material-icons {
+        color: color.adjust($purple-color, $lightness: -10%);
+    }
+
+    p {
+        color: color.adjust($purple-color, $lightness: -15%);
+    }
+}
+
+.no-actions-message {
+    background-color: rgba($text-color, 0.05);
+    border-left: 4px solid $text-color;
+
+    i.material-icons {
+        color: $text-color;
+    }
+
+    p {
+        color: $text-color;
+    }
+}
+
+.action-group {
+    margin-bottom: $spacing-medium;
+    flex: 1;
+    min-width: 0;
+
+    .group-title {
+        display: flex;
+        align-items: center;
+        gap: $spacing-small;
+        margin-bottom: $spacing-small;
+
+        i.material-icons {
+            font-size: 1.1rem;
+        }
+
+        h4 {
+            margin: 0;
+            font-size: 0.95rem;
+            color: $title-color;
+            font-weight: 500;
+        }
+    }
+}
+
+.attack-icon {
+    color: $error-color;
+}
+
+.door-icon {
+    color: $info-color;
+}
+
+.action-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: $spacing-small;
+}
+
+// Specific action button styles
+.attack-action {
+    border-left: 4px solid #ff5252;
+}
+
+.door-action {
+    border-left: 4px solid #4caf50;
+}
+
+.item-action {
+    border-left: 4px solid #2196f3;
+}
+
+.interact-action {
+    border-left: 4px solid #ff9800;
+}
+
+// Media queries for responsiveness
+@media (max-width: 768px) {
+    .gameplay-actions-container {
+        padding: $spacing-small;
+    }
+
+    .status-badge {
+        font-size: 0.75rem;
+    }
+}

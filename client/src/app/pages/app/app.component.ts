@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
+import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
 
 @Component({
     selector: 'app-root',

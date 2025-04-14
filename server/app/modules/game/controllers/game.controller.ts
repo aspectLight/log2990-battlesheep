@@ -22,20 +22,6 @@ import {
 import { ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { MongoError } from 'mongodb';
 
-/**
- * Controller responsible for managing game-related operations
- * Handles CRUD operations for games, visibility settings, and game displays
- *
- * Endpoints:
- * - GET    /games/displays - Get all games for display
- * - GET    /games/:id - Get a specific game
- * - POST   /games - Create a new game
- * - DELETE /games/:id - Delete a game
- * - PATCH  /games/:id - Update a game
- * - GET    /games/:id/visibility - Get game visibility
- * - PATCH  /games/:id/visibility - Toggle game visibility
- * - HEAD   /games/:id - Check if game exists
- */
 @ApiTags('Games')
 @Controller('games')
 export class GameController {
@@ -44,14 +30,6 @@ export class GameController {
         private readonly imageService: ImageService,
     ) {}
 
-    /**
-     * Retrieves a list of games formatted for display
-     * Filters games based on visibility settings
-     *
-     * @param visibility - Visibility filter ('public' or 'private')
-     * @returns Array of games with display-specific information
-     * @throws {NotFoundException} If no games are found matching the criteria
-     */
     @Get('displays')
     @ApiOperation(gameDocumentation.getGamesDisplay)
     @ApiHeader(gameDocumentation.getGamesDisplay.header)
@@ -60,13 +38,6 @@ export class GameController {
         return this.gameService.getGamesDisplay(visibility);
     }
 
-    /**
-     * Retrieves detailed information for a specific game
-     *
-     * @param id - Unique identifier of the game
-     * @returns Complete game information including map data
-     * @throws {NotFoundException} If the game is not found
-     */
     @Get(':id')
     @ApiOperation(gameDocumentation.getGame)
     @ApiResponse(gameDocumentation.getGame.responses.success)
@@ -79,13 +50,6 @@ export class GameController {
         return game;
     }
 
-    /**
-     * Creates a new game with provided data and map image
-     *
-     * @param createGameDto - Data for creating the new game
-     * @throws {ConflictException} If a game with the same name already exists
-     * @throws {BadRequestException} If the provided data is invalid
-     */
     @Post()
     @HttpCode(HttpStatus.CREATED)
     @ApiOperation(gameDocumentation.createGame)
@@ -109,13 +73,8 @@ export class GameController {
         }
     }
 
-    /**
-     * Deletes a specific game by ID
-     *
-     * @param id - Unique identifier of the game to delete
-     * @throws {NotFoundException} If the game is not found
-     */
     @Delete(':id')
+    @HttpCode(HttpStatus.OK)
     @ApiOperation(gameDocumentation.deleteGame)
     @ApiResponse(gameDocumentation.deleteGame.responses.success)
     @ApiResponse(gameDocumentation.deleteGame.responses.notFound)
@@ -126,15 +85,8 @@ export class GameController {
         }
     }
 
-    /**
-     * Updates a specific game's information
-     *
-     * @param id - Unique identifier of the game to update
-     * @param updateGameDto - Data for updating the game
-     * @throws {NotFoundException} If the game is not found
-     * @throws {BadRequestException} If the provided data is invalid
-     */
     @Patch(':id')
+    @HttpCode(HttpStatus.OK)
     @ApiOperation(gameDocumentation.updateGame)
     @ApiBody(gameDocumentation.updateGame.body)
     @ApiResponse(gameDocumentation.updateGame.responses.success)
@@ -144,13 +96,6 @@ export class GameController {
         await this.gameService.updateGame(id, updateGameDto);
     }
 
-    /**
-     * Retrieves the visibility settings for a specific game
-     *
-     * @param id - Unique identifier of the game
-     * @returns Current visibility settings
-     * @throws {NotFoundException} If the game is not found
-     */
     @Get(':id/visibility')
     @ApiOperation(gameDocumentation.getGameVisibility)
     @ApiResponse(gameDocumentation.getGameVisibility.responses.success)
@@ -159,15 +104,6 @@ export class GameController {
         return this.gameService.getGameVisibility(id);
     }
 
-    /**
-     * Toggles the visibility setting for a specific game
-     *
-     * @param id - Unique identifier of the game
-     * @param visibility - New visibility setting ('true' or 'false')
-     * @returns Updated visibility settings
-     * @throws {NotFoundException} If the game is not found
-     * @throws {ConflictException} If visibility cannot be updated
-     */
     @Patch(':id/visibility')
     @ApiOperation(gameDocumentation.toggleVisibility)
     @ApiResponse(gameDocumentation.toggleVisibility.responses.success)
@@ -178,13 +114,6 @@ export class GameController {
         return this.gameService.toggleVisibility(id, visibilityBoolean);
     }
 
-    /**
-     * Checks if a game exists without returning its data
-     * Useful for quick existence checks without data transfer
-     *
-     * @param id - Unique identifier of the game to check
-     * @throws {NotFoundException} If the game is not found
-     */
     @Head(':id')
     @HttpCode(HttpStatus.OK)
     @ApiOperation(gameDocumentation.checkIfGameExists)

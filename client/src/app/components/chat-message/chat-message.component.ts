@@ -1,0 +1,35 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, input } from '@angular/core';
+import { CHAT_ROOM_TIME_FORMAT_OPTIONS, CHAT_ROOM_TIME_LOCALE } from '@app/constants/chat.constants';
+import { isRegularMessage, isSystemMessage } from '@app/guards/chat.guard';
+import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
+import { MessageType } from '@app/types/chat.type';
+
+@Component({
+    selector: 'app-chat-message',
+    imports: [CommonModule],
+    templateUrl: './chat-message.component.html',
+    styleUrls: ['./chat-message.component.scss'],
+})
+export class ChatMessageComponent {
+    isCurrentUser = computed(() => {
+        const message = this.message();
+        if (!isRegularMessage(message)) return false;
+        return message.senderId === this.chatPlayerContext.getCurrentPlayerId();
+    });
+
+    senderName = computed(() => {
+        const message = this.message();
+        if (!isRegularMessage(message)) return '';
+        return this.chatPlayerContext.getPlayerName(message.senderId);
+    });
+
+    isSystemMessage = computed(() => isSystemMessage(this.message()));
+
+    message = input.required<MessageType>();
+    private readonly chatPlayerContext = inject(ChatPlayerContextService);
+
+    formattedTime(date: Date): string {
+        return date.toLocaleTimeString(CHAT_ROOM_TIME_LOCALE, CHAT_ROOM_TIME_FORMAT_OPTIONS);
+    }
+}

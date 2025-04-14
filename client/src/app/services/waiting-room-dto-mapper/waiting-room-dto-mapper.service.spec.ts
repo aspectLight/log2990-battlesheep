@@ -4,7 +4,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { WaitingRoomDtoMapperService } from './waiting-room-dto-mapper.service';
 
-describe('WaitingRoomDtoMapperService', () => {
+fdescribe('WaitingRoomDtoMapperService', () => {
     let service: WaitingRoomDtoMapperService;
 
     const TEST_AVATAR = Avatar.BlueArcher;

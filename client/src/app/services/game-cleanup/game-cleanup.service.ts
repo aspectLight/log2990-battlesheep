@@ -7,6 +7,7 @@ import { JoinSessionService } from '@app/services/join-session/join-session.serv
 import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
+
 @Injectable({
     providedIn: 'root',
 })
@@ -24,31 +25,18 @@ export class GameCleanupService {
         const socketId = this.socketClientService.getSocketId();
         const isSocketConnected = this.socketClientService.isSocketAlive();
 
-        this.resetGameServices();
-        this.resetConnectionServices();
-        this.handleSocketReconnection(isSocketConnected);
-        this.updatePlayerId(socketId);
-    }
-
-    private resetGameServices(): void {
         this.gameMetadataService.reset();
         this.lobbyFacadeService.cleanup();
         this.characterCreationService.cleanup();
         this.joinSessionService.clearErrorMessage();
-    }
 
-    private resetConnectionServices(): void {
         this.gameInitSocketService.reset();
         this.gameBoardService.reset();
-    }
 
-    private handleSocketReconnection(wasSocketConnected: boolean): void {
-        if (!this.socketClientService.isSocketAlive() && wasSocketConnected) {
+        if (!this.socketClientService.isSocketAlive() && isSocketConnected) {
             this.socketClientService.connect();
         }
-    }
 
-    private updatePlayerId(socketId: string | undefined): void {
         if (socketId) {
             this.lobbyStateService.updateCurrentPlayerId(socketId);
         }

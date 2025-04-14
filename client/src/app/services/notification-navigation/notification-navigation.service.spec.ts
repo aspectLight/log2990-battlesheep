@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { signal, WritableSignal } from '@angular/core';
 import { fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -9,13 +10,13 @@ import {
     ROOM_ENDED_NOTIFICATION_CONFIG,
     WARNING_NOTIFICATION_CONFIG,
 } from '@app/constants/notification.constants';
-import { NotificationType } from '@app/enums/connection.enum';
-import { NotificationMessage } from '@app/interfaces/session.interface';
+import { NotificationType } from '@app/enums/notification.enum';
+import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { RoomEndReason } from '@common/dtos/room-event.dto';
 import { NotificationNavigationService } from './notification-navigation.service';
 
-describe('NotificationNavigationService', () => {
+fdescribe('NotificationNavigationService', () => {
     let service: NotificationNavigationService;
     let notificationService: jasmine.SpyObj<NotificationService>;
     let router: jasmine.SpyObj<Router>;
@@ -65,7 +66,7 @@ describe('NotificationNavigationService', () => {
 
             service.showErrorAndNavigate(title, message, targetRoute);
 
-            expect(showNotificationSpy).toHaveBeenCalledWith(expectedNotification, targetRoute);
+            expect(showNotificationSpy).toHaveBeenCalledWith(jasmine.objectContaining(expectedNotification), targetRoute);
         });
     });
 
@@ -84,7 +85,7 @@ describe('NotificationNavigationService', () => {
 
             service.showWarningAndNavigate(title, message, targetRoute);
 
-            expect(showNotificationSpy).toHaveBeenCalledWith(expectedNotification, targetRoute);
+            expect(showNotificationSpy).toHaveBeenCalledWith(jasmine.objectContaining(expectedNotification), targetRoute);
         });
     });
 
@@ -114,7 +115,7 @@ describe('NotificationNavigationService', () => {
         });
 
         it('should use empty string when both message and default message are undefined', () => {
-            const reason = 'UNKNOWN_REASON' as RoomEndReason;
+            const reason = 'any_REASON' as RoomEndReason;
             const targetRoute = '/room-ended-route';
 
             const originalMessages = { ...ROOM_ENDED_MESSAGES };

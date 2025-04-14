@@ -1,5 +1,8 @@
 <div class="container">
-    <h1>Rejoindre une session de jeu</h1>
+    <div class="title-container">
+        <h1>Rejoindre une session</h1>
+        <p class="subtitle">Entrez le code à 4 chiffres pour rejoindre une partie en cours</p>
+    </div>
 
     @if (isConnecting()) {
     <div class="connecting-message">
@@ -42,15 +45,14 @@
         <div class="error-container" role="alert" aria-live="polite">
             @if (error$ | async; as error) {
             <p class="error">{{ error }}</p>
-            @if (isRoomFull()) {
-            <p class="error-hint">La partie a déjà atteint le nombre maximum de joueurs. Essayez une autre session ou revenez plus tard.</p>
-            } @if (isRoomLocked()) {
-            <p class="error-hint">L'hôte a verrouillé cette session pour empêcher de nouveaux joueurs de rejoindre.</p>
-            } }
+            }
         </div>
     </form>
 
     <div class="return-button-container">
-        <button type="button" class="return-button" (click)="onReturn()" aria-label="Retourner à la page principale"></button>
+        <button class="return-button" (click)="onReturn()">
+            <span class="material-icons">arrow_back</span>
+            Retour
+        </button>
     </div>
 </div>

@@ -4,6 +4,7 @@
     "plugins": ["@typescript-eslint"],
     "ignorePatterns": ["projects/**/*"],
     "extends": ["../.eslintrc.json"],
+    "rules": {},
     "globals": {
         "NodeJS": true,
         "Express": true,

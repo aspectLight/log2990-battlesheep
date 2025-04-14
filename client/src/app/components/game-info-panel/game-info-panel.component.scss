@@ -1,0 +1,162 @@
+// Variables
+$panel-bg-color: #ffffff;
+$border-color: #e0e0e0;
+$title-color: #333333;
+$label-color: #555555;
+$value-color: #222222;
+$border-radius: 8px;
+$spacing-small: 4px;
+$spacing-medium: 8px;
+$accent-color: #4a90e2;
+$icon-color: #4caf50;
+
+.info-panel {
+    background-color: $panel-bg-color;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    padding: $spacing-small $spacing-medium;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    box-sizing: border-box;
+
+    h2 {
+        color: $title-color;
+        margin: 0;
+        font-size: 0.9rem;
+        padding-right: $spacing-medium;
+        margin-right: $spacing-medium;
+        border-right: 1px solid $border-color;
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+        height: 100%;
+        font-weight: 600;
+
+        .material-icons {
+            margin-right: $spacing-small;
+            color: $accent-color;
+            font-size: 1rem;
+        }
+    }
+}
+
+.info-list {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: $spacing-medium * 2;
+    height: 100%;
+    flex-grow: 1;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    padding: 0 $spacing-medium;
+    border-radius: $border-radius;
+    height: 32px;
+    position: relative;
+    flex: 1;
+    justify-content: center;
+
+    &:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 20%;
+        height: 60%;
+        width: 1px;
+        background-color: $border-color;
+    }
+
+    &:hover {
+        background-color: rgba(74, 144, 226, 0.05);
+    }
+
+    .label {
+        color: $label-color;
+        font-weight: 500;
+        margin: 0;
+        padding: 0;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        font-size: 0.8rem;
+        margin-right: $spacing-medium;
+
+        .material-icons {
+            margin-right: $spacing-small;
+            color: $icon-color;
+            font-size: 1rem;
+        }
+    }
+
+    .value {
+        color: $value-color;
+        font-weight: 600;
+        margin: 0;
+        padding: 3px 8px;
+        white-space: nowrap;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+}
+
+.info-content {
+    color: $label-color;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    flex-grow: 1;
+    justify-content: center;
+
+    .material-icons {
+        font-size: 1rem;
+        color: #9e9e9e;
+        margin-right: $spacing-small;
+    }
+
+    p {
+        margin: 0;
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .info-panel {
+        flex-direction: column;
+        height: auto;
+        padding: $spacing-small;
+
+        h2 {
+            margin-right: 0;
+            padding-right: 0;
+            border-right: none;
+            margin-bottom: $spacing-small;
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    .info-list {
+        width: 100%;
+        justify-content: space-around;
+        gap: $spacing-small;
+    }
+
+    .info-item {
+        justify-content: center;
+        padding: $spacing-small;
+
+        &:not(:last-child)::after {
+            display: none;
+        }
+    }
+}

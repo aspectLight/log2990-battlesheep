@@ -1,427 +1,602 @@
-import { PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
-import { PlayerEventType } from '@app/modules/live-session/events/event-types';
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-import { PlayerSocketEvent } from '@common/dtos/player-event.dto';
-import { Attribute } from '@common/enums/attribute.enum';
-import { Logger } from '@nestjs/common';
+/* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server } from 'socket.io';
+
+import { CurrentPlayerChangedEvent, PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+import { GameTurnEventType, PlayerEventType } from '@app/modules/live-session/events/event-types';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
+import { PlayerSocketEvent } from '@common/dtos/player-event.dto';
+import { Attribute } from '@common/enums/attribute.enum';
 import { PlayerAttributeGateway } from './player-attribute.gateway';
 
 describe('PlayerAttributeGateway', () => {
     let gateway: PlayerAttributeGateway;
-    let eventBusMock: jest.Mocked<EventBusService>;
-    let serverMock: jest.Mocked<Server>;
-    let loggerMock: jest.SpyInstance;
-    let eventSubscriptionMock: EventSubscription;
+    let eventBus: EventBusService;
+    let playerManager: PlayerManager;
+    let server: Server;
+
+    // Mock data
+    const mockChannelId = 'channel123';
+    const mockPlayerId = 'player123';
+    const mockSubscription = { unsubscribe: jest.fn() };
 
     beforeEach(async () => {
-        // Create mock for EventSubscription
-        eventSubscriptionMock = {
-            unsubscribe: jest.fn(),
-        };
-
-        // Create mock for EventBusService
-        eventBusMock = {
-            on: jest.fn().mockReturnValue(eventSubscriptionMock),
-            unsubscribeAll: jest.fn(),
-        } as unknown as jest.Mocked<EventBusService>;
-
-        // Create mock for Server
-        serverMock = {
-            to: jest.fn().mockReturnThis(),
-            emit: jest.fn(),
-        } as unknown as jest.Mocked<Server>;
-
-        // Create mock for Logger
-        loggerMock = jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
-        jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
-        jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
+        jest.clearAllMocks();
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 PlayerAttributeGateway,
                 {
                     provide: EventBusService,
-                    useValue: eventBusMock,
+                    useValue: {
+                        on: jest.fn().mockReturnValue(mockSubscription),
+                        emit: jest.fn(),
+                        unsubscribeAll: jest.fn(),
+                    },
+                },
+                {
+                    provide: PlayerManager,
+                    useValue: {
+                        getPlayer: jest.fn(),
+                        updateAttributes: jest.fn(),
+                    },
+                },
+                {
+                    provide: LiveSessionOrchestrator,
+                    useValue: {
+                        getSession: jest.fn(),
+                    },
                 },
             ],
         }).compile();
 
         gateway = module.get<PlayerAttributeGateway>(PlayerAttributeGateway);
-        // Manually set the server property since it's not injected
-        (gateway as any).server = serverMock;
+        eventBus = module.get<EventBusService>(EventBusService);
+        playerManager = module.get<PlayerManager>(PlayerManager);
+
+        // Mock socket.io server
+        server = {
+            to: jest.fn().mockReturnValue({
+                emit: jest.fn(),
+            }),
+        } as unknown as Server;
+
+        // Set the private server property
+        Object.defineProperty(gateway, 'server', { value: server });
     });
 
-    afterEach(() => {
-        jest.clearAllMocks();
-    });
-
-    describe('onModuleInit', () => {
-        it('should set up event listeners', () => {
-            // Arrange
-            const setupSpy = jest.spyOn(gateway as any, 'setupEventListeners');
-
+    describe('initialization and cleanup', () => {
+        it('should subscribe to events on init', () => {
             // Act
             gateway.onModuleInit();
 
             // Assert
-            expect(setupSpy).toHaveBeenCalled();
-            expect(loggerMock).toHaveBeenCalledWith('Player attribute event listeners set up successfully');
+            expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.AttributeUpdated, expect.any(Function), 'player-attribute-gateway');
+
+            expect(eventBus.on).toHaveBeenCalledWith(GameTurnEventType.CurrentPlayerChanged, expect.any(Function), 'player-attribute-gateway');
         });
 
-        it('should handle errors during initialization', () => {
+        it('should clean up event listeners on destroy', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const error = new Error('Initialization error');
-            jest.spyOn(gateway as any, 'setupEventListeners').mockImplementation(() => {
-                throw error;
-            });
+            const mockEventSub1 = { unsubscribe: jest.fn() };
+            const mockEventSub2 = { unsubscribe: jest.fn() };
 
-            // Act
-            gateway.onModuleInit();
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Failed to initialize player attribute event listeners: Initialization error');
-            expect(errorMock).toHaveBeenCalledWith(error.stack);
-        });
-
-        it('should handle errors with no stack trace', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const error = new Error('No stack error');
-            Object.defineProperty(error, 'stack', { value: undefined });
-            jest.spyOn(gateway as any, 'setupEventListeners').mockImplementation(() => {
-                throw error;
-            });
-
-            // Act
-            gateway.onModuleInit();
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Failed to initialize player attribute event listeners: No stack error');
-            expect(errorMock).toHaveBeenCalledWith('No stack trace available');
-        });
-    });
-
-    describe('onModuleDestroy', () => {
-        it('should clean up event listeners', () => {
-            // Arrange
-            const cleanupSpy = jest.spyOn(gateway as any, 'cleanupEventListeners');
+            // Set the private eventSubscriptions property
+            Object.defineProperty(gateway, 'eventSubscriptions', { value: new Set([mockEventSub1, mockEventSub2]) });
 
             // Act
             gateway.onModuleDestroy();
 
             // Assert
-            expect(cleanupSpy).toHaveBeenCalled();
-            expect(loggerMock).toHaveBeenCalledWith('Player attribute gateway cleaned up successfully');
-        });
-
-        it('should handle errors during cleanup', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const error = new Error('Cleanup error');
-            jest.spyOn(gateway as any, 'cleanupEventListeners').mockImplementation(() => {
-                throw error;
-            });
-
-            // Act
-            gateway.onModuleDestroy();
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error during player attribute gateway cleanup: Cleanup error');
-            expect(errorMock).toHaveBeenCalledWith(error.stack);
+            expect(mockEventSub1.unsubscribe).toHaveBeenCalled();
+            expect(mockEventSub2.unsubscribe).toHaveBeenCalled();
+            expect(eventBus.unsubscribeAll).toHaveBeenCalledWith('player-attribute-gateway');
         });
     });
 
-    describe('afterInit', () => {
-        it('should log initialization message', () => {
-            // Act
-            gateway.afterInit();
-
-            // Assert
-            expect(loggerMock).toHaveBeenCalledWith('Player Attribute Gateway initialized');
-        });
-    });
-
-    describe('setupEventListeners', () => {
-        it('should subscribe to attribute updated events', () => {
-            // Act
-            (gateway as any).setupEventListeners();
-
-            // Assert
-            expect(eventBusMock.on).toHaveBeenCalledWith(PlayerEventType.AttributeUpdated, expect.any(Function), 'player-attribute-gateway');
-            expect((gateway as any).eventSubscriptions.size).toBe(1);
-            expect((gateway as any).eventSubscriptions.has(eventSubscriptionMock)).toBe(true);
-        });
-
-        it('should handle subscription error', () => {
+    describe('event handlers', () => {
+        it('should handle AttributeUpdated events and broadcast updates', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            eventBusMock.on.mockImplementation(() => {
-                throw new Error('Subscription error');
-            });
-
-            // Act
-            (gateway as any).setupEventListeners();
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error setting up event listeners: Subscription error');
-        });
-    });
-
-    describe('handleAttributeUpdateEvent', () => {
-        it('should broadcast attribute update to the channel', () => {
-            // Arrange
-            const broadcastSpy = jest.spyOn(gateway as any, 'broadcastAttributeUpdate');
             const mockEvent: PlayerAttributesUpdatedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                attributeType: Attribute.Health,
+                newValue: 10,
                 type: PlayerEventType.AttributeUpdated,
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Health,
-                newValue: 100,
             };
 
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const attributeUpdatedHandler = onSpy.mock.calls[0][1]; // First call is for AttributeUpdated
+
             // Act
-            (gateway as any).handleAttributeUpdateEvent(mockEvent);
+            attributeUpdatedHandler(mockEvent);
 
             // Assert
-            expect(broadcastSpy).toHaveBeenCalledWith({
-                channelId: 'channel-1',
-                playerId: 'player-1',
+            expect(server.to).toHaveBeenCalledWith(mockChannelId);
+            expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
                 attributeType: Attribute.Health,
-                newValue: 100,
+                newValue: 10,
             });
         });
 
-        it('should handle errors during event processing', () => {
+        it('should handle CurrentPlayerChanged events and update attributes for players with differences', () => {
             // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const mockEvent: PlayerAttributesUpdatedEvent = {
-                type: PlayerEventType.AttributeUpdated,
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Health,
-                newValue: 100,
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
             };
-            jest.spyOn(gateway as any, 'broadcastAttributeUpdate').mockImplementation(() => {
-                throw new Error('Broadcast error');
-            });
+
+            const mockPlayer = {
+                attributes: {
+                    [Attribute.Health]: 8,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5, // No difference
+                    [Attribute.Defense]: 10, // No difference
+                },
+            };
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+            jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(true);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
 
             // Act
-            (gateway as any).handleAttributeUpdateEvent(mockEvent);
+            currentPlayerChangedHandler(mockEvent);
 
             // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error handling attribute update event for player player-1: Broadcast error');
-        });
-    });
+            expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(playerManager.updateAttributes).toHaveBeenCalledWith(mockChannelId, mockPlayerId, {
+                [Attribute.Health]: 2, // Difference between max (10) and current (8)
+            });
 
-    describe('broadcastAttributeUpdate', () => {
-        it('should emit attribute update event to the channel', () => {
+            // Should broadcast for the updated attribute
+            expect(server.to).toHaveBeenCalledWith(mockChannelId);
+            expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                attributeType: Attribute.Health,
+                newValue: 10,
+            });
+        });
+
+        it('should not update attributes when there are no differences between current and max', () => {
             // Arrange
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
-            const context = {
-                channelId: 'channel-1',
-                playerId: 'player-1',
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
+            };
+
+            const mockPlayer = {
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                },
+            };
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
+            // Act
+            currentPlayerChangedHandler(mockEvent);
+
+            // Assert
+            expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(playerManager.updateAttributes).not.toHaveBeenCalled();
+            expect(server.to).not.toHaveBeenCalled();
+        });
+
+        it('should not update attributes if player not found', () => {
+            // Arrange
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
+            };
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
+            // Act
+            currentPlayerChangedHandler(mockEvent);
+
+            // Assert
+            expect(playerManager.getPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(playerManager.updateAttributes).not.toHaveBeenCalled();
+            expect(server.to).not.toHaveBeenCalled();
+        });
+
+        it('should not broadcast if updateAttributes returns false', () => {
+            // Arrange
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
+            };
+
+            const mockPlayer = {
+                attributes: {
+                    [Attribute.Health]: 8,
+                    [Attribute.Attack]: 5,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                },
+            };
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+            jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(false);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
+            // Act
+            currentPlayerChangedHandler(mockEvent);
+
+            // Assert
+            expect(playerManager.updateAttributes).toHaveBeenCalled();
+            expect(server.to).not.toHaveBeenCalled();
+        });
+
+        it('should not broadcast if player not found after update', () => {
+            // Arrange
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
+            };
+
+            const mockPlayer = {
+                attributes: {
+                    [Attribute.Health]: 8,
+                    [Attribute.Attack]: 5,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                },
+            };
+
+            jest.spyOn(playerManager, 'getPlayer')
+                .mockReturnValueOnce(mockPlayer as any) // First call, for calculateAttributeUpdates
+                .mockReturnValueOnce(null); // Second call, for broadcastUpdates
+
+            jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(true);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
+            // Act
+            currentPlayerChangedHandler(mockEvent);
+
+            // Assert
+            expect(playerManager.updateAttributes).toHaveBeenCalled();
+            expect(server.to).not.toHaveBeenCalled();
+        });
+
+        it('should reset speed for all players when current player changes', () => {
+            // Arrange
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
+            };
+
+            // Mock current player with no attribute differences
+            const mockCurrentPlayer = {
+                id: mockPlayerId,
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: false,
+            };
+
+            // Player 2 with speed difference
+            const mockPlayer2 = {
+                id: 'player2',
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 3, // Speed is lower than max
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: false,
+            };
+
+            // Player 3 who has abandoned
+            const mockPlayer3 = {
+                id: 'player3',
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 3,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: true, // This player has abandoned
+            };
+
+            // Mock session with multiple players
+            const mockSession = {
+                participants: [mockCurrentPlayer, mockPlayer2, mockPlayer3],
+            };
+
+            // Mock the LiveSessionOrchestrator getSession
+            const sessionOrchestratorSpy = jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
+            // Mock the PlayerManager getPlayer to return different players
+            jest.spyOn(playerManager, 'getPlayer').mockImplementation((channelId, playerId) => {
+                if (playerId === mockPlayerId) return mockCurrentPlayer as any;
+                if (playerId === 'player2') return mockPlayer2 as any;
+                if (playerId === 'player3') return mockPlayer3 as any;
+                return null;
+            });
+
+            // Mock updateAttributes to return true for successful updates
+            jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(true);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
+            // Act
+            currentPlayerChangedHandler(mockEvent);
+
+            // Assert
+            // Should get the session
+            expect(sessionOrchestratorSpy).toHaveBeenCalledWith(mockChannelId);
+
+            // Should update player2's speed
+            expect(playerManager.updateAttributes).toHaveBeenCalledWith(mockChannelId, 'player2', {
+                [Attribute.Speed]: 2, // Difference between max (5) and current (3)
+            });
+
+            // Should broadcast the update for player2
+            expect(server.to).toHaveBeenCalledWith(mockChannelId);
+            expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
+                channelId: mockChannelId,
+                playerId: 'player2',
                 attributeType: Attribute.Speed,
-                newValue: 50,
+                newValue: 5,
+            });
+
+            // Should NOT update player3 (abandoned player)
+            expect(playerManager.updateAttributes).not.toHaveBeenCalledWith(mockChannelId, 'player3', expect.anything());
+        });
+
+        it('should handle when session is not found during reset all players speed', () => {
+            // Arrange
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
             };
 
-            // Act
-            (gateway as any).broadcastAttributeUpdate(context);
-
-            // Assert
-            expect(serverMock.to).toHaveBeenCalledWith('channel-1');
-            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Speed,
-                newValue: 50,
-            });
-            expect(debugSpy).toHaveBeenCalledWith('Broadcasted attribute update: speed=50 for player player-1 in channel channel-1');
-        });
-
-        it('should handle errors during broadcast', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const context = {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Defense,
-                newValue: 30,
-            };
-            serverMock.to.mockImplementation(() => {
-                throw new Error('Socket error');
-            });
-
-            // Act
-            (gateway as any).broadcastAttributeUpdate(context);
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error broadcasting attribute update for player player-1: Socket error');
-        });
-    });
-
-    describe('cleanupEventListeners', () => {
-        it('should unsubscribe from all events', () => {
-            // Arrange
-            (gateway as any).eventSubscriptions.add(eventSubscriptionMock);
-            const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(jest.fn());
-
-            // Act
-            (gateway as any).cleanupEventListeners();
-
-            // Assert
-            expect(eventSubscriptionMock.unsubscribe).toHaveBeenCalled();
-            expect((gateway as any).eventSubscriptions.size).toBe(0);
-            expect(eventBusMock.unsubscribeAll).toHaveBeenCalledWith('player-attribute-gateway');
-            expect(logSpy).toHaveBeenCalledWith('Cleaned up all event subscriptions');
-        });
-
-        it('should handle errors during cleanup', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            (gateway as any).eventSubscriptions.add(eventSubscriptionMock);
-            const unsubscribeFn = eventSubscriptionMock.unsubscribe as jest.Mock;
-            unsubscribeFn.mockImplementation(() => {
-                throw new Error('Unsubscribe error');
-            });
-
-            // Act
-            (gateway as any).cleanupEventListeners();
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error cleaning up event listeners: Unsubscribe error');
-        });
-    });
-
-    describe('handleError', () => {
-        it('should log error message with stack trace', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const error = new Error('Test error');
-
-            // Act
-            (gateway as any).handleError('Error message', error);
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error message: Test error');
-            expect(errorMock).toHaveBeenCalledWith(error.stack);
-        });
-
-        it('should log error message without stack trace', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const error = new Error('Test error without stack');
-            Object.defineProperty(error, 'stack', { value: undefined });
-
-            // Act
-            (gateway as any).handleError('Error message', error);
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error message: Test error without stack');
-            expect(errorMock).toHaveBeenCalledWith('No stack trace available');
-        });
-
-        it('should handle unknown error types', () => {
-            // Arrange
-            const errorMock = jest.spyOn(Logger.prototype, 'error').mockImplementation(jest.fn());
-            const error = 'string error';
-
-            // Act
-            (gateway as any).handleError('Error message', error);
-
-            // Assert
-            expect(errorMock).toHaveBeenCalledWith('Error message: Unknown error');
-            expect(errorMock).toHaveBeenCalledWith('No stack trace available');
-        });
-    });
-
-    // Test all attribute types are handled correctly
-    describe('attribute types handling', () => {
-        it('should handle health attribute updates', () => {
-            // Arrange
-            const context = {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Health,
-                newValue: 75,
+            // Mock player with no attribute differences
+            const mockPlayer = {
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                },
             };
 
+            // Mock session not found
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(null);
+
+            // First call to getPlayer (for resetCurrentPlayerAttributes)
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValueOnce(mockPlayer as any);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
             // Act
-            (gateway as any).broadcastAttributeUpdate(context);
+            currentPlayerChangedHandler(mockEvent);
 
             // Assert
-            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Health,
-                newValue: 75,
-            });
+            expect(gateway['sessionOrchestrator'].getSession).toHaveBeenCalledWith(mockChannelId);
+            // Should not attempt to update attributes
+            expect(playerManager.updateAttributes).not.toHaveBeenCalled();
         });
 
-        it('should handle attack attribute updates', () => {
+        it('should handle when player update fails during reset all players speed', () => {
             // Arrange
-            const context = {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Attack,
-                newValue: 25,
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
             };
 
+            // Player with speed difference
+            const mockPlayer = {
+                id: 'player2',
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 3, // Speed is lower than max
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: false,
+            };
+
+            // Mock session with players
+            const mockSession = {
+                participants: [mockPlayer],
+            };
+
+            // Mock the services
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+
+            // Mock updateAttributes to return false (update failed)
+            jest.spyOn(playerManager, 'updateAttributes').mockReturnValue(false);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
             // Act
-            (gateway as any).broadcastAttributeUpdate(context);
+            currentPlayerChangedHandler(mockEvent);
 
             // Assert
-            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Attack,
-                newValue: 25,
+            // Should try to update player's speed
+            expect(playerManager.updateAttributes).toHaveBeenCalledWith(mockChannelId, 'player2', {
+                [Attribute.Speed]: 2,
             });
+
+            // Should not broadcast because update failed
+            expect(server.to).not.toHaveBeenCalledWith(mockChannelId);
         });
 
-        it('should handle speed attribute updates', () => {
+        it('should not update speed for players where current speed equals max speed', () => {
             // Arrange
-            const context = {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Speed,
-                newValue: 40,
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
             };
 
+            // Player with no speed difference
+            const mockPlayer = {
+                id: 'player2',
+                attributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5, // Speed equals max
+                },
+                maxAttributes: {
+                    [Attribute.Health]: 10,
+                    [Attribute.Attack]: 5,
+                    [Attribute.Defense]: 10,
+                    [Attribute.Speed]: 5,
+                },
+                hasAbandoned: false,
+            };
+
+            // Mock session with players
+            const mockSession = {
+                participants: [mockPlayer],
+            };
+
+            // Mock the services
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(mockPlayer as any);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
             // Act
-            (gateway as any).broadcastAttributeUpdate(context);
+            currentPlayerChangedHandler(mockEvent);
 
             // Assert
-            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Speed,
-                newValue: 40,
-            });
+            // Should not try to update player's speed
+            expect(playerManager.updateAttributes).not.toHaveBeenCalled();
         });
 
-        it('should handle defense attribute updates', () => {
+        it('should handle when player is not found during reset all players speed', () => {
             // Arrange
-            const context = {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Defense,
-                newValue: 60,
+            const mockEvent: CurrentPlayerChangedEvent = {
+                channelId: mockChannelId,
+                playerId: mockPlayerId,
+                type: GameTurnEventType.CurrentPlayerChanged,
             };
 
+            // Mock session with player
+            const mockSession = {
+                participants: [{ id: 'player2', hasAbandoned: false }],
+            };
+
+            // Mock the services
+            jest.spyOn(gateway['sessionOrchestrator'], 'getSession').mockReturnValue(mockSession as any);
+
+            // Player is not found
+            jest.spyOn(playerManager, 'getPlayer').mockReturnValue(null);
+
+            // Get the event handler
+            gateway.onModuleInit();
+            const onSpy = jest.spyOn(eventBus, 'on');
+            const currentPlayerChangedHandler = onSpy.mock.calls[1][1]; // Second call is for CurrentPlayerChanged
+
             // Act
-            (gateway as any).broadcastAttributeUpdate(context);
+            currentPlayerChangedHandler(mockEvent);
 
             // Assert
-            expect(serverMock.emit).toHaveBeenCalledWith(PlayerSocketEvent.AttributeUpdated, {
-                channelId: 'channel-1',
-                playerId: 'player-1',
-                attributeType: Attribute.Defense,
-                newValue: 60,
-            });
+            // Should not try to update player's attributes
+            expect(playerManager.updateAttributes).not.toHaveBeenCalled();
         });
     });
 });

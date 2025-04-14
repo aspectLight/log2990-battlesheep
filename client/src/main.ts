@@ -60,7 +60,6 @@ const routes: Routes = [
         path: removeLeadingSlash(ROUTES.waitingRoom),
         component: WaitingRoomPageComponent,
     },
-
     {
         path: removeLeadingSlash(ROUTES.game),
         component: GamePageComponent,

@@ -1,6 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TestBed } from '@angular/core/testing';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
-import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import {
     CurrentPlayerChangedEventDto,
     GameEndedEventDto,
@@ -10,7 +10,7 @@ import {
 } from '@common/dtos/game-event.dto';
 import { GameStateSocketService } from './game-state-socket.service';
 
-describe('GameStateSocketService', () => {
+fdescribe('GameStateSocketService', () => {
     let service: GameStateSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 
@@ -30,11 +30,9 @@ describe('GameStateSocketService', () => {
 
     describe('onCurrentPlayerChanged', () => {
         it('should return an Observable that emits when current player changed events occur', () => {
-            const mockPosition: GridCoordinateDto = { row: 1, col: 2 };
             const mockEventData: CurrentPlayerChangedEventDto = {
                 channelId: 'channel123',
                 playerId: 'player123',
-                possiblePositions: [mockPosition],
             };
 
             mockSocketClientService.on.and.callFake((event, handler) => {

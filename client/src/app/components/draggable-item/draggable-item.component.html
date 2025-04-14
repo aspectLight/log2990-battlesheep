@@ -1,0 +1,13 @@
+<div
+    class="draggable-item"
+    [class.disabled]="isDisabled()"
+    [attr.draggable]="!isDisabled()"
+    [attr.aria-disabled]="isDisabled()"
+    (dragstart)="onDragStart($event)"
+    [attr.aria-label]="'Drag ' + itemLabel()"
+    [matTooltip]="tooltipContent()"
+    matTooltipClass="item-tooltip"
+    [matTooltipShowDelay]="500"
+>
+    <img [src]="itemImageUrl()" [alt]="itemLabel()" />
+</div>

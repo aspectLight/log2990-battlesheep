@@ -1,0 +1,25 @@
+<div class="draggable-items-container">
+    <div class="items-header">
+        <i class="material-icons" aria-hidden="true">grid_view</i>
+        Sélection de tuile
+    </div>
+    <div class="draggable-items-list">
+        @for (tile of availableTiles; track $index) {
+        <div class="item-wrapper">
+            <button
+                type="button"
+                class="tile-item"
+                [class.selected]="isSelected(tile)"
+                (click)="onSelectTile(tile)"
+                [title]="titles[tile]"
+                [attr.aria-label]="labels[tile]"
+            >
+                <div class="tile-image-container">
+                    <img [src]="getTileImagePath(tile)" [alt]="labels[tile]" class="tile-image" />
+                </div>
+                <span class="visually-hidden">{{ labels[tile] }}</span>
+            </button>
+        </div>
+        }
+    </div>
+</div>

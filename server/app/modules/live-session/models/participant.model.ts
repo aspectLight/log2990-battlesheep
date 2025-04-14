@@ -1,5 +1,6 @@
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+import { ItemType } from '@common/enums/item.enum';
 import { GridCoordinate } from './coordinates.model';
 
 /**
@@ -51,4 +52,7 @@ export interface SessionParticipant {
 
     /** @property Number of actions the player has performed by round */
     actionsPerRound: number;
+
+    /** @property Inventory of the player */
+    inventory: ItemType[];
 }

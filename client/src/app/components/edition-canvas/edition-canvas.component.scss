@@ -1,0 +1,106 @@
+$canvas-z-index-base: 1;
+$loading-spinner-size: 50px;
+$loading-spinner-border-size: 5px;
+$loading-spinner-color: #3498db;
+$loading-bg-color: rgba(0, 0, 0, 0.5);
+$tooltip-bg-color: rgba(0, 0, 0, 0.7);
+$tooltip-offset-x: 10px;
+$tooltip-offset-y: 10px;
+
+.canvas-container {
+    position: relative;
+    width: 100%;
+    height: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: transparent;
+    margin: 0 auto;
+    transform: translateZ(0);
+    will-change: transform;
+    aspect-ratio: 1/1;
+}
+
+.canvas-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    background-color: transparent !important;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+#tiles-layer {
+    z-index: $canvas-z-index-base;
+    background-color: transparent !important;
+}
+
+#items-layer {
+    z-index: $canvas-z-index-base + 1;
+    pointer-events: auto;
+    background-color: transparent !important;
+}
+
+#interaction-layer {
+    z-index: $canvas-z-index-base + 2;
+    pointer-events: auto;
+    background-color: transparent !important;
+}
+
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: $loading-bg-color;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.loading-spinner {
+    width: $loading-spinner-size;
+    height: $loading-spinner-size;
+    border: $loading-spinner-border-size solid #f3f3f3;
+    border-top: $loading-spinner-border-size solid $loading-spinner-color;
+    border-radius: 50%;
+    animation: spin 2s linear infinite;
+    margin-bottom: 10px;
+}
+
+.loading-text {
+    color: white;
+    font-size: 16px;
+}
+
+.item-tooltip {
+    position: absolute;
+    background-color: $tooltip-bg-color;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    pointer-events: none;
+    z-index: 1000;
+    white-space: nowrap;
+    top: 0;
+    left: 0;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    margin-top: -25px;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}

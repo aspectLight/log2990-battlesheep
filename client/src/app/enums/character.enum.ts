@@ -1,6 +1,3 @@
-/**
- * Enum representing possible errors in character creation process
- */
 export enum CharacterCreationError {
     InvalidCharacter = 'INVALID_CHARACTER',
     AvatarTaken = 'AVATAR_TAKEN',

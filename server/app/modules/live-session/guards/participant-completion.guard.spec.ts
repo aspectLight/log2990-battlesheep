@@ -1,41 +1,40 @@
-import {
-    countCompletedParticipants,
-    countPendingParticipants,
-    isCompleteParticipant,
-} from '@app/modules/live-session/guards/participant-completion.guard';
 import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+import { countCompletedParticipants, countPendingParticipants, isCompleteParticipant } from './participant-completion.guard';
 
-describe('Participant Completion Guard', () => {
-    // Test constants
-    const attributes = {
-        [Attribute.Attack]: 5,
-        [Attribute.Defense]: 3,
-        [Attribute.Health]: 7,
-        [Attribute.Speed]: 4,
+fdescribe('Participant Completion Guards', () => {
+    // Mock data
+    const completeParticipant: CompleteLobbyParticipant = {
+        id: 'complete-participant-id',
+        name: 'Complete Player',
+        avatar: Avatar.RedWarrior,
+        attributeModifier: Attribute.Attack,
+        attributes: {
+            [Attribute.Health]: 10,
+            [Attribute.Attack]: 5,
+            [Attribute.Defense]: 3,
+            [Attribute.Speed]: 8,
+        },
     };
 
-    // Mock participants
-    const createCompleteParticipant = (id: string): CompleteLobbyParticipant => ({
-        id,
-        name: `Player ${id}`,
-        avatar: Avatar.BluePawn,
-        attributeModifier: Attribute.Attack,
-        attributes,
-    });
+    const incompleteParticipant: LobbyParticipant = {
+        id: 'incomplete-participant-id',
+    };
 
-    const createIncompleteParticipant = (id: string): LobbyParticipant => ({
-        id,
-    });
+    const partiallyCompleteParticipant: LobbyParticipant = {
+        id: 'partial-participant-id',
+        name: 'Partial Player',
+        avatar: Avatar.BlueWarrior,
+    } as LobbyParticipant;
 
     describe('isCompleteParticipant', () => {
         it('should return true for a complete participant', () => {
             // Arrange
-            const completeParticipant = createCompleteParticipant('p1');
+            const participant = { ...completeParticipant };
 
             // Act
-            const result = isCompleteParticipant(completeParticipant);
+            const result = isCompleteParticipant(participant);
 
             // Assert
             expect(result).toBe(true);
@@ -43,10 +42,10 @@ describe('Participant Completion Guard', () => {
 
         it('should return false for an incomplete participant', () => {
             // Arrange
-            const incompleteParticipant = createIncompleteParticipant('p1');
+            const participant = { ...incompleteParticipant };
 
             // Act
-            const result = isCompleteParticipant(incompleteParticipant);
+            const result = isCompleteParticipant(participant);
 
             // Assert
             expect(result).toBe(false);
@@ -54,14 +53,10 @@ describe('Participant Completion Guard', () => {
 
         it('should return false for a partially complete participant', () => {
             // Arrange
-            const partialParticipant = {
-                id: 'p1',
-                name: 'Player 1',
-                // Missing avatar, attributeModifier, attributes
-            } as LobbyParticipant;
+            const participant = { ...partiallyCompleteParticipant };
 
             // Act
-            const result = isCompleteParticipant(partialParticipant);
+            const result = isCompleteParticipant(participant);
 
             // Assert
             expect(result).toBe(false);
@@ -69,120 +64,90 @@ describe('Participant Completion Guard', () => {
     });
 
     describe('countCompletedParticipants', () => {
-        it('should count zero completed participants in an empty array', () => {
+        it('should count only complete participants', () => {
+            // Arrange
+            const participants: LobbyParticipant[] = [
+                completeParticipant,
+                incompleteParticipant,
+                partiallyCompleteParticipant,
+                { ...completeParticipant, id: 'another-complete-id' },
+            ];
+
+            // Act
+            const count = countCompletedParticipants(participants);
+
+            // Assert
+            expect(count).toBe(2);
+        });
+
+        it('should return 0 when no participants are complete', () => {
+            // Arrange
+            const participants: LobbyParticipant[] = [
+                incompleteParticipant,
+                partiallyCompleteParticipant,
+                { ...incompleteParticipant, id: 'another-incomplete-id' },
+            ];
+
+            // Act
+            const count = countCompletedParticipants(participants);
+
+            // Assert
+            expect(count).toBe(0);
+        });
+
+        it('should return 0 for an empty array', () => {
             // Arrange
             const participants: LobbyParticipant[] = [];
 
             // Act
-            const result = countCompletedParticipants(participants);
+            const count = countCompletedParticipants(participants);
 
             // Assert
-            expect(result).toBe(0);
-        });
-
-        it('should count zero completed participants when all are incomplete', () => {
-            // Arrange
-            const participants: LobbyParticipant[] = [
-                createIncompleteParticipant('p1'),
-                createIncompleteParticipant('p2'),
-                createIncompleteParticipant('p3'),
-            ];
-
-            // Act
-            const result = countCompletedParticipants(participants);
-
-            // Assert
-            expect(result).toBe(0);
-        });
-
-        it('should count all completed participants', () => {
-            // Arrange
-            const participants: LobbyParticipant[] = [
-                createCompleteParticipant('p1'),
-                createCompleteParticipant('p2'),
-                createCompleteParticipant('p3'),
-            ];
-
-            // Act
-            const result = countCompletedParticipants(participants);
-
-            // Assert
-            expect(result).toBe(3);
-        });
-
-        it('should count mixed complete and incomplete participants correctly', () => {
-            // Arrange
-            const participants: LobbyParticipant[] = [
-                createCompleteParticipant('p1'),
-                createIncompleteParticipant('p2'),
-                createCompleteParticipant('p3'),
-                createIncompleteParticipant('p4'),
-            ];
-
-            // Act
-            const result = countCompletedParticipants(participants);
-
-            // Assert
-            expect(result).toBe(2);
+            expect(count).toBe(0);
         });
     });
 
     describe('countPendingParticipants', () => {
-        it('should count zero pending participants in an empty array', () => {
+        it('should count only incomplete participants', () => {
+            // Arrange
+            const participants: LobbyParticipant[] = [
+                completeParticipant,
+                incompleteParticipant,
+                partiallyCompleteParticipant,
+                { ...completeParticipant, id: 'another-complete-id' },
+            ];
+
+            // Act
+            const count = countPendingParticipants(participants);
+
+            // Assert
+            expect(count).toBe(2);
+        });
+
+        it('should return 0 when all participants are complete', () => {
+            // Arrange
+            const participants: LobbyParticipant[] = [
+                completeParticipant,
+                { ...completeParticipant, id: 'another-complete-id' },
+                { ...completeParticipant, id: 'yet-another-complete-id' },
+            ];
+
+            // Act
+            const count = countPendingParticipants(participants);
+
+            // Assert
+            expect(count).toBe(0);
+        });
+
+        it('should return 0 for an empty array', () => {
             // Arrange
             const participants: LobbyParticipant[] = [];
 
             // Act
-            const result = countPendingParticipants(participants);
+            const count = countPendingParticipants(participants);
 
             // Assert
-            expect(result).toBe(0);
-        });
-
-        it('should count zero pending participants when all are complete', () => {
-            // Arrange
-            const participants: LobbyParticipant[] = [
-                createCompleteParticipant('p1'),
-                createCompleteParticipant('p2'),
-                createCompleteParticipant('p3'),
-            ];
-
-            // Act
-            const result = countPendingParticipants(participants);
-
-            // Assert
-            expect(result).toBe(0);
-        });
-
-        it('should count all pending participants', () => {
-            // Arrange
-            const participants: LobbyParticipant[] = [
-                createIncompleteParticipant('p1'),
-                createIncompleteParticipant('p2'),
-                createIncompleteParticipant('p3'),
-            ];
-
-            // Act
-            const result = countPendingParticipants(participants);
-
-            // Assert
-            expect(result).toBe(3);
-        });
-
-        it('should count mixed complete and pending participants correctly', () => {
-            // Arrange
-            const participants: LobbyParticipant[] = [
-                createCompleteParticipant('p1'),
-                createIncompleteParticipant('p2'),
-                createCompleteParticipant('p3'),
-                createIncompleteParticipant('p4'),
-            ];
-
-            // Act
-            const result = countPendingParticipants(participants);
-
-            // Assert
-            expect(result).toBe(2);
+            expect(count).toBe(0);
         });
     });
 });

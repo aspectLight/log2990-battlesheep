@@ -13,7 +13,6 @@ export class GameInitializationSocketService implements OnDestroy {
     private readonly gameInitialization$ = new BehaviorSubject<GameInitializationResponseDto | null>(null);
 
     constructor(private readonly socketClient: SocketClientService) {
-        this.socketClient.connect();
         this.setupListener();
     }
 
@@ -36,7 +35,6 @@ export class GameInitializationSocketService implements OnDestroy {
     private setupListener(): void {
         this.socketClient.on(GameSocketEvent.InitializeResponse, (data: GameInitializationResponseDto) => {
             if (data?.success && data.liveSession && data.sessionId) {
-                this.socketClient.joinRoom(data.sessionId);
                 this.gameInitialization$.next(data);
             }
         });

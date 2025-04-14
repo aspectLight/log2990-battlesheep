@@ -1,18 +1,8 @@
-/**
- * This file contains all interfaces, enums, and type mappings related to game events.
- * We prefer keeping all event-related types in a single centralized file for easier
- * understanding and maintenance of our event system, rather than separating DTOs and
- * enums into different files. This approach makes it simpler to understand the entire
- * event flow without switching between multiple files.
- *
- * If this file becomes too large to maintain effectively, we may consider splitting
- * it into more focused modules.
- */
-
 import { PositionDto } from '@common/dtos/position.dto';
 
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
+import { ItemType } from '@common/enums/item.enum';
 
 export enum PlayerSocketEvent {
     Abandon = 'player:action:abandon',
@@ -22,6 +12,10 @@ export enum PlayerSocketEvent {
     MoveToPosition = 'player:action:moveToPosition',
     MovementComplete = 'player:movement:complete',
     AttributeUpdated = 'player:attribute:updated',
+    ActionsPerRoundChanged = 'player:actions:perRoundChanged',
+    ItemPickup = 'player:item:pickup',
+    InventoryFull = 'player:inventory:full',
+    InventoryChoice = 'player:inventory:choice',
 }
 
 export enum PositionUpdateType {
@@ -46,7 +40,6 @@ export interface MovementCompletionDto {
     readonly channelId: string;
     readonly playerId: string;
     readonly finalPosition: GridCoordinateDto;
-    readonly possiblePositions: GridCoordinateDto[];
 }
 
 export interface PlayerAbandonmentRequestDto {
@@ -67,7 +60,6 @@ export interface PlayerMovementRequestDto {
 export interface PlayerAbandonmentEventDto {
     readonly playerId: string;
     readonly channelId: string;
-    readonly attributes: Record<Attribute, number>;
     readonly hasAbandoned: boolean;
 }
 
@@ -78,18 +70,53 @@ export interface PlayerPositionEventDto {
     readonly updateType: PositionUpdateType;
 }
 
-export interface PlayerMovementCompletedEventDto {
-    readonly channelId: string;
-    readonly playerId: string;
-    readonly finalPosition: GridCoordinateDto;
-    readonly remainingMovementPoints: number;
-}
-
 export interface PlayerAttributeUpdatedEventDto {
     readonly channelId: string;
     readonly playerId: string;
     readonly attributeType: Attribute;
     readonly newValue: number;
+}
+
+export interface PlayerActionsPerRoundUpdatedEventDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly newValue: number;
+}
+
+export interface PlayerItemPickupEventDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly itemType: ItemType;
+    readonly position: GridCoordinateDto;
+}
+
+export interface PlayerInventoryFullEventDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly currentItems: ItemType[];
+    readonly newItemType: ItemType;
+    readonly position: GridCoordinateDto;
+}
+
+export interface InventoryChoiceResponseDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly itemToDiscard: ItemType;
+    readonly position: GridCoordinateDto;
+}
+
+export interface PlayerInventoryChoiceRequestDto {
+    readonly channelId: string;
+    readonly itemToDiscard: ItemType;
+    readonly position: GridCoordinateDto;
+    readonly playerId: string;
+}
+
+export interface PlayerInventoryChoiceResponseDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly updatedItems: ItemType[];
+    readonly success: boolean;
 }
 
 export type PlayerSocketEventMap = {
@@ -100,4 +127,8 @@ export type PlayerSocketEventMap = {
     [PlayerSocketEvent.MoveToPosition]: PlayerMovementRequestDto;
     [PlayerSocketEvent.MovementComplete]: MovementCompletionDto;
     [PlayerSocketEvent.AttributeUpdated]: PlayerAttributeUpdatedEventDto;
+    [PlayerSocketEvent.ActionsPerRoundChanged]: PlayerActionsPerRoundUpdatedEventDto;
+    [PlayerSocketEvent.ItemPickup]: PlayerItemPickupEventDto;
+    [PlayerSocketEvent.InventoryFull]: PlayerInventoryFullEventDto;
+    [PlayerSocketEvent.InventoryChoice]: PlayerInventoryChoiceRequestDto;
 };

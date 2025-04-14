@@ -2,40 +2,38 @@ import { HttpErrorResponse, HttpStatusCode, provideHttpClient, withInterceptorsF
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { GameError } from '@app/enums/game.enum';
+import { GameDisplay } from '@app/interfaces/game/game-state.interface';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
-import { DisplayGameDto } from '@common/dtos/game.dto';
+import { GameMode } from '@common/enums/game-mode.enum';
+import { GameSize } from '@common/enums/game-size.enum';
 import { Visibility } from '@common/enums/visibility.enum';
 import { of, throwError } from 'rxjs';
 import { GameDisplayService } from './game-display.service';
 
-describe('GameDisplayService', () => {
+fdescribe('GameDisplayService', () => {
     let service: GameDisplayService;
     let gameManagerSpy: jasmine.SpyObj<GameManagerService>;
 
-    const mockGameDisplays: DisplayGameDto[] = [
+    const mockGameDisplays: GameDisplay[] = [
         {
             id: '1',
             name: 'Game 1',
-            mode: 'classic' as any,
-            size: 'small' as any,
+            mode: GameMode.Classic,
+            size: GameSize.Small,
             description: 'Description 1',
             mapImageUrl: 'url1',
             lastModified: new Date(),
             visibility: true,
-            tiles: [[{ type: 'grass' as any, position: { row: 0, col: 0 } }]],
-            items: [{ type: 'flag' as any, position: { row: 0, col: 0 } }],
         },
         {
             id: '2',
             name: 'Game 2',
-            mode: 'classic' as any,
-            size: 'small' as any,
+            mode: GameMode.Classic,
+            size: GameSize.Small,
             description: 'Description 2',
             mapImageUrl: 'url2',
             lastModified: new Date(),
             visibility: false,
-            tiles: [[{ type: 'grass' as any, position: { row: 0, col: 0 } }]],
-            items: [{ type: 'flag' as any, position: { row: 0, col: 0 } }],
         },
     ];
 

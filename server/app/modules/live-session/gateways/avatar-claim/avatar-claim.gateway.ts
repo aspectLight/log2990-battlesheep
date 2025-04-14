@@ -1,9 +1,10 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ConnectedSocket, MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import { Injectable } from '@nestjs/common';
+import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager.service';
-import { SessionRegistryService } from '@app/modules/live-session/services/session-registry.service';
+import { AvatarValidationResult } from '@app/modules/live-session/interfaces/validation-result.interface';
+import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';
+import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import {
     AvatarClaimCountChangedDto,
     ClaimAvatarRequestDto,
@@ -17,46 +18,32 @@ import { Avatar } from '@common/enums/avatar.enum';
     cors: true,
 })
 @Injectable()
-export class AvatarClaimGateway implements OnGatewayInit {
+export class AvatarClaimGateway {
     @WebSocketServer() private readonly server: Server;
-
-    @Inject(AvatarManagerService)
-    private readonly avatarManager: AvatarManagerService;
-
-    @Inject(SessionRegistryService)
-    private readonly sessionRegistry: SessionRegistryService;
-
-    private readonly logger = new Logger(AvatarClaimGateway.name);
-
     private readonly playerAvatarMap = new Map<string, Map<string, Avatar>>();
+
+    constructor(
+        private readonly sessionRegistry: SessionRegistryService,
+        private readonly avatarManager: AvatarManagerService,
+    ) {}
 
     @SubscribeMessage(WaitingRoomEvent.ClaimAvatar)
     handleClaimAvatar(@ConnectedSocket() client: Socket, @MessageBody() data: ClaimAvatarRequestDto): ClaimAvatarResponseDto {
-        try {
-            const { roomId, playerAvatar } = data;
-            const playerId = client.id;
-            this.logger.log(`Avatar claim request from ${playerId} for session ${roomId}, avatar: ${playerAvatar}`);
+        const { roomId, playerAvatar } = data;
+        const playerId = client.id;
 
-            const validationResult = this.validateRoomAndAvatar(roomId, playerId, playerAvatar);
-            if (!validationResult.isValid) {
-                return validationResult.response;
-            }
+        const validationResult = this.validateRoomAndAvatar(roomId, playerId, playerAvatar);
+        if (!validationResult.isValid) {
+            return { success: false, reason: validationResult.reason };
+        }
 
-            const claimResult = this.processAvatarClaim(roomId, playerId, playerAvatar);
-            if (!claimResult.success) {
-                return { success: false, reason: RoomFailureReason.ServerError };
-            }
-
-            this.broadcastUpdates(roomId);
-            return { success: true };
-        } catch (error) {
-            this.handleError('Error claiming avatar', error);
+        const claimed = this.processAvatarClaim(roomId, playerId, playerAvatar);
+        if (!claimed) {
             return { success: false, reason: RoomFailureReason.ServerError };
         }
-    }
 
-    afterInit(): void {
-        this.logger.log('Avatar Claim Gateway initialized');
+        this.broadcastUpdates(roomId);
+        return { success: true };
     }
 
     private broadcastAvailableAvatars(roomId: string): void {
@@ -75,19 +62,7 @@ export class AvatarClaimGateway implements OnGatewayInit {
             avatars: availableAvatars,
         };
 
-        this.logger.log(`Broadcasting avatar availability for room ${roomId}: ${availableAvatars.length} available`);
         this.server.to(roomId).emit(WaitingRoomEvent.AvatarClaimCountChanged, payload);
-    }
-
-    private handleError(message: string, error: unknown): void {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`${message}: ${errorMessage}`);
-
-        if (error instanceof Error && error.stack) {
-            this.logger.error(error.stack);
-        } else {
-            this.logger.error('No stack trace available');
-        }
     }
 
     private isAvatarAvailableForPlayer(roomId: string, playerId: string, avatar: Avatar): boolean {
@@ -106,10 +81,7 @@ export class AvatarClaimGateway implements OnGatewayInit {
         const currentAvatar = roomMap.get(playerId);
         if (!currentAvatar) return;
 
-        this.logger.log(`Automatically releasing avatar ${currentAvatar} for player ${playerId} in room ${roomId}`);
-
         this.avatarManager.releaseAvatar(roomId, currentAvatar);
-
         roomMap.delete(playerId);
     }
 
@@ -132,29 +104,24 @@ export class AvatarClaimGateway implements OnGatewayInit {
     private trackPlayerAvatar(roomId: string, playerId: string, avatar: Avatar): void {
         const roomMap = this.playerAvatarMap.get(roomId);
         roomMap.set(playerId, avatar);
-        this.logger.log(`Avatar ${avatar} claimed by player ${playerId} in room ${roomId}`);
     }
 
-    private validateRoomAndAvatar(roomId: string, playerId: string, avatar: Avatar): { isValid: boolean; response?: ClaimAvatarResponseDto } {
+    private validateRoomAndAvatar(roomId: string, playerId: string, avatar: Avatar): AvatarValidationResult {
         const lobby = this.sessionRegistry.getSession(roomId);
         if (!lobby) {
-            this.logger.warn(`Room ${roomId} not found during avatar claim`);
-            return { isValid: false, response: { success: false, reason: RoomFailureReason.RoomNotFound } };
+            return { isValid: false, reason: RoomFailureReason.RoomNotFound };
         }
 
         if (!this.isAvatarAvailableForPlayer(roomId, playerId, avatar)) {
-            this.logger.warn(`Avatar ${avatar} already claimed by another player in room ${roomId}`);
-            return { isValid: false, response: { success: false, reason: RoomFailureReason.AvatarAlreadyClaimed } };
+            return { isValid: false, reason: RoomFailureReason.AvatarAlreadyClaimed };
         }
 
         return { isValid: true };
     }
 
-    private processAvatarClaim(roomId: string, playerId: string, avatar: Avatar): { success: boolean } {
+    private processAvatarClaim(roomId: string, playerId: string, avatar: Avatar): boolean {
         this.releasePlayerAvatar(roomId, playerId);
-
-        const claimed = this.claimAvatarForPlayer(roomId, playerId, avatar);
-        return { success: claimed };
+        return this.claimAvatarForPlayer(roomId, playerId, avatar);
     }
 
     private broadcastUpdates(roomId: string): void {

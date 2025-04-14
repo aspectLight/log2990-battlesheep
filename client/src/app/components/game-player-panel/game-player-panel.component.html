@@ -1,0 +1,95 @@
+<div class="player-panel">
+    <div class="panel-header">
+        <i class="material-icons" aria-hidden="true">person</i>
+        <span>Votre Personnage</span>
+    </div>
+
+    @if (myPlayer(); as player) {
+    <div class="player-content">
+        <div class="player-identity">
+            <div class="player-avatar">
+                <img [src]="getAvatarImagePath(player.avatar)" [alt]="player.name" />
+            </div>
+            <div class="player-name">{{ player.name }}</div>
+        </div>
+
+        <div class="attribute-modifier">
+            <i class="material-icons" aria-hidden="true">auto_fix_high</i>
+            <span class="modifier-label">Attribut spécial:</span>
+            <div [ngClass]="'attribute-badge attribute-badge--' + getAttributeClass(player.attributeModifier)">
+                {{ player.attributeModifier }}
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--health">
+                    <i class="material-icons" aria-hidden="true">favorite</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Santé</div>
+                    <div class="stat-value">{{ player.attributes[attributeEnum.Health] }} / {{ player.maxAttributes[attributeEnum.Health] }}</div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--speed">
+                    <i class="material-icons" aria-hidden="true">bolt</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Vitesse</div>
+                    <div class="stat-value">
+                        @if (movementCost() !== null) {
+                        <span
+                            >{{ player.attributes[attributeEnum.Speed] }}
+                            <span class="cost-indicator">- {{ movementCost() }}</span>
+                            / {{ player.maxAttributes[attributeEnum.Speed] }}
+                        </span>
+                        } @else {
+                        <span>{{ player.attributes[attributeEnum.Speed] }} / {{ player.maxAttributes[attributeEnum.Speed] }}</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--attack">
+                    <i class="material-icons" aria-hidden="true">gavel</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Attaque</div>
+                    <div class="stat-value">{{ player.attributes[attributeEnum.Attack] }} / {{ player.maxAttributes[attributeEnum.Attack] }}</div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-icon stat-icon--defense">
+                    <i class="material-icons" aria-hidden="true">shield</i>
+                </div>
+                <div class="stat-details">
+                    <div class="stat-label">Défense</div>
+                    <div class="stat-value">{{ player.attributes[attributeEnum.Defense] }} / {{ player.maxAttributes[attributeEnum.Defense] }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="secondary-stats">
+            <div class="secondary-stat">
+                <i class="material-icons" aria-hidden="true">sync</i>
+                <span class="secondary-label">Actions:</span>
+                <span class="secondary-value">{{ player.actionsPerRound }}</span>
+            </div>
+            <div class="secondary-stat">
+                <i class="material-icons" aria-hidden="true">military_tech</i>
+                <span class="secondary-label">Victoires:</span>
+                <span class="secondary-value">0</span>
+            </div>
+        </div>
+    </div>
+    } @else {
+    <div class="player-content loading">
+        <i class="material-icons" aria-hidden="true">hourglass_empty</i>
+        <p>Chargement des informations...</p>
+    </div>
+    }
+</div>

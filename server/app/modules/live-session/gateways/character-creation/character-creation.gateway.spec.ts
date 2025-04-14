@@ -1,631 +1,709 @@
 /* eslint-disable max-lines */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import * as participantCompletionGuard from '@app/modules/live-session/guards/participant-completion.guard';
+import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
 import { GameLobby } from '@app/modules/live-session/models/lobby';
-import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
-import { GatewayServicesConfig } from '@app/modules/live-session/services/gateway-services.config';
-import { SessionRegistryService } from '@app/modules/live-session/services/session-registry.service';
-import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room.service';
-import { CompleteCharacterCreationRequestDto, RoomFailureReason, WaitingRoomEvent, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';
+import { PlayerDtoMapperService } from '@app/modules/live-session/services/player-dto-mapper/player-dto-mapper.service';
+import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
+import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
+import { safeAsync } from '@app/modules/live-session/utils/async-utils';
+import { RoomValidator } from '@app/modules/live-session/validators/room/room.validator';
+import { CompleteCharacterCreationRequestDto, RoomFailureReason, WaitingRoomEvent } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
-import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 import { CharacterCreationGateway } from './character-creation.gateway';
 
+// Mock the safeAsync function
+jest.mock('@app/modules/live-session/utils/async-utils', () => ({
+    safeAsync: jest.fn().mockImplementation((callback) => callback().then((data) => ({ data, error: null }))),
+}));
+
 describe('CharacterCreationGateway', () => {
     let gateway: CharacterCreationGateway;
-    let mockServer: Partial<Server>;
-    let mockSocket: Partial<Socket>;
-    let mockSessionRegistry: Partial<SessionRegistryService>;
-    let mockWaitingRoomService: Partial<WaitingRoomService>;
-    let mockGatewayServices: Partial<GatewayServicesConfig>;
-    let mockLobby: GameLobby;
-    let mockPlayer: LobbyParticipant;
-    let mockPlayerDtos: WaitingRoomPlayerDto[];
-    let loggerSpy: jest.SpyInstance;
+    let sessionRegistry: SessionRegistryService;
+    let waitingRoomService: WaitingRoomService;
+    let playerDtoMapper: PlayerDtoMapperService;
+    let avatarManager: AvatarManagerService;
+    let server: Server;
 
-    // Test constants
-    const roomId = 'test-room-id';
-    const playerId = 'test-player-id';
-    const hostId = 'test-host-id';
-    const playerName = 'TestPlayer';
-    const playerAvatar = Avatar.BluePawn;
-    const attributeModifier = Attribute.Attack;
-    const MAX_PLAYERS = 4;
-    const COMPLETED_PLAYERS_COUNT = 3;
-    const attributeValues: Record<Attribute, number> = {
-        [Attribute.Attack]: 5,
-        [Attribute.Defense]: 3,
-        [Attribute.Health]: 7,
-        [Attribute.Speed]: 4,
+    // Mock data
+    const mockRoomId = 'room123';
+    const mockPlayerId = 'player123';
+    const mockHostId = 'host123';
+    const mockAvatar = Avatar.BluePawn;
+    const mockSocket = {
+        id: mockPlayerId,
+    } as Socket;
+
+    const mockPlayer: CompleteLobbyParticipant = {
+        id: mockPlayerId,
+        name: 'Test Player',
+        avatar: mockAvatar,
+        attributeModifier: Attribute.Health,
+        attributes: {
+            [Attribute.Health]: 10,
+            [Attribute.Speed]: 8,
+            [Attribute.Attack]: 6,
+            [Attribute.Defense]: 7,
+        },
     };
 
-    // Create a valid request DTO
-    const createValidRequestDto = (): CompleteCharacterCreationRequestDto => ({
-        roomId,
-        playerName,
-        playerAvatar,
-        attributeModifier,
-        attributes: attributeValues,
-    });
+    const mockLobby: Partial<GameLobby> = {
+        channelId: mockRoomId,
+        hostId: mockHostId,
+        players: [{ id: mockPlayerId }, { id: 'player456' }],
+        isLocked: false,
+        maxPlayers: 4,
+    };
+
+    const mockCompleteLobby: Partial<GameLobby> = {
+        ...mockLobby,
+        players: [
+            mockPlayer,
+            { id: 'player456', name: 'Player 2', avatar: Avatar.RedPawn, attributeModifier: Attribute.Attack, attributes: {} as any },
+        ],
+    };
+
+    const mockCharacterCreationRequest: CompleteCharacterCreationRequestDto = {
+        roomId: mockRoomId,
+        playerName: 'Test Player',
+        playerAvatar: mockAvatar,
+        attributeModifier: Attribute.Health,
+        attributes: {
+            [Attribute.Health]: 10,
+            [Attribute.Speed]: 8,
+            [Attribute.Attack]: 6,
+            [Attribute.Defense]: 7,
+        },
+    };
 
     beforeEach(async () => {
-        jest.clearAllMocks();
-
-        // Mock logger
-        loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-        jest.spyOn(Logger.prototype, 'warn').mockImplementation();
-        jest.spyOn(Logger.prototype, 'debug').mockImplementation();
-        jest.spyOn(Logger.prototype, 'error').mockImplementation();
-
-        // Create mock socket
-        mockSocket = {
-            id: playerId,
-            emit: jest.fn(),
-        };
-
-        // Create basic player
-        mockPlayer = {
-            id: playerId,
-        };
-
-        // Create mock player DTOs
-        mockPlayerDtos = [
-            {
-                id: playerId,
-                name: playerName,
-                avatar: playerAvatar,
-                attributeModifier,
-                attributes: attributeValues,
-            },
-        ];
-
-        // Create a mock game lobby
-        mockLobby = {
-            channelId: roomId,
-            gameTemplateId: 'test-template-id',
-            hostId,
-            players: [mockPlayer],
-            maxPlayers: MAX_PLAYERS,
-            isLocked: false,
-            isInLiveMode: false,
-        };
-
-        // Create mock server
-        mockServer = {
-            to: jest.fn().mockReturnThis(),
-            emit: jest.fn(),
-        };
-
-        // Mock session registry service
-        mockSessionRegistry = {
-            getSession: jest.fn().mockImplementation((id) => (id === roomId ? mockLobby : null)),
-            registerSession: jest.fn(),
-            deleteSession: jest.fn(),
-            sessionExists: jest.fn().mockReturnValue(true),
-            getAllSessions: jest.fn().mockReturnValue([mockLobby]),
-        };
-
-        // Mock waiting room service
-        mockWaitingRoomService = {
-            completeCharacterCreation: jest.fn().mockReturnValue(true),
-            lockLobby: jest.fn().mockReturnValue(true),
-        };
-
-        // Mock gateway services
-        mockGatewayServices = {
-            lobbyBroadcast: {
-                broadcastAvailableCharacters: jest.fn(),
-                broadcastLobbyUpdate: jest.fn(),
-                logger: new Logger('MockLobbyBroadcast'),
-                sessionRegistry: {} as SessionRegistryService,
-                avatarManager: {} as any,
-                playerDtoMapper: {} as any,
-            } as any,
-            playerDtoMapper: {
-                mapPlayersToDto: jest.fn().mockReturnValue(mockPlayerDtos),
-                mapPlayerDtosToParticipants: jest.fn().mockReturnValue(mockPlayerDtos),
-            },
-            clientRoomMapping: {} as any,
-            playerCleanup: {} as any,
-        };
-
-        // Create testing module
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 CharacterCreationGateway,
-                { provide: SessionRegistryService, useValue: mockSessionRegistry },
-                { provide: WaitingRoomService, useValue: mockWaitingRoomService },
-                { provide: GatewayServicesConfig, useValue: mockGatewayServices },
+                {
+                    provide: SessionRegistryService,
+                    useValue: {
+                        getSession: jest.fn(),
+                    },
+                },
+                {
+                    provide: WaitingRoomService,
+                    useValue: {
+                        completeCharacterCreation: jest.fn(),
+                        lockLobby: jest.fn(),
+                    },
+                },
+                {
+                    provide: PlayerDtoMapperService,
+                    useValue: {
+                        mapPlayersToDto: jest.fn(),
+                        mapPlayerDtosToParticipants: jest.fn(),
+                    },
+                },
+                {
+                    provide: AvatarManagerService,
+                    useValue: {
+                        getAvailableAvatars: jest.fn(),
+                    },
+                },
             ],
         }).compile();
 
         gateway = module.get<CharacterCreationGateway>(CharacterCreationGateway);
+        sessionRegistry = module.get<SessionRegistryService>(SessionRegistryService);
+        waitingRoomService = module.get<WaitingRoomService>(WaitingRoomService);
+        playerDtoMapper = module.get<PlayerDtoMapperService>(PlayerDtoMapperService);
+        avatarManager = module.get<AvatarManagerService>(AvatarManagerService);
 
-        // Set the server property manually since it's decorated with @WebSocketServer()
-        (gateway as any).server = mockServer;
+        // Mock server
+        server = {
+            to: jest.fn().mockReturnValue({
+                emit: jest.fn(),
+            }),
+        } as unknown as Server;
+
+        // Use reflection to set private properties
+        Object.defineProperty(gateway, 'server', { value: server });
     });
 
-    describe('afterInit', () => {
-        it('should initialize the gateway successfully', () => {
-            // Act
-            gateway.afterInit();
-
-            // Assert
-            expect(loggerSpy).toHaveBeenCalledWith('Character Creation Gateway initialized');
-        });
+    afterEach(() => {
+        jest.clearAllMocks();
     });
 
     describe('handleCompleteCharacterCreation', () => {
-        it('should successfully complete character creation when all validations pass', () => {
+        it('should successfully complete character creation', async () => {
             // Arrange
-            const validRequest = createValidRequestDto();
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby as any);
+            jest.spyOn(waitingRoomService, 'completeCharacterCreation').mockReturnValue(true);
+
+            const mockPlayerDtos = [{ id: mockPlayerId, name: 'Test Player' }];
+            jest.spyOn(playerDtoMapper, 'mapPlayersToDto').mockReturnValue(mockPlayerDtos);
+            jest.spyOn(playerDtoMapper, 'mapPlayerDtosToParticipants').mockReturnValue([{ id: mockPlayerId }] as any);
+
+            jest.spyOn(avatarManager, 'getAvailableAvatars').mockReturnValue([Avatar.RedPawn]);
 
             // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
 
             // Assert
             expect(result).toEqual({
                 isJoined: true,
-                hostId,
+                hostId: mockHostId,
                 players: mockPlayerDtos,
             });
-            expect(mockWaitingRoomService.completeCharacterCreation).toHaveBeenCalledWith({
-                playerId,
-                name: playerName,
-                avatar: playerAvatar,
-                attributeModifier,
-                attributes: attributeValues,
+
+            // Verify character creation was processed
+            expect(waitingRoomService.completeCharacterCreation).toHaveBeenCalledWith({
+                playerId: mockPlayerId,
+                name: mockCharacterCreationRequest.playerName,
+                avatar: mockCharacterCreationRequest.playerAvatar,
+                attributeModifier: mockCharacterCreationRequest.attributeModifier,
+                attributes: mockCharacterCreationRequest.attributes,
             });
-            expect(mockGatewayServices.lobbyBroadcast.broadcastAvailableCharacters).toHaveBeenCalledWith(mockServer, roomId);
-            expect(mockServer.to).toHaveBeenCalledWith(roomId);
-            expect(mockServer.emit).toHaveBeenCalledWith(WaitingRoomEvent.PlayersChanged, expect.any(Object));
+
+            // Verify broadcasts were sent
+            expect(playerDtoMapper.mapPlayersToDto).toHaveBeenCalled();
+            expect(server.to).toHaveBeenCalledWith(mockRoomId);
+            expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(WaitingRoomEvent.PlayersChanged, expect.any(Object));
+            expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(WaitingRoomEvent.AvailableCharactersChanged, expect.any(Object));
         });
 
-        it('should return failure when room does not exist', () => {
+        it('should return failure if the room is not found', async () => {
             // Arrange
-            const validRequest = createValidRequestDto();
-            mockSessionRegistry.getSession = jest.fn().mockReturnValue(null);
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(null);
 
             // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
 
             // Assert
             expect(result).toEqual({
                 isJoined: false,
                 reason: RoomFailureReason.RoomNotFound,
             });
-            expect(mockWaitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
+            expect(waitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
         });
 
-        it('should return failure when player is not in the room', () => {
+        it('should return failure if the room is locked', async () => {
             // Arrange
-            const validRequest = createValidRequestDto();
-            mockLobby.players = [{ id: 'different-player-id' }];
+            const lockedLobby = { ...mockLobby, isLocked: true };
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(lockedLobby as any);
 
             // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
-
-            // Assert
-            expect(result).toEqual({
-                isJoined: false,
-                reason: RoomFailureReason.PlayerAlreadyInRoom,
-            });
-            expect(mockWaitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
-        });
-
-        it('should return failure when room is at max capacity', () => {
-            // Arrange
-            const validRequest = createValidRequestDto();
-            const completePlayers: CompleteLobbyParticipant[] = Array(MAX_PLAYERS)
-                .fill(null)
-                .map((_, i) => ({
-                    id: `existing-player-${i}`,
-                    name: `Player${i}`,
-                    avatar: playerAvatar,
-                    attributeModifier,
-                    attributes: attributeValues,
-                }));
-            mockLobby.players = [...completePlayers, mockPlayer];
-
-            // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
-
-            // Assert
-            expect(result).toEqual({
-                isJoined: false,
-                reason: RoomFailureReason.RoomFull,
-            });
-            expect(mockWaitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
-        });
-
-        it('should return failure when room is locked', () => {
-            // Arrange
-            const validRequest = createValidRequestDto();
-            mockLobby.isLocked = true;
-
-            // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
 
             // Assert
             expect(result).toEqual({
                 isJoined: false,
                 reason: RoomFailureReason.RoomLocked,
             });
-            expect(mockWaitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
+            expect(waitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
         });
 
-        it('should return failure when character creation fails in the waiting room service', () => {
+        it('should return failure if the room is full', async () => {
             // Arrange
-            const validRequest = createValidRequestDto();
-            mockWaitingRoomService.completeCharacterCreation = jest.fn().mockReturnValue(false);
+            const mockFullLobby = {
+                ...mockLobby,
+                maxPlayers: 2,
+                players: [
+                    mockPlayer,
+                    {
+                        id: 'player456',
+                        name: 'Player 2',
+                        avatar: Avatar.RedPawn,
+                        attributeModifier: Attribute.Attack,
+                        attributes: {} as any,
+                    },
+                ],
+            };
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockFullLobby as any);
 
             // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
 
             // Assert
             expect(result).toEqual({
                 isJoined: false,
-                reason: RoomFailureReason.RoomNotFound,
+                reason: RoomFailureReason.RoomFull,
             });
-            expect(mockWaitingRoomService.completeCharacterCreation).toHaveBeenCalled();
+            expect(waitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
         });
 
-        it('should handle exceptions gracefully', () => {
+        it('should return failure if the player is not in the room', async () => {
             // Arrange
-            const validRequest = createValidRequestDto();
-            mockSessionRegistry.getSession = jest.fn().mockImplementation(() => {
-                throw new Error('Test error');
+            const differentPlayerId = 'different-player';
+            const mockSocketWithDifferentId = { id: differentPlayerId } as Socket;
+
+            // Mock the RoomValidator to return the correct validation result
+            jest.spyOn(RoomValidator, 'validate').mockReturnValue({
+                isValid: false,
+                reason: RoomFailureReason.PlayerAlreadyInRoom,
             });
 
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby as any);
+
             // Act
-            const result = gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            const result = await gateway.handleCompleteCharacterCreation(mockSocketWithDifferentId, mockCharacterCreationRequest);
 
             // Assert
             expect(result).toEqual({
                 isJoined: false,
-                reason: RoomFailureReason.RoomNotFound,
+                reason: RoomFailureReason.PlayerAlreadyInRoom,
             });
-            expect(jest.spyOn(Logger.prototype, 'error')).toHaveBeenCalled();
+            expect(waitingRoomService.completeCharacterCreation).not.toHaveBeenCalled();
+        });
+
+        it('should return failure if character creation fails', async () => {
+            // Arrange
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby as any);
+
+            // Mock validator to return valid response
+            jest.spyOn(RoomValidator, 'validate').mockReturnValue({
+                isValid: true,
+            });
+
+            // Mock character creation to fail
+            jest.spyOn(waitingRoomService, 'completeCharacterCreation').mockReturnValue(false);
+
+            // Act
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
+
+            // Assert
+            expect(result).toEqual({
+                isJoined: false,
+                reason: RoomFailureReason.ServerError,
+            });
+        });
+
+        it('should return failure if an error occurs during processing', async () => {
+            // Arrange
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby as any);
+
+            // Mock safeAsync to return an error
+            (safeAsync as jest.Mock).mockResolvedValueOnce({ error: new Error('Test error'), data: null });
+
+            // Act
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
+
+            // Assert
+            expect(result).toEqual({
+                isJoined: false,
+                reason: RoomFailureReason.ServerError,
+            });
+        });
+
+        it('should auto-lock room when max players is reached', async () => {
+            // Arrange
+            const mockAlmostFullLobby = {
+                ...mockLobby,
+                maxPlayers: 3,
+                players: [
+                    mockPlayer,
+                    {
+                        id: 'player456',
+                        name: 'Player 2',
+                        avatar: Avatar.RedPawn,
+                        attributeModifier: Attribute.Attack,
+                        attributes: {} as any,
+                    },
+                ],
+            };
+
+            const mockFullLobby = {
+                ...mockAlmostFullLobby,
+                players: [
+                    ...mockAlmostFullLobby.players,
+                    {
+                        id: mockPlayerId,
+                        name: 'Player 3',
+                        avatar: Avatar.YellowPawn,
+                        attributeModifier: Attribute.Defense,
+                        attributes: {} as any,
+                    },
+                ],
+            };
+
+            // First mock the validator to return valid
+            jest.spyOn(RoomValidator, 'validate').mockReturnValue({
+                isValid: true,
+            });
+
+            // Second mock the completion of character creation
+            jest.spyOn(waitingRoomService, 'completeCharacterCreation').mockReturnValue(true);
+
+            // Third mock the lockLobby call
+            jest.spyOn(waitingRoomService, 'lockLobby').mockReturnValue(true);
+
+            // Fourth mock the sessionRegistry.getSession calls
+            jest.spyOn(sessionRegistry, 'getSession')
+                .mockReturnValueOnce(mockAlmostFullLobby as any) // First call during processCharacterCreation
+                .mockReturnValueOnce(mockFullLobby as any) // Second call during checkRoomAutoLock
+                .mockReturnValue(mockFullLobby as any); // Third call during getBroadcastResponse
+
+            // Fifth mock the mapPlayersToDto call
+            const mockPlayerDtos = [{ id: mockPlayerId, name: 'Test Player' }];
+            jest.spyOn(playerDtoMapper, 'mapPlayersToDto').mockReturnValue(mockPlayerDtos);
+
+            // Sixth mock the mapPlayerDtosToParticipants call
+            jest.spyOn(playerDtoMapper, 'mapPlayerDtosToParticipants').mockReturnValue([{ id: mockPlayerId }] as any);
+
+            // Seventh mock the getAvailableAvatars call
+            jest.spyOn(avatarManager, 'getAvailableAvatars').mockReturnValue([Avatar.RedPawn]);
+
+            // Eighth mock the safeAsync call
+            (safeAsync as jest.Mock).mockImplementation((callback) => callback().then((data) => ({ data, error: null })));
+
+            // Ninth create a spy for countCompletedParticipants
+            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            jest.spyOn(participantCompletionGuard, 'countCompletedParticipants').mockReturnValue(3); // Mock it to return 3 to trigger auto-lock
+
+            // Act
+            const result = await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
+
+            // Assert
+            expect(result).toEqual({
+                isJoined: true,
+                hostId: mockHostId,
+                players: mockPlayerDtos,
+            });
+
+            // Verify the lock was called
+            expect(waitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+
+            // Verify room full notification was sent
+            expect(server.to).toHaveBeenCalledWith(mockRoomId);
+            expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(
+                WaitingRoomEvent.RoomFull,
+                expect.objectContaining({
+                    roomId: mockRoomId,
+                    maxPlayers: 3,
+                    currentPlayers: 3,
+                }),
+            );
         });
     });
 
-    describe('Room auto-lock functionality', () => {
-        it('should auto-lock room when max players have completed', () => {
+    describe('broadcastLobbyUpdate', () => {
+        it('should broadcast updated players when lobby exists', () => {
             // Arrange
-            const validRequest = createValidRequestDto();
-            const completePlayers: CompleteLobbyParticipant[] = Array(COMPLETED_PLAYERS_COUNT)
-                .fill(null)
-                .map((_, i) => ({
-                    id: `existing-player-${i}`,
-                    name: `Player${i}`,
-                    avatar: playerAvatar,
-                    attributeModifier,
-                    attributes: attributeValues,
-                }));
-            mockLobby.players = [...completePlayers, mockPlayer];
-
-            // Mock to make all players appear as completed after character creation
-            mockGatewayServices.playerDtoMapper.mapPlayersToDto = jest.fn().mockReturnValue([
-                ...mockPlayerDtos,
-                ...Array(COMPLETED_PLAYERS_COUNT)
-                    .fill(null)
-                    .map((_, i) => ({
-                        id: `existing-player-${i}`,
-                        name: `Player${i}`,
-                        avatar: playerAvatar,
-                        attributeModifier,
-                        attributes: attributeValues,
-                    })),
-            ]);
-
-            // Mock countCompletedParticipants directly instead of using jest.mock
-            jest.spyOn(gateway as any, 'shouldLockRoom').mockReturnValue(true);
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockCompleteLobby as any);
+            const mockPlayerDtos = [{ id: mockPlayerId, name: 'Test Player' }];
+            jest.spyOn(playerDtoMapper, 'mapPlayersToDto').mockReturnValue(mockPlayerDtos);
+            jest.spyOn(playerDtoMapper, 'mapPlayerDtosToParticipants').mockReturnValue([{ id: mockPlayerId }] as any);
 
             // Act
-            gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            gateway.broadcastLobbyUpdate(mockRoomId);
 
             // Assert
-            expect(mockWaitingRoomService.lockLobby).toHaveBeenCalledWith(roomId);
-            expect(mockServer.to).toHaveBeenCalledWith(roomId);
-            expect(mockServer.emit).toHaveBeenCalledWith(
-                WaitingRoomEvent.RoomLockStatusChanged,
+            expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
+            expect(playerDtoMapper.mapPlayersToDto).toHaveBeenCalledWith(mockCompleteLobby.players);
+            expect(server.to).toHaveBeenCalledWith(mockRoomId);
+            expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(
+                WaitingRoomEvent.PlayersChanged,
                 expect.objectContaining({
-                    roomId,
-                    isLocked: true,
+                    roomId: mockRoomId,
+                    participants: expect.any(Array),
                 }),
             );
         });
 
-        it('should not auto-lock room when maximum players have not completed', () => {
+        it('should do nothing if lobby does not exist', () => {
             // Arrange
-            const validRequest = createValidRequestDto();
-            const completePlayers: CompleteLobbyParticipant[] = Array(2)
-                .fill(null)
-                .map((_, i) => ({
-                    id: `existing-player-${i}`,
-                    name: `Player${i}`,
-                    avatar: playerAvatar,
-                    attributeModifier,
-                    attributes: attributeValues,
-                }));
-            mockLobby.players = [...completePlayers, mockPlayer];
-
-            // Mock shouldLockRoom to return false
-            jest.spyOn(gateway as any, 'shouldLockRoom').mockReturnValue(false);
+            jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(null);
 
             // Act
-            gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
+            gateway.broadcastLobbyUpdate(mockRoomId);
 
             // Assert
-            expect(mockWaitingRoomService.lockLobby).not.toHaveBeenCalled();
-        });
-
-        it('should not attempt to auto-lock an already locked room', () => {
-            // Arrange
-            const validRequest = createValidRequestDto();
-            mockLobby.isLocked = true;
-            mockSessionRegistry.getSession = jest
-                .fn()
-                .mockImplementationOnce(() => ({
-                    ...mockLobby,
-                    isLocked: false, // First call for validation
-                }))
-                .mockImplementationOnce(() => ({
-                    ...mockLobby,
-                    isLocked: true, // Second call for auto-lock check
-                }));
-
-            // Act
-            gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
-
-            // Assert
-            expect(mockWaitingRoomService.lockLobby).not.toHaveBeenCalled();
-        });
-
-        it('should handle auto-lock exceptions gracefully', () => {
-            // Arrange
-            const testRoomId = 'test-room-id';
-            const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation();
-            const mockError = new Error('Test error during auto-lock');
-            mockError.stack = 'Test stack trace';
-
-            // Create a mock for getLobbyForAutoLock that throws an error
-            const originalGetLobbyMethod = gateway['getLobbyForAutoLock'];
-            gateway['getLobbyForAutoLock'] = jest.fn().mockImplementation(() => {
-                throw mockError;
-            });
-
-            try {
-                // Act
-                gateway['checkRoomAutoLock'](testRoomId);
-            } finally {
-                // Restore the original method
-                gateway['getLobbyForAutoLock'] = originalGetLobbyMethod;
-            }
-
-            // Assert
-            expect(errorSpy).toHaveBeenCalledWith('Error in auto-lock check: Test error during auto-lock');
-            expect(debugSpy).toHaveBeenCalledWith('Test stack trace');
-        });
-
-        it('should handle auto-lock failure gracefully', () => {
-            // Arrange
-            const validRequest = createValidRequestDto();
-            const warnSpy = jest.spyOn(Logger.prototype, 'warn');
-
-            // Make shouldLockRoom return true to trigger the lock attempt
-            jest.spyOn(gateway as any, 'shouldLockRoom').mockReturnValue(true);
-
-            // Make the lock operation fail
-            mockWaitingRoomService.lockLobby = jest.fn().mockReturnValue(false);
-
-            // Act
-            gateway.handleCompleteCharacterCreation(mockSocket as Socket, validRequest);
-
-            // Assert
-            expect(mockWaitingRoomService.lockLobby).toHaveBeenCalledWith(roomId);
-            expect(warnSpy).toHaveBeenCalled();
-        });
-
-        it('should handle room not found during auto-lock check', () => {
-            // Arrange
-            const warnSpy = jest.spyOn(Logger.prototype, 'warn');
-
-            // Directly test the method
-            const result = (gateway as any).getLobbyForAutoLock('non-existent-room');
-
-            // Assert
-            expect(result).toBeNull();
-            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Cannot check auto-lock: Room non-existent-room not found'));
-        });
-
-        it('should skip auto-lock check when room is already locked', () => {
-            // Arrange
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug');
-            mockLobby.isLocked = true;
-            mockSessionRegistry.getSession = jest.fn().mockReturnValue(mockLobby);
-
-            // Directly test the method
-            const result = (gateway as any).getLobbyForAutoLock(roomId);
-
-            // Assert
-            expect(result).toBeNull();
-            expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining('is already locked, skipping auto-lock check'));
+            expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
+            expect(playerDtoMapper.mapPlayersToDto).not.toHaveBeenCalled();
+            expect(server.to).not.toHaveBeenCalled();
         });
     });
 
-    describe('Private method tests', () => {
-        it('should build character parameters correctly', () => {
-            // Arrange
-            const validRequest: CompleteCharacterCreationRequestDto = {
-                roomId,
-                playerName,
-                playerAvatar,
-                attributeModifier,
-                attributes: attributeValues,
-            };
+    describe('private methods', () => {
+        describe('processCharacterCreation', () => {
+            it('should build character params correctly', async () => {
+                // Arrange
+                // Set up mocks needed for the test to run
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby as any);
+                jest.spyOn(RoomValidator, 'validate').mockReturnValue({ isValid: true });
 
-            // Act
-            const result = (gateway as any).buildCharacterParams(playerId, validRequest);
+                // Create a spy for waitingRoomService.completeCharacterCreation to capture the params
+                const completeCharacterCreationSpy = jest.spyOn(waitingRoomService, 'completeCharacterCreation').mockReturnValue(true);
 
-            // Assert
-            expect(result).toEqual({
-                playerId,
-                name: playerName,
-                avatar: playerAvatar,
-                attributeModifier,
-                attributes: attributeValues,
+                // Mock the playerDtoMapper to return the expected values
+                const mockPlayerDtos = [{ id: mockPlayerId, name: 'Test Player' }];
+                jest.spyOn(playerDtoMapper, 'mapPlayersToDto').mockReturnValue(mockPlayerDtos);
+
+                // Mock safeAsync for this test
+                (safeAsync as jest.Mock).mockImplementation((callback) => callback().then((data) => ({ data, error: null })));
+
+                // Act - call the public method
+                await gateway.handleCompleteCharacterCreation(mockSocket, mockCharacterCreationRequest);
+
+                // Assert - verify the params passed to completeCharacterCreation
+                const expectedParams: CharacterCreationParams = {
+                    playerId: mockPlayerId,
+                    name: mockCharacterCreationRequest.playerName,
+                    avatar: mockCharacterCreationRequest.playerAvatar,
+                    attributeModifier: mockCharacterCreationRequest.attributeModifier,
+                    attributes: mockCharacterCreationRequest.attributes,
+                };
+
+                expect(completeCharacterCreationSpy).toHaveBeenCalledWith(expectedParams);
+            });
+
+            it('should use ServerError as fallback when validation fails without a reason', async () => {
+                // Arrange
+                // eslint-disable-next-line @typescript-eslint/no-shadow
+                const mockLobby = {
+                    id: 'room123',
+                    channelId: 'channel123',
+                    gameTemplateId: 'template123',
+                    hostId: 'host123',
+                    players: [],
+                    maxPlayers: 4,
+                    isLocked: false,
+                } as GameLobby;
+
+                // eslint-disable-next-line @typescript-eslint/no-shadow
+                const mockPlayerId = 'player123';
+                const mockData = {
+                    roomId: 'room123',
+                    playerName: 'Test Player',
+                    playerAvatar: Avatar.BlueArcher,
+                    attributeModifier: Attribute.Attack,
+                    attributes: {
+                        [Attribute.Health]: 10,
+                        [Attribute.Speed]: 10,
+                        [Attribute.Attack]: 10,
+                        [Attribute.Defense]: 10,
+                    },
+                } as CompleteCharacterCreationRequestDto;
+
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
+                jest.spyOn(RoomValidator, 'validate').mockReturnValue({ isValid: false });
+
+                const completeCharacterCreationSpy = jest.spyOn(waitingRoomService, 'completeCharacterCreation');
+
+                // Act
+                const result = await (gateway as any).processCharacterCreation(mockPlayerId, mockData);
+
+                // Assert
+                expect(result).toEqual({
+                    isJoined: false,
+                    reason: RoomFailureReason.ServerError,
+                });
+                expect(completeCharacterCreationSpy).not.toHaveBeenCalled();
             });
         });
 
-        it('should create a failure response correctly', () => {
-            // Act
-            const result = (gateway as any).createFailureResponse(RoomFailureReason.RoomNotFound);
+        describe('lockRoom', () => {
+            it('should lock the room and broadcast lock status', () => {
+                // Arrange
+                jest.spyOn(waitingRoomService, 'lockLobby').mockReturnValue(true);
 
-            // Assert
-            expect(result).toEqual({
-                isJoined: false,
-                reason: RoomFailureReason.RoomNotFound,
+                // Act
+                (gateway as any).lockRoom(mockRoomId);
+
+                // Assert
+                expect(waitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+                expect(server.to).toHaveBeenCalledWith(mockRoomId);
+                expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(
+                    WaitingRoomEvent.RoomLockStatusChanged,
+                    expect.objectContaining({
+                        roomId: mockRoomId,
+                        isLocked: true,
+                    }),
+                );
+            });
+
+            it('should do nothing if locking fails', () => {
+                // Arrange
+                jest.spyOn(waitingRoomService, 'lockLobby').mockReturnValue(false);
+
+                // Act
+                (gateway as any).lockRoom(mockRoomId);
+
+                // Assert
+                expect(waitingRoomService.lockLobby).toHaveBeenCalledWith(mockRoomId);
+                expect(server.to).not.toHaveBeenCalled();
             });
         });
 
-        it('should log room state correctly', () => {
-            // Arrange
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug');
+        describe('broadcastPlayersChanged', () => {
+            it('should broadcast player changes to all clients in the room', () => {
+                // Arrange
+                const mockPlayerDtos = [{ id: mockPlayerId, name: 'Test Player' }];
+                jest.spyOn(playerDtoMapper, 'mapPlayerDtosToParticipants').mockReturnValue([{ id: mockPlayerId }] as any);
 
-            // Act
-            (gateway as any).logRoomState(mockLobby);
+                // Act
+                (gateway as any).broadcastPlayersChanged(mockRoomId, mockPlayerDtos);
 
-            // Assert
-            expect(debugSpy).toHaveBeenCalled();
-        });
-
-        it('should handle gateway errors correctly', () => {
-            // Arrange
-            const errorSpy = jest.spyOn(Logger.prototype, 'error');
-            const error = new Error('Test error');
-
-            // Act
-            (gateway as any).handleGatewayError('Test message', error);
-
-            // Assert
-            expect(errorSpy).toHaveBeenCalledWith('Test message: Test error');
-        });
-
-        it('should handle gateway errors without stack trace', () => {
-            // Arrange
-            const errorSpy = jest.spyOn(Logger.prototype, 'error');
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug');
-
-            // Act
-            (gateway as any).handleGatewayError('Test message', 'string error');
-
-            // Assert
-            expect(errorSpy).toHaveBeenCalledWith('Test message: Unknown error');
-            expect(debugSpy).not.toHaveBeenCalled();
-        });
-
-        it('should return false for unsuccessful state update', () => {
-            // Act
-            const result = (gateway as any).isStateUpdateSuccessful({ success: false });
-
-            // Assert
-            expect(result).toBe(false);
-        });
-
-        it('should get updated state info', () => {
-            // Arrange
-            jest.spyOn(gateway as any, 'broadcastUpdatedState').mockReturnValue({ success: true, lobby: mockLobby, playerDtos: mockPlayerDtos });
-
-            // Act
-            const result = (gateway as any).getUpdatedStateInfo(roomId);
-
-            // Assert
-            expect(result).toEqual({ success: true, lobby: mockLobby, playerDtos: mockPlayerDtos });
-        });
-
-        it('should generate success response correctly', () => {
-            // Arrange
-            const broadcastResult = { success: true, lobby: mockLobby, playerDtos: mockPlayerDtos };
-
-            // Act
-            const result = (gateway as any).generateSuccessResponse(roomId, broadcastResult);
-
-            // Assert
-            expect(result).toEqual({
-                isJoined: true,
-                hostId,
-                players: mockPlayerDtos,
+                // Assert
+                expect(playerDtoMapper.mapPlayerDtosToParticipants).toHaveBeenCalledWith(mockPlayerDtos);
+                expect(server.to).toHaveBeenCalledWith(mockRoomId);
+                expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(
+                    WaitingRoomEvent.PlayersChanged,
+                    expect.objectContaining({
+                        roomId: mockRoomId,
+                        participants: expect.any(Array),
+                    }),
+                );
             });
         });
 
-        it('should handle state update', () => {
-            // Arrange
-            jest.spyOn(gateway as any, 'getUpdatedStateInfo').mockReturnValue({ success: true, lobby: mockLobby, playerDtos: mockPlayerDtos });
-            jest.spyOn(gateway as any, 'generateSuccessResponse').mockReturnValue({
-                isJoined: true,
-                hostId,
-                players: mockPlayerDtos,
+        describe('broadcastAvailableCharacters', () => {
+            it('should broadcast available avatars to all clients in the room', () => {
+                // Arrange
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby as any);
+                const availableAvatars = [Avatar.RedPawn, Avatar.BluePawn];
+                jest.spyOn(avatarManager, 'getAvailableAvatars').mockReturnValue(availableAvatars);
+
+                // Act
+                (gateway as any).broadcastAvailableCharacters(mockRoomId);
+
+                // Assert
+                expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
+                expect(avatarManager.getAvailableAvatars).toHaveBeenCalledWith(mockRoomId);
+                expect(server.to).toHaveBeenCalledWith(mockRoomId);
+                expect(server.to(mockRoomId).emit).toHaveBeenCalledWith(
+                    WaitingRoomEvent.AvailableCharactersChanged,
+                    expect.objectContaining({
+                        roomId: mockRoomId,
+                        avatars: availableAvatars,
+                    }),
+                );
             });
 
-            // Act
-            const result = (gateway as any).handleStateUpdate(roomId);
+            it('should do nothing if lobby does not exist', () => {
+                // Arrange
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(null);
 
-            // Assert
-            expect(result).toEqual({
-                isJoined: true,
-                hostId,
-                players: mockPlayerDtos,
+                // Act
+                (gateway as any).broadcastAvailableCharacters(mockRoomId);
+
+                // Assert
+                expect(sessionRegistry.getSession).toHaveBeenCalledWith(mockRoomId);
+                expect(avatarManager.getAvailableAvatars).not.toHaveBeenCalled();
+                expect(server.to).not.toHaveBeenCalled();
             });
         });
 
-        it('should handle state update failure', () => {
-            // Arrange
-            jest.spyOn(gateway as any, 'getUpdatedStateInfo').mockReturnValue({ success: false });
+        describe('getBroadcastResponse', () => {
+            it('should return RoomNotFound response when lobby does not exist', () => {
+                // Arrange
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(undefined);
 
-            // Act
-            const result = (gateway as any).handleStateUpdate(roomId);
+                // Act
+                const result = (gateway as any).getBroadcastResponse('nonexistent-room');
 
-            // Assert
-            expect(result).toEqual({
-                isJoined: false,
-                reason: RoomFailureReason.RoomNotFound,
+                // Assert
+                expect(result).toEqual({
+                    isJoined: false,
+                    reason: RoomFailureReason.RoomNotFound,
+                });
+            });
+
+            it('should return joined response and broadcast updates when lobby exists', () => {
+                // Arrange
+                // eslint-disable-next-line @typescript-eslint/no-shadow
+                const mockLobby = {
+                    channelId: 'channel123',
+                    gameTemplateId: 'template123',
+                    hostId: 'host123',
+                    players: [],
+                    maxPlayers: 4,
+                } as GameLobby;
+
+                const mockPlayerDtos = [{ id: 'player1', name: 'Player 1' }];
+
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
+                jest.spyOn(playerDtoMapper, 'mapPlayersToDto').mockReturnValue(mockPlayerDtos);
+                const broadcastPlayersSpy = jest.spyOn(gateway as any, 'broadcastPlayersChanged').mockImplementation();
+                const broadcastAvatarsSpy = jest.spyOn(gateway as any, 'broadcastAvailableCharacters').mockImplementation();
+
+                // Act
+                const result = (gateway as any).getBroadcastResponse('room123');
+
+                // Assert
+                expect(result).toEqual({
+                    isJoined: true,
+                    hostId: 'host123',
+                    players: mockPlayerDtos,
+                });
+                expect(broadcastPlayersSpy).toHaveBeenCalledWith('room123', mockPlayerDtos);
+                expect(broadcastAvatarsSpy).toHaveBeenCalledWith('room123');
             });
         });
 
-        it('should handle gateway errors with stack trace', () => {
-            // Arrange
-            const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
-            const debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation();
-            const mockError = new Error('Test error message');
-            mockError.stack = 'Test stack trace';
+        describe('checkRoomAutoLock', () => {
+            it('should not lock the room when players count is less than max', () => {
+                // Arrange
+                // eslint-disable-next-line @typescript-eslint/no-shadow
+                const mockLobby = {
+                    channelId: 'channel123',
+                    gameTemplateId: 'template123',
+                    hostId: 'host123',
+                    players: [{ id: 'player1', name: 'Player 1' }],
+                    maxPlayers: 4,
+                    isLocked: false,
+                } as GameLobby;
 
-            // Act
-            (gateway as any).handleGatewayError('Test prefix', mockError);
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
 
-            // Assert
-            expect(errorSpy).toHaveBeenCalledWith('Test prefix: Test error message');
-            expect(debugSpy).toHaveBeenCalledWith('Test stack trace');
-        });
+                // Mock countCompletedParticipants to return 1
+                jest.spyOn(participantCompletionGuard, 'countCompletedParticipants').mockReturnValue(1);
 
-        it('should handle validateSessionAndPlayer with no valid lobby', () => {
-            // Arrange
-            const validations: any[] = [
-                { isValid: true, lobby: undefined },
-                { isValid: true, lobby: undefined },
-            ];
+                const lockRoomSpy = jest.spyOn(gateway as any, 'lockRoom').mockImplementation();
+                const serverToEmitSpy = jest.spyOn(server.to('room123'), 'emit').mockImplementation();
 
-            // Mock the runValidationSequence method to return our test validations
-            jest.spyOn(gateway as any, 'runValidationSequence').mockReturnValue(validations);
+                // Act
+                (gateway as any).checkRoomAutoLock('room123');
 
-            // Act
-            const result = (gateway as any).validateSessionAndPlayer({ roomId: 'test-room', playerId: 'test-player' });
+                // Assert
+                expect(lockRoomSpy).not.toHaveBeenCalled();
+                expect(serverToEmitSpy).not.toHaveBeenCalled();
+            });
 
-            // Assert
-            expect(result.isValid).toBe(true);
-            expect(result.lobby).toBeUndefined();
+            it('should do nothing if lobby is already locked', () => {
+                // Arrange
+                // eslint-disable-next-line @typescript-eslint/no-shadow
+                const mockLobby = {
+                    channelId: 'channel123',
+                    gameTemplateId: 'template123',
+                    hostId: 'host123',
+                    players: [],
+                    maxPlayers: 4,
+                    isLocked: true,
+                } as GameLobby;
+
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(mockLobby);
+                const lockRoomSpy = jest.spyOn(gateway as any, 'lockRoom').mockImplementation();
+
+                // Act
+                (gateway as any).checkRoomAutoLock('room123');
+
+                // Assert
+                expect(lockRoomSpy).not.toHaveBeenCalled();
+            });
+
+            it('should do nothing if lobby does not exist', () => {
+                // Arrange
+                jest.spyOn(sessionRegistry, 'getSession').mockReturnValue(undefined);
+                const lockRoomSpy = jest.spyOn(gateway as any, 'lockRoom').mockImplementation();
+
+                // Act
+                (gateway as any).checkRoomAutoLock('room123');
+
+                // Assert
+                expect(lockRoomSpy).not.toHaveBeenCalled();
+            });
         });
     });
 });

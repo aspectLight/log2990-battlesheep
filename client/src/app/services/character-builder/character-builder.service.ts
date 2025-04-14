@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { BASE_ATTRIBUTE_POINTS, CHARACTER_NAME_CONSTRAINTS } from '@app/constants/character-config.constants';
-import { AttributeMap, CharacterSessionBuilder } from '@app/interfaces/player.interface';
-import { CharacterCreationParams } from '@app/models/character';
+import { CHARACTER_ERROR_MESSAGES } from '@app/constants/character-errors.constants';
+import { AttributeMap, CharacterCreationParams, CharacterSessionBuilder } from '@app/interfaces/player/character.interface';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -25,10 +25,11 @@ export class CharacterBuilderService {
     readonly isNameValid = computed(() => this.validateName(this.name()));
     readonly isVitalityAttributeSelected = computed(() => this.isVitalityAttributeSelectedSignal());
     readonly isCombatAttributeSelected = computed(() => this.isCombatAttributeSelectedSignal());
-    readonly isAvatarAvailable = computed(() => this.avatarAvailabilityService.isAvatarAvailable(this.avatar()));
     readonly isCharacterValid = computed(
         () => this.isNameValid() && this.isVitalityAttributeSelected() && this.isCombatAttributeSelected() && this.isAvatarAvailable(),
     );
+
+    private readonly isAvatarAvailable = computed(() => this.avatarAvailabilityService.isAvatarAvailable(this.avatar()));
 
     private readonly isCharacterLockedSignal = signal<boolean>(false);
     private readonly isVitalityAttributeSelectedSignal = signal<boolean>(false);
@@ -43,11 +44,11 @@ export class CharacterBuilderService {
     getCharacterCreationParams(playerId: string): CharacterCreationParams {
         const character = this.getCurrentCharacter();
         if (!character) {
-            throw new Error('Character data is missing');
+            throw new Error(CHARACTER_ERROR_MESSAGES.missingData);
         }
 
         if (!this.isAvatarAvailable()) {
-            throw new Error('The selected avatar is already in use by another player');
+            throw new Error(CHARACTER_ERROR_MESSAGES.avatarAlreadyInUse);
         }
 
         return {
@@ -57,20 +58,6 @@ export class CharacterBuilderService {
             attributeModifier: character.attributeModifier || Attribute.Health,
             attributes: character.attributes,
         };
-    }
-
-    createCharacter(name: string, avatar: Avatar): CharacterSessionBuilder {
-        if (this.isCharacterLocked()) return this.characterSignal();
-
-        const character: CharacterSessionBuilder = {
-            name,
-            avatar,
-            attributes: this.createDefaultAttributes(),
-            attributeModifier: null,
-        };
-
-        this.characterSignal.set(character);
-        return character;
     }
 
     updateAttribute(attribute: Attribute, value: number): void {
@@ -101,7 +88,7 @@ export class CharacterBuilderService {
         this.isVitalityAttributeSelectedSignal.set(isSelected);
     }
 
-    updateAvatar(avatar: Avatar): void {
+    updateAvatar(avatar: Avatar | null): void {
         if (this.isCharacterLocked()) return;
 
         this.characterSignal.update((currentCharacter) => ({
@@ -124,22 +111,11 @@ export class CharacterBuilderService {
         this.isCharacterLockedSignal.set(true);
     }
 
-    unlockCharacter(): void {
-        this.isCharacterLockedSignal.set(false);
-    }
-
     resetCharacter(): void {
         this.characterSignal.set(this.createDefaultCharacter());
         this.isCharacterLockedSignal.set(false);
         this.isVitalityAttributeSelectedSignal.set(false);
         this.isCombatAttributeSelectedSignal.set(false);
-    }
-
-    getNameValidationParts(name: string): { lengthValid: boolean; patternValid: boolean } {
-        return {
-            lengthValid: name.length >= CHARACTER_NAME_CONSTRAINTS.minLength && name.length <= CHARACTER_NAME_CONSTRAINTS.maxLength,
-            patternValid: CHARACTER_NAME_CONSTRAINTS.pattern.test(name),
-        };
     }
 
     private validateName(name: string): boolean {
@@ -164,7 +140,7 @@ export class CharacterBuilderService {
     private createDefaultCharacter(): CharacterSessionBuilder {
         return {
             name: '',
-            avatar: Avatar.BlueArcher,
+            avatar: null,
             attributes: this.createDefaultAttributes(),
             attributeModifier: null,
         };

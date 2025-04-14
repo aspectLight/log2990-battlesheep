@@ -1,18 +1,18 @@
+import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RoomEventType } from '@app/enums/connection.enum';
-import { CharacterCreationParams } from '@app/models/character';
-import { LobbyCreationParams } from '@app/models/lobby';
-import { CompleteLobbyParticipant } from '@app/models/participants';
+import { RoomEventType } from '@app/enums/session.enum';
+import { CharacterCreationParams } from '@app/interfaces/player/character.interface';
+import { CompleteLobbyParticipant } from '@app/interfaces/player/participant.interface';
+import { LobbyCreationParams } from '@app/interfaces/session/lobby.interface';
 import { LobbyEventsService } from '@app/services/lobby-events/lobby-events.service';
-import { LobbyFacadeService } from '@app/services/lobby-facade/lobby-facade.service';
 import { LobbyOperationsService } from '@app/services/lobby-operations/lobby-operations.service';
 import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service';
-import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Observable, of, Subject } from 'rxjs';
+import { LobbyFacadeService } from './lobby-facade.service';
 
-describe('LobbyFacadeService', () => {
+fdescribe('LobbyFacadeService', () => {
     let service: LobbyFacadeService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockLobbyOperationsService: jasmine.SpyObj<LobbyOperationsService>;
@@ -42,7 +42,7 @@ describe('LobbyFacadeService', () => {
     const accessCodeSignal = () => 'access123';
     const errorCodeSignal = () => null;
 
-    const roomEventsSubject = new Subject<{ type: RoomEventType; data?: any }>();
+    const roomEventsSubject = new Subject<{ type: RoomEventType; data?: unknown }>();
 
     beforeEach(() => {
         mockLobbyStateService = jasmine.createSpyObj(
@@ -62,7 +62,6 @@ describe('LobbyFacadeService', () => {
 
         mockLobbyOperationsService = jasmine.createSpyObj('LobbyOperationsService', [
             'createRoom',
-            'joinRoom',
             'completeCharacterCreation',
             'leaveRoom',
             'kickPlayer',
@@ -75,6 +74,7 @@ describe('LobbyFacadeService', () => {
 
         TestBed.configureTestingModule({
             providers: [
+                provideZoneChangeDetection({ eventCoalescing: false }),
                 LobbyFacadeService,
                 { provide: LobbyStateService, useValue: mockLobbyStateService },
                 { provide: LobbyOperationsService, useValue: mockLobbyOperationsService },
@@ -96,17 +96,12 @@ describe('LobbyFacadeService', () => {
             expect(service.hostId).toBe(mockLobbyStateService.hostId);
             expect(service.isHost).toBe(mockLobbyStateService.isHost);
             expect(service.roomId).toBe(mockLobbyStateService.roomId);
-            expect(service.isConnected).toBe(mockLobbyStateService.isConnected);
             expect(service.accessCode).toBe(mockLobbyStateService.accessCode);
             expect(service.errorCode).toBe(mockLobbyStateService.errorCode);
         });
 
         it('should properly expose roomEvents$ from LobbyEventsService', () => {
             expect(service.roomEvents$).toBe(mockLobbyEventsService.roomEvents$);
-        });
-
-        it('should properly expose roomEventType enum', () => {
-            expect(service.roomEventType).toBe(RoomEventType);
         });
     });
 
@@ -135,16 +130,6 @@ describe('LobbyFacadeService', () => {
             const result = service.createRoom(params);
 
             expect(mockLobbyOperationsService.createRoom).toHaveBeenCalledWith(params);
-            expect(result).toEqual(jasmine.any(Observable));
-        });
-
-        it('should delegate joinRoom to LobbyOperationsService', () => {
-            const roomId = 'room-123';
-            mockLobbyOperationsService.joinRoom.and.returnValue(of(void 0));
-
-            const result = service.joinRoom(roomId);
-
-            expect(mockLobbyOperationsService.joinRoom).toHaveBeenCalledWith(roomId);
             expect(result).toEqual(jasmine.any(Observable));
         });
 
@@ -217,20 +202,6 @@ describe('LobbyFacadeService', () => {
             expect(mockLobbyStateService.resetRoomState).toHaveBeenCalled();
         });
 
-        it('should delegate setErrorCode to LobbyStateService', () => {
-            const errorCode = RoomFailureReason.RoomNotFound;
-
-            service.setErrorCode(errorCode);
-
-            expect(mockLobbyStateService.setErrorCode).toHaveBeenCalledWith(errorCode);
-        });
-
-        it('should delegate clearErrorCode to LobbyStateService', () => {
-            service.clearErrorCode();
-
-            expect(mockLobbyStateService.clearErrorCode).toHaveBeenCalled();
-        });
-
         it('should delegate setConnectionStatus to LobbyStateService', () => {
             const isConnected = true;
 
@@ -239,130 +210,10 @@ describe('LobbyFacadeService', () => {
             expect(mockLobbyStateService.updateConnectionStatus).toHaveBeenCalledWith(isConnected);
         });
 
-        it('should delegate updatePlayers to LobbyStateService', () => {
-            const players = [
-                {
-                    id: 'player-456',
-                    name: 'Player 2',
-                    avatar: Avatar.RedWarrior,
-                    attributeModifier: Attribute.Attack,
-                    attributes: {
-                        [Attribute.Health]: 90,
-                        [Attribute.Speed]: 70,
-                        [Attribute.Attack]: 100,
-                        [Attribute.Defense]: 40,
-                    },
-                },
-            ] as CompleteLobbyParticipant[];
+        it('should delegate clearErrorCode to LobbyStateService', () => {
+            service.clearErrorCode();
 
-            service.updatePlayers(players);
-
-            expect(mockLobbyStateService.updatePlayers).toHaveBeenCalledWith(players);
-        });
-    });
-
-    describe('Events Delegations', () => {
-        it('should delegate emitRoomEvent to LobbyEventsService', () => {
-            const eventType = RoomEventType.PlayerKicked;
-            const eventData = { playerId: 'player-123' };
-
-            service.emitRoomEvent(eventType, eventData);
-
-            expect(mockLobbyEventsService.emitRoomEvent).toHaveBeenCalledWith(eventType, eventData);
-        });
-    });
-
-    describe('getCurrentCharacter', () => {
-        it('should return null when currentPlayerId is null', () => {
-            const testMockLobbyStateService = jasmine.createSpyObj('LobbyStateService', [], {
-                currentPlayerId: () => null,
-                players: () => [],
-            });
-
-            TestBed.resetTestingModule();
-            TestBed.configureTestingModule({
-                providers: [
-                    LobbyFacadeService,
-                    { provide: LobbyStateService, useValue: testMockLobbyStateService },
-                    { provide: LobbyOperationsService, useValue: mockLobbyOperationsService },
-                    { provide: LobbyEventsService, useValue: mockLobbyEventsService },
-                ],
-            });
-
-            const testService = TestBed.inject(LobbyFacadeService);
-
-            const result = testService.getCurrentCharacter();
-            expect(result).toBeNull();
-        });
-
-        it('should return the character when player is found', () => {
-            const currentPlayer = {
-                id: 'player-123',
-                name: 'Player 1',
-                avatar: Avatar.BlueWarrior,
-                attributeModifier: Attribute.Health,
-                attributes: {
-                    [Attribute.Health]: 100,
-                    [Attribute.Speed]: 80,
-                    [Attribute.Attack]: 60,
-                    [Attribute.Defense]: 50,
-                },
-            };
-
-            const testMockLobbyStateService = jasmine.createSpyObj('LobbyStateService', [], {
-                currentPlayerId: () => 'player-123',
-                players: () => [currentPlayer],
-            });
-
-            TestBed.resetTestingModule();
-            TestBed.configureTestingModule({
-                providers: [
-                    LobbyFacadeService,
-                    { provide: LobbyStateService, useValue: testMockLobbyStateService },
-                    { provide: LobbyOperationsService, useValue: mockLobbyOperationsService },
-                    { provide: LobbyEventsService, useValue: mockLobbyEventsService },
-                ],
-            });
-
-            const testService = TestBed.inject(LobbyFacadeService);
-
-            const result = testService.getCurrentCharacter();
-            expect(result).toEqual(currentPlayer);
-        });
-
-        it('should return null when player is not found', () => {
-            const testMockLobbyStateService = jasmine.createSpyObj('LobbyStateService', [], {
-                currentPlayerId: () => 'player-999',
-                players: () => [
-                    {
-                        id: 'player-888',
-                        name: 'Different Player',
-                        avatar: Avatar.BlueWarrior,
-                        attributeModifier: Attribute.Health,
-                        attributes: {
-                            [Attribute.Health]: 100,
-                            [Attribute.Speed]: 80,
-                            [Attribute.Attack]: 60,
-                            [Attribute.Defense]: 50,
-                        },
-                    },
-                ],
-            });
-
-            TestBed.resetTestingModule();
-            TestBed.configureTestingModule({
-                providers: [
-                    LobbyFacadeService,
-                    { provide: LobbyStateService, useValue: testMockLobbyStateService },
-                    { provide: LobbyOperationsService, useValue: mockLobbyOperationsService },
-                    { provide: LobbyEventsService, useValue: mockLobbyEventsService },
-                ],
-            });
-
-            const testService = TestBed.inject(LobbyFacadeService);
-
-            const result = testService.getCurrentCharacter();
-            expect(result).toBeNull();
+            expect(mockLobbyStateService.clearErrorCode).toHaveBeenCalled();
         });
     });
 

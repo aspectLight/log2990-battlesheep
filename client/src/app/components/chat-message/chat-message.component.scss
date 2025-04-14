@@ -1,0 +1,75 @@
+.message {
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    animation: fadeIn 0.3s ease;
+    margin: 8px 0;
+    color: #333;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-size: 12px;
+
+        .sender {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .timestamp {
+            color: #888;
+            font-size: 0.75rem;
+        }
+    }
+
+    .message-content {
+        word-break: break-word;
+        white-space: pre-wrap;
+    }
+
+    &.my-message {
+        align-self: flex-end;
+        background-color: #0078d4;
+        border-bottom-right-radius: 4px;
+        color: white;
+        margin-left: auto;
+
+        .sender {
+            color: white;
+        }
+
+        .timestamp {
+            color: rgba(255, 255, 255, 0.8);
+        }
+    }
+
+    &.other-message {
+        align-self: flex-start;
+        background-color: #e0e0e0;
+        border-bottom-left-radius: 4px;
+        color: #333;
+        border: 1px solid #ccc;
+        margin-right: auto;
+    }
+}
+
+.system-message {
+    background-color: rgba(255, 255, 200, 0.6);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    text-align: center;
+    font-style: italic;
+    color: #666;
+
+    .message-content {
+        margin-bottom: 4px;
+    }
+
+    .timestamp {
+        font-size: 0.75rem;
+        color: #999;
+    }
+}

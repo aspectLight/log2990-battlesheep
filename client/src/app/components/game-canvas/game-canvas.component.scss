@@ -1,0 +1,126 @@
+$canvas-z-index-base: 1;
+$loading-spinner-size: 50px;
+$loading-spinner-border-size: 5px;
+$accent-color: #4a90e2;
+$loading-bg-color: rgba(0, 0, 0, 0.75);
+$border-radius: 8px;
+$spacing-medium: 8px;
+$spacing-large: 16px;
+
+.canvas-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background-color: transparent;
+    margin: 0 auto;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+.canvas-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* Browser-specific rendering properties for pixelated effect */
+    -ms-interpolation-mode: nearest-neighbor;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: pixelated;
+    background-color: transparent !important;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+#tiles-layer {
+    z-index: $canvas-z-index-base;
+    background-color: transparent !important;
+}
+
+#items-layer {
+    z-index: $canvas-z-index-base + 1;
+    background-color: transparent !important;
+}
+
+#highlight-layer {
+    z-index: $canvas-z-index-base + 2;
+    background-color: transparent !important;
+}
+
+#info-layer {
+    z-index: $canvas-z-index-base + 3;
+    background-color: transparent !important;
+}
+
+#path-layer {
+    z-index: $canvas-z-index-base + 4;
+    background-color: transparent !important;
+}
+
+#avatar-layer {
+    z-index: $canvas-z-index-base + 5;
+    background-color: transparent !important;
+}
+
+#interaction-layer {
+    z-index: 100;
+    pointer-events: auto;
+    background-color: transparent !important;
+    cursor: pointer;
+}
+
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: $loading-bg-color;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.loading-spinner {
+    width: $loading-spinner-size;
+    height: $loading-spinner-size;
+    border: $loading-spinner-border-size solid rgba(255, 255, 255, 0.2);
+    border-top: $loading-spinner-border-size solid $accent-color;
+    border-radius: 50%;
+    animation: spin 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+    margin-bottom: $spacing-medium;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.loading-text {
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    padding: $spacing-medium $spacing-large;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: $border-radius;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}

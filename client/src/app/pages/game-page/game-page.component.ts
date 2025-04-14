@@ -1,28 +1,34 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { CombatInterfaceComponent } from '@app/components/combat-interface/combat-interface.component';
+import { DebugModeIndicatorComponent } from '@app/components/debug-mode-indicator/debug-mode-indicator.component';
+import { GameActionsComponent } from '@app/components/game-actions/game-actions.component';
+import { GameCanvasComponent } from '@app/components/game-canvas/game-canvas.component';
+import { GameCommunicationComponent } from '@app/components/game-communication/game-communication.component';
+import { GameInfoPanelComponent } from '@app/components/game-info-panel/game-info-panel.component';
+import { GamePlayerListComponent } from '@app/components/game-player-list/game-player-list.component';
+import { GamePlayerPanelComponent } from '@app/components/game-player-panel/game-player-panel.component';
+import { GameTimerComponent } from '@app/components/game-timer/game-timer.component';
+import { GameplayActionsComponent } from '@app/components/gameplay-actions/gameplay-actions.component';
+import { InventoryComponent } from '@app/components/inventory/inventory.component';
+import { NextPlayerNotificationComponent } from '@app/components/next-player-notification/next-player-notification.component';
+import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
 import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
-import { ChatRoomComponent } from '@app/directives/components/chat-room/chat-room.component';
-import { CombatNotificationComponent } from '@app/directives/components/combat-notification/combat-notification.component';
-import { DebugModeIndicatorComponent } from '@app/directives/components/debug-mode-indicator/debug-mode-indicator.component';
-import { GameActionsComponent } from '@app/directives/components/game-actions/game-actions.component';
-import { GameCanvasComponent } from '@app/directives/components/game-canvas/game-canvas.component';
-import { GameInfoPanelComponent } from '@app/directives/components/game-info-panel/game-info-panel.component';
-import { GamePlayerListComponent } from '@app/directives/components/game-player-list/game-player-list.component';
-import { GamePlayerPanelComponent } from '@app/directives/components/game-player-panel/game-player-panel.component';
-import { GameTimerComponent } from '@app/directives/components/game-timer/game-timer.component';
-import { InventoryComponent } from '@app/directives/components/inventory/inventory.component';
-import { NextPlayerNotificationComponent } from '@app/directives/components/next-player-notification/next-player-notification.component';
-import { NotificationDialogComponent } from '@app/directives/components/notification-dialog/notification-dialog.component';
+import { NotificationContextType } from '@app/enums/notification.enum';
+import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
+import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
 import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
+import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameEndReason } from '@common/dtos/game-event.dto';
+
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -36,15 +42,15 @@ import { Subject, takeUntil } from 'rxjs';
         GamePlayerPanelComponent,
         GameActionsComponent,
         NextPlayerNotificationComponent,
-        ChatRoomComponent,
         InventoryComponent,
         NotificationDialogComponent,
         DebugModeIndicatorComponent,
-        CombatNotificationComponent,
+        GameplayActionsComponent,
+        CombatInterfaceComponent,
+        GameCommunicationComponent,
     ],
     templateUrl: './game-page.component.html',
     styleUrls: ['./game-page.component.scss'],
-    standalone: true,
 })
 export class GamePageComponent implements OnInit, OnDestroy {
     private static readonly refreshFlagKey = 'gamePageRefreshFlag';
@@ -54,30 +60,31 @@ export class GamePageComponent implements OnInit, OnDestroy {
     private readonly notificationService = inject(NotificationService);
     private readonly notificationNavigationService = inject(NotificationNavigationService);
     private readonly gameCleanupService = inject(GameCleanupService);
-    private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly destroy$ = new Subject<void>();
+    private readonly chatPlayerContext = inject(ChatPlayerContextService);
+    private readonly chatService = inject(ChatRoomService);
+    private readonly gameJournalService = inject(GameJournalService);
     private myId: string | null = null;
-    private channelId: string | null = null;
 
     @HostListener('window:beforeunload', ['$event'])
     handleBeforeUnload(): void {
         sessionStorage.setItem(GamePageComponent.refreshFlagKey, 'true');
-        this.leaveGameRoom();
     }
 
     ngOnInit(): void {
+        this.chatPlayerContext.setGameMode(true);
+        this.chatService.clearMessagesUnlessTransitioning();
         this.checkForRefresh();
         this.setupSocketIdSubscription();
         this.setupGameEndedSubscription();
-        this.extractChannelIdFromRoute();
     }
 
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
-        this.leaveGameRoom();
         this.gameCleanupService.cleanupGameState();
+        this.gameJournalService.clear();
     }
 
     private checkForRefresh(): void {
@@ -90,10 +97,9 @@ export class GamePageComponent implements OnInit, OnDestroy {
     }
 
     private redirectToHomeOnRefresh(): void {
-        this.leaveGameRoom();
-
         this.gameCleanupService.cleanupGameState();
-
+        this.chatService.clearMessages();
+        this.gameJournalService.clear();
         this.notificationNavigationService.showWarningAndNavigate(GAME_DISCONNECTED_MESSAGES.title, GAME_DISCONNECTED_MESSAGES.message, ROUTES.home);
     }
 
@@ -103,34 +109,7 @@ export class GamePageComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe((id) => {
                 this.myId = id;
-                if (id && this.channelId) {
-                    this.joinGameRoom();
-                }
             });
-    }
-
-    private extractChannelIdFromRoute(): void {
-        this.route.params.pipe(takeUntil(this.destroy$)).subscribe((params) => {
-            if (params['channelId']) {
-                this.channelId = params['channelId'];
-                if (this.myId) {
-                    this.joinGameRoom();
-                }
-            }
-        });
-    }
-
-    private joinGameRoom(): void {
-        if (this.myId && this.channelId) {
-            this.socketClient.joinRoom(this.channelId);
-            this.socketClient.registerPlayerWithRoom(this.channelId, this.myId);
-        }
-    }
-
-    private leaveGameRoom(): void {
-        if (this.channelId && this.myId) {
-            this.socketClient.disconnect();
-        }
     }
 
     private setupGameEndedSubscription(): void {
@@ -141,7 +120,6 @@ export class GamePageComponent implements OnInit, OnDestroy {
                 sessionStorage.removeItem(GamePageComponent.refreshFlagKey);
                 const reason = data.reason;
                 const winnerId = data.winnerId;
-
                 this.showGameEndedNotification(reason, winnerId === this.myId);
             });
     }
@@ -156,9 +134,11 @@ export class GamePageComponent implements OnInit, OnDestroy {
             ...WARNING_NOTIFICATION_CONFIG,
             title,
             message,
+            contextType: isWinner ? NotificationContextType.Victory : NotificationContextType.Defeat,
         });
 
         this.gameCleanupService.cleanupGameState();
+        this.gameJournalService.clear();
 
         setTimeout(() => {
             this.router.navigate([ROUTES.home]);

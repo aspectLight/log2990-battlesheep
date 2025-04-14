@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { GAME_METADATA } from '@app/constants/game-validation-messages.constants';
-import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game.interface';
+import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 

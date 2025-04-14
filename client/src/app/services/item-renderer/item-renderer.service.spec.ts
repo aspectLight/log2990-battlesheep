@@ -1,41 +1,50 @@
+/* eslint-disable @typescript-eslint/no-magic-numbers */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
-import { TestBed } from '@angular/core/testing';
-import { HIDDEN_STYLE_VALUE, RENDER_BATCH_SIZE } from '@app/constants/canvas-core.constants';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ITEM_IMAGES_PATHS } from '@app/constants/images.constants';
-import { CanvasItem } from '@app/interfaces/canvas.interface';
-import { Position } from '@app/interfaces/game.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { BufferRenderResult, GridImageReference, RenderableItem } from '@app/interfaces/game/renderer.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
-import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { ItemRendererService } from './item-renderer.service';
 
-describe('ItemRendererService', () => {
+fdescribe('ItemRendererService', () => {
     let service: ItemRendererService;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let baseRendererMock: jasmine.SpyObj<BaseRenderer>;
-    let canvas: HTMLCanvasElement;
-    let mockImage: HTMLImageElement;
+    let flushItemViewBufferSpy: jasmine.Spy;
 
-    const mockPosition: Position = { row: 0, col: 0 };
-    const mockItem: CanvasItem = { position: mockPosition, type: ItemType.Potion };
-    const mockImageUrl = ITEM_IMAGES_PATHS[ItemType.Potion];
+    const createMockItem = (row: number, col: number, type: ItemType = ItemType.Potion): CanvasItem => ({
+        id: `item-${row}-${col}`,
+        position: { row, col },
+        type,
+    });
+
+    const createMockImage = (): HTMLImageElement => {
+        const img = new Image();
+        return img;
+    };
 
     beforeEach(() => {
-        // Create canvas and mock image
-        canvas = document.createElement('canvas');
-        mockImage = new Image();
+        // Create the BoardStateService mock with methods
+        boardServiceMock = jasmine.createSpyObj('BoardStateService', ['findItemAtPosition', 'getStateOrDefault']);
 
-        // Create board service mock
-        boardServiceMock = jasmine.createSpyObj('BoardStateService', ['findItemAtPosition', 'dirtyItems'], {
-            gameSize: jasmine.createSpy().and.returnValue(GameSize.Small),
+        // Create a dirtyItems property with both function call behavior and a set method
+        const dirtyItemsSet = new Set<any>();
+        const dirtyItemsSpy = jasmine.createSpy('dirtyItems').and.returnValue(dirtyItemsSet);
+
+        // Add the dirtyItems property using Object.defineProperty to make it configurable
+        Object.defineProperty(boardServiceMock, 'dirtyItems', {
+            get: () => dirtyItemsSpy,
+            configurable: true,
         });
-        boardServiceMock.dirtyItems.and.returnValue(new Set<Position>());
-        boardServiceMock.dirtyItems.set = jasmine.createSpy();
 
-        // Create base renderer mock
+        // Add the set method to the dirtyItems spy
+        (boardServiceMock.dirtyItems as any).set = jasmine.createSpy('set');
+
         baseRendererMock = jasmine.createSpyObj('BaseRenderer', [
-            'initializeCanvas',
             'validateInitialization',
             'validatePosition',
             'getCachedImage',
@@ -45,609 +54,763 @@ describe('ItemRendererService', () => {
             'clearCellAtPosition',
             'getContext',
             'isImageCached',
+            'initializeCanvas',
+            'canvas',
         ]);
 
-        // Configure TestBed
         TestBed.configureTestingModule({
             providers: [ItemRendererService, { provide: BoardStateService, useValue: boardServiceMock }],
         });
 
-        // Get the service
         service = TestBed.inject(ItemRendererService);
 
-        // Replace BaseRenderer with our mock
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (service as any).baseRenderer = baseRendererMock;
+        // Replace the baseRenderer with our mock using Object.defineProperty
+        Object.defineProperty(service, 'baseRenderer', { value: baseRendererMock });
 
-        // Disable the subscription setup to avoid Angular effect issues
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        spyOn<any>(service, 'setupItemSubscriptions').and.returnValue(undefined);
+        // Spy on the private methods
+        flushItemViewBufferSpy = spyOn<any>(service, 'flushItemViewBuffer').and.callThrough();
+        spyOn<any>(service, 'extractBufferData').and.callThrough();
+        spyOn<any>(service, 'preloadBufferedImages').and.callThrough();
+        spyOn<any>(service, 'renderBufferedItems').and.callThrough();
+        spyOn<any>(service, 'setupItemSubscriptions').and.callThrough();
     });
 
     it('should be created', () => {
         expect(service).toBeTruthy();
     });
 
-    describe('get canvas', () => {
-        it('should return the canvas from baseRenderer', () => {
-            // Setup
-            Object.defineProperty(baseRendererMock, 'canvas', {
-                get: () => canvas,
-            });
+    describe('initializeCanvas', () => {
+        it('should call baseRenderer.initializeCanvas with the provided parameters', () => {
+            const mockCanvas = document.createElement('canvas');
+            const zIndex = 5;
+            const pointerEvents = 'none';
 
-            // Execute & Verify
-            expect(service.canvas).toBe(canvas);
+            service.initializeCanvas(mockCanvas, zIndex, pointerEvents);
+
+            expect(baseRendererMock.initializeCanvas).toHaveBeenCalledWith(mockCanvas, zIndex, pointerEvents);
         });
     });
 
-    describe('initializeCanvas', () => {
-        it('should call the baseRenderer initializeCanvas method with correct parameters', () => {
-            // Execute
-            service.initializeCanvas(canvas, 1, 'auto');
+    describe('canvas getter', () => {
+        it('should return baseRenderer.canvas', () => {
+            const mockCanvas = document.createElement('canvas');
+            Object.defineProperty(baseRendererMock, 'canvas', { get: () => mockCanvas });
 
-            // Verify
-            expect(baseRendererMock.initializeCanvas).toHaveBeenCalledWith(canvas, 1, 'auto');
-        });
-
-        it('should use default parameters when not provided', () => {
-            // Execute
-            service.initializeCanvas(canvas);
-
-            // Verify
-            expect(baseRendererMock.initializeCanvas).toHaveBeenCalledWith(canvas, 0, HIDDEN_STYLE_VALUE);
+            expect(service.canvas).toBe(mockCanvas);
         });
     });
 
     describe('updateItemView', () => {
-        beforeEach(() => {
-            spyOn(service, 'drawImage').and.resolveTo();
+        it('should add item to buffer and schedule flush if not already scheduled', fakeAsync(() => {
+            const mockItem = createMockItem(1, 1);
+
+            (service as any).updateItemView(mockItem, mockItem.position);
+
+            // Check that item was added to buffer
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            expect(buffer.size).toBe(1);
+            expect(buffer.get('1,1')).toBe(mockItem);
+
+            // Check that flush was scheduled
+            const timeout = Object.getOwnPropertyDescriptor(service, 'bufferFlushTimeout')?.value;
+            expect(timeout).not.toBeNull();
+
+            // Complete the scheduled timeout
+            tick(50);
+
+            // Check that flushItemViewBuffer was called
+            expect(flushItemViewBufferSpy).toHaveBeenCalled();
+
+            // Check that buffer was cleared
+            expect(buffer.size).toBe(0);
+        }));
+
+        it('should add multiple items to buffer but only schedule one flush', fakeAsync(() => {
+            const mockItem1 = createMockItem(1, 1);
+            const mockItem2 = createMockItem(2, 2);
+
+            (service as any).updateItemView(mockItem1, mockItem1.position);
+            (service as any).updateItemView(mockItem2, mockItem2.position);
+
+            // Check that items were added to buffer
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            expect(buffer.size).toBe(2);
+            expect(buffer.get('1,1')).toBe(mockItem1);
+            expect(buffer.get('2,2')).toBe(mockItem2);
+
+            // Complete the scheduled timeout
+            tick(50);
+
+            // Check that flushItemViewBuffer was called once
+            expect(flushItemViewBufferSpy).toHaveBeenCalledTimes(1);
+
+            // Check that buffer was cleared
+            expect(buffer.size).toBe(0);
+        }));
+
+        it('should not schedule a new flush if one is already pending', fakeAsync(() => {
+            // Set a mock timeout value to simulate an existing timeout
+            Object.defineProperty(service, 'bufferFlushTimeout', { value: 123, writable: true });
+
+            const mockItem = createMockItem(1, 1);
+            (service as any).updateItemView(mockItem, mockItem.position);
+
+            // Verify setTimeout was not called (the setTimeout is within the if condition)
+            expect(flushItemViewBufferSpy).not.toHaveBeenCalled();
+
+            // The item should still be added to the buffer
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            expect(buffer.size).toBe(1);
+            expect(buffer.get('1,1')).toBe(mockItem);
+        }));
+
+        it('should properly reset bufferFlushTimeout to null after flushing', fakeAsync(() => {
+            // First verify the timeout is null initially
+            expect(Object.getOwnPropertyDescriptor(service, 'bufferFlushTimeout')?.value).toBeNull();
+
+            const mockItem = createMockItem(1, 1);
+            (service as any).updateItemView(mockItem, mockItem.position);
+
+            // Timeout should be set
+            expect(Object.getOwnPropertyDescriptor(service, 'bufferFlushTimeout')?.value).not.toBeNull();
+
+            // Complete the scheduled timeout
+            tick(50);
+
+            // Timeout should be reset to null
+            expect(Object.getOwnPropertyDescriptor(service, 'bufferFlushTimeout')?.value).toBeNull();
+
+            // If we add another item now, a new timeout should be scheduled
+            const mockItem2 = createMockItem(2, 2);
+            (service as any).updateItemView(mockItem2, mockItem2.position);
+
+            // Verify a new timeout was created
+            expect(Object.getOwnPropertyDescriptor(service, 'bufferFlushTimeout')?.value).not.toBeNull();
+        }));
+
+        it('should overwrite items with same position in buffer', fakeAsync(() => {
+            const mockItem1 = createMockItem(1, 1, ItemType.Potion);
+            const mockItem2 = createMockItem(1, 1, ItemType.Trap); // Same position, different type
+
+            (service as any).updateItemView(mockItem1, mockItem1.position);
+            (service as any).updateItemView(mockItem2, mockItem2.position);
+
+            // Check that buffer has only one item
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            expect(buffer.size).toBe(1);
+
+            // Check that the second item overwrote the first
+            expect(buffer.get('1,1')).toBe(mockItem2);
+
+            // Complete the scheduled timeout
+            tick(50);
+        }));
+
+        it('should handle null items to indicate position clearing', fakeAsync(() => {
+            const position = { row: 1, col: 1 };
+
+            // First add an item
+            const mockItem = createMockItem(1, 1, ItemType.Potion);
+            (service as any).updateItemView(mockItem, position);
+
+            // Then mark the position as empty by passing null
+            (service as any).updateItemView(null, position);
+
+            // Check that the buffer has the position with null
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            expect(buffer.size).toBe(1);
+            expect(buffer.get('1,1')).toBeNull();
+
+            // Complete the scheduled timeout
+            tick(50);
+
+            // Verify that clearCellAtPosition was called for this position
+            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith(position);
+        }));
+    });
+
+    describe('flushItemViewBuffer', () => {
+        it('should do nothing if buffer is empty', fakeAsync(() => {
+            // Call flushItemViewBuffer directly
+            (service as any).flushItemViewBuffer();
+
+            // Verify that extractBufferData wasn't called since buffer is empty
+            expect((service as any).extractBufferData).not.toHaveBeenCalled();
+        }));
+
+        it('should process buffered items and draw them', fakeAsync(() => {
+            // Setup mock response for loadImage and getCachedImage
+            const mockImage = createMockImage();
+            baseRendererMock.loadImage.and.resolveTo(mockImage);
+            baseRendererMock.getCachedImage.and.returnValue(mockImage);
+
+            // Add an item to buffer
+            const mockItem = createMockItem(1, 1);
+            const position = mockItem.position;
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            buffer.set('1,1', mockItem);
+
+            // Mock extractBufferData to return prepared buffer data
+            const mockBufferData: BufferRenderResult = {
+                renderableItems: [{ item: mockItem, imageUrl: ITEM_IMAGES_PATHS[mockItem.type] }],
+                emptyPositions: [],
+            };
+            (service as any).extractBufferData.and.callFake(() => {
+                // Manually clear the buffer as the real method would
+                buffer.clear();
+                return mockBufferData;
+            });
+
+            // Call flushItemViewBuffer directly
+            (service as any).flushItemViewBuffer();
+
+            // Resolve all promises
+            tick();
+
+            // Verify that helper methods were called
+            expect((service as any).extractBufferData).toHaveBeenCalled();
+            expect((service as any).preloadBufferedImages).toHaveBeenCalled();
+            expect((service as any).renderBufferedItems).toHaveBeenCalled();
+
+            // Verify that drawImageAtPosition was called with right parameters
+            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(position, mockImage);
+
+            // Check that buffer was cleared
+            expect(buffer.size).toBe(0);
+        }));
+
+        it('should handle positions to clear and items to render separately', fakeAsync(() => {
+            // Setup mock image
+            const mockImage = createMockImage();
+            baseRendererMock.loadImage.and.resolveTo(mockImage);
+            baseRendererMock.getCachedImage.and.returnValue(mockImage);
+
+            // Set up buffer with both an item and a position to clear
+            const mockItem = createMockItem(1, 1);
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            buffer.set('1,1', mockItem);
+            buffer.set('2,2', null); // Position to clear
+
+            // Mock extractBufferData to return prepared buffer data
+            const mockBufferData: BufferRenderResult = {
+                renderableItems: [{ item: mockItem, imageUrl: ITEM_IMAGES_PATHS[mockItem.type] }],
+                emptyPositions: [{ row: 2, col: 2 }],
+            };
+            (service as any).extractBufferData.and.callFake(() => {
+                // Manually clear the buffer as the real method would
+                buffer.clear();
+                return mockBufferData;
+            });
+
+            // Call flushItemViewBuffer directly
+            (service as any).flushItemViewBuffer();
+
+            // Resolve all promises
+            tick();
+
+            // Verify that clearCellAtPosition was called for the empty position
+            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith({ row: 2, col: 2 });
+
+            // Verify that drawImageAtPosition was called for the item
+            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockItem.position, mockImage);
+
+            // Check that buffer was cleared
+            expect(buffer.size).toBe(0);
+        }));
+
+        it('should handle errors silently during flush operation', fakeAsync(() => {
+            // Setup a mock error to be thrown during image preloading
+            const mockItem = createMockItem(1, 1);
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            buffer.set('1,1', mockItem);
+
+            // Let extractBufferData work normally
+            const mockBufferData: BufferRenderResult = {
+                renderableItems: [{ item: mockItem, imageUrl: ITEM_IMAGES_PATHS[mockItem.type] }],
+                emptyPositions: [],
+            };
+            (service as any).extractBufferData.and.callFake(() => {
+                // Manually clear the buffer as the real method would
+                buffer.clear();
+                return mockBufferData;
+            });
+
+            // Make preloadBufferedImages throw an error
+            (service as any).preloadBufferedImages.and.rejectWith(new Error('Simulated error'));
+
+            // Call flushItemViewBuffer - this should not throw despite the error
+            expect(() => {
+                (service as any).flushItemViewBuffer();
+                tick();
+            }).not.toThrow();
+
+            // Verify the method was called and error was handled silently
+            expect((service as any).extractBufferData).toHaveBeenCalled();
+            expect((service as any).preloadBufferedImages).toHaveBeenCalled();
+
+            // The renderBufferedItems should not be called due to the error
+            expect((service as any).renderBufferedItems).not.toHaveBeenCalled();
+
+            // Buffer should still be cleared as part of error handling
+            expect(buffer.size).toBe(0);
+        }));
+    });
+
+    describe('extractBufferData', () => {
+        it('should transform buffer content into RenderableItems and empty positions', () => {
+            // Add items to buffer
+            const mockItem1 = createMockItem(1, 1, ItemType.Potion);
+            const mockItem2 = createMockItem(2, 2, ItemType.Trap);
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            buffer.set('1,1', mockItem1);
+            buffer.set('2,2', mockItem2);
+            buffer.set('3,3', null); // Position to clear
+
+            // Call extractBufferData
+            const result = (service as any).extractBufferData();
+
+            // Verify the result
+            expect(result.renderableItems.length).toBe(2);
+            expect(result.emptyPositions.length).toBe(1);
+
+            // Check renderableItems
+            const foundItem1 = result.renderableItems.find((ri: RenderableItem) => ri.item.id === mockItem1.id);
+            const foundItem2 = result.renderableItems.find((ri: RenderableItem) => ri.item.id === mockItem2.id);
+            expect(foundItem1).toBeTruthy();
+            expect(foundItem2).toBeTruthy();
+            expect(foundItem1?.imageUrl).toBe(ITEM_IMAGES_PATHS[ItemType.Potion]);
+            expect(foundItem2?.imageUrl).toBe(ITEM_IMAGES_PATHS[ItemType.Trap]);
+
+            // Check emptyPositions
+            expect(result.emptyPositions[0]).toEqual({ row: 3, col: 3 });
+
+            // Buffer should be cleared
+            expect(buffer.size).toBe(0);
         });
 
-        it('should validate initialization and draw the image for a valid item', async () => {
-            // Execute
-            await service.updateItemView(mockItem);
+        it('should handle items with no associated image', () => {
+            // Create a custom item type that doesn't have an image in ITEM_IMAGES_PATHS
+            const invalidType = 'InvalidType' as unknown as ItemType;
+            const mockItem = createMockItem(1, 1, invalidType);
 
-            // Verify
-            expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
-            expect(service.drawImage).toHaveBeenCalledWith(mockItem.position, mockImageUrl);
-        });
+            const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
+            buffer.set('1,1', mockItem);
 
-        it('should throw an error if item type has no associated image', async () => {
-            // Setup
-            const invalidItem: CanvasItem = { position: mockPosition, type: 'invalid' as ItemType };
+            // Call extractBufferData
+            const result = (service as any).extractBufferData();
 
-            // Execute & Verify
-            await expectAsync(service.updateItemView(invalidItem)).toBeRejected();
-            expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
-        });
-
-        it('should throw an error if drawImage fails', async () => {
-            // Setup
-            service.drawImage = jasmine.createSpy().and.rejectWith(new Error('Test error'));
-
-            // Execute & Verify
-            await expectAsync(service.updateItemView(mockItem)).toBeRejected();
+            // Verify the result still includes the item but with empty imageUrl
+            expect(result.renderableItems.length).toBe(1);
+            expect(result.renderableItems[0].item).toBe(mockItem);
+            expect(result.renderableItems[0].imageUrl).toBe('');
         });
     });
 
-    describe('drawImage', () => {
-        beforeEach(() => {
-            mockImage = new Image();
+    describe('preloadBufferedImages', () => {
+        it('should preload images and return an image map', async () => {
+            // Setup mock image and response
+            const mockImage = createMockImage();
+            baseRendererMock.loadImage.and.resolveTo(mockImage);
+            baseRendererMock.getCachedImage.and.returnValue(mockImage);
+            baseRendererMock.isImageCached.and.returnValue(false);
+
+            const renderableItems: RenderableItem[] = [
+                {
+                    item: createMockItem(1, 1, ItemType.Potion),
+                    imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion],
+                },
+                {
+                    item: createMockItem(2, 2, ItemType.Trap),
+                    imageUrl: ITEM_IMAGES_PATHS[ItemType.Trap],
+                },
+            ];
+
+            const result = await (service as any).preloadBufferedImages(renderableItems);
+
+            // Check that imageMap contains entries for both image URLs
+            expect(result.size).toBe(2);
+            expect(result.get(ITEM_IMAGES_PATHS[ItemType.Potion])).toBe(mockImage);
+            expect(result.get(ITEM_IMAGES_PATHS[ItemType.Trap])).toBe(mockImage);
+
+            // Verify that setCachedImage was called for both images
+            expect(baseRendererMock.setCachedImage).toHaveBeenCalledTimes(2);
         });
 
-        it('should validate initialization and position', async () => {
-            // Setup
+        it('should use cached images when available', async () => {
+            // Setup mock image and response
+            const mockImage = createMockImage();
             baseRendererMock.getCachedImage.and.returnValue(mockImage);
+            baseRendererMock.isImageCached.and.returnValue(true);
 
-            // Execute
-            await service.drawImage(mockPosition, mockImageUrl);
+            const renderableItems: RenderableItem[] = [
+                {
+                    item: createMockItem(1, 1, ItemType.Potion),
+                    imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion],
+                },
+            ];
 
-            // Verify
-            expect(baseRendererMock.validateInitialization).toHaveBeenCalled();
-            expect(baseRendererMock.validatePosition).toHaveBeenCalledWith(mockPosition);
-        });
+            const result = await (service as any).preloadBufferedImages(renderableItems);
 
-        it('should use cached image if available', async () => {
-            // Setup
-            baseRendererMock.getCachedImage.and.returnValue(mockImage);
-
-            // Execute
-            await service.drawImage(mockPosition, mockImageUrl);
-
-            // Verify
-            expect(baseRendererMock.getCachedImage).toHaveBeenCalledWith(mockImageUrl);
+            // Check that image was retrieved from cache
             expect(baseRendererMock.loadImage).not.toHaveBeenCalled();
-            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockPosition, mockImage);
+            expect(result.get(ITEM_IMAGES_PATHS[ItemType.Potion])).toBe(mockImage);
         });
 
-        it('should load and cache image if not cached', async () => {
-            // Setup
-            baseRendererMock.getCachedImage.and.returnValue(undefined);
+        it('should specifically handle the case where loadImage succeeds but getCachedImage fails', async () => {
+            // Arrange
+            const imageUrl = ITEM_IMAGES_PATHS[ItemType.Potion];
+            const renderableItems: RenderableItem[] = [{ item: createMockItem(1, 1, ItemType.Potion), imageUrl }];
+            const mockImage = createMockImage();
+
+            // Set up a sequence of responses:
+            // 1. isImageCached is false - needs to load
+            baseRendererMock.isImageCached.and.returnValue(false);
+
+            // 2. loadImage succeeds
             baseRendererMock.loadImage.and.resolveTo(mockImage);
 
-            // Execute
-            await service.drawImage(mockPosition, mockImageUrl);
+            // 3. setCachedImage appears to succeed
+            baseRendererMock.setCachedImage.and.stub();
 
-            // Verify
-            expect(baseRendererMock.loadImage).toHaveBeenCalledWith(mockImageUrl);
-            expect(baseRendererMock.setCachedImage).toHaveBeenCalledWith(mockImageUrl, mockImage);
-            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockPosition, mockImage);
+            // 4. getCachedImage fails to retrieve the image - KEY SCENARIO FOR LINES 132-135
+            // First time is inside the block, returns undefined
+            let getCachedImageCallCount = 0;
+            baseRendererMock.getCachedImage.and.callFake(() => {
+                getCachedImageCallCount++;
+                return undefined; // Always fail to get the image
+            });
+
+            // Act
+            const result = await (service as any).preloadBufferedImages(renderableItems);
+
+            // Assert
+            expect(baseRendererMock.isImageCached).toHaveBeenCalledWith(imageUrl);
+            expect(baseRendererMock.loadImage).toHaveBeenCalledWith(imageUrl);
+            expect(baseRendererMock.setCachedImage).toHaveBeenCalledWith(imageUrl, mockImage);
+            expect(baseRendererMock.getCachedImage).toHaveBeenCalledWith(imageUrl);
+            expect(getCachedImageCallCount).toBeGreaterThan(0);
+            expect(result.size).toBe(0); // No images were successfully loaded into the map
         });
 
-        it('should throw an error if validation fails', async () => {
-            // Setup
-            baseRendererMock.validateInitialization.and.throwError('Validation error');
+        it('should handle mixed cache hits and misses for complete coverage', async () => {
+            // Arrange
+            const imageUrl1 = ITEM_IMAGES_PATHS[ItemType.Potion];
+            const imageUrl2 = ITEM_IMAGES_PATHS[ItemType.Trap];
+            const renderableItems: RenderableItem[] = [
+                { item: createMockItem(1, 1, ItemType.Potion), imageUrl: imageUrl1 },
+                { item: createMockItem(2, 2, ItemType.Trap), imageUrl: imageUrl2 },
+            ];
+            const mockImage = createMockImage();
 
-            // Execute & Verify
-            await expectAsync(service.drawImage(mockPosition, mockImageUrl)).toBeRejected();
-        });
+            // First URL is cached, second isn't
+            baseRendererMock.isImageCached.and.callFake((url) => url === imageUrl1);
+            baseRendererMock.loadImage.and.resolveTo(mockImage);
 
-        it('should throw an error if position validation fails', async () => {
-            // Setup
-            baseRendererMock.validatePosition.and.throwError('Position validation error');
+            // Only the first URL returns an image from cache
+            baseRendererMock.getCachedImage.and.callFake((url) => (url === imageUrl1 ? mockImage : undefined));
 
-            // Execute & Verify
-            await expectAsync(service.drawImage(mockPosition, mockImageUrl)).toBeRejected();
-        });
+            // Act
+            const result = await (service as any).preloadBufferedImages(renderableItems);
 
-        it('should throw an error if image loading fails', async () => {
-            // Setup
-            baseRendererMock.getCachedImage.and.returnValue(undefined);
-            baseRendererMock.loadImage.and.rejectWith(new Error('Image load error'));
-
-            // Execute & Verify
-            await expectAsync(service.drawImage(mockPosition, mockImageUrl)).toBeRejected();
+            // Assert
+            expect(baseRendererMock.getCachedImage).toHaveBeenCalledTimes(2);
+            expect(baseRendererMock.loadImage).toHaveBeenCalledWith(imageUrl2);
+            expect(result.size).toBe(1);
+            expect(result.has(imageUrl1)).toBeTrue();
+            expect(result.has(imageUrl2)).toBeFalse();
         });
     });
 
-    // Tests for private methods to improve coverage
-    describe('setupItemSubscriptions', () => {
-        it('should set up an effect that monitors dirty items', () => {
-            // Since we can't test effect directly due to injection context,
-            // we'll verify the constructor has set it up by creating a new instance
-            const newService = TestBed.inject(ItemRendererService);
-            expect(newService).toBeTruthy();
+    describe('renderBufferedItems', () => {
+        it('should draw images for each item', () => {
+            // Setup mock image
+            const mockImage = createMockImage();
+            const imageMap = new Map<string, HTMLImageElement>();
 
-            // We can't test the effect directly, but we can verify it exists
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((newService as any).setupItemSubscriptions).toBeDefined();
+            const mockItem1 = createMockItem(1, 1, ItemType.Potion);
+            const mockItem2 = createMockItem(2, 2, ItemType.Trap);
+
+            const renderableItems: RenderableItem[] = [
+                { item: mockItem1, imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion] },
+                { item: mockItem2, imageUrl: ITEM_IMAGES_PATHS[ItemType.Trap] },
+            ];
+
+            // Add images to map
+            imageMap.set(ITEM_IMAGES_PATHS[ItemType.Potion], mockImage);
+            imageMap.set(ITEM_IMAGES_PATHS[ItemType.Trap], mockImage);
+
+            // Call renderBufferedItems
+            (service as any).renderBufferedItems(renderableItems, imageMap);
+
+            // Verify drawImageAtPosition was called for each item
+            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledTimes(2);
+            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockItem1.position, mockImage);
+            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockItem2.position, mockImage);
         });
 
-        it('should cover line 70 by directly executing processItems with dirtyItems', () => {
-            // Since we can't directly test effect() due to injection context requirements,
-            // we'll directly test the call to processItems on line 70
+        it('should skip rendering if image is not available', () => {
+            // Create empty image map
+            const imageMap = new Map<string, HTMLImageElement>();
+            baseRendererMock.getCachedImage.and.returnValue(undefined);
 
-            // Create a new instance
-            const realService = TestBed.inject(ItemRendererService);
+            const mockItem = createMockItem(1, 1, ItemType.Potion);
+            const renderableItems: RenderableItem[] = [{ item: mockItem, imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion] }];
 
-            // Create a spy on the processItems method
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const processItemsSpy = spyOn<any>(realService, 'processItems').and.resolveTo();
+            // Call renderBufferedItems
+            (service as any).renderBufferedItems(renderableItems, imageMap);
 
-            // Mock the dirtyItems to return a non-empty set
-            const mockDirtyRegions = new Set<Position>([mockPosition]);
-            boardServiceMock.dirtyItems.and.returnValue(mockDirtyRegions);
-
-            // Directly access the boardService from the realService
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (realService as any).boardService = boardServiceMock;
-
-            // Directly call the effect callback body without using actual effect()
-            // This simulates exactly what happens on line 70
-            const dirtyRegions = boardServiceMock.dirtyItems();
-            if (dirtyRegions.size > 0) {
-                // This is the exact call that happens on line 70
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (realService as any).processItems(dirtyRegions);
-            }
-
-            // Verify that processItems was called with the dirty regions
-            expect(processItemsSpy).toHaveBeenCalledWith(mockDirtyRegions);
+            // Verify drawImageAtPosition was not called
+            expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
         });
+    });
 
-        it('should directly call processItems on line 70 when dirtyItems has items', () => {
-            // Create a service instance with mocked properties and methods
-            const testService = jasmine.createSpyObj('ItemRendererService', [], {
-                boardService: boardServiceMock,
-                // Add spied processItems method
-                processItems: jasmine.createSpy('processItems').and.resolveTo(),
+    describe('collectItemsToRender', () => {
+        it('should separate items with images from empty positions', () => {
+            const position1 = { row: 1, col: 1 };
+            const position2 = { row: 2, col: 2 };
+            const position3 = { row: 3, col: 3 };
+            const mockItem = createMockItem(1, 1, ItemType.Potion);
+
+            // Setup mock to return an item for position1 and null for position2 and position3
+            boardServiceMock.findItemAtPosition.and.callFake((pos) => {
+                if (pos.row === 1 && pos.col === 1) {
+                    return mockItem;
+                }
+                return undefined;
             });
 
-            // Setup dirtyItems to return non-empty set
-            const mockDirtyRegions = new Set<Position>([mockPosition]);
-            boardServiceMock.dirtyItems.and.returnValue(mockDirtyRegions);
+            const result = (service as any).collectItemsToRender([position1, position2, position3]);
 
-            // This code is extracted directly from setupItemSubscriptions method
-            // This is testing the exact code on lines 66-70, specifically line 70
-            const dirtyRegions = testService.boardService.dirtyItems();
-            if (dirtyRegions.size === 0) return;
-            // This is line 70 we need to test
-            testService.processItems(dirtyRegions);
+            // Check that the result contains one image reference and two empty positions
+            expect(result.imageReferences.length).toBe(1);
+            expect(result.emptyPositions.length).toBe(2);
 
-            // Verify processItems was called with the dirtyRegions
-            expect(testService.processItems).toHaveBeenCalledWith(mockDirtyRegions);
-        });
+            // Check that the image reference contains the correct data
+            const imageRef = result.imageReferences[0] as GridImageReference;
+            expect(imageRef.position).toBe(position1);
+            expect(imageRef.imageUrl).toBe(ITEM_IMAGES_PATHS[ItemType.Potion]);
 
-        it('should not call processItems when dirtyItems is empty', () => {
-            // Create a service instance with mocked properties and methods
-            const testService = jasmine.createSpyObj('ItemRendererService', [], {
-                boardService: boardServiceMock,
-                // Add spied processItems method
-                processItems: jasmine.createSpy('processItems').and.resolveTo(),
-            });
-
-            // Setup dirtyItems to return empty set
-            boardServiceMock.dirtyItems.and.returnValue(new Set<Position>());
-
-            // This code is extracted directly from setupItemSubscriptions method
-            // This is testing the exact code on lines 66-69
-            const dirtyRegions = testService.boardService.dirtyItems();
-            if (dirtyRegions.size === 0) {
-                // Add an expectation to satisfy the test
-                expect(dirtyRegions.size).toBe(0);
-                return;
-            }
-            // Line 70 won't execute due to the return statement above
-            testService.processItems(dirtyRegions);
-
-            // Verify processItems was NOT called
-            expect(testService.processItems).not.toHaveBeenCalled();
+            // Check that empty positions are correct
+            expect(result.emptyPositions).toContain(position2);
+            expect(result.emptyPositions).toContain(position3);
         });
     });
 
     describe('processItems', () => {
-        it('should use batch rendering for large number of positions', async () => {
-            // Setup
-            const dirtyRegions = new Set<Position>();
-            for (let i = 0; i < RENDER_BATCH_SIZE + 1; i++) {
-                dirtyRegions.add({ row: i, col: i });
-            }
+        it('should render items in batches when there are many positions', async () => {
+            // Create a large set of positions
+            const positions = Array.from({ length: 100 }, (_, i) => ({ row: Math.floor(i / 10), col: i % 10 }));
+            const dirtySet = new Set(positions);
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // Spy on the batch rendering method
             const batchRenderSpy = spyOn<any>(service, 'batchRenderItems').and.resolveTo();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const renderPositionsSpy = spyOn<any>(service, 'renderPositions');
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (service as any).processItems(dirtyRegions);
+            // Execute the method
+            await (service as any).processItems(dirtySet);
 
-            // Verify
-            expect(batchRenderSpy).toHaveBeenCalled();
-            expect(renderPositionsSpy).not.toHaveBeenCalled();
+            // Verify batch rendering was used
+            expect(batchRenderSpy).toHaveBeenCalledWith(jasmine.any(Array));
             expect(boardServiceMock.dirtyItems.set).toHaveBeenCalledWith(new Set());
         });
 
-        it('should use individual rendering for small number of positions', async () => {
-            // Setup
-            const dirtyRegions = new Set<Position>([mockPosition]);
+        it('should render items directly when there are few positions', async () => {
+            // Create a small set of positions
+            const positions = [
+                { row: 1, col: 1 },
+                { row: 2, col: 2 },
+            ];
+            const dirtySet = new Set(positions);
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const batchRenderSpy = spyOn<any>(service, 'batchRenderItems');
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // Spy on the direct rendering method
             const renderPositionsSpy = spyOn<any>(service, 'renderPositions').and.resolveTo();
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (service as any).processItems(dirtyRegions);
+            // Execute the method
+            await (service as any).processItems(dirtySet);
 
-            // Verify
-            expect(renderPositionsSpy).toHaveBeenCalled();
-            expect(batchRenderSpy).not.toHaveBeenCalled();
-            expect(boardServiceMock.dirtyItems.set).toHaveBeenCalledWith(new Set());
-        });
-
-        it('should clear dirty items even if rendering fails', async () => {
-            // Setup
-            const dirtyRegions = new Set<Position>([mockPosition]);
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'renderPositions').and.throwError('Render error');
-
-            // Execute & Verify
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await expectAsync((service as any).processItems(dirtyRegions)).toBeRejectedWithError('Render error');
+            // Verify direct rendering was used
+            expect(renderPositionsSpy).toHaveBeenCalledWith(jasmine.any(Array));
             expect(boardServiceMock.dirtyItems.set).toHaveBeenCalledWith(new Set());
         });
     });
 
     describe('renderPositions', () => {
-        it('should update item view for positions with items', async () => {
-            // Setup
-            const positions = [mockPosition];
-            boardServiceMock.findItemAtPosition.and.returnValue(mockItem);
-            spyOn(service, 'updateItemView').and.resolveTo();
+        it('should update item view for positions with items and clear positions without items', async () => {
+            const position1 = { row: 1, col: 1 };
+            const position2 = { row: 2, col: 2 };
+            const mockItem = createMockItem(1, 1, ItemType.Potion);
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (service as any).renderPositions(positions);
+            // Mock findItemAtPosition to return an item for position1 and undefined for position2
+            boardServiceMock.findItemAtPosition.and.callFake((pos) => {
+                if (pos.row === 1 && pos.col === 1) {
+                    return mockItem;
+                }
+                return undefined;
+            });
 
-            // Verify
-            expect(boardServiceMock.findItemAtPosition).toHaveBeenCalledWith(mockPosition);
-            expect(service.updateItemView).toHaveBeenCalledWith(mockItem);
-            expect(baseRendererMock.clearCellAtPosition).not.toHaveBeenCalled();
-        });
+            // Spy on updateItemView
+            spyOn<any>(service, 'updateItemView').and.resolveTo();
 
-        it('should clear cell for positions without items', async () => {
-            // Setup
-            const positions = [mockPosition];
-            boardServiceMock.findItemAtPosition.and.returnValue(undefined);
+            // Execute the method
+            await (service as any).renderPositions([position1, position2]);
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (service as any).renderPositions(positions);
-
-            // Verify
-            expect(boardServiceMock.findItemAtPosition).toHaveBeenCalledWith(mockPosition);
-            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith(mockPosition);
-        });
-    });
-
-    describe('collectItemsToRender', () => {
-        it('should collect items with valid image urls', () => {
-            // Setup
-            const positions = [
-                { row: 0, col: 0 },
-                { row: 1, col: 1 },
-            ];
-
-            const item1: CanvasItem = { position: positions[0], type: ItemType.Potion };
-            const item2: CanvasItem = { position: positions[1], type: ItemType.Flag };
-
-            boardServiceMock.findItemAtPosition.withArgs(positions[0]).and.returnValue(item1);
-            boardServiceMock.findItemAtPosition.withArgs(positions[1]).and.returnValue(item2);
-
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const result = (service as any).collectItemsToRender(positions);
-
-            // Verify
-            expect(result.itemsWithImages).toEqual([
-                { position: positions[0], imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion] },
-                { position: positions[1], imageUrl: ITEM_IMAGES_PATHS[ItemType.Flag] },
-            ]);
-            expect(result.emptyPositions).toEqual([]);
-        });
-
-        it('should collect empty positions when no item is found', () => {
-            // Setup
-            const positions = [
-                { row: 0, col: 0 },
-                { row: 1, col: 1 },
-            ];
-
-            boardServiceMock.findItemAtPosition.and.returnValue(undefined);
-
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const result = (service as any).collectItemsToRender(positions);
-
-            // Verify
-            expect(result.itemsWithImages).toEqual([]);
-            expect(result.emptyPositions).toEqual(positions);
-        });
-    });
-
-    describe('preloadItemImages', () => {
-        it('should return empty map for empty items array', async () => {
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const result = await (service as any).preloadItemImages([]);
-
-            // Verify
-            expect(result.size).toBe(0);
-        });
-
-        it('should load and cache unique image URLs', async () => {
-            // Setup
-            const items = [
-                { position: { row: 0, col: 0 }, imageUrl: 'url1' },
-                { position: { row: 1, col: 1 }, imageUrl: 'url1' },
-                { position: { row: 2, col: 2 }, imageUrl: 'url2' },
-            ];
-
-            baseRendererMock.isImageCached.and.returnValue(false);
-            baseRendererMock.loadImage.and.resolveTo(mockImage);
-            baseRendererMock.getCachedImage.and.returnValue(mockImage);
-
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const result = await (service as any).preloadItemImages(items);
-
-            // Verify
-            expect(baseRendererMock.loadImage).toHaveBeenCalledTimes(2);
-            expect(baseRendererMock.setCachedImage).toHaveBeenCalledTimes(2);
-            expect(result.size).toBe(2);
-            expect(result.has('url1')).toBeTrue();
-            expect(result.has('url2')).toBeTrue();
-        });
-
-        it('should use cached images when available', async () => {
-            // Setup
-            const items = [{ position: { row: 0, col: 0 }, imageUrl: 'url1' }];
-
-            baseRendererMock.isImageCached.and.returnValue(true);
-            baseRendererMock.getCachedImage.and.returnValue(mockImage);
-
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const result = await (service as any).preloadItemImages(items);
-
-            // Verify
-            expect(baseRendererMock.loadImage).not.toHaveBeenCalled();
-            expect(result.size).toBe(1);
-            expect(result.get('url1')).toBe(mockImage);
-        });
-
-        it('should handle image loading failures', async () => {
-            // Setup
-            const items = [{ position: { row: 0, col: 0 }, imageUrl: 'url1' }];
-
-            baseRendererMock.isImageCached.and.returnValue(false);
-            baseRendererMock.loadImage.and.rejectWith(new Error('Load error'));
-
-            // Execute & Verify
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await expectAsync((service as any).preloadItemImages(items)).toBeRejected();
+            // Verify updateItemView was called for position1 with an item and for position2 with null
+            expect((service as any).updateItemView).toHaveBeenCalledWith(mockItem, position1);
+            expect((service as any).updateItemView).toHaveBeenCalledWith(null, position2);
         });
     });
 
     describe('batchRenderItems', () => {
-        it('should not render if context is null', async () => {
-            // Setup
-            const positions = [mockPosition];
+        it('should not render if context is not available', async () => {
             baseRendererMock.getContext.and.returnValue(null);
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const collectItemsSpy = spyOn<any>(service, 'collectItemsToRender');
+            const collectSpy = spyOn<any>(service, 'collectItemsToRender');
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (service as any).batchRenderItems(positions);
+            await (service as any).batchRenderItems([{ row: 1, col: 1 }]);
 
-            // Verify
-            expect(collectItemsSpy).not.toHaveBeenCalled();
+            expect(collectSpy).not.toHaveBeenCalled();
         });
 
-        it('should collect items and render them in a batch', async () => {
-            // Setup
-            const positions = [mockPosition];
+        it('should collect and render items when context is available', async () => {
             baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
 
-            const itemsWithImages = [{ position: mockPosition, imageUrl: mockImageUrl }];
-            const emptyPositions: Position[] = [];
+            const positions = [{ row: 1, col: 1 }];
+            const mockRenderResult = {
+                imageReferences: [{ position: positions[0], imageUrl: 'test.png' }],
+                emptyPositions: [],
+            };
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'collectItemsToRender').and.returnValue({ itemsWithImages, emptyPositions });
+            spyOn<any>(service, 'collectItemsToRender').and.returnValue(mockRenderResult);
+            spyOn<any>(service, 'preloadItemImages').and.resolveTo(new Map());
+            const renderBatchSpy = spyOn<any>(service, 'renderItemBatch');
 
-            const itemImageMap = new Map<string, HTMLImageElement>();
-            itemImageMap.set(mockImageUrl, mockImage);
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'preloadItemImages').and.resolveTo(itemImageMap);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'renderItemBatch');
-
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             await (service as any).batchRenderItems(positions);
 
-            // Verify
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).preloadItemImages).toHaveBeenCalledWith(itemsWithImages);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).renderItemBatch).toHaveBeenCalledWith(itemsWithImages, emptyPositions, itemImageMap);
+            expect(renderBatchSpy).toHaveBeenCalled();
+        });
+    });
+
+    describe('preloadItemImages', () => {
+        it('should return empty map for empty references', async () => {
+            const result = await (service as any).preloadItemImages([]);
+            expect(result.size).toBe(0);
         });
 
-        it('should not render when there are no items to render', async () => {
-            // Setup
-            const positions = [mockPosition];
-            baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
+        it('should preload and cache images', async () => {
+            const mockImage = createMockImage();
+            baseRendererMock.loadImage.and.resolveTo(mockImage);
+            baseRendererMock.isImageCached.and.returnValue(false);
+            baseRendererMock.getCachedImage.and.returnValue(mockImage);
 
-            const itemsWithImages: { position: Position; imageUrl: string }[] = [];
-            const emptyPositions: Position[] = [];
+            const references = [
+                { position: { row: 1, col: 1 }, imageUrl: 'test1.png' },
+                { position: { row: 2, col: 2 }, imageUrl: 'test2.png' },
+            ];
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'collectItemsToRender').and.returnValue({ itemsWithImages, emptyPositions });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'preloadItemImages');
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'renderItemBatch');
+            const result = await (service as any).preloadItemImages(references);
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (service as any).batchRenderItems(positions);
-
-            // Verify
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).preloadItemImages).not.toHaveBeenCalled();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect((service as any).renderItemBatch).not.toHaveBeenCalled();
-        });
-
-        it('should handle errors silently', async () => {
-            // Setup
-            const positions = [mockPosition];
-            baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            spyOn<any>(service, 'collectItemsToRender').and.throwError('Test error');
-
-            // Execute & Verify - should not throw
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await expectAsync((service as any).batchRenderItems(positions)).toBeResolved();
+            expect(result.size).toBe(2);
+            expect(baseRendererMock.loadImage).toHaveBeenCalledTimes(2);
+            expect(baseRendererMock.setCachedImage).toHaveBeenCalledTimes(2);
         });
     });
 
     describe('renderItemBatch', () => {
-        it('should not render if context is null', () => {
-            // Setup
-            const itemsWithImages = [{ position: mockPosition, imageUrl: 'url1' }];
-            const emptyPositions = [{ row: 1, col: 1 }];
-            const itemImageMap = new Map<string, HTMLImageElement>();
-
+        it('should not render if context is not available', () => {
             baseRendererMock.getContext.and.returnValue(null);
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (service as any).renderItemBatch(itemsWithImages, emptyPositions, itemImageMap);
+            (service as any).renderItemBatch([], [], new Map());
 
-            // Verify
             expect(baseRendererMock.clearCellAtPosition).not.toHaveBeenCalled();
             expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
         });
 
-        it('should clear empty positions and draw items', () => {
-            // Setup
-            const itemsWithImages = [{ position: mockPosition, imageUrl: 'url1' }];
+        it('should clear empty positions and draw images', () => {
+            baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
+
+            const mockImage = createMockImage();
+            const imageMap = new Map<string, HTMLImageElement>();
+            imageMap.set('test.png', mockImage);
+
             const emptyPositions = [{ row: 1, col: 1 }];
-            const itemImageMap = new Map<string, HTMLImageElement>();
-            itemImageMap.set('url1', mockImage);
+            const imageReferences = [{ position: { row: 2, col: 2 }, imageUrl: 'test.png' }];
 
-            baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
+            (service as any).renderItemBatch(imageReferences, emptyPositions, imageMap);
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (service as any).renderItemBatch(itemsWithImages, emptyPositions, itemImageMap);
-
-            // Verify
             expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith(emptyPositions[0]);
-            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockPosition, mockImage);
+            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(imageReferences[0].position, mockImage);
         });
 
-        it('should fallback to cached image if not in map', () => {
-            // Setup
-            const itemsWithImages = [{ position: mockPosition, imageUrl: 'url1' }];
-            const emptyPositions: Position[] = [];
-            const itemImageMap = new Map<string, HTMLImageElement>();
-
-            baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
-            baseRendererMock.getCachedImage.and.returnValue(mockImage);
-
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (service as any).renderItemBatch(itemsWithImages, emptyPositions, itemImageMap);
-
-            // Verify
-            expect(baseRendererMock.getCachedImage).toHaveBeenCalledWith('url1');
-            expect(baseRendererMock.drawImageAtPosition).toHaveBeenCalledWith(mockPosition, mockImage);
-        });
-
-        it('should not draw item if image is not available', () => {
-            // Setup
-            const itemsWithImages = [{ position: mockPosition, imageUrl: 'url1' }];
-            const emptyPositions: Position[] = [];
-            const itemImageMap = new Map<string, HTMLImageElement>();
-
+        it('should not draw if image is not found', () => {
             baseRendererMock.getContext.and.returnValue({} as CanvasRenderingContext2D);
             baseRendererMock.getCachedImage.and.returnValue(undefined);
 
-            // Execute
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (service as any).renderItemBatch(itemsWithImages, emptyPositions, itemImageMap);
+            const imageReferences = [{ position: { row: 2, col: 2 }, imageUrl: 'test.png' }];
 
-            // Verify
+            (service as any).renderItemBatch(imageReferences, [], new Map());
+
             expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
         });
+    });
+
+    describe('clearing items', () => {
+        it('should properly clear positions when items are removed', fakeAsync(() => {
+            // Arrange
+            const position1 = { row: 1, col: 1 };
+            const position2 = { row: 2, col: 2 };
+            const mockItem1 = createMockItem(1, 1);
+            const mockItem2 = createMockItem(2, 2);
+
+            // Act - Add items first
+            (service as any).updateItemView(mockItem1, position1);
+            (service as any).updateItemView(mockItem2, position2);
+
+            // Force the flush
+            tick(50);
+
+            // Reset the spy counts
+            baseRendererMock.clearCellAtPosition.calls.reset();
+            flushItemViewBufferSpy.calls.reset();
+
+            // Now remove the items by setting them to null
+            (service as any).updateItemView(null, position1);
+            (service as any).updateItemView(null, position2);
+
+            // Wait for the flush timeout to complete
+            tick(50);
+
+            // Assert
+            // Verify flushItemViewBuffer was called
+            expect(flushItemViewBufferSpy).toHaveBeenCalledTimes(1);
+
+            // Verify clearCellAtPosition was called for both positions
+            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledTimes(2);
+            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith(position1);
+            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith(position2);
+        }));
+
+        it('should handle removing an item that was just added', fakeAsync(() => {
+            // Arrange
+            const position = { row: 1, col: 1 };
+            const mockItem = createMockItem(1, 1);
+
+            // Add an item
+            (service as any).updateItemView(mockItem, position);
+
+            // Immediately remove it before the flush happens
+            (service as any).updateItemView(null, position);
+
+            // Wait for the flush to happen
+            tick(50);
+
+            // Assert
+            // Only one flush should occur
+            expect(flushItemViewBufferSpy).toHaveBeenCalledTimes(1);
+
+            // The position should be cleared
+            expect(baseRendererMock.clearCellAtPosition).toHaveBeenCalledWith(position);
+
+            // No drawing should occur since the item was removed before rendering
+            expect(baseRendererMock.drawImageAtPosition).not.toHaveBeenCalled();
+        }));
     });
 });

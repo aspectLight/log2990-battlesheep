@@ -1,0 +1,41 @@
+import { CommonModule } from '@angular/common';
+import { AfterViewChecked, AfterViewInit, Component, ElementRef, Signal, ViewChild, computed, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { GamePlayerDisplayComponent } from '@app/components/game-player-display/game-player-display.component';
+import { Player } from '@app/interfaces/player/player-state.interface';
+import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { GameStateService } from '@app/services/game-state/game-state.service';
+
+@Component({
+    selector: 'app-game-player-list',
+    imports: [CommonModule, GamePlayerDisplayComponent, MatIconModule],
+    templateUrl: './game-player-list.component.html',
+    styleUrls: ['./game-player-list.component.scss'],
+})
+export class GamePlayerListComponent implements AfterViewInit, AfterViewChecked {
+    @ViewChild('playersContent') private readonly playersContainer: ElementRef;
+
+    readonly players: Signal<Player[]> = computed(() => this.gamePlayerService.players());
+    readonly currentPlayerId: Signal<string | undefined> = computed(() => this.gameState.currentPlayerId());
+    readonly myPlayerId: Signal<string | null> = computed(() => this.gameState.myPlayerId());
+    readonly adminId: Signal<string | undefined> = computed(() => this.gameState.adminId());
+
+    private readonly gamePlayerService = inject(GamePlayerService);
+    private readonly gameState = inject(GameStateService);
+
+    ngAfterViewInit(): void {
+        this.checkForOverflow();
+    }
+
+    ngAfterViewChecked(): void {
+        this.checkForOverflow();
+    }
+
+    private checkForOverflow(): void {
+        if (this.playersContainer) {
+            const element = this.playersContainer.nativeElement;
+            const isOverflowing = element.scrollHeight > element.clientHeight;
+            element.classList.toggle('overflowing', isOverflowing);
+        }
+    }
+}

@@ -1,42 +1,211 @@
 .game-page {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+        'left-panel info    info   right-panel'
+        'left-panel timer   timer    right-panel'
+        'left-panel canvas  canvas   right-panel'
+        'left-panel canvas  canvas   right-panel';
+    gap: 10px;
+    height: 100vh;
+    width: 100vw;
+    padding: 10px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+}
+
+.notifications-area {
+    grid-area: notify;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    padding: 20px;
-    background-color: #f0f0f0;
-}
-
-.game-header {
-    display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    justify-content: center;
+    min-height: 40px;
 }
 
-.game-content {
+app-game-info-panel {
+    grid-area: info;
+    align-self: start;
+    max-height: min-content;
+}
+
+app-game-timer {
+    grid-area: timer;
+    align-self: start;
+}
+
+app-game-canvas {
+    grid-area: canvas;
+    justify-self: center;
+    align-self: center;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+app-combat-interface {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
     display: flex;
-    flex: 1;
-    gap: 20px;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    pointer-events: none;
+}
+
+app-combat-interface ::ng-deep * {
+    pointer-events: auto;
 }
 
 .left-panel {
+    grid-area: left-panel;
     display: flex;
     flex-direction: column;
-    width: 250px;
-    gap: 20px;
+    height: 100%;
+    overflow: hidden;
 }
 
-.center-panel {
-    flex: 1;
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+app-game-players-list,
+app-game-communication {
+    width: 100%;
+    overflow: hidden;
+    display: block;
+}
+
+app-game-players-list {
+    height: 50%;
+    min-height: 50%;
+    max-height: 50%;
+    overflow: hidden;
+}
+
+app-game-communication {
+    height: 50%;
+    min-height: 50%;
+    max-height: 50%;
     overflow: hidden;
 }
 
 .right-panel {
+    grid-area: right-panel;
     display: flex;
     flex-direction: column;
-    width: 300px;
-    gap: 20px;
+    height: 100%;
+    overflow: hidden;
+    gap: 10px;
+    justify-content: space-between;
+}
+
+.player-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 6;
+    min-height: 0;
+    background-color: #f9f9f9;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+/* Adjust heights for player panel and inventory inside the container */
+.player-container app-game-player-panel,
+.player-container app-inventory {
+    width: 100%;
+}
+
+.player-container app-game-player-panel {
+    flex: 1;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.player-container app-game-player-panel ::ng-deep .player-panel {
+    border-radius: 10px 10px 0 0; /* Round only top corners */
+    border-bottom: none;
+    box-shadow: none;
+    height: 100%;
+}
+
+.player-container app-inventory {
+    border-top: none;
+}
+
+.player-container app-inventory ::ng-deep .inventory-container {
+    border-radius: 0 0 10px 10px; /* Round only bottom corners */
+    border-top: none;
+    box-shadow: none;
+}
+
+.actions-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 4;
+    min-height: 0;
+    background-color: #f9f9f9;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+/* Hide the individual container borders and shadows */
+.actions-container app-game-actions,
+.actions-container app-gameplay-actions {
+    width: 100%;
+}
+
+.actions-container app-game-actions ::ng-deep .game-actions-container {
+    border-radius: 10px 10px 0 0; /* Round only top corners */
+    border-bottom: none;
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
+.actions-container app-gameplay-actions ::ng-deep .gameplay-actions-container {
+    border-radius: 0 0 10px 10px; /* Round only bottom corners */
+    border-top: 1px solid #e0e0e0;
+    margin-top: 0;
+    box-shadow: none;
+}
+
+app-game-player-panel {
+    width: 100%;
+    align-self: flex-start;
+}
+
+app-inventory {
+    width: 100%;
+    align-self: flex-start;
+}
+
+app-next-player-notification {
+    z-index: 10;
+}
+
+app-notification-dialog {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+}
+
+app-debug-mode-indicator {
+    z-index: 5;
+}
+
+/* Ensure no scrollbars on the root body/html */
+body,
+html {
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
 }

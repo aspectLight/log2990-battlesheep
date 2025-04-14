@@ -1,124 +1,158 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
-import { OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import { Injectable, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 
-import { EventSubscription } from '@app/modules/live-session/interfaces/event-subscription.interface';
-import { EventBusService } from '@app/modules/live-session/services/event-bus.service';
-
-import { PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
-import { PlayerEventType } from '@app/modules/live-session/events/event-types';
-import { AttributeUpdateContext } from '@app/modules/live-session/interfaces/player.inteface';
+import { CurrentPlayerChangedEvent, PlayerAttributesUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+import { GameTurnEventType, PlayerEventType } from '@app/modules/live-session/events/event-types';
+import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
+import { AttributeUpdateContext, AttributeUpdateMap } from '@app/modules/live-session/interfaces/player.interfaces';
+import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
+import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
+import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
 import { PlayerAttributeUpdatedEventDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
+import { Attribute } from '@common/enums/attribute.enum';
 
-/**
- * @class PlayerAttributeGateway
- * @description Gateway responsible for handling player attribute updates
- */
 @Injectable()
 @WebSocketGateway({
     cors: true,
 })
 @UsePipes(new ValidationPipe())
-export class PlayerAttributeGateway implements OnGatewayInit, OnModuleInit, OnModuleDestroy {
+export class PlayerAttributeGateway implements OnModuleInit, OnModuleDestroy {
     @WebSocketServer() private readonly server: Server;
-
-    @Inject(EventBusService)
-    private readonly eventBus: EventBusService;
-
-    private readonly logger = new Logger(PlayerAttributeGateway.name);
     private readonly eventSubscriptions = new Set<EventSubscription>();
     private readonly subscriberId = 'player-attribute-gateway';
 
+    constructor(
+        private readonly eventBus: EventBusService,
+        private readonly playerManager: PlayerManager,
+        private readonly sessionOrchestrator: LiveSessionOrchestrator,
+    ) {}
+
     onModuleInit(): void {
-        try {
-            this.setupEventListeners();
-            this.logger.log('Player attribute event listeners set up successfully');
-        } catch (error) {
-            this.handleError('Failed to initialize player attribute event listeners', error);
-        }
+        this.setupEventListeners();
     }
 
     onModuleDestroy(): void {
-        try {
-            this.cleanupEventListeners();
-            this.logger.log('Player attribute gateway cleaned up successfully');
-        } catch (error) {
-            this.handleError('Error during player attribute gateway cleanup', error);
-        }
-    }
-
-    afterInit(): void {
-        this.logger.log('Player Attribute Gateway initialized');
+        this.cleanupEventListeners();
     }
 
     private setupEventListeners(): void {
-        try {
-            const attributeUpdatedSub = this.eventBus.on(
-                PlayerEventType.AttributeUpdated,
-                this.handleAttributeUpdateEvent.bind(this),
-                this.subscriberId,
-            );
-            this.eventSubscriptions.add(attributeUpdatedSub);
-            this.logger.debug('Successfully subscribed to player attribute update events');
-        } catch (error) {
-            this.handleError('Error setting up event listeners', error);
-        }
+        const attributeUpdatedSub = this.eventBus.on(PlayerEventType.AttributeUpdated, this.handleAttributeUpdateEvent.bind(this), this.subscriberId);
+        this.eventSubscriptions.add(attributeUpdatedSub);
+
+        const currentPlayerChangedSub = this.eventBus.on(
+            GameTurnEventType.CurrentPlayerChanged,
+            this.handleCurrentPlayerChangedEvent.bind(this),
+            this.subscriberId,
+        );
+        this.eventSubscriptions.add(currentPlayerChangedSub);
     }
 
     private handleAttributeUpdateEvent(event: PlayerAttributesUpdatedEvent): void {
-        try {
-            this.logger.debug(
-                `Handling attribute update for player ${event.playerId} in channel ${event.channelId}: ${event.attributeType} -> ${event.newValue}`,
-            );
-
-            this.broadcastAttributeUpdate({
-                channelId: event.channelId,
-                playerId: event.playerId,
-                attributeType: event.attributeType,
-                newValue: event.newValue,
-            });
-        } catch (error) {
-            this.handleError(`Error handling attribute update event for player ${event.playerId}`, error);
-        }
+        this.broadcastAttributeUpdate({
+            channelId: event.channelId,
+            playerId: event.playerId,
+            attributeType: event.attributeType,
+            newValue: event.newValue,
+        });
     }
 
     private broadcastAttributeUpdate(context: AttributeUpdateContext): void {
-        try {
-            const { channelId, playerId, attributeType, newValue } = context;
-
-            const dto: PlayerAttributeUpdatedEventDto = {
-                channelId,
-                playerId,
-                attributeType,
-                newValue,
-            };
-
-            this.server.to(channelId).emit(PlayerSocketEvent.AttributeUpdated, dto);
-            this.logger.debug(`Broadcasted attribute update: ${attributeType}=${newValue} for player ${playerId} in channel ${channelId}`);
-        } catch (error) {
-            this.handleError(`Error broadcasting attribute update for player ${context.playerId}`, error);
-        }
+        const { channelId, playerId, attributeType, newValue } = context;
+        const dto: PlayerAttributeUpdatedEventDto = { channelId, playerId, attributeType, newValue };
+        this.server.to(channelId).emit(PlayerSocketEvent.AttributeUpdated, dto);
     }
 
     private cleanupEventListeners(): void {
-        try {
-            this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
-            this.eventSubscriptions.clear();
-            this.eventBus.unsubscribeAll(this.subscriberId);
-            this.logger.log('Cleaned up all event subscriptions');
-        } catch (error) {
-            this.handleError('Error cleaning up event listeners', error);
+        this.eventSubscriptions.forEach((sub) => sub.unsubscribe());
+        this.eventSubscriptions.clear();
+        this.eventBus.unsubscribeAll(this.subscriberId);
+    }
+
+    private handleCurrentPlayerChangedEvent(event: CurrentPlayerChangedEvent): void {
+        this.resetCurrentPlayerAttributes(event);
+        this.resetAllPlayersSpeed(event.channelId);
+    }
+
+    private resetCurrentPlayerAttributes(event: CurrentPlayerChangedEvent): void {
+        const player = this.playerManager.getPlayer(event.channelId, event.playerId);
+        if (!player) return;
+
+        const updates = this.calculateAttributeUpdates(player);
+        if (Object.keys(updates).length === 0) return;
+
+        this.applyAndBroadcastUpdates({
+            channelId: event.channelId,
+            playerId: event.playerId,
+            updates,
+        });
+    }
+
+    private resetAllPlayersSpeed(channelId: string): void {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) return;
+
+        for (const participant of session.participants) {
+            if (participant.hasAbandoned) continue;
+
+            const player = this.playerManager.getPlayer(channelId, participant.id);
+            if (!player) continue;
+
+            const speedDifference = player.maxAttributes[Attribute.Speed] - player.attributes[Attribute.Speed];
+            if (speedDifference <= 0) continue;
+
+            const speedUpdate: Partial<Record<Attribute, number>> = {
+                [Attribute.Speed]: speedDifference,
+            };
+
+            const updated = this.playerManager.updateAttributes(channelId, participant.id, speedUpdate);
+            if (!updated) continue;
+
+            this.broadcastAttributeUpdate({
+                channelId,
+                playerId: participant.id,
+                attributeType: Attribute.Speed,
+                newValue: player.maxAttributes[Attribute.Speed],
+            });
         }
     }
 
-    private handleError(message: string, error: unknown): void {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`${message}: ${errorMessage}`);
+    private calculateAttributeUpdates(player: {
+        attributes: Record<Attribute, number>;
+        maxAttributes: Record<Attribute, number>;
+    }): Partial<Record<Attribute, number>> {
+        const updates: Partial<Record<Attribute, number>> = {};
 
-        if (error instanceof Error && error.stack) {
-            this.logger.error(error.stack);
-        } else {
-            this.logger.error('No stack trace available');
-        }
+        Object.values(Attribute).forEach((attribute) => {
+            const difference = player.maxAttributes[attribute] - player.attributes[attribute];
+            if (difference > 0) {
+                updates[attribute] = difference;
+            }
+        });
+
+        return updates;
+    }
+
+    private applyAndBroadcastUpdates(context: AttributeUpdateMap): void {
+        const { channelId, playerId, updates } = context;
+
+        const updated = this.playerManager.updateAttributes(channelId, playerId, updates);
+        if (!updated) return;
+
+        this.broadcastUpdates(channelId, playerId, updates);
+    }
+
+    private broadcastUpdates(channelId: string, playerId: string, updates: Partial<Record<Attribute, number>>): void {
+        const player = this.playerManager.getPlayer(channelId, playerId);
+        if (!player) return;
+
+        Object.entries(updates).forEach(([attribute]) => {
+            this.broadcastAttributeUpdate({
+                channelId,
+                playerId,
+                attributeType: attribute as Attribute,
+                newValue: player.maxAttributes[attribute as Attribute],
+            });
+        });
     }
 }

@@ -1,0 +1,35 @@
+import { Component, inject } from '@angular/core';
+import { TILE_BUTTON_LABELS, TILE_BUTTON_TITLES } from '@app/constants/game-board-editor.constants';
+import { TILE_IMAGES_PATHS } from '@app/constants/images.constants';
+import { TileSelectionService } from '@app/services/tile-selection/tile-selection.service';
+
+import { TileType } from '@common/enums/tile.enum';
+
+@Component({
+    selector: 'app-editor-tile-picker',
+    templateUrl: './editor-tile-picker.component.html',
+    styleUrls: ['./editor-tile-picker.component.scss'],
+})
+export class EditorTilePickerComponent {
+    readonly labels = TILE_BUTTON_LABELS;
+    readonly titles = TILE_BUTTON_TITLES;
+    readonly availableTiles = [TileType.Water, TileType.Door, TileType.Wall, TileType.Ice];
+
+    private readonly tileSelectionService = inject(TileSelectionService);
+
+    onSelectTile(tile: TileType): void {
+        this.tileSelectionService.selectTile(tile);
+    }
+
+    isSelected(tile: TileType): boolean {
+        return this.tileSelectionService.getSelectedTile()() === tile;
+    }
+
+    getTileImagePath(tile: TileType): string {
+        const imagePath = TILE_IMAGES_PATHS[tile];
+        if (typeof imagePath === 'string') {
+            return imagePath;
+        }
+        return imagePath.closed;
+    }
+}

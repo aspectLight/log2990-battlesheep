@@ -1,17 +1,50 @@
-<div class="game-edition-container">
-    <app-editor-metadata-form></app-editor-metadata-form>
-
-    <div class="editor-container">
+<div class="game-edition-page">
+    <div class="left-panel">
+        <app-editor-metadata-form></app-editor-metadata-form>
         <app-editor-tile-picker></app-editor-tile-picker>
-        <app-edition-canvas></app-edition-canvas>
         <app-draggable-item-list></app-draggable-item-list>
     </div>
-</div>
 
-<div class="bottom-buttons">
-    <button type="button" class="reset-button" (click)="onResetGame()">Réinitialiser le jeu</button>
-    <div class="save-section">
-        <app-editor-validation></app-editor-validation>
-        <button type="button" class="save-button" (click)="saveGame()">Enregistrer le jeu</button>
+    <app-edition-canvas></app-edition-canvas>
+
+    <div class="right-panel">
+        <div class="actions-container">
+            <div class="action-panel">
+                <div class="panel-header">
+                    <i class="material-icons">settings</i>
+                    <span>Game Controls</span>
+                </div>
+                <div class="button-container">
+                    <button type="button" class="action-button back-button" (click)="onNavigateBack()">
+                        <i class="material-icons">arrow_back</i>
+                        <span>Retour</span>
+                    </button>
+                    <button type="button" class="action-button reset-button" (click)="onResetGame()">
+                        <i class="material-icons">refresh</i>
+                        <span>Réinitialiser</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="action-button save-button"
+                        [disabled]="!isGameValid()"
+                        (click)="saveGame()"
+                        [title]="!isGameValid() ? 'Complétez toutes les validations avant de sauvegarder' : 'Enregistrer le jeu'"
+                    >
+                        <i class="material-icons">save</i>
+                        <span>Enregistrer</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="action-panel validation-panel">
+                <div class="panel-header">
+                    <i class="material-icons">check_circle</i>
+                    <span>Validation</span>
+                </div>
+                <div class="validation-container">
+                    <app-editor-validation></app-editor-validation>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

@@ -1,0 +1,121 @@
+<div class="attribute-sections-container">
+    <div class="attribute-section">
+        <h3 class="attribute-section__title">Attributs de Vitalité</h3>
+
+        <div class="attribute-cards">
+            <button
+                class="attribute-card"
+                [class.attribute-card--selected]="selectedVitalityAttribute() === attribute.Health"
+                [class.attribute-card--disabled]="isCharacterLocked()"
+                (click)="toggleVitalityAttribute(attribute.Health)"
+                [disabled]="isCharacterLocked()"
+                aria-label="Sélectionner l'attribut de santé"
+            >
+                <div class="attribute-card__icon-container attribute-card__icon-container--health">
+                    <i class="material-icons attribute-card__icon">favorite</i>
+                </div>
+                <div class="attribute-card__name">Santé</div>
+                <div class="attribute-card__value">{{ healthAttribute() }}</div>
+                @if (selectedVitalityAttribute() === attribute.Health) {
+                <div class="attribute-card__badge">+2</div>
+                }
+                <div class="attribute-card__tooltip">
+                    <h4>Santé</h4>
+                    <p>Détermine vos points de vie et votre survie au combat.</p>
+                    <p class="attribute-card__tooltip-bonus">Bonus: <strong>+2 points</strong></p>
+                </div>
+            </button>
+
+            <button
+                class="attribute-card"
+                [class.attribute-card--selected]="selectedVitalityAttribute() === attribute.Speed"
+                [class.attribute-card--disabled]="isCharacterLocked()"
+                (click)="toggleVitalityAttribute(attribute.Speed)"
+                [disabled]="isCharacterLocked()"
+                aria-label="Sélectionner l'attribut de vitesse"
+            >
+                <div class="attribute-card__icon-container attribute-card__icon-container--speed">
+                    <i class="material-icons attribute-card__icon">bolt</i>
+                </div>
+                <div class="attribute-card__name">Vitesse</div>
+                <div class="attribute-card__value">{{ speedAttribute() }}</div>
+                @if (selectedVitalityAttribute() === attribute.Speed) {
+                <div class="attribute-card__badge">+2</div>
+                }
+                <div class="attribute-card__tooltip">
+                    <h4>Vitesse</h4>
+                    <p>Détermine votre distance de déplacement et mobilité.</p>
+                    <p class="attribute-card__tooltip-bonus">Bonus: <strong>+2 points</strong></p>
+                </div>
+            </button>
+        </div>
+
+        <div class="attribute-description">+2 points</div>
+    </div>
+
+    <div class="attribute-section">
+        <h3 class="attribute-section__title">Modificateur de Combat</h3>
+
+        <div class="attribute-cards">
+            <button
+                class="attribute-card attribute-card--combat"
+                [class.attribute-card--selected]="selectedCombatAttribute() === attribute.Attack"
+                [class.attribute-card--disabled]="isCharacterLocked()"
+                (click)="toggleCombatAttribute(attribute.Attack)"
+                [disabled]="isCharacterLocked()"
+                aria-label="Sélectionner l'attribut d'attaque"
+            >
+                <div class="attribute-card__icon-container attribute-card__icon-container--attack">
+                    <i class="material-icons attribute-card__icon">gavel</i>
+                </div>
+                <div class="attribute-card__name">Attaque</div>
+                <div class="attribute-card__value">
+                    {{ attackAttribute() }}
+                    <span class="attribute-card__dice-container">
+                        <span class="attribute-card__plus">+</span>
+                        <app-dice [type]="selectedCombatAttribute() === attribute.Attack ? diceType.D6 : diceType.D4"></app-dice>
+                    </span>
+                </div>
+                @if (selectedCombatAttribute() === attribute.Attack) {
+                <div class="attribute-card__badge">D6</div>
+                }
+                <div class="attribute-card__tooltip">
+                    <h4>Attaque</h4>
+                    <p>Détermine la puissance de vos attaques.</p>
+                    <p class="attribute-card__tooltip-bonus">Bonus: <strong>D6 au lieu de D4</strong></p>
+                </div>
+            </button>
+
+            <button
+                class="attribute-card attribute-card--combat"
+                [class.attribute-card--selected]="selectedCombatAttribute() === attribute.Defense"
+                [class.attribute-card--disabled]="isCharacterLocked()"
+                (click)="toggleCombatAttribute(attribute.Defense)"
+                [disabled]="isCharacterLocked()"
+                aria-label="Sélectionner l'attribut de défense"
+            >
+                <div class="attribute-card__icon-container attribute-card__icon-container--defense">
+                    <i class="material-icons attribute-card__icon">shield</i>
+                </div>
+                <div class="attribute-card__name">Défense</div>
+                <div class="attribute-card__value">
+                    {{ defenseAttribute() }}
+                    <span class="attribute-card__dice-container">
+                        <span class="attribute-card__plus">+</span>
+                        <app-dice [type]="selectedCombatAttribute() === attribute.Defense ? diceType.D6 : diceType.D4"></app-dice>
+                    </span>
+                </div>
+                @if (selectedCombatAttribute() === attribute.Defense) {
+                <div class="attribute-card__badge">D6</div>
+                }
+                <div class="attribute-card__tooltip">
+                    <h4>Défense</h4>
+                    <p>Détermine votre résistance aux attaques.</p>
+                    <p class="attribute-card__tooltip-bonus">Bonus: <strong>D6 au lieu de D4</strong></p>
+                </div>
+            </button>
+        </div>
+
+        <div class="attribute-description">D6 au lieu de D4</div>
+    </div>
+</div>

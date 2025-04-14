@@ -1,0 +1,84 @@
+<div class="avatar-selection-container">
+    <div class="avatar-selection-dots">
+        @for (avatar of avatars; track avatar; let i = $index) {
+        <button
+            class="avatar-dot"
+            [class.avatar-dot--current]="currentIndex() === i"
+            [class.avatar-dot--selected]="selectedAvatar() === avatar"
+            [class.avatar-dot--unavailable]="!isDotAvailable(avatar)"
+            (click)="selectDot(i)"
+            title="{{ getAvatarName(avatar) }}"
+        ></button>
+        }
+    </div>
+
+    <div class="avatar-selection">
+        <button class="avatar-selection__button avatar-selection__button--back" (click)="moveBackward()" [disabled]="isDisabled()">
+            <span>←</span>
+        </button>
+
+        @if(currentAvatarImage()) {
+        <div
+            class="avatar-selection__display"
+            [class.avatar-selection__display--locked]="!isCurrentAvatarAvailable()"
+            [class.avatar-selection__display--selected]="isCurrentAvatarSelected()"
+        >
+            <button
+                class="avatar-selection__lore-toggle"
+                [class.avatar-selection__lore-toggle--active]="showLore()"
+                (click)="toggleLoreDisplay()"
+                title="{{ showLore() ? 'Masquer l\'histoire' : 'Afficher l\'histoire' }}"
+            >
+                ℹ️
+            </button>
+
+            <img
+                class="avatar-selection__image"
+                [src]="currentAvatarImage()"
+                [alt]="currentAvatarType()"
+                [title]="currentAvatarTooltip()"
+                (click)="selectCurrentAvatar()"
+                (keydown.enter)="selectCurrentAvatar()"
+                [style.cursor]="currentAvatarCursorStyle()"
+            />
+
+            @if(showLore()) {
+            <div class="avatar-selection__lore-card" [class.avatar-selection__lore-card--expanded]="isLoreExpanded()">
+                <h4 class="avatar-selection__lore-title">{{ getAvatarName(currentAvatarType()) }}</h4>
+                <div class="avatar-selection__lore-content">
+                    <p>{{ getAvatarLore(currentAvatarType()) }}</p>
+                </div>
+            </div>
+            } @if(!isCurrentAvatarAvailable()) {
+            <div class="avatar-selection__lock-overlay">
+                <div class="avatar-selection__lock-icon">🔒</div>
+                <div class="avatar-selection__lock-message">
+                    @if(currentAvatarOwner()) {
+                    <span
+                        >Déjà pris par <strong>{{ currentAvatarOwner()?.name }}</strong></span
+                    >
+                    } @else {
+                    <span>Déjà pris</span>
+                    }
+                </div>
+            </div>
+            } @if(isCurrentAvatarSelected()) {
+            <div class="avatar-selection__selected-overlay">
+                <div class="avatar-selection__selected-icon">✓</div>
+                <div class="avatar-selection__selected-message">
+                    <span>Sélectionné</span>
+                </div>
+            </div>
+            } @else {
+            <button class="avatar-selection__select-button" (click)="selectCurrentAvatar()" [disabled]="!canSelectCurrentAvatar()">
+                Sélectionner
+            </button>
+            }
+        </div>
+        }
+
+        <button class="avatar-selection__button avatar-selection__button--next" (click)="moveForward()" [disabled]="isDisabled()">
+            <span>→</span>
+        </button>
+    </div>
+</div>

@@ -1,48 +1,110 @@
-/**
- * This file contains all interfaces, enums, and type mappings related to game events.
- * We prefer keeping all event-related types in a single centralized file for easier
- * understanding and maintenance of our event system, rather than separating DTOs and
- * enums into different files. This approach makes it simpler to understand the entire
- * event flow without switching between multiple files.
- *
- * If this file becomes too large to maintain effectively, we may consider splitting
- * it into more focused modules.
- */
-
 export enum CombatSocketEvent {
-    Initialize = 'player:combat:initialize',
+    Initialized = 'player:combat:initialized',
     Completed = 'player:combat:completed',
-    Response = 'combat:response',
+    Turn = 'player:combat:turn',
+    Action = 'player:combat:action',
+    ActionCompleted = 'player:combat:action:completed',
+    TimerUpdate = 'player:combat:timer:update',
+    EvasionAttemptsUpdated = 'player:combat:evasion:updated',
+    CombatWinsUpdated = 'player:combat:wins:updated',
 }
 
-export interface CombatInitializeRequestDto {
-    readonly defenderId: string;
+export enum CombatEndReasonType {
+    PlayerVictory = 'PLAYER_VICTORY',
+    PlayerEvasion = 'PLAYER_EVASION',
+    PlayerAbandonment = 'PLAYER_ABANDONMENT',
+}
+
+export interface CombatInitializedEventDto {
     readonly channelId: string;
-}
-
-export interface CombatInitializeResponseDto {
-    readonly status: CombatResponseStatus;
-    readonly defenderId?: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly currentAttackerId: string;
+    readonly turnTimeRemaining: number;
+    readonly turnDuration: number;
+    readonly evasionAttemptsLeft: Record<string, number>;
 }
 
 export interface CombatCompletedEventDto {
     readonly channelId: string;
-    readonly winnerId: string;
-    readonly loserId: string;
+    readonly winnerId?: string;
+    readonly loserId?: string;
+    readonly endReason: CombatEndReasonType;
+    readonly attackerId: string;
+    readonly defenderId: string;
 }
 
-export enum CombatResponseStatus {
-    Success = 'SUCCESS',
-    ServerError = 'SERVER_ERROR',
-    SamePlayerError = 'SAME_PLAYER_ERROR',
-    PlayerNotFound = 'PLAYER_NOT_FOUND',
-    PlayerAbandoned = 'PLAYER_ABANDONED',
-    SessionNotFound = 'SESSION_NOT_FOUND',
-    PlayerNoActions = 'PLAYER_NO_ACTIONS',
+export enum CombatAction {
+    Attack = 'ATTACK',
+    Evade = 'EVADE',
+}
+
+export enum CombatActionType {
+    Manual = 'MANUAL',
+    Automatic = 'AUTOMATIC',
+}
+
+export interface CombatWinsUpdatedDto {
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly newValue: number;
+}
+
+export interface CombatTurnEventDto {
+    readonly channelId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly currentAttackerId: string;
+    readonly turnTimeRemaining: number;
+    readonly turnDuration: number;
+    readonly evasionAttemptsLeft: Record<string, number>;
+}
+
+export interface CombatActionRequestDto {
+    readonly action: CombatAction;
+    readonly channelId: string;
+    readonly playerId: string;
+}
+
+export interface CombatActionCompletedEventDto {
+    readonly channelId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly actionTaken: CombatAction;
+    readonly isSuccessful: boolean;
+    readonly actionType: CombatActionType;
+    readonly attackerRoll?: {
+        readonly value: number;
+        readonly sides: number;
+    };
+    readonly defenderRoll?: {
+        readonly value: number;
+        readonly sides: number;
+    };
+    readonly attackerTotal?: number;
+    readonly defenderTotal?: number;
+}
+
+export interface CombatTimerUpdateDto {
+    readonly channelId: string;
+    readonly turnTimeRemaining: number;
+}
+
+export interface CombatEvasionAttemptsUpdatedDto {
+    readonly channelId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly evasionAttemptsLeft: Record<string, number>;
+    readonly playerId: string;
 }
 
 export type CombatSocketEventMap = {
-    [CombatSocketEvent.Initialize]: CombatInitializeRequestDto;
+    [CombatSocketEvent.Initialized]: CombatInitializedEventDto;
     [CombatSocketEvent.Completed]: CombatCompletedEventDto;
-    [CombatSocketEvent.Response]: CombatInitializeResponseDto;
+    [CombatSocketEvent.Turn]: CombatTurnEventDto;
+    [CombatSocketEvent.Action]: CombatActionRequestDto;
+    [CombatSocketEvent.ActionCompleted]: CombatActionCompletedEventDto;
+    [CombatSocketEvent.TimerUpdate]: CombatTimerUpdateDto;
+    [CombatSocketEvent.EvasionAttemptsUpdated]: CombatEvasionAttemptsUpdatedDto;
+    [CombatSocketEvent.CombatWinsUpdated]: CombatWinsUpdatedDto;
 };

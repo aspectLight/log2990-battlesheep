@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpStatusCode, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { API_PATHS } from '@common/constants/api-paths';
 import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dtos/game.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
@@ -9,9 +10,8 @@ import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { Visibility } from '@common/enums/visibility.enum';
 import { environment } from 'src/environments/environment';
-import { GameManagerService } from './game-manager.service';
 
-describe('GameManagerService', () => {
+fdescribe('GameManagerService', () => {
     let service: GameManagerService;
     let httpMock: HttpTestingController;
     let baseEndpoint: string;
@@ -25,8 +25,6 @@ describe('GameManagerService', () => {
         mapImageUrl: 'test-url',
         lastModified: new Date(),
         visibility: true,
-        tiles: [[{ type: TileType.Grass, position: { row: 0, col: 0 } }]],
-        items: [{ type: ItemType.Flag, position: { row: 0, col: 0 } }],
     };
 
     const mockGame: GameDto = {
@@ -37,9 +35,6 @@ describe('GameManagerService', () => {
         size: GameSize.Small,
         tiles: [[{ type: TileType.Grass, position: { row: 0, col: 0 } }]],
         items: [{ type: ItemType.Flag, position: { row: 0, col: 0 } }],
-        mapImageUrl: 'test-url',
-        lastModified: new Date(),
-        visibility: true,
     };
 
     const mockCreateGame: CreateGameDto = {

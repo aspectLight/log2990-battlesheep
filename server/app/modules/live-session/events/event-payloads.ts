@@ -1,21 +1,15 @@
-/**
- * This file contains all event payloads used in the live session system.
- *
- * We consolidated all events in a single file to provide a centralized view of the
- * event system. This approach simplifies understanding the relationships between
- * different events and their payloads without navigating multiple files.
- *
- * If the file grows significantly larger with additional events, we may consider
- * splitting it into separate files by event category, but the current organization
- * facilitates easier comprehension of the complete event system.
- */
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
+import { CombatActionType } from '@common/dtos/combat-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
-import { BaseEventPayload, BoardElement } from './event-models';
+import { ItemType } from '@common/enums/item.enum';
+import { BaseEventPayload, BoardElement, DiceRoll, GameplayAction } from './event-models';
 import {
     BoardChangeOperation,
+    CombatEndReasonType,
+    CombatEventType,
     GameStateEventType,
     GameTurnEventType,
+    GameplayActionEventType,
     PlayerAbandonmentType,
     PlayerEventType,
     PositionUpdateType,
@@ -48,12 +42,24 @@ export interface TimerStopEvent extends BaseEventPayload {
     readonly type: TimerEventType.TimerStop;
 }
 
+export interface TimerPausedEvent extends BaseEventPayload {
+    readonly type: TimerEventType.TimerPaused;
+    readonly timeRemaining: number;
+}
+
+export interface TimerResumedEvent extends BaseEventPayload {
+    readonly type: TimerEventType.TimerResumed;
+    readonly timeRemaining: number;
+}
+
 export interface TimerEventPayloadMap {
     [TimerEventType.TimerExpired]: TimerExpiredEvent;
     [TimerEventType.TimerUpdated]: TimerUpdatedEvent;
     [TimerEventType.InternalTimerReset]: InternalTimerResetEvent;
     [TimerEventType.TimerInitialized]: TimerInitializedEvent;
     [TimerEventType.TimerStop]: TimerStopEvent;
+    [TimerEventType.TimerPaused]: TimerPausedEvent;
+    [TimerEventType.TimerResumed]: TimerResumedEvent;
 }
 
 // ==================== TURN EVENT PAYLOADS ==================== //
@@ -85,9 +91,14 @@ export interface AdminRoleTransferredEvent extends BaseEventPayload {
     readonly newAdminId: string;
 }
 
+export interface GameSessionInitializedEvent extends BaseEventPayload {
+    readonly type: GameStateEventType.GameSessionInitialized;
+}
+
 export interface GameStateEventPayloadMap {
     [GameStateEventType.GameEnded]: GameEndedEvent;
     [GameStateEventType.AdminRoleTransferred]: AdminRoleTransferredEvent;
+    [GameStateEventType.GameSessionInitialized]: GameSessionInitializedEvent;
 }
 
 // ==================== PLAYER EVENT PAYLOADS ==================== //
@@ -109,7 +120,6 @@ export interface MovementCompletedEvent extends BaseEventPayload {
     readonly type: PlayerEventType.MovementCompleted;
     readonly playerId: string;
     readonly finalPosition: GridCoordinate;
-    readonly possiblePositions: GridCoordinate[];
 }
 
 export interface PlayerAttributesUpdatedEvent extends BaseEventPayload {
@@ -119,10 +129,42 @@ export interface PlayerAttributesUpdatedEvent extends BaseEventPayload {
     readonly newValue: number;
 }
 
+export interface ActionsPerRoundChangedEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.ActionsPerRoundChanged;
+    readonly playerId: string;
+    readonly newValue: number;
+}
+
+export interface PlayerItemPickupEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.ItemPickup;
+    readonly playerId: string;
+    readonly itemType: ItemType;
+    readonly position: GridCoordinate;
+}
+
+export interface PlayerInventoryFullEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.InventoryFull;
+    readonly playerId: string;
+    readonly currentItems: ItemType[];
+    readonly newItemType: ItemType;
+    readonly position: GridCoordinate;
+}
+
+export interface PlayerInventoryChoiceEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.InventoryChoice;
+    readonly itemToDiscard: ItemType;
+    readonly position: GridCoordinate;
+    readonly playerId: string;
+}
+
 export interface PlayerEventPayloadMap {
     [PlayerEventType.PositionUpdated]: PlayerPositionUpdatedEvent;
     [PlayerEventType.MovementCompleted]: MovementCompletedEvent;
     [PlayerEventType.AttributeUpdated]: PlayerAttributesUpdatedEvent;
+    [PlayerEventType.ActionsPerRoundChanged]: ActionsPerRoundChangedEvent;
+    [PlayerEventType.InventoryFull]: PlayerInventoryFullEvent;
+    [PlayerEventType.InventoryChoice]: PlayerInventoryChoiceEvent;
+    [PlayerEventType.ItemPickup]: PlayerItemPickupEvent;
 }
 
 export interface PlayerAbandonedEventPayloadMap {
@@ -135,6 +177,7 @@ export interface BoardChangedEvent extends BaseEventPayload {
     readonly type: WorldGridEventType.BoardChanged;
     readonly operationType: BoardChangeOperation;
     readonly targetElement: BoardElement;
+    readonly playerId: string;
 }
 
 export interface WorldGridEventPayloadMap {
@@ -152,6 +195,120 @@ export interface RoomEventPayloadMap {
     [RoomEventType.RoomLockChanged]: RoomLockChangedPayload;
 }
 
+// ==================== GAMEPLAY ACTION EVENT PAYLOADS ==================== //
+
+export interface GameplayActionsAvailableEvent extends BaseEventPayload {
+    readonly type: GameplayActionEventType.AvailableActionsUpdated;
+    readonly playerId: string;
+    readonly actions: GameplayAction[];
+}
+
+export interface GameplayActionPerformedEvent extends BaseEventPayload {
+    readonly type: GameplayActionEventType.ActionPerformed;
+}
+
+export interface GameplayActionEventPayloadMap {
+    [GameplayActionEventType.AvailableActionsUpdated]: GameplayActionsAvailableEvent;
+    [GameplayActionEventType.ActionPerformed]: GameplayActionPerformedEvent;
+}
+
+// ==================== COMBAT EVENT PAYLOADS ==================== //
+
+export interface CombatTurnChangedEvent extends BaseEventPayload {
+    readonly type: CombatEventType.TurnChanged;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly currentAttackerId: string;
+}
+
+export interface CombatTurnEndEvent extends BaseEventPayload {
+    readonly type: TimerEventType.CombatTurnEnd;
+    readonly attackerId: string;
+    readonly defenderId: string;
+}
+
+export interface CombatTimerUpdateEvent extends BaseEventPayload {
+    readonly type: TimerEventType.CombatTimerUpdate;
+    readonly turnTimeRemaining: number;
+}
+
+export interface CombatTimerExpiredEvent extends BaseEventPayload {
+    readonly type: TimerEventType.CombatTimerExpired;
+    readonly attackerId: string;
+    readonly defenderId: string;
+}
+
+export interface CombatAttackSuccessEvent extends BaseEventPayload {
+    readonly type: CombatEventType.AttackSuccess;
+    readonly channelId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly actionType: CombatActionType;
+    readonly attackerRoll: DiceRoll;
+    readonly defenderRoll: DiceRoll;
+    readonly attackerTotal: number;
+    readonly defenderTotal: number;
+}
+
+export interface CombatAttackMissEvent extends BaseEventPayload {
+    readonly type: CombatEventType.AttackMiss;
+    readonly channelId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly actionType: CombatActionType;
+    readonly attackerRoll: DiceRoll;
+    readonly defenderRoll: DiceRoll;
+    readonly attackerTotal: number;
+    readonly defenderTotal: number;
+}
+
+export interface CombatEvasionSuccessEvent extends BaseEventPayload {
+    readonly type: CombatEventType.EvasionSuccess;
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly actionType: CombatActionType;
+}
+
+export interface CombatEvasionFailureEvent extends BaseEventPayload {
+    readonly type: CombatEventType.EvasionFailure;
+    readonly channelId: string;
+    readonly playerId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly actionType: CombatActionType;
+}
+
+export interface CombatEndedEvent extends BaseEventPayload {
+    readonly type: CombatEventType.CombatEnded;
+    readonly channelId: string;
+    readonly attackerId: string;
+    readonly defenderId: string;
+    readonly endReason: CombatEndReasonType;
+    readonly winnerId?: string;
+    readonly loserId?: string;
+}
+
+export interface CombatWinsUpdatedEvent extends BaseEventPayload {
+    readonly type: CombatEventType.CombatWinsUpdated;
+    readonly playerId: string;
+    readonly newValue: number;
+}
+
+export interface CombatEventPayloadMap {
+    [CombatEventType.TurnChanged]: CombatTurnChangedEvent;
+    [CombatEventType.AttackSuccess]: CombatAttackSuccessEvent;
+    [CombatEventType.AttackMiss]: CombatAttackMissEvent;
+    [CombatEventType.EvasionSuccess]: CombatEvasionSuccessEvent;
+    [CombatEventType.EvasionFailure]: CombatEvasionFailureEvent;
+    [CombatEventType.CombatEnded]: CombatEndedEvent;
+    [CombatEventType.CombatWinsUpdated]: CombatWinsUpdatedEvent;
+    [TimerEventType.CombatTurnEnd]: CombatTurnEndEvent;
+    [TimerEventType.CombatTimerUpdate]: CombatTimerUpdateEvent;
+    [TimerEventType.CombatTimerExpired]: CombatTimerExpiredEvent;
+}
+
 // ==================== COMBINED EVENT PAYLOAD MAP ==================== //
 
 export type EventPayloadMap = TimerEventPayloadMap &
@@ -160,4 +317,6 @@ export type EventPayloadMap = TimerEventPayloadMap &
     PlayerEventPayloadMap &
     PlayerAbandonedEventPayloadMap &
     WorldGridEventPayloadMap &
-    RoomEventPayloadMap;
+    RoomEventPayloadMap &
+    GameplayActionEventPayloadMap &
+    CombatEventPayloadMap;

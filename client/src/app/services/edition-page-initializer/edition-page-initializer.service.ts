@@ -1,11 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { GameEditionPageMode } from '@app/enums/game.enum';
-
-import { BoardContainerMediator } from '@app/services/board-container/board-container-mediator.service';
+import { GridCoordinate, Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasItem } from '@app/interfaces/game/item.interface';
+import { BoardContainerMediator } from '@app/services/board-container-mediator/board-container-mediator.service';
 import { GameManagerService } from '@app/services/game-manager/game-manager.service';
 import { GameMetadataService } from '@app/services/game-metadata/game-metadata.service';
+import { ItemDto } from '@common/dtos/game.dto';
 import { GameMode } from '@common/enums/game-mode.enum';
 import { GameSize } from '@common/enums/game-size.enum';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable({
     providedIn: 'root',
@@ -69,7 +72,7 @@ export class EditionPageInitializerService {
                         gameMode: game.mode,
                         gameSize: game.size,
                         tiles: game.tiles,
-                        items: game.items,
+                        items: this.mapItemsWithId(game.items),
                     })
                     .then(() => {
                         this.gameMetadata.initialize({
@@ -79,5 +82,20 @@ export class EditionPageInitializerService {
                     });
             },
         });
+    }
+
+    private mapItemsWithId(items: ItemDto[]): CanvasItem[] {
+        return items.map((item) => ({
+            id: uuidv4(),
+            type: item.type,
+            position: this.mapPosition(item.position),
+        }));
+    }
+
+    private mapPosition(position: GridCoordinate): Position {
+        return {
+            row: position.row,
+            col: position.col,
+        };
     }
 }
