@@ -1,7 +1,7 @@
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
-import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { LiveSession, SessionState } from '@app/modules/live-session/models/session.model';
 import { TerrainTile, WorldMap, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { AccessCodeService } from '@app/modules/live-session/services/access-code/access-code.service';

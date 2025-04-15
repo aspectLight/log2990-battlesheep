@@ -1,5 +1,5 @@
 import { RoomEventType } from '@app/modules/live-session/events/event-types';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Test, TestingModule } from '@nestjs/testing';

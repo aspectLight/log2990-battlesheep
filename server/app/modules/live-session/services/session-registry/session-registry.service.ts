@@ -1,4 +1,4 @@
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()

@@ -1,6 +1,6 @@
 import { RoomEventType } from '@app/modules/live-session/events/event-types';
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
 import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { NameManagerService } from '@app/modules/live-session/services/name-manager/name-manager.service';

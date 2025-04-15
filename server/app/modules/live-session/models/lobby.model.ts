@@ -1,4 +1,4 @@
-import { CompleteLobbyParticipant, LobbyParticipant } from './participants';
+import { CompleteLobbyParticipant, LobbyParticipant } from './participants.model';
 
 /**
  * @interface GameLobby

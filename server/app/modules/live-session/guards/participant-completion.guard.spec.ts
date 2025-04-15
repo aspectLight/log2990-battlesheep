@@ -1,4 +1,4 @@
-import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
+import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { countCompletedParticipants, countPendingParticipants, isCompleteParticipant } from './participant-completion.guard';

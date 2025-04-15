@@ -1,7 +1,8 @@
 import { RoomValidationResult } from '@app/modules/live-session/interfaces/validation-result.interface';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Injectable } from '@nestjs/common';
+
 @Injectable()
 export class RoomManagementValidator {
     static validateKickOperation(lobby: GameLobby | null, adminId: string): RoomValidationResult {

@@ -5,7 +5,7 @@ import { Server, Socket } from 'socket.io';
 import { GameService } from '@app/modules/game/services/game.service';
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
 import { GameStartValidationResult } from '@app/modules/live-session/interfaces/validation-result.interface';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
 import { SessionTransitionValidator } from '@app/modules/live-session/validators/session-transition/session-transition.validator';

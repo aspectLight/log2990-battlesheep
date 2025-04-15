@@ -1,5 +1,5 @@
 import { GameService } from '@app/modules/game/services/game.service';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
 import { AccessCodeService } from '@app/modules/live-session/services/access-code/access-code.service';
 import { Injectable } from '@nestjs/common';
 

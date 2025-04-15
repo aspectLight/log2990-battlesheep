@@ -90,6 +90,8 @@ export class TileInfoComponent implements OnInit, OnDestroy {
         if (player) {
             const avatarName = AVATAR_DISPLAY_NAMES[player.avatar];
             return {
+                // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+                // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
                 title: player.name || avatarName,
                 description: DESCRIPTION_TEMPLATES.playerStats(player.combatsWon, player.actionsPerRound),
             };

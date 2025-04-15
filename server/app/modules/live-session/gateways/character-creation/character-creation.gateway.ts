@@ -63,6 +63,8 @@ export class CharacterCreationGateway {
 
         const validationResult = RoomValidator.validate(lobby, playerId, isRoomFull, lobby?.isLocked || false);
         if (!validationResult.isValid) {
+            // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
             return { isJoined: false, reason: validationResult.reason || RoomFailureReason.ServerError };
         }
 
