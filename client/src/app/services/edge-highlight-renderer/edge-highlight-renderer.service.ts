@@ -21,7 +21,11 @@ export class EdgeHighlightRendererService implements OnDestroy {
     private readonly cancelOperation$ = new Subject<void>();
     private operationSubscription?: Subscription;
     private readonly boardService = inject(BoardStateService);
-    private readonly baseRenderer = inject(BaseRenderer);
+    private readonly baseRenderer: BaseRenderer;
+
+    constructor() {
+        this.baseRenderer = new BaseRenderer(this.boardService);
+    }
 
     initializeCanvas(canvas: HTMLCanvasElement, zIndex: number = 2, pointerEvents: string = HIDDEN_STYLE_VALUE): void {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
