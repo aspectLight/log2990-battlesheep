@@ -16,8 +16,8 @@ export class DebugModeStateService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
     private readonly gameState = inject(GameStateService);
     private readonly destroyRef = inject(DestroyRef);
-
-    constructor(private readonly debugModeSocket: DebugModeSocketService) {
+    private readonly debugModeSocket = inject(DebugModeSocketService);
+    constructor() {
         this.setupDebugModeListener();
     }
 

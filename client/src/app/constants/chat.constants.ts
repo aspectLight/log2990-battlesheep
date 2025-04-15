@@ -9,8 +9,8 @@ export const CHAT_ROOM_TIME_FORMAT_OPTIONS = {
 export const MAX_MESSAGE_LENGTH = 200;
 
 export const CHAT_ROOM_MESSAGES = {
-    userAlone: 'Vous êtes actuellement seul dans la salle de discussion.',
     alreadyDeliveredPrefix: 'Message déjà délivré: ',
+    userAlone: 'Vous êtes actuellement seul(e) dans cette salle. Personne ne recevra votre message.',
 };
 
 export const MESSAGE_ID_CONFIG = {

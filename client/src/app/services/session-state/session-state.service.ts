@@ -11,9 +11,9 @@ import { Observable, Subject } from 'rxjs';
     providedIn: 'root',
 })
 export class SessionStateService implements OnDestroy {
-    readonly sessionErrorMessage: Signal<string | null>;
-    readonly sessionLoading: Signal<boolean>;
-    readonly userRole: Signal<UserRole>;
+    readonly sessionErrorMessage: Signal<string | null> = computed(() => this.sessionErrorMessageSignal());
+    readonly sessionLoading: Signal<boolean> = computed(() => this.sessionLoadingSignal());
+    readonly userRole: Signal<UserRole> = computed(() => (this.userRoleService.isCreator() ? UserRole.Creator : UserRole.Participant));
 
     private readonly sessionErrorMessageSignal = signal<string | null>(null);
     private readonly sessionLoadingSignal = signal<boolean>(false);
@@ -23,12 +23,6 @@ export class SessionStateService implements OnDestroy {
 
     private readonly lobbyFacade = inject(LobbyFacadeService);
     private readonly userRoleService = inject(UserRoleService);
-
-    constructor() {
-        this.sessionErrorMessage = computed(() => this.sessionErrorMessageSignal());
-        this.sessionLoading = computed(() => this.sessionLoadingSignal());
-        this.userRole = computed(() => (this.userRoleService.isCreator() ? UserRole.Creator : UserRole.Participant));
-    }
 
     getNavigationRequests(): Observable<NavigationRequest> {
         return this.navigationRequest.asObservable();

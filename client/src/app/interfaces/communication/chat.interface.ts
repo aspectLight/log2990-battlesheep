@@ -11,7 +11,3 @@ export interface ChatMessage extends BaseChatMessage {
 export interface DisplayChatMessage extends BaseChatMessage {
     senderId: string;
 }
-
-export interface SystemMessage extends BaseChatMessage {
-    isSystem: boolean;
-}

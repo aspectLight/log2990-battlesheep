@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Signal, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Player } from '@app/interfaces/player/player-state.interface';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
@@ -21,24 +21,27 @@ export class GameStateService {
     readonly myPlayer: Signal<Player | undefined>;
     readonly otherPlayers: Signal<Player[]>;
     readonly myPlayerId: Signal<string | null>;
-    readonly adminId = signal<string | undefined>(undefined);
-    readonly sessionId = signal<string | undefined>(undefined);
+    readonly adminId: WritableSignal<string | undefined>;
+    readonly sessionId: WritableSignal<string | undefined>;
     readonly isMyTurn: Signal<boolean>;
-    readonly gameSize = signal<GameSize | undefined>(undefined);
-    readonly isTimerPaused = signal<boolean>(false);
+    readonly gameSize: WritableSignal<GameSize | undefined>;
+    readonly isTimerPaused: WritableSignal<boolean>;
 
     private readonly currentPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly nextPlayerIdSignal = signal<string | undefined>(undefined);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly timerSocket = inject(TimerSocketService);
+    private readonly gamePlayerService = inject(GamePlayerService);
+    private readonly socketClient = inject(SocketClientService);
+    private readonly gameStateSocket = inject(GameStateSocketService);
+    private readonly gameInitSocket = inject(GameInitializationSocketService);
     private readonly defaultActionsPerRound = 1;
 
-    constructor(
-        private readonly gameStateSocket: GameStateSocketService,
-        private readonly timerSocket: TimerSocketService,
-        private readonly gamePlayerService: GamePlayerService,
-        private readonly socketClient: SocketClientService,
-        private readonly gameInitSocket: GameInitializationSocketService,
-    ) {
+    constructor() {
+        this.adminId = signal<string | undefined>(undefined);
+        this.sessionId = signal<string | undefined>(undefined);
+        this.gameSize = signal<GameSize | undefined>(undefined);
+        this.isTimerPaused = signal<boolean>(false);
         this.timer = toSignal(this.timerSocket.onTimerUpdated().pipe(map((event) => event.timeRemaining)), { initialValue: 0 });
         this.currentPlayerId = this.currentPlayerIdSignal.asReadonly();
         this.nextPlayerId = this.nextPlayerIdSignal.asReadonly();

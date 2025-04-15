@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -10,8 +10,7 @@ import { CurrentPlayerChangedEventDto, GameEndedEventDto, GameSocketEvent, NextP
 })
 export class GameStateSocketService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
-
-    constructor(private readonly socketClient: SocketClientService) {}
+    private readonly socketClient = inject(SocketClientService);
 
     onCurrentPlayerChanged(): Observable<CurrentPlayerChangedEventDto> {
         return new Observable<CurrentPlayerChangedEventDto>((observer) => {

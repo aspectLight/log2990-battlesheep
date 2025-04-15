@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy } from '@angular/core';
 import { CombatAction } from '@app/enums/combat.enum';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import {
@@ -20,8 +20,7 @@ import { takeUntil } from 'rxjs/operators';
 })
 export class CombatSocketService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
-
-    constructor(private readonly socketClient: SocketClientService) {}
+    private readonly socketClient = inject(SocketClientService);
 
     performCombatAction(action: CombatAction, playerId: string, channelId: string): void {
         if (!playerId || !channelId) {

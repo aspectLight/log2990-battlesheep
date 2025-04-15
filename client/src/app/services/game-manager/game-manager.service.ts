@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { API_PATHS } from '@common/constants/api-paths';
 import { CreateGameDto, DisplayGameDto, GameDto, UpdateGameDto } from '@common/dtos';
 import { Visibility } from '@common/enums/visibility.enum';
@@ -11,8 +11,7 @@ import { environment } from 'src/environments/environment';
 })
 export class GameManagerService {
     private readonly baseUrl: string = environment.serverUrl;
-
-    constructor(private readonly http: HttpClient) {}
+    private readonly http = inject(HttpClient);
 
     getGamesDisplay(visibility?: Visibility): Observable<DisplayGameDto[]> {
         const headers = visibility ? { visibility: visibility.toString() } : undefined;
