@@ -21,9 +21,15 @@ export class PathAnalyzerService {
         return this.getTileCost(tile);
     }
 
-    getTileCost(tile: TerrainTile): number {
+    getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
         if (tile.type === TileType.Wall) {
-            return this.hasBoosterItem() ? 1 : -1;
+            const playerHasFlyingBoots = player?.inventory?.includes(ItemType.FlyingBoots) || this.hasFlyingBootsItem();
+            return playerHasFlyingBoots ? 1 : -1;
+        }
+
+        if (tile.type === TileType.Water) {
+            const playerHasTrap = player?.inventory?.includes(ItemType.Boat) || this.hasItemType(ItemType.Boat);
+            return playerHasTrap ? 0 : this.tileCosts[tile.type];
         }
 
         return this.tileCosts[tile.type];
@@ -71,7 +77,7 @@ export class PathAnalyzerService {
 
         const tile = terrain[position.row][position.col];
 
-        if (tile.type === TileType.Wall && this.hasBoosterItem()) {
+        if (tile.type === TileType.Wall && this.hasFlyingBootsItem()) {
             return true;
         }
 
@@ -84,7 +90,11 @@ export class PathAnalyzerService {
         return tile.type !== TileType.Door || tile.doorState !== DoorState.Closed;
     }
 
-    private hasBoosterItem(): boolean {
-        return this.inventoryService.getInventoryItemTypes().includes(ItemType.Booster);
+    private hasItemType(itemType: ItemType): boolean {
+        return this.inventoryService.getInventoryItemTypes().includes(itemType);
+    }
+
+    private hasFlyingBootsItem(): boolean {
+        return this.hasItemType(ItemType.FlyingBoots);
     }
 }

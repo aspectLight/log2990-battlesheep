@@ -101,7 +101,7 @@ fdescribe('EditionBoardService', () => {
     });
 
     it('should add item to board', async () => {
-        const newItem: CanvasItem = { id: 'newItem', position: { row: 1, col: 1 }, type: ItemType.Trap };
+        const newItem: CanvasItem = { id: 'newItem', position: { row: 1, col: 1 }, type: ItemType.Boat };
         await service.addItemToBoard(newItem);
 
         // Check state was updated with new item

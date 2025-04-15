@@ -230,7 +230,7 @@ export class PathFindingAlgorithmService {
     }
 
     private isValidNextPosition(position: GridCoordinate, terrainContext: TerrainContext, otherPlayers?: SessionParticipant[]): boolean {
-        if (this.isWallTile(position, terrainContext.terrain) && this.hasBoosterItem()) {
+        if (this.isWallTile(position, terrainContext.terrain) && this.hasFlyingBootsItem()) {
             if (
                 this.pathAnalyzer.isOutOfBounds(position, terrainContext.terrain) ||
                 (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(position, otherPlayers))
@@ -258,8 +258,8 @@ export class PathFindingAlgorithmService {
         return tile.type === TileType.Wall;
     }
 
-    private hasBoosterItem(): boolean {
-        return this.inventoryService.getInventoryItemTypes().includes(ItemType.Booster);
+    private hasFlyingBootsItem(): boolean {
+        return this.inventoryService.getInventoryItemTypes().includes(ItemType.FlyingBoots);
     }
 
     private processCostAndUpdatePath(params: PositionProcessingParams): void {
@@ -283,7 +283,7 @@ export class PathFindingAlgorithmService {
 
         const tile = terrain[position.row][position.col];
 
-        if (tile.type === TileType.Wall && this.hasBoosterItem()) {
+        if (tile.type === TileType.Wall && this.hasFlyingBootsItem()) {
             return 1;
         }
 

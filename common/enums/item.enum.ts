@@ -1,11 +1,11 @@
 export enum ItemType {
     Potion = 'potion',
-    Trap = 'trap',
+    Boat = 'boat',
     WaterSword = 'water-sword',
-    Gate = 'gate',
+    FlyingBoots = 'flying-boots',
     Booster = 'booster',
     SpawnPoint = 'spawnPoint',
-    Bone = 'bone',
+    Random = 'random',
     IceShield = 'ice-shield',
     Flag = 'flag',
 }

@@ -190,7 +190,7 @@ fdescribe('ItemRendererService', () => {
 
         it('should overwrite items with same position in buffer', fakeAsync(() => {
             const mockItem1 = createMockItem(1, 1, ItemType.Potion);
-            const mockItem2 = createMockItem(1, 1, ItemType.Trap); // Same position, different type
+            const mockItem2 = createMockItem(1, 1, ItemType.Boat); // Same position, different type
 
             (service as any).updateItemView(mockItem1, mockItem1.position);
             (service as any).updateItemView(mockItem2, mockItem2.position);
@@ -360,7 +360,7 @@ fdescribe('ItemRendererService', () => {
         it('should transform buffer content into RenderableItems and empty positions', () => {
             // Add items to buffer
             const mockItem1 = createMockItem(1, 1, ItemType.Potion);
-            const mockItem2 = createMockItem(2, 2, ItemType.Trap);
+            const mockItem2 = createMockItem(2, 2, ItemType.Boat);
             const buffer = Object.getOwnPropertyDescriptor(service, 'itemViewBuffer')?.value;
             buffer.set('1,1', mockItem1);
             buffer.set('2,2', mockItem2);
@@ -379,7 +379,7 @@ fdescribe('ItemRendererService', () => {
             expect(foundItem1).toBeTruthy();
             expect(foundItem2).toBeTruthy();
             expect(foundItem1?.imageUrl).toBe(ITEM_IMAGES_PATHS[ItemType.Potion]);
-            expect(foundItem2?.imageUrl).toBe(ITEM_IMAGES_PATHS[ItemType.Trap]);
+            expect(foundItem2?.imageUrl).toBe(ITEM_IMAGES_PATHS[ItemType.Boat]);
 
             // Check emptyPositions
             expect(result.emptyPositions[0]).toEqual({ row: 3, col: 3 });
@@ -420,8 +420,8 @@ fdescribe('ItemRendererService', () => {
                     imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion],
                 },
                 {
-                    item: createMockItem(2, 2, ItemType.Trap),
-                    imageUrl: ITEM_IMAGES_PATHS[ItemType.Trap],
+                    item: createMockItem(2, 2, ItemType.Boat),
+                    imageUrl: ITEM_IMAGES_PATHS[ItemType.Boat],
                 },
             ];
 
@@ -430,7 +430,7 @@ fdescribe('ItemRendererService', () => {
             // Check that imageMap contains entries for both image URLs
             expect(result.size).toBe(2);
             expect(result.get(ITEM_IMAGES_PATHS[ItemType.Potion])).toBe(mockImage);
-            expect(result.get(ITEM_IMAGES_PATHS[ItemType.Trap])).toBe(mockImage);
+            expect(result.get(ITEM_IMAGES_PATHS[ItemType.Boat])).toBe(mockImage);
 
             // Verify that setCachedImage was called for both images
             expect(baseRendererMock.setCachedImage).toHaveBeenCalledTimes(2);
@@ -495,10 +495,10 @@ fdescribe('ItemRendererService', () => {
         it('should handle mixed cache hits and misses for complete coverage', async () => {
             // Arrange
             const imageUrl1 = ITEM_IMAGES_PATHS[ItemType.Potion];
-            const imageUrl2 = ITEM_IMAGES_PATHS[ItemType.Trap];
+            const imageUrl2 = ITEM_IMAGES_PATHS[ItemType.Boat];
             const renderableItems: RenderableItem[] = [
                 { item: createMockItem(1, 1, ItemType.Potion), imageUrl: imageUrl1 },
-                { item: createMockItem(2, 2, ItemType.Trap), imageUrl: imageUrl2 },
+                { item: createMockItem(2, 2, ItemType.Boat), imageUrl: imageUrl2 },
             ];
             const mockImage = createMockImage();
 
@@ -528,16 +528,16 @@ fdescribe('ItemRendererService', () => {
             const imageMap = new Map<string, HTMLImageElement>();
 
             const mockItem1 = createMockItem(1, 1, ItemType.Potion);
-            const mockItem2 = createMockItem(2, 2, ItemType.Trap);
+            const mockItem2 = createMockItem(2, 2, ItemType.Boat);
 
             const renderableItems: RenderableItem[] = [
                 { item: mockItem1, imageUrl: ITEM_IMAGES_PATHS[ItemType.Potion] },
-                { item: mockItem2, imageUrl: ITEM_IMAGES_PATHS[ItemType.Trap] },
+                { item: mockItem2, imageUrl: ITEM_IMAGES_PATHS[ItemType.Boat] },
             ];
 
             // Add images to map
             imageMap.set(ITEM_IMAGES_PATHS[ItemType.Potion], mockImage);
-            imageMap.set(ITEM_IMAGES_PATHS[ItemType.Trap], mockImage);
+            imageMap.set(ITEM_IMAGES_PATHS[ItemType.Boat], mockImage);
 
             // Call renderBufferedItems
             (service as any).renderBufferedItems(renderableItems, imageMap);

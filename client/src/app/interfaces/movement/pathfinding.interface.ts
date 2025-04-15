@@ -23,6 +23,7 @@ export interface ExploreAdjacentPositionsParams {
 export interface MovementOptions {
     maxPoints: number;
     avoidPlayers?: SessionParticipant[];
+    activePlayer?: SessionParticipant;
 }
 
 export interface MovementCalculationParams {
@@ -94,6 +95,7 @@ export interface ShortestPathParams {
     start: GridCoordinate;
     destination: GridCoordinate;
     otherPlayers?: SessionParticipant[];
+    activePlayer?: SessionParticipant;
 }
 
 export interface PathSearchParams {

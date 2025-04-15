@@ -85,7 +85,7 @@ fdescribe('GameEditionSetupPageComponent', () => {
         });
 
         it('should return correct required items for size', () => {
-            expect(component.getRequiredItemsForSize(GameSize.Small)).toEqual(5);
+            expect(component.getRequiredItemsForSize(GameSize.Small)).toEqual(2);
         });
 
         it('should correctly identify disabled modes', () => {

@@ -204,7 +204,7 @@ export class PathFindingAlgorithmService {
                 continue;
             }
 
-            const tileCost = this.pathAnalyzer.getTileCost(tile);
+            const tileCost = this.pathAnalyzer.getTileCost(tile, player);
             const totalCost = currentCost + tileCost;
 
             const existingCost = pathfindingData.costToReach.get(nextKey);

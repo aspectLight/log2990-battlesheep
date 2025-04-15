@@ -27,7 +27,7 @@ export class MovementCalculatorService {
     private readonly inventoryService = inject(PlayerInventoryService);
 
     calculatePossibleMoves(params: MovementCalculationParams): GridCoordinate[] {
-        const { mapContext, startPosition, movementOptions } = params;
+        const { mapContext, startPosition, movementOptions, activePlayer } = params;
         const { maxPoints } = movementOptions;
 
         if (maxPoints <= 0) {
@@ -41,6 +41,10 @@ export class MovementCalculatorService {
         };
         const candidatePositions = this.findCandidatePositions(candidateParams);
 
+        if (activePlayer) {
+            movementOptions.activePlayer = activePlayer;
+        }
+
         const validationParams: MovementCalculatorPositionValidationParams = {
             mapContext,
             candidates: candidatePositions,
@@ -51,7 +55,7 @@ export class MovementCalculatorService {
     }
 
     findPath(params: PathFindParams): PathCost {
-        const { mapContext, start, end, avoidPlayers } = params;
+        const { mapContext, start, end, avoidPlayers, activePlayer } = params;
         const { terrain, objects } = mapContext;
 
         const path = this.pathFinder.findShortestPath({
@@ -60,6 +64,7 @@ export class MovementCalculatorService {
             start,
             destination: end,
             otherPlayers: avoidPlayers,
+            activePlayer,
         });
 
         if (path.path.length === 0) {
@@ -69,7 +74,7 @@ export class MovementCalculatorService {
         let cost = 0;
         for (let i = 1; i < path.path.length; i++) {
             const tile = terrain[path.path[i].row][path.path[i].col];
-            cost += this.gridPosition.getTileCost(tile);
+            cost += this.gridPosition.getTileCost(tile, activePlayer);
         }
 
         return { path: path.path, cost };
@@ -77,7 +82,7 @@ export class MovementCalculatorService {
 
     private validatePositions(params: MovementCalculatorPositionValidationParams): GridCoordinate[] {
         const { mapContext, candidates, start, options } = params;
-        const { maxPoints, avoidPlayers } = options;
+        const { maxPoints, avoidPlayers, activePlayer } = options;
         const valid: GridCoordinate[] = [];
 
         for (const position of candidates) {
@@ -94,6 +99,7 @@ export class MovementCalculatorService {
                 start,
                 end: position,
                 avoidPlayers,
+                activePlayer,
             };
             const pathCost = this.findPath(pathParams);
 
@@ -216,7 +222,7 @@ export class MovementCalculatorService {
 
         const tile = terrain[position.row][position.col];
 
-        if (tile.type === TileType.Wall && this.hasBoosterItem()) {
+        if (tile.type === TileType.Wall && this.hasFlyingBootsItem()) {
             return false;
         }
 
@@ -224,7 +230,7 @@ export class MovementCalculatorService {
         return tileCost < 0;
     }
 
-    private hasBoosterItem(): boolean {
-        return this.inventoryService.getInventoryItemTypes().includes(ItemType.Booster);
+    private hasFlyingBootsItem(): boolean {
+        return this.inventoryService.getInventoryItemTypes().includes(ItemType.FlyingBoots);
     }
 }

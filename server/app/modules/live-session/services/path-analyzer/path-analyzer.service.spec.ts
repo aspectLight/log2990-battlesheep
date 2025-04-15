@@ -55,7 +55,7 @@ describe('PathAnalyzerService', () => {
 
     const mockObjects: WorldObject[] = [
         { position: { row: 0, col: 0 }, type: ItemType.Potion } as WorldObject,
-        { position: { row: 2, col: 1 }, type: ItemType.Trap } as WorldObject,
+        { position: { row: 2, col: 1 }, type: ItemType.Boat } as WorldObject,
     ];
 
     const mockTerrainContext: TerrainContext = {
@@ -101,7 +101,7 @@ describe('PathAnalyzerService', () => {
     });
 
     describe('getTileCost', () => {
-        it('should return -1 for wall tiles without booster', () => {
+        it('should return -1 for wall tiles without flying boots', () => {
             // Arrange
             const wallTile = { type: TileType.Wall, position: { row: 1, col: 1 } };
             const player = {
@@ -118,14 +118,14 @@ describe('PathAnalyzerService', () => {
             expect(result).toBe(-1);
         });
 
-        it('should return 1 for wall tiles with booster', () => {
+        it('should return 1 for wall tiles with flying boots', () => {
             // Arrange
             const wallTile = { type: TileType.Wall, position: { row: 1, col: 1 } };
             const player = {
                 id: 'player1',
                 position: { row: 1, col: 1 },
                 hasAbandoned: false,
-                inventory: [ItemType.Booster],
+                inventory: [ItemType.FlyingBoots],
             } as SessionParticipant;
 
             // Act
@@ -135,19 +135,19 @@ describe('PathAnalyzerService', () => {
             expect(result).toBe(1);
         });
 
-        it('should return correct costs for non-wall tiles regardless of booster', () => {
+        it('should return correct costs for non-wall tiles regardless of flying boots', () => {
             // Arrange
             const grassTile = { type: TileType.Grass, position: { row: 1, col: 1 } };
             const iceTile = { type: TileType.Ice, position: { row: 2, col: 2 } };
             const waterTile = { type: TileType.Water, position: { row: 3, col: 3 } };
 
-            const playerWithBooster = {
+            const playerWithFlyingBoots = {
                 id: 'player1',
                 position: { row: 1, col: 1 },
                 hasAbandoned: false,
-                inventory: [ItemType.Booster],
+                inventory: [ItemType.FlyingBoots],
             } as SessionParticipant;
-            const playerWithoutBooster = {
+            const playerWithoutFlyingBoots = {
                 id: 'player2',
                 position: { row: 1, col: 1 },
                 hasAbandoned: false,
@@ -155,14 +155,14 @@ describe('PathAnalyzerService', () => {
             } as SessionParticipant;
 
             // Act & Assert
-            expect(service.getTileCost(grassTile, playerWithBooster)).toBe(1);
-            expect(service.getTileCost(grassTile, playerWithoutBooster)).toBe(1);
+            expect(service.getTileCost(grassTile, playerWithFlyingBoots)).toBe(1);
+            expect(service.getTileCost(grassTile, playerWithoutFlyingBoots)).toBe(1);
 
-            expect(service.getTileCost(iceTile, playerWithBooster)).toBe(0);
-            expect(service.getTileCost(iceTile, playerWithoutBooster)).toBe(0);
+            expect(service.getTileCost(iceTile, playerWithFlyingBoots)).toBe(0);
+            expect(service.getTileCost(iceTile, playerWithoutFlyingBoots)).toBe(0);
 
-            expect(service.getTileCost(waterTile, playerWithBooster)).toBe(2);
-            expect(service.getTileCost(waterTile, playerWithoutBooster)).toBe(2);
+            expect(service.getTileCost(waterTile, playerWithFlyingBoots)).toBe(2);
+            expect(service.getTileCost(waterTile, playerWithoutFlyingBoots)).toBe(2);
         });
     });
 
@@ -661,7 +661,7 @@ describe('PathAnalyzerService', () => {
 
     describe('Private methods', () => {
         describe('isTraversableTile', () => {
-            it('should return false for wall tiles without booster', () => {
+            it('should return false for wall tiles without flying boots', () => {
                 // Arrange
                 const terrain: TerrainTile[][] = [
                     [
@@ -689,7 +689,7 @@ describe('PathAnalyzerService', () => {
                 expect(result).toBe(false);
             });
 
-            it('should return true for wall tiles with booster', () => {
+            it('should return true for wall tiles with flying boots', () => {
                 // Arrange
                 const terrain: TerrainTile[][] = [
                     [
@@ -706,7 +706,7 @@ describe('PathAnalyzerService', () => {
                     id: 'player1',
                     position: { row: 1, col: 1 },
                     hasAbandoned: false,
-                    inventory: [ItemType.Booster],
+                    inventory: [ItemType.FlyingBoots],
                 } as SessionParticipant;
 
                 // Act

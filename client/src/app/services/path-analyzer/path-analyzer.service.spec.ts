@@ -159,15 +159,28 @@ fdescribe('PathAnalyzerService', () => {
             expect(cost).toBe(1);
         });
 
-        it('should return the cost for wall tile (-1)', () => {
+        it('should return the cost for wall tile (-1) without flying boots', () => {
             // Arrange
             const tile: TerrainTile = { type: TileType.Wall };
+            spyOn<any>(service, 'hasFlyingBootsItem').and.returnValue(false);
 
             // Act
             const cost = service.getTileCost(tile);
 
             // Assert
             expect(cost).toBe(-1);
+        });
+
+        it('should return the cost for wall tile (1) with flying boots', () => {
+            // Arrange
+            const tile: TerrainTile = { type: TileType.Wall };
+            spyOn<any>(service, 'hasFlyingBootsItem').and.returnValue(true);
+
+            // Act
+            const cost = service.getTileCost(tile);
+
+            // Assert
+            expect(cost).toBe(1);
         });
     });
 
@@ -452,15 +465,28 @@ fdescribe('PathAnalyzerService', () => {
             expect(isTraversable).toBe(true);
         });
 
-        it('should return false for non-traversable tiles', () => {
+        it('should return false for non-traversable tiles (wall) without flying boots', () => {
             // Arrange
             const position: GridCoordinate = { row: 0, col: 2 }; // Wall tile
+            spyOn<any>(service, 'hasFlyingBootsItem').and.returnValue(false);
 
             // Act
             const isTraversable = (service as any).isTraversableTile(position, mockTerrain);
 
             // Assert
             expect(isTraversable).toBe(false);
+        });
+
+        it('should return true for wall tiles when player has flying boots', () => {
+            // Arrange
+            const position: GridCoordinate = { row: 0, col: 2 }; // Wall tile
+            spyOn<any>(service, 'hasFlyingBootsItem').and.returnValue(true);
+
+            // Act
+            const isTraversable = (service as any).isTraversableTile(position, mockTerrain);
+
+            // Assert
+            expect(isTraversable).toBe(true);
         });
     });
 

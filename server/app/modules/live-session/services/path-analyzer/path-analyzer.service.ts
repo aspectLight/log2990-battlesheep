@@ -20,8 +20,17 @@ export class PathAnalyzerService {
     }
 
     getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
-        const playerHasBooster = player?.inventory.includes(ItemType.Booster);
-        return tile.type === TileType.Wall && playerHasBooster ? 1 : TILE_COSTS[tile.type];
+        const playerHasFlyingBoots = player?.inventory.includes(ItemType.FlyingBoots);
+        if (tile.type === TileType.Wall && playerHasFlyingBoots) {
+            return 1;
+        }
+
+        const playerHasTrap = player?.inventory.includes(ItemType.Boat);
+        if (tile.type === TileType.Water && playerHasTrap) {
+            return 0;
+        }
+
+        return TILE_COSTS[tile.type];
     }
 
     isPositionOccupiedByPlayer(position: GridCoordinate, players: SessionParticipant[]): boolean {

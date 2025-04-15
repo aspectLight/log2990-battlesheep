@@ -24,7 +24,7 @@ fdescribe('InventoryComponent', () => {
     let fixture: ComponentFixture<InventoryComponent>;
     let playerInventoryServiceMock: any;
 
-    const mockInventoryItems: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Trap }];
+    const mockInventoryItems: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Boat }];
 
     beforeEach(async () => {
         // Create a more complete mock with proper signal properties
@@ -79,10 +79,10 @@ fdescribe('InventoryComponent', () => {
 
     it('should get correct item name', () => {
         // Act
-        const result = component.getItemName(ItemType.Trap);
+        const result = component.getItemName(ItemType.Boat);
 
         // Assert
-        expect(result).toBe(ITEM_LABELS[ItemType.Trap]);
+        expect(result).toBe(ITEM_LABELS[ItemType.Boat]);
     });
 
     it('should get correct item description', () => {
@@ -95,7 +95,7 @@ fdescribe('InventoryComponent', () => {
 
     it('should get correct item tooltip', () => {
         // Arrange
-        const itemType = ItemType.Bone;
+        const itemType = ItemType.Random;
         const expectedTooltip = `${ITEM_INFO[itemType].name}\n${ITEM_INFO[itemType].description}`;
 
         // Act

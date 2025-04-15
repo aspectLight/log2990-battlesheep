@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable max-lines */
 import { PlayerEventType } from '@app/modules/live-session/events/event-types';
 import { MovementPathValidationResult } from '@app/modules/live-session/interfaces/path-coordination.interfaces';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
@@ -305,7 +306,7 @@ describe('PlayerMovementFacadeService', () => {
             expect(result).toBe(false);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(playerMovementCoreMock.validateAndCalculateMovementPath).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
-            expect((service as any).calculateStepCosts).toHaveBeenCalledWith(mockChannelId, pathValidationResult.path);
+            expect((service as any).calculateStepCosts).toHaveBeenCalledWith(mockChannelId, pathValidationResult.path, mockPlayerId);
             expect(movementAnimationMock.startMovementAnimation).not.toHaveBeenCalled();
         });
 
@@ -332,7 +333,7 @@ describe('PlayerMovementFacadeService', () => {
             expect(result).toBe(false);
             expect(orchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
             expect(playerMovementCoreMock.validateAndCalculateMovementPath).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
-            expect((service as any).calculateStepCosts).toHaveBeenCalledWith(mockChannelId, pathValidationResult.path);
+            expect((service as any).calculateStepCosts).toHaveBeenCalledWith(mockChannelId, pathValidationResult.path, mockPlayerId);
             expect(movementAnimationMock.startMovementAnimation).not.toHaveBeenCalled();
         });
 
@@ -375,6 +376,37 @@ describe('PlayerMovementFacadeService', () => {
                 }),
             );
         });
+
+        it('should not emit events if session is not found when canceling movement', () => {
+            // Setup
+            movementAnimationMock.isPlayerMoving.mockReturnValue(true);
+            orchestratorMock.getSession.mockReturnValue(null);
+
+            // Execute
+            service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            // Verify
+            expect(movementAnimationMock.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(movementAnimationMock.cancelExistingMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(eventBusMock.emit).not.toHaveBeenCalled();
+        });
+
+        it('should not emit events if player is not found when canceling movement', () => {
+            // Setup
+            const mockSession = createMockSessionWithDebug(false);
+            mockSession.participants = []; // No players in session
+
+            movementAnimationMock.isPlayerMoving.mockReturnValue(true);
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+
+            // Execute
+            service.movePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            // Verify
+            expect(movementAnimationMock.isPlayerMoving).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(movementAnimationMock.cancelExistingMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
+            expect(eventBusMock.emit).not.toHaveBeenCalled();
+        });
     });
 
     describe('calculateStepCosts', () => {
@@ -384,7 +416,7 @@ describe('PlayerMovementFacadeService', () => {
             orchestratorMock.getSession.mockReturnValue(createMockSessionWithDebug(false));
 
             // Execute
-            const result = (service as any).calculateStepCosts(mockChannelId, path);
+            const result = (service as any).calculateStepCosts(mockChannelId, path, mockPlayerId);
 
             // Verify
             expect(result).toEqual([]);
@@ -396,7 +428,7 @@ describe('PlayerMovementFacadeService', () => {
             orchestratorMock.getSession.mockReturnValue(createMockSessionWithDebug(false));
 
             // Execute
-            const result = (service as any).calculateStepCosts(mockChannelId, shortPath);
+            const result = (service as any).calculateStepCosts(mockChannelId, shortPath, mockPlayerId);
 
             // Verify
             expect(result).toEqual([]);
@@ -408,7 +440,7 @@ describe('PlayerMovementFacadeService', () => {
             orchestratorMock.getSession.mockReturnValue(null);
 
             // Execute
-            const result = (service as any).calculateStepCosts(mockChannelId, path);
+            const result = (service as any).calculateStepCosts(mockChannelId, path, mockPlayerId);
 
             // Verify
             expect(result).toEqual([]);
@@ -423,29 +455,88 @@ describe('PlayerMovementFacadeService', () => {
                 { row: 2, col: 2 },
             ];
             const mockSession = createMockSessionWithDebug(false);
+            const mockPlayer = createMockParticipant(mockPlayerId, mockPosition);
             const mockTile = createMockTerrainTile(1, 1);
 
+            mockSession.participants = [mockPlayer];
             orchestratorMock.getSession.mockReturnValue(mockSession);
             gridPositionMock.getTileAt.mockReturnValue(mockTile);
             gridPositionMock.getTileCost.mockReturnValue(2);
 
             // Execute
-            const result = (service as any).calculateStepCosts(mockChannelId, path);
+            const result = (service as any).calculateStepCosts(mockChannelId, path, mockPlayerId);
 
             // Verify
             expect(result).toEqual([2, 2]);
             expect(gridPositionMock.getTileAt).toHaveBeenCalledTimes(2);
             expect(gridPositionMock.getTileCost).toHaveBeenCalledTimes(2);
+            expect(gridPositionMock.getTileCost).toHaveBeenCalledWith(mockTile, mockPlayer);
         });
     });
 
-    describe('admin/test', () => {
-        it('should perform a smoke test', () => {
-            // Simple smoke test to verify service exists
-            expect(service).toBeDefined();
+    describe('emitPositionUpdateEvent', () => {
+        it('should emit position update event with correct parameters', () => {
+            // Execute
+            (service as any).emitPositionUpdateEvent(mockChannelId, mockPlayerId, mockPosition);
+
+            // Verify
+            expect(eventBusMock.emit).toHaveBeenCalledWith(
+                PlayerEventType.PositionUpdated,
+                expect.objectContaining({
+                    channelId: mockChannelId,
+                    playerId: mockPlayerId,
+                    positionUpdate: mockPosition,
+                }),
+            );
+        });
+    });
+
+    describe('emitMovementCompletedEvent', () => {
+        it('should emit movement completed event with correct parameters', () => {
+            // Execute
+            (service as any).emitMovementCompletedEvent(mockChannelId, mockPlayerId, mockPosition);
+
+            // Verify
+            expect(eventBusMock.emit).toHaveBeenCalledWith(
+                PlayerEventType.MovementCompleted,
+                expect.objectContaining({
+                    channelId: mockChannelId,
+                    playerId: mockPlayerId,
+                    finalPosition: mockPosition,
+                }),
+            );
+        });
+    });
+
+    describe('executeMovePlayer', () => {
+        it('should call handleDebugModeTeleport when debug mode is enabled', () => {
+            // Setup
+            const mockSession = createMockSessionWithDebug(true);
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+            jest.spyOn(service as any, 'handleDebugModeTeleport').mockReturnValue(true);
+
+            // Execute
+            const result = (service as any).executeMovePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            // Verify
+            expect(result).toBe(true);
+            expect((service as any).handleDebugModeTeleport).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
+        });
+
+        it('should call processRegularMovement when debug mode is disabled', () => {
+            // Setup
+            const mockSession = createMockSessionWithDebug(false);
+            orchestratorMock.getSession.mockReturnValue(mockSession);
+            jest.spyOn(service as any, 'processRegularMovement').mockReturnValue(true);
+
+            // Execute
+            const result = (service as any).executeMovePlayer(mockChannelId, mockPlayerId, mockDestination);
+
+            // Verify
+            expect(result).toBe(true);
+            expect((service as any).processRegularMovement).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockDestination);
         });
     });
 });
 
 // Note on coverage: Tests now achieve 100% statement and branch coverage.
-// The previously uncovered lines (116, 126, 131) are now covered by the calculateStepCosts tests.

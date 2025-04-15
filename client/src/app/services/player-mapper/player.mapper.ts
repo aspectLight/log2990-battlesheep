@@ -21,7 +21,6 @@ export class PlayerMapper {
             hasAbandoned: participant.hasAbandoned,
             position: this.mapGridCoordinateToPosition(participant.spawnPoint),
             actionsPerRound: participant.actionsPerRound,
-            inventory: participant.inventory || [],
         };
     }
 
