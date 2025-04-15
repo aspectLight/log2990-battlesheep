@@ -18,12 +18,12 @@ export const TILE_IMAGES_PATHS: Record<TileType, TileImage> = {
 export const ITEM_IMAGES_PATHS: Record<ItemType, string> = {
     [ItemType.Potion]: './assets/shared/items/potion.png',
     [ItemType.Trap]: './assets/shared/items/trap.png',
-    [ItemType.Switch]: './assets/shared/items/switch.png',
+    [ItemType.WaterSword]: './assets/shared/items/water-sword.png',
     [ItemType.Gate]: './assets/shared/items/gate.png',
     [ItemType.Booster]: './assets/shared/items/booster.png',
     [ItemType.SpawnPoint]: './assets/shared/items/spawn-point.png',
     [ItemType.Bone]: './assets/shared/items/bone.png',
-    [ItemType.Earthquake]: './assets/shared/items/earthquake.png',
+    [ItemType.IceShield]: './assets/shared/items/ice-shield.png',
     [ItemType.Flag]: './assets/shared/items/flag.png',
 } as const;
 

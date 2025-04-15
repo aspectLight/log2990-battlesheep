@@ -3,11 +3,14 @@ import { TILE_COSTS } from '@app/modules/live-session/constants/movement.constan
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
+import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 @Injectable()
 export class GridPositionService {
+    private readonly logger = new Logger(GridPositionService.name);
+
     isPositionOccupied(position: GridCoordinate, players: SessionParticipant[]): boolean {
         return players.some((player) => player.position.row === position.row && player.position.col === position.col);
     }
@@ -25,7 +28,26 @@ export class GridPositionService {
         return position.row < 0 || position.row >= terrain.length || position.col < 0 || position.col >= terrain[0].length;
     }
 
-    getTileCost(tile: TerrainTile): number {
+    getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
+        this.logger.debug(`[GridPositionService] getTileCost - tile: ${tile.type} - player: ${player?.inventory}`);
+        if (player?.inventory && tile.type === TileType.Water) {
+            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
+            if (hasTrap) {
+                return 0;
+            }
+        }
+
+        // if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
+        //     const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
+        //     if (hasGate) {
+        //         return 1;
+        //     }
+        // }
+
+        if (tile.type === TileType.Wall) {
+            return 0;
+        }
+
         return TILE_COSTS[tile.type];
     }
 

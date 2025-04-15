@@ -1,5 +1,7 @@
-import { MovementCalculationParams, PathFindParams } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
+import { WorldMapContext } from '@app/modules/live-session/interfaces/game-structure.interfaces';
+import { MovementCalculationParams, PathFindParams } from '@app/modules/live-session/interfaces/movement.interface';
 import {
+    MovementOptions,
     MovementPathValidationResult,
     PathCostValidationResult,
     PathResult,
@@ -79,25 +81,23 @@ export class PlayerMovementCoreService {
     }
 
     calculatePossibleMoves(session: LiveSession, playerId: string): GridCoordinate[] {
-        if (!session) {
+        if (!session || !playerId) {
             return [];
         }
 
-        const player = this.playerManager.getPlayer(session.channelId, playerId);
-        if (!player) {
+        const player = session.participants.find((p) => p.id === playerId);
+        if (!player || player.hasAbandoned) {
             return [];
         }
 
-        const movementOptions = {
+        const otherPlayers = session.participants.filter((p) => p.id !== playerId && !p.hasAbandoned);
+
+        const movementOptions: MovementOptions = {
             maxPoints: player.attributes[Attribute.Speed],
-            avoidPlayers: session.participants.filter((p) => p.id !== playerId && !p.hasAbandoned),
+            avoidPlayers: otherPlayers,
         };
 
-        if (movementOptions.maxPoints <= 0) {
-            return [];
-        }
-
-        const mapContext = {
+        const mapContext: WorldMapContext = {
             terrain: session.worldMap.terrain,
             objects: session.worldMap.objects,
         };
@@ -106,6 +106,7 @@ export class PlayerMovementCoreService {
             mapContext,
             startPosition: player.position,
             movementOptions,
+            activePlayer: player,
         };
 
         const possibleMoves = this.movementCalculator.calculatePossibleMoves(calculationParams);

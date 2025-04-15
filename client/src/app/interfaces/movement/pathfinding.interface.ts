@@ -20,6 +20,7 @@ export interface MovementCalculationParams {
     mapContext: WorldMapContext;
     startPosition: GridCoordinate;
     movementOptions: MovementOptions;
+    activePlayer?: SessionParticipant;
 }
 
 export interface PathFindParams {
@@ -27,6 +28,7 @@ export interface PathFindParams {
     start: GridCoordinate;
     end: GridCoordinate;
     avoidPlayers?: SessionParticipant[];
+    activePlayer?: SessionParticipant;
 }
 
 export interface WorldMapContext {

@@ -23,6 +23,7 @@ export interface SessionParticipantDto {
     readonly combatsWon: number;
     readonly hasAbandoned: boolean;
     readonly actionsPerRound: number;
+    readonly inventory?: ItemType[];
 }
 
 export interface WorldObjectDto {

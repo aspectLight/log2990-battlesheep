@@ -5,6 +5,7 @@ import { WorldObject } from '@app/interfaces/game/game-state.interface';
 import { TerrainTile } from '@app/interfaces/game/terrain.interface';
 import { PositionValidationParams } from '@app/interfaces/movement/pathfinding.interface';
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
+import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
 @Injectable({
@@ -18,7 +19,23 @@ export class PathAnalyzerService {
         return this.getTileCost(tile);
     }
 
-    getTileCost(tile: TerrainTile): number {
+    getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
+        // Cas spécial pour les tuiles d'eau avec piège
+        if (player?.inventory && tile.type === TileType.Water) {
+            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
+            if (hasTrap) {
+                return 0;
+            }
+        }
+
+        // Cas spécial pour les murs et portes fermées avec gate
+        if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
+            const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
+            if (hasGate) {
+                return 1;
+            }
+        }
+
         return this.tileCosts[tile.type];
     }
 

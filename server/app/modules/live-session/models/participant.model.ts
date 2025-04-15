@@ -42,7 +42,7 @@ export interface SessionParticipant {
     /** @property Current attribute values */
     attributes: Record<Attribute, number>;
     /** @property Maximum possible attribute values */
-    readonly maxAttributes: Record<Attribute, number>;
+    maxAttributes: Record<Attribute, number>;
 
     /** @property Total combat encounters won */
     readonly combatsWon: number;

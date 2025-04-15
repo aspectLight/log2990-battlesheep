@@ -22,7 +22,7 @@ export class MovementCalculatorService {
     private readonly gridPosition = inject(PathAnalyzerService);
 
     calculatePossibleMoves(params: MovementCalculationParams): GridCoordinate[] {
-        const { mapContext, startPosition, movementOptions } = params;
+        const { mapContext, startPosition, movementOptions, activePlayer } = params;
         const { maxPoints } = movementOptions;
 
         if (maxPoints <= 0) {
@@ -34,7 +34,7 @@ export class MovementCalculatorService {
             start: startPosition,
             maxPoints,
         };
-        const candidatePositions = this.findCandidatePositions(candidateParams);
+        const candidatePositions = this.findCandidatePositions(candidateParams, activePlayer);
 
         const validationParams: MovementCalculatorPositionValidationParams = {
             mapContext,
@@ -42,11 +42,11 @@ export class MovementCalculatorService {
             start: startPosition,
             options: movementOptions,
         };
-        return this.validatePositions(validationParams);
+        return this.validatePositions(validationParams, activePlayer);
     }
 
     findPath(params: PathFindParams): PathCost {
-        const { mapContext, start, end, avoidPlayers } = params;
+        const { mapContext, start, end, avoidPlayers, activePlayer } = params;
         const { terrain, objects } = mapContext;
 
         const path = this.pathFinder.findShortestPath({
@@ -64,13 +64,13 @@ export class MovementCalculatorService {
         let cost = 0;
         for (let i = 1; i < path.path.length; i++) {
             const tile = terrain[path.path[i].row][path.path[i].col];
-            cost += this.gridPosition.getTileCost(tile);
+            cost += this.gridPosition.getTileCost(tile, activePlayer);
         }
 
         return { path: path.path, cost };
     }
 
-    private validatePositions(params: MovementCalculatorPositionValidationParams): GridCoordinate[] {
+    private validatePositions(params: MovementCalculatorPositionValidationParams, activePlayer?: SessionParticipant): GridCoordinate[] {
         const { mapContext, candidates, start, options } = params;
         const { maxPoints, avoidPlayers } = options;
         const valid: GridCoordinate[] = [];
@@ -89,6 +89,7 @@ export class MovementCalculatorService {
                 start,
                 end: position,
                 avoidPlayers,
+                activePlayer,
             };
             const pathCost = this.findPath(pathParams);
 
@@ -100,10 +101,10 @@ export class MovementCalculatorService {
         return valid;
     }
 
-    private findCandidatePositions(params: CandidatePositionParams): GridCoordinate[] {
+    private findCandidatePositions(params: CandidatePositionParams, activePlayer?: SessionParticipant): GridCoordinate[] {
         const { mapContext, start, maxPoints } = params;
         const bfs = this.initializeBfs(start);
-        return this.performBfs(mapContext, bfs, maxPoints);
+        return this.performBfs(mapContext, bfs, maxPoints, activePlayer);
     }
 
     private initializeBfs(start: GridCoordinate): BfsData {
@@ -122,7 +123,7 @@ export class MovementCalculatorService {
         return bfsData;
     }
 
-    private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number): GridCoordinate[] {
+    private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number, activePlayer?: SessionParticipant): GridCoordinate[] {
         const { terrain } = mapContext;
         const directions = this.getDirections();
 
@@ -135,12 +136,12 @@ export class MovementCalculatorService {
                     col: position.col + direction.col,
                 };
 
-                if (this.gridPosition.isOutOfBounds(nextPos, terrain) || this.isPositionBlocked(nextPos, terrain)) {
+                if (this.gridPosition.isOutOfBounds(nextPos, terrain) || this.isPositionBlocked(nextPos, terrain, activePlayer)) {
                     continue;
                 }
 
                 const tile = terrain[nextPos.row][nextPos.col];
-                const tileCost = this.gridPosition.getTileCost(tile);
+                const tileCost = this.gridPosition.getTileCost(tile, activePlayer);
 
                 if (tileCost < 0) {
                     continue;
@@ -188,13 +189,13 @@ export class MovementCalculatorService {
         return this.gridPosition.isPositionOccupiedByPlayer(position, players);
     }
 
-    private isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+    private isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][], activePlayer?: SessionParticipant): boolean {
         if (this.gridPosition.isOutOfBounds(position, terrain)) {
             return true;
         }
 
         const tile = terrain[position.row][position.col];
-        const tileCost = this.gridPosition.getTileCost(tile);
+        const tileCost = this.gridPosition.getTileCost(tile, activePlayer);
 
         return tileCost < 0;
     }

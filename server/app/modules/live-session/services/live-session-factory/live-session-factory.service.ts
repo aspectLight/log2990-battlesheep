@@ -18,15 +18,18 @@ import { WorldMap, WorldObject } from '@app/modules/live-session/models/world-ma
 import { tryCatch } from '@app/modules/live-session/utils/async-utils';
 import { GameSize } from '@common/enums/game-size.enum';
 import { ItemType } from '@common/enums/item.enum';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 @Injectable()
 export class LiveSessionFactory {
+    private readonly logger = new Logger(LiveSessionFactory.name);
+
     constructor(@InjectModel(Game.name) private readonly gameModel: Model<Game>) {}
 
     async createLiveSession(params: SessionCreationParams): Promise<LiveSession | null> {
+        this.logger.log(`Creating live session for room: ${params.roomId}`);
         const result = await tryCatch(this.executeCreateLiveSession(params));
         return result.error ? null : result.data;
     }
@@ -121,11 +124,84 @@ export class LiveSessionFactory {
     private prepareWorldObjects(params: WorldObjectPreparationParams): WorldObject[] {
         const { gameTemplateItems, usedSpawnPoints } = params;
 
-        return gameTemplateItems.filter((item) =>
-            item.type !== ItemType.SpawnPoint
-                ? true
-                : usedSpawnPoints.some((usedPoint) => usedPoint.row === item.position.row && usedPoint.col === item.position.col),
+        this.logger.debug(`Preparing world objects. Total items in template: ${gameTemplateItems.length}`);
+
+        // Étape 1: Filtrer les points de spawn inutilisés
+        const filteredItems = gameTemplateItems.filter((item) => {
+            if (item.type !== ItemType.SpawnPoint) {
+                return true;
+            }
+            return usedSpawnPoints.some((usedPoint) => usedPoint.row === item.position.row && usedPoint.col === item.position.col);
+        });
+
+        this.logger.debug(`Filtered items after spawn point check: ${filteredItems.length}`);
+
+        // Étape 2: Collecter tous les types d'items présents dans le monde (sauf les os)
+        const usedItemTypes = new Set<ItemType>();
+        filteredItems.forEach((item) => {
+            if (item.type !== ItemType.Bone) {
+                usedItemTypes.add(item.type);
+            }
+        });
+
+        this.logger.debug(`Used item types (excluding bones): ${Array.from(usedItemTypes).join(', ')}`);
+
+        // Étape 3: Déterminer les types d'items disponibles pour le remplacement
+        const availableItemTypes: ItemType[] = Object.values(ItemType).filter(
+            (type) =>
+                // Exclure les types spéciaux qui ne doivent pas être utilisés comme remplacements
+                type !== ItemType.SpawnPoint && type !== ItemType.Flag && !usedItemTypes.has(type) && type !== ItemType.Bone,
         );
+
+        this.logger.debug(`Available item types for replacement: ${availableItemTypes.join(', ')}`);
+
+        // Compter les os à remplacer
+        const boneCount = filteredItems.filter((item) => item.type === ItemType.Bone).length;
+        this.logger.log(`Found ${boneCount} bones to replace with random items`);
+
+        if (availableItemTypes.length === 0 && boneCount > 0) {
+            this.logger.warn('No available item types for replacement. Bones will remain unchanged.');
+        }
+
+        // Étape 4: Remplacer les os par des items aléatoires
+        const result = filteredItems.map((item) => {
+            if (item.type === ItemType.Bone && availableItemTypes.length > 0) {
+                // Prendre un item aléatoire parmi les disponibles
+                const randomIndex = Math.floor(Math.random() * availableItemTypes.length);
+                const randomType = availableItemTypes[randomIndex];
+
+                this.logger.debug(`Replacing bone at [${item.position.row},${item.position.col}] with ${randomType}`);
+
+                // Retirer le type utilisé de la liste pour garantir l'unicité des items
+                availableItemTypes.splice(randomIndex, 1);
+
+                // Créer un nouvel objet avec le type aléatoire
+                return {
+                    position: item.position,
+                    type: randomType,
+                };
+            }
+            return item;
+        });
+
+        // Si on n'a pas assez de types distincts pour remplacer tous les os, certains resteront des os
+        if (filteredItems.filter((item) => item.type === ItemType.Bone).length > 0) {
+            this.logger.warn('Some bones could not be replaced due to lack of unique item types available');
+        }
+
+        // Compter les types d'items dans le résultat final pour le logging
+        const itemTypeCounts = new Map<ItemType, number>();
+        result.forEach((item) => {
+            const count = itemTypeCounts.get(item.type) || 0;
+            itemTypeCounts.set(item.type, count + 1);
+        });
+
+        this.logger.log('Final item distribution:');
+        itemTypeCounts.forEach((count, type) => {
+            this.logger.log(`- ${type}: ${count}`);
+        });
+
+        return result;
     }
 
     private createInitialStateFromParams(params: StateInitParams): SessionState {
