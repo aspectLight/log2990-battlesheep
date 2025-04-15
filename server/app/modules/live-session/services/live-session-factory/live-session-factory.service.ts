@@ -54,25 +54,19 @@ export class LiveSessionFactory {
 
     private async fetchGameTemplate(templateId: string): Promise<GameTemplate | null> {
         const result = await tryCatch(this.executeFetchGameTemplate(templateId));
-
-        if (result.error) {
-            return null;
-        }
-
-        return result.data;
+        return result.error ? null : result.data;
     }
 
     private async executeFetchGameTemplate(templateId: string): Promise<GameTemplate | null> {
         const game = await this.gameModel.findById(templateId).lean().exec();
-        if (!game) {
-            return null;
-        }
 
-        return {
+        const gameTemplate = {
             size: game.size,
-            tiles: game.tiles || [],
-            items: game.items || [],
+            tiles: game.tiles ?? [],
+            items: game.items ?? [],
         };
+
+        return !game ? null : gameTemplate;
     }
 
     private prepareSessionComponents(params: SessionPreparationParams): SessionComponents {
@@ -127,12 +121,11 @@ export class LiveSessionFactory {
     private prepareWorldObjects(params: WorldObjectPreparationParams): WorldObject[] {
         const { gameTemplateItems, usedSpawnPoints } = params;
 
-        return gameTemplateItems.filter((item) => {
-            if (item.type !== ItemType.SpawnPoint) {
-                return true;
-            }
-            return usedSpawnPoints.some((usedPoint) => usedPoint.row === item.position.row && usedPoint.col === item.position.col);
-        });
+        return gameTemplateItems.filter((item) =>
+            item.type !== ItemType.SpawnPoint
+                ? true
+                : usedSpawnPoints.some((usedPoint) => usedPoint.row === item.position.row && usedPoint.col === item.position.col),
+        );
     }
 
     private createInitialStateFromParams(params: StateInitParams): SessionState {
@@ -165,20 +158,13 @@ export class LiveSessionFactory {
     }
 
     private determineNextPlayerId(participants: SessionParticipant[], currentPlayerId: string): string | null {
-        if (participants.length <= 1) {
-            return null;
-        }
+        if (participants.length <= 1) return null;
 
         const currentPlayerIndex = participants.findIndex((p) => p.id === currentPlayerId);
-        if (currentPlayerIndex === -1) {
-            return participants[0].id;
-        }
+        if (currentPlayerIndex === -1) return participants[0].id;
 
         const activePlayerCount = participants.filter((p) => !p.hasAbandoned).length;
-
-        if (activePlayerCount <= 1) {
-            return null;
-        }
+        if (activePlayerCount <= 1) return null;
 
         for (let i = 1; i <= participants.length; i++) {
             const nextIndex = (currentPlayerIndex + i) % participants.length;

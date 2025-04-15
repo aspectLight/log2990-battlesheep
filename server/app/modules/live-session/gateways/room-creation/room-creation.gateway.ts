@@ -51,7 +51,15 @@ export class RoomCreationGateway {
         const lobby = this.sessionRegistry.getSession(data.accessCode) as GameLobby | null;
         const validationResult = RoomCreationValidator.validateAccessCode(lobby);
 
-        if (!validationResult.isValid || !lobby || !validationResult.roomState) {
+        if (!validationResult.isValid) {
+            return this.createErrorResponse(validationResult.reason);
+        }
+
+        if (!lobby) {
+            return this.createErrorResponse(RoomFailureReason.RoomNotFound);
+        }
+
+        if (!validationResult.roomState) {
             return this.createErrorResponse(validationResult.reason);
         }
 
@@ -67,7 +75,7 @@ export class RoomCreationGateway {
 
     private buildRoomInfo(roomId: string, playerCount: number, maxPlayers: number, isLocked: boolean): RoomAccessCodeResponse {
         const isFull = playerCount >= maxPlayers;
-        const pendingPlayerCount = countPendingParticipants(this.sessionRegistry.getSession(roomId)?.players || []);
+        const pendingPlayerCount = countPendingParticipants(this.sessionRegistry.getSession(roomId)?.players ?? []);
 
         return {
             roomId,
@@ -102,12 +110,8 @@ export class RoomCreationGateway {
     }
 
     private getResponseReason(isLocked: boolean, isFull: boolean): RoomFailureReason | undefined {
-        if (isLocked) {
-            return RoomFailureReason.RoomLocked;
-        }
-        if (isFull) {
-            return RoomFailureReason.RoomFull;
-        }
+        if (isLocked) return RoomFailureReason.RoomLocked;
+        if (isFull) return RoomFailureReason.RoomFull;
         return undefined;
     }
 

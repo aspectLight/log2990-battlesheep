@@ -17,6 +17,7 @@ export class TileRendererService implements OnDestroy {
     private readonly boardService = inject(BoardStateService);
     private readonly baseRenderer: BaseRenderer;
     private readonly isLoadingSignal = signal(true);
+    private readonly chunkSize = 50;
 
     constructor() {
         this.baseRenderer = new BaseRenderer(this.boardService);
@@ -154,18 +155,35 @@ export class TileRendererService implements OnDestroy {
         }
     }
 
+    private createChunks(positions: Position[]): Position[][] {
+        const chunks: Position[][] = [];
+        for (let i = 0; i < positions.length; i += this.chunkSize) {
+            chunks.push(positions.slice(i, i + this.chunkSize));
+        }
+        return chunks;
+    }
+
+    private getImageForTile(position: Position, tileImageMap: Map<string, HTMLImageElement>): HTMLImageElement | undefined {
+        const tile = this.boardService.getTileAt(position);
+        const imageUrl = this.getTileImageUrl(tile);
+        return tileImageMap.get(imageUrl) || this.baseRenderer.getCachedImage(imageUrl);
+    }
+
+    private renderChunk(chunk: Position[], tileImageMap: Map<string, HTMLImageElement>): void {
+        chunk.forEach((position: Position) => {
+            const img = this.getImageForTile(position, tileImageMap);
+            if (img) {
+                this.baseRenderer.drawImageAtPosition(position, img);
+            }
+        });
+    }
+
     private renderTileBatch(positions: Position[], tileImageMap: Map<string, HTMLImageElement>): void {
         const context = this.baseRenderer.getContext();
         if (!context) return;
 
         context.save();
-
-        const chunkSize = 50;
-        const chunks: Position[][] = [];
-
-        for (let i = 0; i < positions.length; i += chunkSize) {
-            chunks.push(positions.slice(i, i + chunkSize));
-        }
+        const chunks = this.createChunks(positions);
 
         const renderChunks = (index = 0) => {
             if (index >= chunks.length) {
@@ -173,16 +191,7 @@ export class TileRendererService implements OnDestroy {
                 return;
             }
 
-            const chunk = chunks[index];
-            chunk.forEach((position: Position) => {
-                const tile = this.boardService.getTileAt(position);
-                const imageUrl = this.getTileImageUrl(tile);
-                const img = tileImageMap.get(imageUrl) || this.baseRenderer.getCachedImage(imageUrl);
-
-                if (img) {
-                    this.baseRenderer.drawImageAtPosition(position, img);
-                }
-            });
+            this.renderChunk(chunks[index], tileImageMap);
 
             if (index < chunks.length - 1) {
                 requestAnimationFrame(() => renderChunks(index + 1));

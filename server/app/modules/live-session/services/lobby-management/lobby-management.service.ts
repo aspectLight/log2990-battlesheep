@@ -22,12 +22,7 @@ export class LobbyManagementService {
 
     async createLobby(params: LobbyCreationParams): Promise<GameLobby | null> {
         const result = await tryCatch(this.executeCreateLobby(params));
-
-        if (result.error) {
-            return null;
-        }
-
-        return result.data;
+        return result.error ? null : result.data;
     }
 
     getAvailableAvatars(channelId: string): Avatar[] {
@@ -36,32 +31,17 @@ export class LobbyManagementService {
 
     lockLobby(roomId: string): boolean {
         const result = tryCatchSync(() => this.executeLockLobby(roomId));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     unlockLobby(roomId: string): boolean {
         const result = tryCatchSync(() => this.executeUnlockLobby(roomId));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     isLobbyLocked(roomId: string): boolean {
         const result = tryCatchSync(() => this.executeIsLobbyLocked(roomId));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     emitRoomLockChanged(roomId: string, isLocked: boolean): void {
@@ -123,8 +103,6 @@ export class LobbyManagementService {
 
     private executeIsLobbyLocked(roomId: string): boolean {
         const lobby = this.sessionRegistry.getSession(roomId);
-        if (!lobby) return false;
-
-        return !!lobby.isLocked;
+        return !lobby ? false : !!lobby.isLocked;
     }
 }

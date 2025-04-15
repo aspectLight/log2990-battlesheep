@@ -8,22 +8,12 @@ export class LiveSessionOrchestrator {
 
     addSession(session: LiveSession): boolean {
         const result = tryCatchSync(() => this.executeAddSession(session));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     removeSession(roomId: string): boolean {
         const result = tryCatchSync(() => this.executeRemoveSession(roomId));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     getSession(roomId: string): LiveSession | null {
@@ -32,12 +22,7 @@ export class LiveSessionOrchestrator {
 
     updateSession(roomId: string, updater: (session: LiveSession) => void): boolean {
         const result = tryCatchSync(() => this.executeUpdateSession(roomId, updater));
-
-        if (result.error) {
-            return false;
-        }
-
-        return result.data;
+        return result.error ? false : result.data;
     }
 
     hasSession(roomId: string): boolean {
@@ -54,38 +39,23 @@ export class LiveSessionOrchestrator {
 
     isPlayerInSession(roomId: string, playerId: string): boolean {
         const session = this.getSession(roomId);
-        if (!session) return false;
-
-        return session.participants.some((p) => p.id === playerId);
+        return !session ? false : session.participants.some((p) => p.id === playerId);
     }
 
     private executeAddSession(session: LiveSession): boolean {
         const { roomId } = session;
-
-        if (this.hasSession(roomId)) {
-            return false;
-        }
-
-        this.activeSessions[roomId] = session;
-
-        return true;
+        return this.hasSession(roomId) ? false : ((this.activeSessions[roomId] = session), true);
     }
 
     private executeRemoveSession(roomId: string): boolean {
-        if (!this.hasSession(roomId)) {
-            return false;
-        }
-
+        if (!this.hasSession(roomId)) return false;
         delete this.activeSessions[roomId];
         return true;
     }
 
     private executeUpdateSession(roomId: string, updater: (session: LiveSession) => void): boolean {
         const session = this.getSession(roomId);
-        if (!session) {
-            return false;
-        }
-
+        if (!session) return false;
         updater(session);
         return true;
     }

@@ -243,15 +243,14 @@ export class PossibleMovesHighlightService {
         const objects = this.boardState.items();
         const participants = this.gamePlayerService.players();
 
-        if (!myPlayerId || !terrain || !objects || !participants) {
-            return null;
-        }
-
-        return {
+        const worldMapData: WorldMapData = {
             terrain,
             objects,
             participants,
         };
+
+        const isValid = myPlayerId && terrain && objects && participants;
+        return isValid ? worldMapData : null;
     }
 
     private calculateAndSetValidPositions(worldMapData: WorldMapData): void {

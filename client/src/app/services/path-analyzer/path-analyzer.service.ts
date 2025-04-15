@@ -49,21 +49,10 @@ export class PathAnalyzerService {
     isValidPositionForPath(params: PositionValidationParams): boolean {
         const { position, terrainContext, otherPlayers } = params;
 
-        if (this.isOutOfBounds(position, terrainContext.terrain)) {
-            return false;
-        }
-
-        if (!this.isTraversableTile(position, terrainContext.terrain)) {
-            return false;
-        }
-
-        if (otherPlayers && this.isPositionOccupiedByPlayer(position, otherPlayers)) {
-            return false;
-        }
-
-        if (!this.isDoorAccessible(position, terrainContext.terrain)) {
-            return false;
-        }
+        if (this.isOutOfBounds(position, terrainContext.terrain)) return false;
+        if (!this.isTraversableTile(position, terrainContext.terrain)) return false;
+        if (otherPlayers && this.isPositionOccupiedByPlayer(position, otherPlayers)) return false;
+        if (!this.isDoorAccessible(position, terrainContext.terrain)) return false;
 
         return true;
     }
@@ -76,11 +65,6 @@ export class PathAnalyzerService {
 
     private isDoorAccessible(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
         const tile = terrain[position.row][position.col];
-
-        if (tile.type === TileType.Door) {
-            return tile.doorState !== DoorState.Closed;
-        }
-
-        return true;
+        return tile.type !== TileType.Door || tile.doorState !== DoorState.Closed;
     }
 }

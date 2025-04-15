@@ -89,13 +89,7 @@ export class GameBoardService implements OnDestroy {
 
     private prepareUpdatedTiles(currentState: BoardState, position: Position): CanvasTile[][] {
         const updatedTiles = [...currentState.tiles];
-
-        if (!updatedTiles[position.row]) {
-            updatedTiles[position.row] = [];
-        } else {
-            updatedTiles[position.row] = [...updatedTiles[position.row]];
-        }
-
+        updatedTiles[position.row] = !updatedTiles[position.row] ? [] : [...updatedTiles[position.row]];
         return updatedTiles;
     }
 

@@ -10,14 +10,8 @@ export class NameManagerService {
 
     isNameAvailable(sessionId: string, name: string): boolean {
         const normalizedName = name.toLowerCase();
-
         const sessionNames = this.sessionPlayerNames.get(sessionId);
-
-        if (!sessionNames) {
-            return true;
-        }
-
-        return !sessionNames.has(normalizedName);
+        return !sessionNames ? true : !sessionNames.has(normalizedName);
     }
 
     reserveName(sessionId: string, name: string): boolean {

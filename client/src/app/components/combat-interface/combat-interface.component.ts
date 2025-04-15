@@ -108,15 +108,10 @@ export class CombatInterfaceComponent {
         const attackerId = this.attacker()?.id;
         const defenderId = this.defender()?.id;
 
-        if (attackerId !== currentPlayerId && defenderId !== currentPlayerId) {
-            return this.attacker();
-        }
+        const isSpectator = attackerId !== currentPlayerId && defenderId !== currentPlayerId;
+        const isAttacker = currentPlayerId === attackerId;
 
-        if (currentPlayerId === attackerId) {
-            return this.defender();
-        }
-
-        return this.attacker();
+        return !isSpectator && isAttacker ? this.defender() : this.attacker();
     }
 
     private calculateVignetteOpacity(): number {

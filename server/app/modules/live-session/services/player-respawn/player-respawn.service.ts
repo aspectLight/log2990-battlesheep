@@ -42,11 +42,7 @@ export class PlayerRespawnService {
 
     private determineRespawnLocation(session: LiveSession, playerId: string): GridCoordinate | null {
         const participant = session.participants.find((p) => p.id === playerId);
-        if (participant?.spawnPoint) {
-            return participant.spawnPoint;
-        }
-
-        return this.findRandomWalkablePosition(session);
+        return participant?.spawnPoint ?? this.findRandomWalkablePosition(session);
     }
 
     private findRandomWalkablePosition(session: LiveSession): GridCoordinate | null {
@@ -75,13 +71,11 @@ export class PlayerRespawnService {
         }
 
         const anyPlayer = session.participants[0];
-        if (anyPlayer?.spawnPoint) {
-            return anyPlayer.spawnPoint;
-        }
-
-        return {
-            row: Math.floor(rows / 2),
-            col: Math.floor(cols / 2),
-        };
+        return (
+            anyPlayer?.spawnPoint ?? {
+                row: Math.floor(rows / 2),
+                col: Math.floor(cols / 2),
+            }
+        );
     }
 }

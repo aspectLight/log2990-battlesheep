@@ -63,7 +63,10 @@ export class MovementAnimationService implements OnModuleInit {
     }
 
     startMovementAnimation(channelId: string, playerId: string, path: GridCoordinate[], stepCosts: number[], initialSpeed: number): void {
-        if (!path || path.length < 2 || !stepCosts) {
+        const hasValidPath = path && path.length >= 2;
+        const hasValidStepCosts = stepCosts && stepCosts.length > 0;
+
+        if (!hasValidPath || !hasValidStepCosts) {
             return;
         }
 

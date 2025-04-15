@@ -42,21 +42,18 @@ export class CombatNotificationService implements OnDestroy {
 
     private showCombatCompletionNotification(data: CombatCompletedEventDto): void {
         const currentPlayerId = this.gameStateService.myPlayerId();
-
-        if (!currentPlayerId) {
-            return;
-        }
+        if (!currentPlayerId) return;
 
         const isCurrentPlayerWinner = data.winnerId === currentPlayerId;
-        let notification;
+        let notification = null;
 
         if (data.endReason === CombatEndReasonType.PlayerVictory) {
             notification = isCurrentPlayerWinner ? COMBAT_NOTIFICATION.victory : COMBAT_NOTIFICATION.defeat;
         } else if (data.endReason === CombatEndReasonType.PlayerAbandonment) {
             notification = COMBAT_NOTIFICATION.abandonment;
-        } else {
-            return;
         }
+
+        if (!notification) return;
 
         this.notificationService.showNotification(notification);
 

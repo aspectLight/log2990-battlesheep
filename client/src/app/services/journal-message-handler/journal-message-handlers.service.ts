@@ -42,17 +42,19 @@ export class JournalMessageHandlersService {
     private readonly combatDataMapper = inject(CombatDataMapperService);
 
     getCombatStartMessage(myPlayerId: string, data: CombatInitializedEventDto, getPlayerName: GetPlayerNameFn): string {
-        let role: CombatRole = CombatRole.Observer;
+        let role: CombatRole;
         if (data.attackerId === myPlayerId) role = CombatRole.Attacker;
         else if (data.defenderId === myPlayerId) role = CombatRole.Defender;
+        else role = CombatRole.Observer;
 
         return ROLE_MESSAGE_HANDLERS[role](getPlayerName, data.attackerId, data.defenderId);
     }
 
     getCombatActionMessage(myPlayerId: string, data: CombatActionCompletedEventDto, getPlayerName: GetPlayerNameFn): string {
-        let role = CombatRole.Observer;
+        let role: CombatRole;
         if (data.attackerId === myPlayerId) role = CombatRole.Attacker;
-        if (data.defenderId === myPlayerId) role = CombatRole.Defender;
+        else if (data.defenderId === myPlayerId) role = CombatRole.Defender;
+        else role = CombatRole.Observer;
 
         const diceRolls = this.combatDataMapper.mapToDiceRolls(data);
 
@@ -60,7 +62,7 @@ export class JournalMessageHandlersService {
     }
 
     getCombatTurnHandler(myPlayerId: string, data: CombatTurnEventDto, getPlayerName: GetPlayerNameFn): () => string {
-        const isInvolved = this.isPlayerInvolvedInCombat(myPlayerId, data.attackerId, data.defenderId);
+        const isInvolved = myPlayerId === data.attackerId || myPlayerId === data.defenderId;
         const involvement = isInvolved ? PlayerInvolvement.Involved : PlayerInvolvement.NotInvolved;
 
         let status: TurnStatus;
@@ -86,8 +88,8 @@ export class JournalMessageHandlersService {
         if (!doorState) return '';
 
         const isCurrentPlayer = data.playerId === myPlayerId;
-
         let role: PlayerRole;
+
         if (isCurrentPlayer) {
             role = doorState === DoorState.Open ? PlayerRole.OpeningDoor : PlayerRole.ClosingDoor;
         } else {
@@ -107,11 +109,7 @@ export class JournalMessageHandlersService {
     }
 
     getTurnChangeMessage(myPlayerId: string, currentPlayerId: string, getPlayerName: GetPlayerNameFn): string {
-        if (currentPlayerId === myPlayerId) {
-            return JOURNAL_MESSAGES.turn.yourTurn;
-        } else {
-            return JOURNAL_MESSAGES.turn.playerTurn(getPlayerName(currentPlayerId));
-        }
+        return currentPlayerId === myPlayerId ? JOURNAL_MESSAGES.turn.yourTurn : JOURNAL_MESSAGES.turn.playerTurn(getPlayerName(currentPlayerId));
     }
 
     getCombatEndMessage(myPlayerId: string, data: CombatCompletedEventDto, getPlayerName: GetPlayerNameFn): string {
@@ -172,13 +170,9 @@ export class JournalMessageHandlersService {
 
         const handlers = getEvasionMessageHandlers(getPlayerName);
 
-        if (role === CombatEvasionRole.Evader) {
-            return handlers[role](otherPlayerId);
-        } else if (role === CombatEvasionRole.Attacker) {
-            return handlers[role](evaderId);
-        } else {
-            return handlers[role](otherPlayerId, evaderId, evaderId);
-        }
+        if (role === CombatEvasionRole.Evader) return handlers[role](otherPlayerId);
+        if (role === CombatEvasionRole.Attacker) return handlers[role](evaderId);
+        return handlers[role](otherPlayerId, evaderId, evaderId);
     }
 
     private getCombatAbandonmentMessage(myPlayerId: string, data: CombatCompletedEventDto, getPlayerName: GetPlayerNameFn): string {
@@ -190,26 +184,23 @@ export class JournalMessageHandlersService {
         const isCurrentPlayerLoser = data.loserId === myPlayerId;
 
         let role: CombatAbandonmentRole;
-        if (isCurrentPlayerWinner) role = CombatAbandonmentRole.Abandoned;
-        else if (isCurrentPlayerLoser) role = CombatAbandonmentRole.Abandoner;
-        else role = CombatAbandonmentRole.Observer;
+        if (isCurrentPlayerWinner) {
+            role = CombatAbandonmentRole.Abandoned;
+        } else if (isCurrentPlayerLoser) {
+            role = CombatAbandonmentRole.Abandoner;
+        } else {
+            role = CombatAbandonmentRole.Observer;
+        }
 
         const handlers = getAbandonmentMessageHandlers(getPlayerName);
 
-        if (role === CombatAbandonmentRole.Abandoned) {
-            return handlers[role](data.loserId);
-        } else if (role === CombatAbandonmentRole.Abandoner) {
-            return handlers[role](data.winnerId);
-        } else {
-            if (!this.isValidPlayerId(data.attackerId) || !this.isValidPlayerId(data.defenderId)) {
-                return JOURNAL_MESSAGES.combatEnd.playerAbandoned(
-                    getPlayerName(data.winnerId),
-                    getPlayerName(data.loserId),
-                    getPlayerName(data.loserId),
-                );
-            }
-            return handlers[role](data.attackerId, data.defenderId, data.loserId);
+        if (role === CombatAbandonmentRole.Abandoned) return handlers[role](data.loserId);
+        if (role === CombatAbandonmentRole.Abandoner) return handlers[role](data.winnerId);
+
+        if (!this.isValidPlayerId(data.attackerId) || !this.isValidPlayerId(data.defenderId)) {
+            return JOURNAL_MESSAGES.combatEnd.playerAbandoned(getPlayerName(data.winnerId), getPlayerName(data.loserId), getPlayerName(data.loserId));
         }
+        return handlers[role](data.attackerId, data.defenderId, data.loserId);
     }
 
     private getCombatVictoryMessage(myPlayerId: string, data: CombatCompletedEventDto, getPlayerName: GetPlayerNameFn): string {
@@ -221,21 +212,22 @@ export class JournalMessageHandlersService {
         const isCurrentPlayerLoser = data.loserId === myPlayerId;
 
         let role: CombatVictoryRole;
-        if (isCurrentPlayerWinner) role = CombatVictoryRole.Winner;
-        else if (isCurrentPlayerLoser) role = CombatVictoryRole.Loser;
-        else role = CombatVictoryRole.Observer;
+        if (isCurrentPlayerWinner) {
+            role = CombatVictoryRole.Winner;
+        } else if (isCurrentPlayerLoser) {
+            role = CombatVictoryRole.Loser;
+        } else {
+            role = CombatVictoryRole.Observer;
+        }
 
         const handlers = getVictoryMessageHandlers(getPlayerName);
 
-        if (role === CombatVictoryRole.Winner) {
-            return handlers[role];
-        } else if (role === CombatVictoryRole.Loser) {
-            return handlers[role](data.winnerId);
-        } else {
-            const player1 = this.isValidPlayerId(data.attackerId) ? data.attackerId : data.winnerId;
-            const player2 = this.isValidPlayerId(data.defenderId) ? data.defenderId : data.loserId ?? data.winnerId;
-            return handlers[role](player1, player2, data.winnerId);
-        }
+        if (role === CombatVictoryRole.Winner) return handlers[role];
+        if (role === CombatVictoryRole.Loser) return handlers[role](data.winnerId);
+
+        const player1 = this.isValidPlayerId(data.attackerId) ? data.attackerId : data.winnerId;
+        const player2 = this.isValidPlayerId(data.defenderId) ? data.defenderId : data.loserId ?? data.winnerId;
+        return handlers[role](player1, player2, data.winnerId);
     }
 
     private formatPlayerList(playerNames: string[]): string {
@@ -247,10 +239,6 @@ export class JournalMessageHandlersService {
     }
 
     private isValidPlayerId(playerId: string | undefined): playerId is string {
-        return playerId !== undefined && playerId !== null && playerId !== '';
-    }
-
-    private isPlayerInvolvedInCombat(myPlayerId: string, attackerId: string, defenderId: string): boolean {
-        return myPlayerId === attackerId || myPlayerId === defenderId;
+        return !!playerId && playerId !== '';
     }
 }

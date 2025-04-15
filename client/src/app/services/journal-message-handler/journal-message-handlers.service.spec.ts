@@ -52,47 +52,6 @@ fdescribe('JournalMessageHandlersService', () => {
         expect(service).toBeTruthy();
     });
 
-    describe('isPlayerInvolvedInCombat', () => {
-        it('should return true when player is attacker', () => {
-            // Arrange
-            const playerId = 'player-1';
-            const attackerId = 'player-1';
-            const defenderId = 'player-2';
-
-            // Act
-            const result = (service as any).isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
-
-            // Assert
-            expect(result).toBeTrue();
-        });
-
-        it('should return true when player is defender', () => {
-            // Arrange
-            const playerId = 'player-2';
-            const attackerId = 'player-1';
-            const defenderId = 'player-2';
-
-            // Act
-            const result = (service as any).isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
-
-            // Assert
-            expect(result).toBeTrue();
-        });
-
-        it('should return false when player is neither attacker nor defender', () => {
-            // Arrange
-            const playerId = 'player-3';
-            const attackerId = 'player-1';
-            const defenderId = 'player-2';
-
-            // Act
-            const result = (service as any).isPlayerInvolvedInCombat(playerId, attackerId, defenderId);
-
-            // Assert
-            expect(result).toBeFalse();
-        });
-    });
-
     describe('isValidPlayerId', () => {
         it('should return true for valid player ID', () => {
             // Arrange

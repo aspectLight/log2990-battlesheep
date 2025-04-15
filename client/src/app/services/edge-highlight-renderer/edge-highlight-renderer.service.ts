@@ -32,35 +32,23 @@ export class EdgeHighlightRendererService implements OnDestroy {
     }
 
     ngOnDestroy(): void {
-        if (this.operationSubscription) {
-            this.operationSubscription.unsubscribe();
-        }
+        this.operationSubscription?.unsubscribe();
         this.cancelOperation$.next();
         this.cancelOperation$.complete();
         this.baseRenderer.destroy();
     }
 
     async highlightPosition(position: Position | null): Promise<void> {
-        if (!position) {
-            this.clear();
-            return;
-        }
-
-        if (!this.validateInitialConditions()) {
-            return;
-        }
+        if (!position) return this.clear();
+        if (!this.validateInitialConditions()) return;
 
         this.cancelOperation$.next();
 
         try {
             this.baseRenderer.clearCanvas();
-
-            if (!this.validateAndSetPosition(position)) {
-                return;
-            }
-
+            if (!this.validateAndSetPosition(position)) return;
             return this.startHighlightAnimation();
-        } catch (error: unknown) {
+        } catch {
             return Promise.resolve();
         }
     }
@@ -71,14 +59,12 @@ export class EdgeHighlightRendererService implements OnDestroy {
     }
 
     private validateInitialConditions(): boolean {
-        if (!this.boardService.isInitialized()) {
-            return false;
-        }
+        if (!this.boardService.isInitialized()) return false;
 
         try {
             this.baseRenderer.validateInitialization();
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }
     }
@@ -93,7 +79,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
             this.baseRenderer.validatePosition(position);
             this.highlightedPosition = position;
             return true;
-        } catch (error) {
+        } catch {
             this.highlightedPosition = null;
             return false;
         }
@@ -101,9 +87,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
 
     private async startHighlightAnimation(): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            if (this.operationSubscription) {
-                this.operationSubscription.unsubscribe();
-            }
+            this.operationSubscription?.unsubscribe();
 
             this.operationSubscription = this.createUpdateObservable()
                 .pipe(
@@ -123,11 +107,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
         return new Observable<void>((observer) => {
             try {
                 this.baseRenderer.clearCanvas();
-
-                if (this.highlightedPosition) {
-                    this.drawEdgeHighlight(this.highlightedPosition);
-                }
-
+                if (this.highlightedPosition) this.drawEdgeHighlight(this.highlightedPosition);
                 observer.next();
                 observer.complete();
             } catch (error) {
@@ -194,7 +174,6 @@ export class EdgeHighlightRendererService implements OnDestroy {
 
         ctx.shadowColor = EDGE_HIGHLIGHT_COLOR;
         ctx.shadowBlur = currentBlur;
-
         ctx.strokeStyle = EDGE_HIGHLIGHT_COLOR;
         ctx.lineWidth = EDGE_HIGHLIGHT_WIDTH;
 

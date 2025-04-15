@@ -128,7 +128,9 @@ export class PathRendererService implements OnDestroy {
     }
 
     private drawDottedPath(path: Position[]): void {
-        if (!this.baseRenderer.getContext() || !this.canvas || path.length < 2) return;
+        const isShortPath = path.length < 2;
+        const isContextValid = this.baseRenderer.getContext() && this.canvas;
+        if (!isContextValid || isShortPath) return;
 
         try {
             for (let i = 0; i < path.length - 1; i++) {
@@ -217,7 +219,9 @@ export class PathRendererService implements OnDestroy {
     }
 
     private isTurn(path: Position[], index: number): boolean {
-        if (path.length < this.config.minTurnPathLength || index === 0 || index >= path.length - 1) {
+        const isShortPath = path.length < this.config.minTurnPathLength;
+        const isEdge = index === 0 || index >= path.length - 1;
+        if (isShortPath || isEdge) {
             return false;
         }
 
