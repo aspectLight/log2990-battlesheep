@@ -5,7 +5,6 @@ import { Server } from 'socket.io';
 import { CombatEndedEvent, CombatWinsUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEventType } from '@app/modules/live-session/events/event-types';
 import { EventSubscription } from '@app/modules/live-session/interfaces/events.interfaces';
-import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { CombatSocketEvent } from '@common/dtos/combat-event.dto';
 
@@ -16,10 +15,7 @@ export class CombatEndGateway implements OnModuleInit, OnModuleDestroy {
     private readonly eventSubscriptions = new Set<EventSubscription>();
     private readonly subscriberId = 'combat-end-gateway';
 
-    constructor(
-        private readonly eventBus: EventBusService,
-        private readonly combatOrchestrator: CombatOrchestratorService,
-    ) {}
+    constructor(private readonly eventBus: EventBusService) {}
 
     onModuleInit(): void {
         this.setupEventListeners();
@@ -35,11 +31,9 @@ export class CombatEndGateway implements OnModuleInit, OnModuleDestroy {
     }
 
     private handleCombatEnded(event: CombatEndedEvent): void {
-        const { channelId, attackerId, defenderId, endReason, winnerId, loserId } = event;
+        const { channelId, endReason, winnerId, loserId } = event;
 
-        const combatRoomId = this.combatOrchestrator.generateCombatKey(channelId, attackerId, defenderId);
-
-        this.server.to(combatRoomId).emit(CombatSocketEvent.Completed, {
+        this.server.to(channelId).emit(CombatSocketEvent.Completed, {
             channelId,
             winnerId,
             loserId,

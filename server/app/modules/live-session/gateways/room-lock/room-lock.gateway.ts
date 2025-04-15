@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
 import { RoomLockValidator } from '@app/modules/live-session/validators/room-lock/room-lock.validator';

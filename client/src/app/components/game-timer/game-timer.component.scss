@@ -49,7 +49,7 @@ $timer-paused-bg: #4a4a4a;
 
 .timer-icon {
     color: $accent-color;
-    margin-right: $spacing-medium;
+    margin-right: 8px;
     font-size: 1.1rem;
 }
 
@@ -63,14 +63,17 @@ $timer-paused-bg: #4a4a4a;
 .timer-text {
     font-family: 'Roboto Mono', monospace;
     font-size: 1.2rem;
-    font-weight: 600;
+    font-weight: bold;
     color: $title-color;
     transition: all 0.3s ease;
     letter-spacing: 1px;
 
     &.paused {
-        color: $pause-color;
-        animation: pulse 1.5s infinite;
+        color: gray;
+    }
+
+    &.adjusted {
+        color: red;
     }
 }
 

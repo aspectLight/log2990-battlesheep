@@ -1,4 +1,4 @@
-@if (isSystemMessage()) {
+@if (!isRegularMessage(message())) {
 <div class="message system-message">
     <div class="message-content">{{ message().content }}</div>
     <span class="timestamp">{{ formattedTime(message().timestamp) }}</span>
@@ -12,3 +12,4 @@
     <div class="message-content">{{ message().content }}</div>
 </div>
 }
+

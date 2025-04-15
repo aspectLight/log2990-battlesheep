@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { WorldObject } from '@app/interfaces/game/game-state.interface';
 import { TerrainContext, TerrainTile } from '@app/interfaces/game/terrain.interface';
@@ -20,7 +20,7 @@ import { PathAnalyzerService } from '@app/services/path-analyzer/path-analyzer.s
     providedIn: 'root',
 })
 export class PathFindingAlgorithmService {
-    constructor(private readonly pathAnalyzer: PathAnalyzerService) {}
+    private readonly pathAnalyzer = inject(PathAnalyzerService);
 
     findShortestPath(params: ShortestPathParams): PathResult {
         const { terrain, objects, start, destination, otherPlayers } = params;
@@ -47,14 +47,8 @@ export class PathFindingAlgorithmService {
     }
 
     private checkEarlyReturnConditions(start: GridCoordinate, destination: GridCoordinate, otherPlayers?: SessionParticipant[]): PathResult | null {
-        if (this.pathAnalyzer.isSamePosition(start, destination)) {
-            return { path: [start], cost: 0 };
-        }
-
-        if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) {
-            return { path: [], cost: Infinity };
-        }
-
+        if (this.pathAnalyzer.isSamePosition(start, destination)) return { path: [start], cost: 0 };
+        if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) return { path: [], cost: Infinity };
         return null;
     }
 

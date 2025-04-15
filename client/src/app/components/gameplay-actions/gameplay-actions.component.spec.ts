@@ -4,6 +4,9 @@ import { ActionPanelState, DisabledReason, PlayerMovementState } from '@app/enum
 import { GameplayAction } from '@app/interfaces/action/gameplay-action.interface';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { Player } from '@app/interfaces/player/player-state.interface';
+import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
+import { BoardStateService } from '@app/services/board-state/board-state.service';
+import { EdgeHighlightRendererService } from '@app/services/edge-highlight-renderer/edge-highlight-renderer.service';
 import { GameCanvasControllerService } from '@app/services/game-canvas-controller/game-canvas-controller.service';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
@@ -12,7 +15,10 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { GameplayActionsComponent } from './gameplay-actions.component';
+
+const DEFAULT_TIMER_VALUE = 10;
 
 fdescribe('GameplayActionsComponent', () => {
     let component: GameplayActionsComponent;
@@ -22,6 +28,9 @@ fdescribe('GameplayActionsComponent', () => {
     let mockCanvasControllerService: jasmine.SpyObj<GameCanvasControllerService>;
     let mockPlayerService: jasmine.SpyObj<GamePlayerService>;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
+    let mockBoardStateService: jasmine.SpyObj<BoardStateService>;
+    let mockBaseRenderer: jasmine.SpyObj<BaseRenderer>;
+    let mockEdgeHighlightRenderer: jasmine.SpyObj<EdgeHighlightRendererService>;
 
     const mockActions: GameplayAction[] = [
         {
@@ -67,6 +76,7 @@ fdescribe('GameplayActionsComponent', () => {
 
         mockGameStateService = jasmine.createSpyObj('GameStateService', [], {
             isMyTurn: signal(true),
+            timer: signal(DEFAULT_TIMER_VALUE),
         });
 
         mockCanvasControllerService = jasmine.createSpyObj('GameCanvasControllerService', [], {
@@ -79,6 +89,37 @@ fdescribe('GameplayActionsComponent', () => {
         mockSocketClientService = jasmine.createSpyObj('SocketClientService', ['getSocketId']);
         mockSocketClientService.getSocketId.and.returnValue('player1');
 
+        // Add mock for BoardStateService
+        mockBoardStateService = jasmine.createSpyObj('BoardStateService', ['isInitialized', 'getTileAt']);
+        mockBoardStateService.isInitialized.and.returnValue(true);
+        mockBoardStateService.getTileAt.and.returnValue({
+            type: TileType.Grass,
+            position: { row: 0, col: 0 },
+        });
+
+        // Create BaseRenderer mock
+        mockBaseRenderer = jasmine.createSpyObj('BaseRenderer', [
+            'initializeCanvas',
+            'clearCanvas',
+            'validateInitialization',
+            'validatePosition',
+            'getContext',
+            'destroy',
+        ]);
+        Object.defineProperty(mockBaseRenderer, 'cellSize', { value: 50 });
+
+        // Mock context for BaseRenderer
+        const mockContext = jasmine.createSpyObj('CanvasRenderingContext2D', ['beginPath', 'rect', 'stroke', 'clearRect']);
+        mockBaseRenderer.getContext.and.returnValue(mockContext);
+
+        // Mock EdgeHighlightRenderer
+        mockEdgeHighlightRenderer = jasmine.createSpyObj('EdgeHighlightRendererService', [
+            'initializeCanvas',
+            'clear',
+            'highlightPosition',
+            'ngOnDestroy',
+        ]);
+
         await TestBed.configureTestingModule({
             imports: [GameplayActionsComponent],
             providers: [
@@ -87,6 +128,9 @@ fdescribe('GameplayActionsComponent', () => {
                 { provide: GameCanvasControllerService, useValue: mockCanvasControllerService },
                 { provide: GamePlayerService, useValue: mockPlayerService },
                 { provide: SocketClientService, useValue: mockSocketClientService },
+                { provide: BoardStateService, useValue: mockBoardStateService },
+                { provide: BaseRenderer, useValue: mockBaseRenderer },
+                { provide: EdgeHighlightRendererService, useValue: mockEdgeHighlightRenderer },
             ],
         }).compileComponents();
 
@@ -306,6 +350,57 @@ fdescribe('GameplayActionsComponent', () => {
             // Assert
             expect(result).toBe(ActionPanelState.ActionsAvailable);
         });
+
+        it('should return ActionPanelState.TurnTransition when timer is 2', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(true);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.TurnTransition);
+        });
+
+        it('should return ActionPanelState.TurnTransition when timer is less than 2', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(1);
+            (mockGameStateService.isMyTurn as any).set(true);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.TurnTransition);
+        });
+
+        it('should not return ActionPanelState.TurnTransition when timer is 2 but not my turn', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(false);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.NotYourTurn);
+        });
     });
 
     describe('isActionDisabled', () => {
@@ -417,6 +512,45 @@ fdescribe('GameplayActionsComponent', () => {
 
             // Assert
             expect(result).toBe(DisabledReason.None);
+        });
+
+        it('should return DisabledReason.TurnTransition when timer is 2 or less and is my turn', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(true);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.TurnTransition);
+        });
+    });
+
+    describe('blockActions', () => {
+        it('should block actions when timer is 2 or less', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(true);
+            mockGameplayActionService.performAction.calls.reset();
+            const mockAction = mockActions[0];
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            component.onActionClick(mockAction);
+
+            // Assert
+            expect(mockGameplayActionService.performAction).not.toHaveBeenCalled();
+            expect(component.isActionDisabled()).toBeTrue();
         });
     });
 });

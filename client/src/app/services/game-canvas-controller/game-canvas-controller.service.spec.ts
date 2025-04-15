@@ -15,6 +15,11 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { Subject, of } from 'rxjs';
 import { GameCanvasControllerService } from './game-canvas-controller.service';
 
+// Constants to avoid magic numbers
+const DEFAULT_TIMER_VALUE = 10;
+const TRANSITION_THRESHOLD = 2;
+const NON_TRANSITION_TIMER_VALUE = 3;
+
 fdescribe('GameCanvasControllerService', () => {
     let service: GameCanvasControllerService;
     let playerSocketMock: jasmine.SpyObj<PlayerSocketService>;
@@ -57,9 +62,10 @@ fdescribe('GameCanvasControllerService', () => {
     beforeEach(() => {
         playerSocketMock = jasmine.createSpyObj('PlayerSocketService', ['moveToPosition', 'onMovementComplete']);
         gameInitSocketMock = jasmine.createSpyObj('GameInitializationSocketService', ['onGameInitialized']);
-        gameStateMock = jasmine.createSpyObj('GameStateService', ['myPlayerId', 'isMyTurn'], {
+        gameStateMock = jasmine.createSpyObj('GameStateService', ['myPlayerId', 'isMyTurn', 'timer'], {
             myPlayerId: jasmine.createSpy().and.returnValue(mockPlayerId),
             isMyTurn: jasmine.createSpy().and.returnValue(true),
+            timer: jasmine.createSpy().and.returnValue(DEFAULT_TIMER_VALUE), // Default to 10 seconds (not in transition)
         });
         gamePlayerServiceMock = jasmine.createSpyObj('GamePlayerService', ['getPlayers']);
         selectedTileServiceMock = jasmine.createSpyObj('SelectedTileService', ['toggleSelectedPosition']);
@@ -245,5 +251,45 @@ fdescribe('GameCanvasControllerService', () => {
 
         expect(nextSpy).toHaveBeenCalled();
         expect(completeSpy).toHaveBeenCalled();
+    });
+
+    it('should not allow interaction when timer is 2 seconds or less', () => {
+        // Arrange
+        (gameStateMock.timer as jasmine.Spy).and.returnValue(TRANSITION_THRESHOLD);
+        gamePlayerServiceMock.getPlayers.and.returnValue([]);
+
+        // Act
+        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Left });
+        service.onMouseDown(mockEvent, mockPosition);
+
+        // Assert
+        expect(playerSocketMock.moveToPosition).not.toHaveBeenCalled();
+    });
+
+    it('should not allow interaction when timer is 1 second', () => {
+        // Arrange
+        (gameStateMock.timer as jasmine.Spy).and.returnValue(TRANSITION_THRESHOLD - 1);
+        gamePlayerServiceMock.getPlayers.and.returnValue([]);
+
+        // Act
+        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Left });
+        service.onMouseDown(mockEvent, mockPosition);
+
+        // Assert
+        expect(playerSocketMock.moveToPosition).not.toHaveBeenCalled();
+    });
+
+    it('should allow interaction when timer is greater than 2 seconds', () => {
+        // Arrange
+        (gameStateMock.timer as jasmine.Spy).and.returnValue(NON_TRANSITION_TIMER_VALUE);
+        gamePlayerServiceMock.getPlayers.and.returnValue([]);
+        playerSocketMock.moveToPosition.and.returnValue(of({ success: true }));
+
+        // Act
+        const mockEvent = new MouseEvent('mousedown', { button: MouseButton.Left });
+        service.onMouseDown(mockEvent, mockPosition);
+
+        // Assert
+        expect(playerSocketMock.moveToPosition).toHaveBeenCalled();
     });
 });

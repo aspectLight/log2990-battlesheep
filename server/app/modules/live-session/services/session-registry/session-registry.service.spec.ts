@@ -1,5 +1,5 @@
-import { GameLobby } from '@app/modules/live-session/models/lobby';
-import { BasicLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
+import { BasicLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SessionRegistryService } from './session-registry.service';
 

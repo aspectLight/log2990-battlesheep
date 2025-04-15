@@ -2,7 +2,7 @@ import { GameStateEventType } from '@app/modules/live-session/events/event-types
 import { isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
 import { TransitionResult } from '@app/modules/live-session/interfaces/game-structure.interfaces';
 import { ParticipantInitialState, SessionParticipant } from '@app/modules/live-session/models/participant.model';
-import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
 import { AccessCodeService } from '@app/modules/live-session/services/access-code/access-code.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';

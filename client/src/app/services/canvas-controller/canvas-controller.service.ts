@@ -127,7 +127,10 @@ export class CanvasControllerService {
     }
 
     private async handleItemDrag(position: Position): Promise<void> {
-        if (!this.dragState.isMouseDown || !this.dragState.selectedItem || !this.dragState.itemId) {
+        const isMouseDown = this.dragState.isMouseDown;
+        const itemId = this.dragState.itemId;
+
+        if (!isMouseDown || !this.dragState.selectedItem || !itemId) {
             return;
         }
 

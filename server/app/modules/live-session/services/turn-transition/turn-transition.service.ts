@@ -1,5 +1,6 @@
 import { GAME_SESSION_CONSTANTS } from '@app/modules/live-session/constants/game-session.constants';
 import { GameTurnEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
+import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerManager } from '@app/modules/live-session/services/player-manager/player-manager.service';
@@ -30,11 +31,9 @@ export class TurnTransitionService {
 
     advanceToNextPlayer(channelId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session) {
-            return false;
-        }
-
-        return !session.state.nextPlayerId ? false : this.executePlayerTurnChange(channelId, session.state.nextPlayerId);
+        if (!session) return false;
+        if (!session.state.nextPlayerId) return false;
+        return this.executePlayerTurnChange(channelId, session.state.nextPlayerId);
     }
 
     private executePlayerTurnChange(channelId: string, nextPlayerId: string): boolean {
@@ -68,12 +67,7 @@ export class TurnTransitionService {
         if (!session) return null;
 
         const activePlayers = session.participants.filter((p) => !p.hasAbandoned && p.id !== currentPlayerId);
-
-        if (activePlayers.length === 0) {
-            return null;
-        }
-
-        return this.findNextActivePlayer(channelId, currentPlayerId);
+        return activePlayers.length === 0 ? null : this.findNextActivePlayer(channelId, currentPlayerId);
     }
 
     private findNextActivePlayer(channelId: string, currentPlayerId: string): string | null {
@@ -84,8 +78,10 @@ export class TurnTransitionService {
         if (participants.length <= 1) return null;
 
         const currentPlayerIndex = participants.findIndex((p) => p.id === currentPlayerId);
-        if (currentPlayerIndex === -1) return participants[0].id;
+        return currentPlayerIndex === -1 ? participants[0].id : this.findNextNonAbandonedPlayer(participants, currentPlayerIndex);
+    }
 
+    private findNextNonAbandonedPlayer(participants: SessionParticipant[], currentPlayerIndex: number): string {
         for (let i = 1; i <= participants.length; i++) {
             const nextIndex = (currentPlayerIndex + i) % participants.length;
             const nextPlayer = participants[nextIndex];
@@ -103,9 +99,7 @@ export class TurnTransitionService {
         if (!session) return;
 
         const player = this.playerManager.getPlayer(channelId, nextPlayerId);
-        if (!player) {
-            return;
-        }
+        if (!player) return;
 
         this.sessionOrchestrator.updateSession(channelId, (liveSession) => {
             liveSession.state.nextPlayerId = nextPlayerId;

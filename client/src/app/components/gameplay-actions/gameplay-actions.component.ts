@@ -32,18 +32,10 @@ export class GameplayActionsComponent {
 
     readonly actionsRemaining = computed(() => {
         const player = this.currentPlayer();
-        return player?.actionsPerRound || 0;
+        return player?.actionsPerRound ?? 0;
     });
 
-    readonly actionPanelState = computed(() => {
-        return this.isPlayerMoving()
-            ? ActionPanelState.PlayerMoving
-            : !this.isMyTurn()
-            ? ActionPanelState.NotYourTurn
-            : this.actionsRemaining() <= 0
-            ? ActionPanelState.NoActionsRemaining
-            : ActionPanelState.ActionsAvailable;
-    });
+    readonly actionPanelState = computed(() => this.determineActionPanelState());
 
     readonly actionPanelStateEnum = ActionPanelState;
     readonly actionPanelConfig = ACTION_PANEL_CONFIG;
@@ -69,9 +61,13 @@ export class GameplayActionsComponent {
     private readonly gameplayActionService = inject(GameplayActionService);
 
     onActionClick(action: GameplayAction): void {
-        if (this.actionsRemaining() <= 0 || !this.isMyTurn() || this.isPlayerMoving()) {
-            return;
-        }
+        const notMyTurn = !this.isMyTurn();
+        const isMoving = this.isPlayerMoving();
+        const inTransition = this.gameState.timer() <= 2;
+        const noActions = this.actionsRemaining() <= 0;
+
+        const isDisabled = notMyTurn || isMoving || inTransition || noActions;
+        if (isDisabled) return;
 
         const params: ActionParameters = {
             type: action.type,
@@ -89,15 +85,12 @@ export class GameplayActionsComponent {
     }
 
     getDisabledReason(): DisabledReason {
-        return !this.isMyTurn()
-            ? DisabledReason.NotYourTurn
-            : this.isPlayerMoving()
-            ? DisabledReason.PlayerMoving
-            : this.actionsRemaining() <= 0
-            ? DisabledReason.NoActionsRemaining
-            : this.gameplayActionService.actionInProgress()
-            ? DisabledReason.ActionInProgress
-            : DisabledReason.None;
+        if (this.gameState.timer() <= 2) return DisabledReason.TurnTransition;
+        if (!this.isMyTurn()) return DisabledReason.NotYourTurn;
+        if (this.isPlayerMoving()) return DisabledReason.PlayerMoving;
+        if (this.actionsRemaining() <= 0) return DisabledReason.NoActionsRemaining;
+        if (this.gameplayActionService.actionInProgress()) return DisabledReason.ActionInProgress;
+        return DisabledReason.None;
     }
 
     private isActionUnavailable(): boolean {
@@ -109,6 +102,17 @@ export class GameplayActionsComponent {
     private isActionBlocked(): boolean {
         const inProgress = this.gameplayActionService.actionInProgress();
         const moving = this.isPlayerMoving();
-        return inProgress || moving;
+        const turnTransition = this.gameState.timer() <= 2 && this.isMyTurn();
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+        return inProgress || moving || turnTransition;
+    }
+
+    private determineActionPanelState(): ActionPanelState {
+        if (this.gameState.timer() <= 2 && this.isMyTurn()) return ActionPanelState.TurnTransition;
+        if (this.isPlayerMoving()) return ActionPanelState.PlayerMoving;
+        if (!this.isMyTurn()) return ActionPanelState.NotYourTurn;
+        if (this.actionsRemaining() <= 0) return ActionPanelState.NoActionsRemaining;
+        return ActionPanelState.ActionsAvailable;
     }
 }

@@ -39,6 +39,10 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     readonly isRoomLocked: Signal<boolean>;
     readonly isTogglingLock: Signal<boolean>;
     readonly hasOnlyOnePlayer: Signal<boolean>;
+    readonly currentPlayerName = computed(() => {
+        const playerId = this.chatPlayerContext.getCurrentPlayerId();
+        return playerId ? this.chatPlayerContext.getPlayerName(playerId) : '';
+    });
 
     private readonly playerCount: Signal<number>;
 

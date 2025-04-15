@@ -1,3 +1,3 @@
-import { DisplayChatMessage, SystemMessage } from '@app/interfaces/communication/chat.interface';
+import { DisplayChatMessage } from '@app/interfaces/communication/chat.interface';
 
-export type MessageType = DisplayChatMessage | SystemMessage;
+export type MessageType = DisplayChatMessage;

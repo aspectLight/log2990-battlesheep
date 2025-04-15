@@ -36,25 +36,15 @@ export class PlayerAbandonmentService {
 
     private executePlayerAbandonment(channelId: string, playerId: string): boolean {
         const validationResult = this.validateSessionAndPlayer(channelId, playerId);
-        if (!validationResult) {
-            return this.isPlayerAbandoned(channelId, playerId);
-        }
-
-        return this.processAbandonment(channelId, playerId);
+        return !validationResult ? this.isPlayerAbandoned(channelId, playerId) : this.processAbandonment(channelId, playerId);
     }
 
     private validateSessionAndPlayer(channelId: string, playerId: string): boolean {
         const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session) {
-            return false;
-        }
+        if (!session) return false;
 
         const player = session.participants.find((p) => p.id === playerId);
-        if (!player) {
-            return false;
-        }
-
-        return !player.hasAbandoned;
+        return !player ? false : !player.hasAbandoned;
     }
 
     private processAbandonment(channelId: string, playerId: string): boolean {
@@ -90,8 +80,8 @@ export class PlayerAbandonmentService {
             operationType: BoardChangeOperation.Removed,
             targetElement: {
                 position: {
-                    row: player.position.row,
-                    col: player.position.col,
+                    row: player.spawnPoint.row,
+                    col: player.spawnPoint.col,
                 },
                 itemType: ItemType.SpawnPoint,
             },

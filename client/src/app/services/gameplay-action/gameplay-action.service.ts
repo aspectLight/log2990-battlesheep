@@ -16,12 +16,11 @@ export class GameplayActionService {
     readonly hasAvailableActions = computed(() => this.availableActions().length > 0);
 
     private readonly destroyRef = inject(DestroyRef);
+    private readonly gameplayActionSocket = inject(GameplayActionSocketService);
+    private readonly gameStateService = inject(GameStateService);
     private readonly actionTimeout = 500;
 
-    constructor(
-        private readonly gameplayActionSocket: GameplayActionSocketService,
-        private readonly gameStateService: GameStateService,
-    ) {
+    constructor() {
         this.setupSubscriptions();
 
         effect(() => {
@@ -33,7 +32,11 @@ export class GameplayActionService {
     }
 
     performAction(params: ActionParameters): void {
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const playerId = params.playerId || this.gameStateService.currentPlayerId();
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const channelId = params.channelId || this.gameStateService.sessionId();
 
         if (!playerId || !channelId) {

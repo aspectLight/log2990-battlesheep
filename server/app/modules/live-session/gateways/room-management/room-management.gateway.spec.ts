@@ -3,8 +3,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 
-import { GameLobby } from '@app/modules/live-session/models/lobby';
-import { BasicLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
+import { BasicLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
 import { PlayerDtoMapperService } from '@app/modules/live-session/services/player-dto-mapper/player-dto-mapper.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';

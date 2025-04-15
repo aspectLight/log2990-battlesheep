@@ -1,4 +1,4 @@
-import { computed, DestroyRef, effect, inject, Injectable, Injector, signal, Signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, Injector, signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { PlayerMovementState } from '@app/enums/gameplay.enum';
 import { Position } from '@app/interfaces/core/coordinate.interface';
@@ -19,7 +19,7 @@ import { Subject } from 'rxjs';
     providedIn: 'root',
 })
 export class HoverPathService {
-    readonly currentPathCost: Signal<number | null>;
+    readonly currentPathCost: WritableSignal<number | null> = signal<number | null>(null);
 
     private readonly destroyRef = inject(DestroyRef);
     private readonly gameState = inject(GameStateService);
@@ -34,7 +34,6 @@ export class HoverPathService {
     private readonly hoverPosition = signal<Position | null>(null);
     private readonly validPositions = signal<Position[]>([]);
     private readonly isHoverPathEnabled = signal<boolean>(true);
-    private readonly _currentPathCost = signal<number | null>(null);
     private readonly hoverUpdate$ = new Subject<Position>();
     private isInitialized = false;
 
@@ -48,7 +47,6 @@ export class HoverPathService {
     });
 
     constructor() {
-        this.currentPathCost = computed(() => this._currentPathCost());
         this.setupPathEffect();
     }
 
@@ -79,20 +77,20 @@ export class HoverPathService {
     onHoverEnd(): void {
         this.hoverPosition.set(null);
         this.forceClearPath();
-        this._currentPathCost.set(null);
+        this.currentPathCost.set(null);
     }
 
     clearAllPaths(): void {
         this.forceClearPath();
         this.hoverPosition.set(null);
-        this._currentPathCost.set(null);
+        this.currentPathCost.set(null);
     }
 
     forceClearTurnEnd(): void {
         this.hoverPosition.set(null);
         this.isHoverPathEnabled.set(false);
         this.forceClearPath();
-        this._currentPathCost.set(null);
+        this.currentPathCost.set(null);
     }
 
     private setupPathEffect(): void {
@@ -122,7 +120,7 @@ export class HoverPathService {
                 this.isHoverPathEnabled.set(movementState === PlayerMovementState.Idle);
 
                 if (movementState !== PlayerMovementState.Idle) {
-                    this._currentPathCost.set(null);
+                    this.currentPathCost.set(null);
                 }
             });
     }
@@ -134,7 +132,7 @@ export class HoverPathService {
                 if (isMyTurn) {
                     this.isHoverPathEnabled.set(true);
                 } else {
-                    this._currentPathCost.set(null);
+                    this.currentPathCost.set(null);
                 }
             });
     }
@@ -237,11 +235,7 @@ export class HoverPathService {
 
     private getOtherPlayers(): Player[] {
         const myPlayerId = this.gameState.myPlayerId();
-        if (!myPlayerId) {
-            return [];
-        }
-
-        return this.playerService.getPlayers().filter((p) => p.id !== myPlayerId && !p.hasAbandoned);
+        return !myPlayerId ? [] : this.playerService.getPlayers().filter((p) => p.id !== myPlayerId && !p.hasAbandoned);
     }
 
     private executePathFinding(pathData: ShortestPathParams): void {
@@ -252,7 +246,7 @@ export class HoverPathService {
     private handlePathFindingResult(result: PathResult): void {
         if (result.path.length > 0) {
             this.pathRenderer.update(result.path);
-            this._currentPathCost.set(result.cost);
+            this.currentPathCost.set(result.cost);
         } else {
             this.clearPathAndCost();
         }
@@ -260,7 +254,7 @@ export class HoverPathService {
 
     private clearPathAndCost(): void {
         this.forceClearPath();
-        this._currentPathCost.set(null);
+        this.currentPathCost.set(null);
     }
 
     private clearPath(): void {
@@ -269,7 +263,7 @@ export class HoverPathService {
 
     private forceClearPath(): void {
         this.clearPath();
-        this._currentPathCost.set(null);
+        this.currentPathCost.set(null);
 
         if (this.pathRenderer.canvas) {
             this.clearCanvasContext();
@@ -282,7 +276,7 @@ export class HoverPathService {
             if (context && this.pathRenderer.canvas) {
                 context.clearRect(0, 0, this.pathRenderer.canvas.width, this.pathRenderer.canvas.height);
             }
-        } catch (error) {
+        } catch {
             this.clearPath();
         }
     }

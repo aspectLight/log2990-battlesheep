@@ -1,4 +1,4 @@
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { SessionTransitionValidator } from '@app/modules/live-session/validators/session-transition/session-transition.validator';
 import { StartGameFailureReason } from '@common/dtos/room-event.dto';
 

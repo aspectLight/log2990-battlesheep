@@ -138,15 +138,13 @@ export class JoinSessionService implements OnDestroy {
         if (!control?.errors || !control.touched) return null;
 
         const errorType = Object.keys(control.errors)[0] as keyof typeof ValidationErrorMessages;
-        return ValidationErrorMessages[errorType] || null;
+        return ValidationErrorMessages[errorType] ?? null;
     }
 
     private validateAccessCodeFormat(accessCode: string): boolean {
-        if (!GAME_ACCESS_CODE_CONFIG.pattern.test(accessCode)) {
-            this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
-            return false;
-        }
-        return true;
+        const isValid = GAME_ACCESS_CODE_CONFIG.pattern.test(accessCode);
+        if (!isValid) this.setErrorMessage(SESSION_JOIN_ERROR_MESSAGES.defaultFailure);
+        return isValid;
     }
 
     private sanitizeAccessCode(accessCode: string): string {
@@ -163,19 +161,14 @@ export class JoinSessionService implements OnDestroy {
     }
 
     private handleVerificationResult(result: VerifyAccessCodeResponse, sanitizedCode: string, autoJoin: boolean): Observable<JoinGameResponse> {
-        if (result.isValid) {
-            return this.handleValidVerification(result.accessCode, autoJoin);
-        }
+        if (result.isValid) return this.handleValidVerification(result.accessCode, autoJoin);
         return this.handleInvalidVerification(result.reason, sanitizedCode);
     }
 
     private handleValidVerification(verifiedCode: string, autoJoin: boolean): Observable<JoinGameResponse> {
         if (this.userRoleService.isParticipant()) {
             this.lobbyFacade.updateRoomState(verifiedCode, '', '');
-
-            if (autoJoin) {
-                return this.attemptAutoJoin(verifiedCode);
-            }
+            if (autoJoin) return this.attemptAutoJoin(verifiedCode);
         }
         return of({ success: true, accessCode: verifiedCode, joinedRoom: false });
     }

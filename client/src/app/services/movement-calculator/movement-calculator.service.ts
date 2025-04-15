@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { TerrainTile } from '@app/interfaces/game/terrain.interface';
 import { PathCost } from '@app/interfaces/movement/path.interface';
@@ -18,10 +18,8 @@ import { PathFindingAlgorithmService } from '@app/services/path-finding-algorith
     providedIn: 'root',
 })
 export class MovementCalculatorService {
-    constructor(
-        private readonly pathFinder: PathFindingAlgorithmService,
-        private readonly gridPosition: PathAnalyzerService,
-    ) {}
+    private readonly pathFinder = inject(PathFindingAlgorithmService);
+    private readonly gridPosition = inject(PathAnalyzerService);
 
     calculatePossibleMoves(params: MovementCalculationParams): GridCoordinate[] {
         const { mapContext, startPosition, movementOptions, activePlayer } = params;

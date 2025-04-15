@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { WorldMapData } from '@app/interfaces/game/game-state.interface';
 import { MovementCalculationParams, MovementOptions } from '@app/interfaces/movement/pathfinding.interface';
@@ -9,7 +9,7 @@ import { Attribute } from '@common/enums/attribute.enum';
     providedIn: 'root',
 })
 export class PlayerMovementService {
-    constructor(private readonly movementCalculator: MovementCalculatorService) {}
+    private readonly movementCalculator = inject(MovementCalculatorService);
 
     calculatePossibleMovesForPlayer(worldMap: WorldMapData, playerId: string): GridCoordinate[] {
         const player = worldMap.participants.find((p) => p.id === playerId);

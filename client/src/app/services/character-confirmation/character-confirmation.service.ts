@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, OnDestroy, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, OnDestroy, Signal, signal, WritableSignal } from '@angular/core';
 import { CHARACTER_ERROR_MESSAGES } from '@app/constants/character-errors.constants';
 import { CharacterCreationParams } from '@app/interfaces/player/character.interface';
 import { AvatarAvailabilityService } from '@app/services/avatar-availability/avatar-availability.service';
@@ -19,10 +19,10 @@ export class CharacterConfirmationService implements OnDestroy {
     readonly canCreateCharacter: Signal<boolean>;
     readonly isCharacterConfirmed: Signal<boolean>;
 
-    private readonly errorMessageSignal = signal<string | null>(null);
-    private readonly isLoadingSignal = signal<boolean>(false);
-    private readonly isAvatarTakenSignal = signal<boolean>(false);
-    private readonly isCharacterConfirmedSignal = signal<boolean>(false);
+    private readonly errorMessageSignal: WritableSignal<string | null>;
+    private readonly isLoadingSignal: WritableSignal<boolean>;
+    private readonly isAvatarTakenSignal: WritableSignal<boolean>;
+    private readonly isCharacterConfirmedSignal: WritableSignal<boolean>;
     private readonly destroy$ = new Subject<void>();
 
     private readonly characterBuilderService = inject(CharacterBuilderService);
@@ -30,6 +30,11 @@ export class CharacterConfirmationService implements OnDestroy {
     private readonly avatarAvailability = inject(AvatarAvailabilityService);
 
     constructor() {
+        this.errorMessageSignal = signal<string | null>(null);
+        this.isLoadingSignal = signal<boolean>(false);
+        this.isAvatarTakenSignal = signal<boolean>(false);
+        this.isCharacterConfirmedSignal = signal<boolean>(false);
+
         this.isCharacterLocked = computed(() => this.characterBuilderService.isCharacterLocked());
         this.isCharacterValid = computed(() => this.characterBuilderService.isCharacterValid());
         this.errorMessage = computed(() => this.errorMessageSignal());
@@ -106,6 +111,8 @@ export class CharacterConfirmationService implements OnDestroy {
             catchError((error) => {
                 this.isLoadingSignal.set(false);
                 this.errorMessageSignal.set(
+                    // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+                    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
                     CHARACTER_ERROR_MESSAGES.failedToConfirmCharacter + (error.message || CHARACTER_ERROR_MESSAGES.unknownError),
                 );
                 return from([false]);

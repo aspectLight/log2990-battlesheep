@@ -56,7 +56,8 @@ export class BaseRenderer {
     validatePosition(position: Position): void {
         const { row, col } = position;
         const gridSize = GAME_SIZE_MAP[this.boardService.gameSize()];
-        if (row < 0 || col < 0 || row >= gridSize || col >= gridSize) {
+        const isOutOfBounds = row < 0 || col < 0 || row >= gridSize || col >= gridSize;
+        if (isOutOfBounds) {
             throw new Error(`Invalid position: ${JSON.stringify(position)}`);
         }
     }

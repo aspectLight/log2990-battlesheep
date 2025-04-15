@@ -3,8 +3,8 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSo
 import { Server, Socket } from 'socket.io';
 
 import { countPendingParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
-import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
+import { CompleteLobbyParticipant, LobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { ClientRoomMappingService } from '@app/modules/live-session/services/client-room-mapping/client-room-mapping.service';
 import { PlayerDtoMapperService } from '@app/modules/live-session/services/player-dto-mapper/player-dto-mapper.service';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
@@ -51,7 +51,15 @@ export class RoomCreationGateway {
         const lobby = this.sessionRegistry.getSession(data.accessCode) as GameLobby | null;
         const validationResult = RoomCreationValidator.validateAccessCode(lobby);
 
-        if (!validationResult.isValid || !lobby || !validationResult.roomState) {
+        if (!validationResult.isValid) {
+            return this.createErrorResponse(validationResult.reason);
+        }
+
+        if (!lobby) {
+            return this.createErrorResponse(RoomFailureReason.RoomNotFound);
+        }
+
+        if (!validationResult.roomState) {
             return this.createErrorResponse(validationResult.reason);
         }
 
@@ -67,7 +75,7 @@ export class RoomCreationGateway {
 
     private buildRoomInfo(roomId: string, playerCount: number, maxPlayers: number, isLocked: boolean): RoomAccessCodeResponse {
         const isFull = playerCount >= maxPlayers;
-        const pendingPlayerCount = countPendingParticipants(this.sessionRegistry.getSession(roomId)?.players || []);
+        const pendingPlayerCount = countPendingParticipants(this.sessionRegistry.getSession(roomId)?.players ?? []);
 
         return {
             roomId,
@@ -102,12 +110,8 @@ export class RoomCreationGateway {
     }
 
     private getResponseReason(isLocked: boolean, isFull: boolean): RoomFailureReason | undefined {
-        if (isLocked) {
-            return RoomFailureReason.RoomLocked;
-        }
-        if (isFull) {
-            return RoomFailureReason.RoomFull;
-        }
+        if (isLocked) return RoomFailureReason.RoomLocked;
+        if (isFull) return RoomFailureReason.RoomFull;
         return undefined;
     }
 

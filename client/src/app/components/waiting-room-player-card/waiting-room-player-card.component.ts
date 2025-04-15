@@ -69,7 +69,10 @@ export class WaitingRoomPlayerCardComponent {
     private createPlayerAvatarSignal(): Signal<string | null> {
         return computed(() => {
             const player = this.player();
-            return !isCompleteParticipant(player) ? null : player.avatar ? AVATAR_IMAGES_PATHS[player.avatar] : null;
+            const isComplete = isCompleteParticipant(player);
+            const avatarPath = isComplete && player.avatar ? AVATAR_IMAGES_PATHS[player.avatar] : null;
+
+            return isComplete ? avatarPath : null;
         });
     }
 

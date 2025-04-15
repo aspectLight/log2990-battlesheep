@@ -30,13 +30,14 @@ export class GameCanvasComponent implements AfterViewInit {
 
     readonly canvasDimension = GAME_CANVAS_DIMENSION_PX;
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
+    readonly isInTransitionState = computed(() => this.gameStateService.timer() <= 2 && this.gameStateService.isMyTurn());
+    readonly gameStateService = inject(GameStateService);
 
     private readonly isInitialized = computed(() => this.isInitializedSignal());
     private readonly destroyRef = inject(DestroyRef);
     private readonly injector = inject(Injector);
     private readonly gameRenderer = inject(GameCanvasRendererService);
     private readonly gameCanvasController = inject(GameCanvasControllerService);
-    private readonly gameStateService = inject(GameStateService);
     private readonly highlightMediator = inject(PossibleMovesHighlightService);
     private readonly debugModeService = inject(DebugModeStateService);
     private readonly hoverPathService = inject(HoverPathService);
@@ -46,6 +47,8 @@ export class GameCanvasComponent implements AfterViewInit {
     @HostListener('mousedown', ['$event'])
     async onMouseDown(event: MouseEvent): Promise<void> {
         if (!this.canHandleEvent(event)) return;
+
+        if (this.isInTransitionState()) return;
 
         const position = this.getGridPosition(event);
         this.gameCanvasController.onMouseDown(event, position);
@@ -212,7 +215,8 @@ export class GameCanvasComponent implements AfterViewInit {
 
     private shouldProcessHover(event: MouseEvent): boolean {
         const isPlayerIdle = this.gameCanvasController.movementState() === PlayerMovementState.Idle;
-        const canInteract = this.gameStateService.isMyTurn() && isPlayerIdle;
+        const isTimerInTransition = this.gameStateService.timer() <= 2;
+        const canInteract = this.gameStateService.isMyTurn() && isPlayerIdle && !isTimerInTransition;
 
         if (!canInteract) {
             this.handleHoverEnd();

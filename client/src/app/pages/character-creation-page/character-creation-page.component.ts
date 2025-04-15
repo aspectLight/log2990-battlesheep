@@ -248,7 +248,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
                 this.lobbyFacade.resetRoomState();
             }
             this.router.navigate([targetRoute]);
-        } catch (error) {
+        } catch {
             this.router.navigate([ROUTES.home]);
         }
     }
@@ -271,7 +271,7 @@ export class CharacterCreationPageComponent implements OnInit, OnDestroy {
                 });
                 this.lobbyFacade.resetRoomState();
             }
-        } catch (error) {
+        } catch {
             this.router.navigate([ROUTES.home]);
         }
     }

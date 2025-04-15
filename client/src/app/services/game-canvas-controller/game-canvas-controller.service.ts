@@ -23,11 +23,10 @@ export class GameCanvasControllerService implements OnDestroy {
     private readonly gamePlayerService = inject(GamePlayerService);
     private readonly selectedTileService = inject(SelectedTileService);
     private readonly debugModeService = inject(DebugModeStateService);
+    private readonly playerSocket = inject(PlayerSocketService);
+    private readonly gameInitSocket = inject(GameInitializationSocketService);
 
-    constructor(
-        private readonly playerSocket: PlayerSocketService,
-        private readonly gameInitSocket: GameInitializationSocketService,
-    ) {
+    constructor() {
         this.setupChannelIdSubscription();
         this.setupMovementCompletionListener();
     }
@@ -72,7 +71,8 @@ export class GameCanvasControllerService implements OnDestroy {
     }
 
     private canInteract(): boolean {
-        return this.movementState() !== PlayerMovementState.Moving && !!this.channelId && this.gameState.isMyTurn();
+        const isTimerInTransition = this.gameState.timer() <= 2;
+        return this.movementState() !== PlayerMovementState.Moving && !!this.channelId && this.gameState.isMyTurn() && !isTimerInTransition;
     }
 
     private findPlayerAtPosition(position: Position): Player | undefined {

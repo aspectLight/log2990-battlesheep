@@ -97,7 +97,9 @@ export class EditionBoardService implements OnDestroy {
         }
 
         const tile = this.boardState.getTileAt(targetPosition);
-        if (tile.type === TileType.Wall || tile.type === TileType.Door || this.boardState.findItemAtPosition(targetPosition)) {
+        const isNonWalkable = tile.type === TileType.Wall || tile.type === TileType.Door;
+        const isOccupied = this.boardState.findItemAtPosition(targetPosition);
+        if (isNonWalkable || isOccupied) {
             return this.findMovedItemPosition(currentItem, sourcePosition, targetPosition);
         }
 
@@ -115,16 +117,12 @@ export class EditionBoardService implements OnDestroy {
 
     findMovedItemPosition(currentItem: CanvasItem, sourcePosition: Position, targetPosition: Position): Position | null {
         const movedItem = this.boardState.findItemAtPosition(targetPosition);
-        if (movedItem && movedItem.type === currentItem.type) {
-            return targetPosition;
-        }
+        if (movedItem && movedItem.type === currentItem.type) return targetPosition;
 
         for (let row = targetPosition.row - 2; row <= targetPosition.row + 2; row++) {
             for (let col = targetPosition.col - 2; col <= targetPosition.col + 2; col++) {
                 const nearbyItem = this.boardState.findItemAtPosition({ row, col });
-                if (nearbyItem && nearbyItem.type === currentItem.type && !this.isSamePosition({ row, col }, sourcePosition)) {
-                    return { row, col };
-                }
+                if (nearbyItem && nearbyItem.type === currentItem.type && !this.isSamePosition({ row, col }, sourcePosition)) return { row, col };
             }
         }
         return null;
@@ -144,28 +142,24 @@ export class EditionBoardService implements OnDestroy {
 
     private createUpdatedTiles(position: Position, newBackgroundType: TileType): CanvasTile[][] {
         const currentState = this.boardState.getStateSnapshot();
+        const { row: targetRow, col: targetCol } = position;
 
-        return currentState.tiles.map((rowTiles: CanvasTile[], rowIndex: number) =>
-            rowIndex === position.row
-                ? rowTiles.map((tile: CanvasTile, columnIndex: number) => {
-                      if (columnIndex === position.col) {
-                          return this.createUpdatedTile(tile, newBackgroundType);
-                      }
-                      return tile;
-                  })
-                : rowTiles,
-        );
+        return currentState.tiles.map((rowTiles, rowIndex) => {
+            const isTargetRow = rowIndex === targetRow;
+            if (!isTargetRow) return rowTiles;
+
+            return rowTiles.map((tile, colIndex) => {
+                const isTargetCell = colIndex === targetCol;
+                return isTargetCell ? this.createUpdatedTile(tile, newBackgroundType) : tile;
+            });
+        });
     }
 
     private createUpdatedTile(originalTile: CanvasTile, newBackgroundType: TileType): CanvasTile {
         const newTile = { ...originalTile, type: newBackgroundType };
 
-        if (newBackgroundType === TileType.Door) {
-            newTile.doorState = DoorState.Closed;
-        } else if (originalTile.type === TileType.Door) {
-            delete newTile.doorState;
-        }
-
+        if (newBackgroundType === TileType.Door) newTile.doorState = DoorState.Closed;
+        else if (originalTile.type === TileType.Door) delete newTile.doorState;
         return newTile;
     }
 

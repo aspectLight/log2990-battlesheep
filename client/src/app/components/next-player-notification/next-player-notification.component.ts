@@ -26,12 +26,12 @@ export class NextPlayerNotificationComponent {
         const players = this.gameState.otherPlayers();
         const myPlayerId = this.gameState.myPlayerId();
 
-        return nextPlayerId === myPlayerId ? this.gameState.myPlayer() : players.find((player) => player.id === nextPlayerId) || null;
+        return nextPlayerId === myPlayerId ? this.gameState.myPlayer() : players.find((player) => player.id === nextPlayerId) ?? null;
     });
 
     constructor(private readonly gameState: GameStateService) {}
 
     getAvatarPath(player: Player | null | undefined): string {
-        return !player || player.avatar === undefined ? '' : AVATAR_IMAGES_PATHS[player.avatar as Avatar] || '';
+        return !player || player.avatar === undefined ? '' : AVATAR_IMAGES_PATHS[player.avatar as Avatar] ?? '';
     }
 }

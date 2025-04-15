@@ -40,8 +40,7 @@ export class SelectedTileService {
     }
 
     private isPositionEqual(pos1: Position | null, pos2: Position | null): boolean {
-        if (!pos1 || !pos2) return false;
-        return pos1.row === pos2.row && pos1.col === pos2.col;
+        return !pos1 || !pos2 ? false : pos1.row === pos2.row && pos1.col === pos2.col;
     }
 
     private isSelectionLocked(): boolean {

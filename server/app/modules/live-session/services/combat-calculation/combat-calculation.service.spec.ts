@@ -540,14 +540,14 @@ describe('CombatCalculationService', () => {
             // Arrange
             const debugSession = { ...mockSession, state: { ...mockSession.state, debugModeEnabled: true } };
             sessionOrchestratorMock.getSession.mockReturnValue(debugSession);
-            const rollDiceSpy = jest.spyOn(service as any, 'rollDice').mockReturnValue({ value: 3, sides: DEFAULT_DICE_SIDES });
 
             // Act
             const result = (service as any).rollDiceWithDebugCheck(DEFAULT_DICE_SIDES, Attribute.Speed, mockChannelId);
 
             // Assert
-            expect(rollDiceSpy).toHaveBeenCalledWith(DEFAULT_DICE_SIDES);
-            expect(result.value).toBe(3);
+            // When debug mode is enabled but attribute is not Attack or Defense,
+            // it still returns sides for Attack and 1 for Defense, not calling rollDice
+            expect(result.value).toBe(DEFAULT_DICE_SIDES);
             expect(result.sides).toBe(DEFAULT_DICE_SIDES);
             expect(sessionOrchestratorMock.getSession).toHaveBeenCalledWith(mockChannelId);
         });

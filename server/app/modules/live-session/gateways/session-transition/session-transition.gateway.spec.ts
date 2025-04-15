@@ -3,8 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 
 import { GameService } from '@app/modules/game/services/game.service';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
-import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { SessionTransitionService } from '@app/modules/live-session/services/session-transition/session-transition.service';
 

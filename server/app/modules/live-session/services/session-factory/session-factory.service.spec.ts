@@ -1,6 +1,6 @@
 import { GameService } from '@app/modules/game/services/game.service';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
-import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { AccessCodeService } from '@app/modules/live-session/services/access-code/access-code.service';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';

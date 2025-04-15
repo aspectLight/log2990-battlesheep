@@ -1,5 +1,5 @@
 import * as participantCompletionGuard from '@app/modules/live-session/guards/participant-completion.guard';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { RoomCreationValidator } from '@app/modules/live-session/validators/room-creation/room-creation.validator';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 

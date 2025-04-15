@@ -1,8 +1,14 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { TIMER_CONSTANTS } from '@app/modules/live-session/constants/timer.constants';
-import { MovementCompletedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
-import { PlayerAbandonmentType, PlayerEventType, TimerEventType } from '@app/modules/live-session/events/event-types';
+import { CombatEndedEvent, MovementCompletedEvent, PlayerAbandonedEvent } from '@app/modules/live-session/events/event-payloads';
+import {
+    CombatEndReasonType,
+    CombatEventType,
+    PlayerAbandonmentType,
+    PlayerEventType,
+    TimerEventType,
+} from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession } from '@app/modules/live-session/models/session.model';
@@ -133,6 +139,7 @@ describe('TurnConditionService', () => {
             expect(eventBus.on).toHaveBeenCalledWith(TimerEventType.TimerExpired, expect.any(Function));
             expect(eventBus.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function));
             expect(eventBus.on).toHaveBeenCalledWith(PlayerEventType.MovementCompleted, expect.any(Function));
+            expect(eventBus.on).toHaveBeenCalledWith(CombatEventType.CombatEnded, expect.any(Function));
         });
     });
 
@@ -164,6 +171,142 @@ describe('TurnConditionService', () => {
 
             expect(result).toBe(false);
             expect(eventBus.emit).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('setupCombatCompletionHandler', () => {
+        it('should handle combat completion when loser is current turn player', () => {
+            // Manually call onModuleInit to set up handlers
+            service.onModuleInit();
+
+            // Find the combat completion callback
+            const onCall = (eventBus.on as jest.Mock).mock.calls.find((call) => call[0] === CombatEventType.CombatEnded);
+            const combatCompletionCallback = onCall[1];
+
+            // Prepare combat ended event where current player is the loser
+            const combatEndedEvent: CombatEndedEvent = {
+                type: CombatEventType.CombatEnded,
+                channelId: mockChannelId,
+                attackerId: mockNextPlayerId,
+                defenderId: mockPlayerId, // Current player is defender
+                endReason: CombatEndReasonType.PlayerVictory,
+                winnerId: mockNextPlayerId,
+                loserId: mockPlayerId, // Current player lost
+            };
+
+            // Call the callback
+            combatCompletionCallback(combatEndedEvent);
+
+            // Verify turn was advanced
+            expect(turnTransition.advanceToNextPlayer).toHaveBeenCalledWith(mockChannelId);
+        });
+
+        it('should not advance turn if loser is not current turn player', () => {
+            // Manually call onModuleInit to set up handlers
+            service.onModuleInit();
+
+            // Find the combat completion callback
+            const onCall = (eventBus.on as jest.Mock).mock.calls.find((call) => call[0] === CombatEventType.CombatEnded);
+            const combatCompletionCallback = onCall[1];
+
+            // Prepare combat ended event where another player is the loser
+            const combatEndedEvent: CombatEndedEvent = {
+                type: CombatEventType.CombatEnded,
+                channelId: mockChannelId,
+                attackerId: mockPlayerId, // Current player is attacker
+                defenderId: mockNextPlayerId,
+                endReason: CombatEndReasonType.PlayerVictory,
+                winnerId: mockPlayerId,
+                loserId: mockNextPlayerId, // Next player lost
+            };
+
+            // Reset previous mock calls
+            jest.clearAllMocks();
+
+            // Call the callback
+            combatCompletionCallback(combatEndedEvent);
+
+            // Verify turn was not advanced
+            expect(turnTransition.advanceToNextPlayer).not.toHaveBeenCalled();
+        });
+
+        it('should not advance turn if loserId is not provided', () => {
+            // Manually call onModuleInit to set up handlers
+            service.onModuleInit();
+
+            // Find the combat completion callback
+            const onCall = (eventBus.on as jest.Mock).mock.calls.find((call) => call[0] === CombatEventType.CombatEnded);
+            const combatCompletionCallback = onCall[1];
+
+            // Prepare combat ended event with no loserId
+            const combatEndedEvent: CombatEndedEvent = {
+                type: CombatEventType.CombatEnded,
+                channelId: mockChannelId,
+                attackerId: mockPlayerId,
+                defenderId: mockNextPlayerId,
+                endReason: CombatEndReasonType.PlayerEvasion,
+                // No loserId provided
+            };
+
+            // Reset previous mock calls
+            jest.clearAllMocks();
+
+            // Call the callback
+            combatCompletionCallback(combatEndedEvent);
+
+            // Verify turn was not advanced
+            expect(turnTransition.advanceToNextPlayer).not.toHaveBeenCalled();
+        });
+
+        it('should not advance turn if session does not exist', () => {
+            // Manually call onModuleInit to set up handlers
+            service.onModuleInit();
+
+            // Mock session not found
+            jest.spyOn(sessionOrchestrator, 'getSession').mockReturnValueOnce(undefined);
+
+            // Find the combat completion callback
+            const onCall = (eventBus.on as jest.Mock).mock.calls.find((call) => call[0] === CombatEventType.CombatEnded);
+            const combatCompletionCallback = onCall[1];
+
+            // Prepare combat ended event
+            const combatEndedEvent: CombatEndedEvent = {
+                type: CombatEventType.CombatEnded,
+                channelId: mockChannelId,
+                attackerId: mockNextPlayerId,
+                defenderId: mockPlayerId,
+                endReason: CombatEndReasonType.PlayerVictory,
+                winnerId: mockNextPlayerId,
+                loserId: mockPlayerId,
+            };
+
+            // Reset previous mock calls
+            jest.clearAllMocks();
+
+            // Call the callback
+            combatCompletionCallback(combatEndedEvent);
+
+            // Verify turn was not advanced
+            expect(turnTransition.advanceToNextPlayer).not.toHaveBeenCalled();
+        });
+
+        it('should directly test handleCombatCompletion when loser is current player', () => {
+            // Create combat event where current player is the loser
+            const combatEndedEvent: CombatEndedEvent = {
+                type: CombatEventType.CombatEnded,
+                channelId: mockChannelId,
+                attackerId: mockNextPlayerId,
+                defenderId: mockPlayerId,
+                endReason: CombatEndReasonType.PlayerVictory,
+                winnerId: mockNextPlayerId,
+                loserId: mockPlayerId,
+            };
+
+            // Call private method directly
+            (service as any).handleCombatCompletion(combatEndedEvent);
+
+            // Verify turn was advanced
+            expect(turnTransition.advanceToNextPlayer).toHaveBeenCalledWith(mockChannelId);
         });
     });
 

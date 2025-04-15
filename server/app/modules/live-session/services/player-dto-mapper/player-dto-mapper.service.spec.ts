@@ -1,4 +1,4 @@
-import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';

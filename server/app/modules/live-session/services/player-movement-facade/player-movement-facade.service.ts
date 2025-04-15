@@ -50,13 +50,10 @@ export class PlayerMovementFacadeService {
             return false;
         }
 
-        const isDebugModeEnabled = session.state.debugModeEnabled || false;
-
-        if (isDebugModeEnabled) {
-            return this.handleDebugModeTeleport(channelId, playerId, destination);
-        }
-
-        return this.processRegularMovement(channelId, playerId, destination);
+        const isDebugModeEnabled = session.state.debugModeEnabled ?? false;
+        return isDebugModeEnabled
+            ? this.handleDebugModeTeleport(channelId, playerId, destination)
+            : this.processRegularMovement(channelId, playerId, destination);
     }
 
     private handleDebugModeTeleport(channelId: string, playerId: string, destination: GridCoordinate): boolean {
@@ -65,10 +62,9 @@ export class PlayerMovementFacadeService {
         if (teleportSuccess) {
             this.emitPositionUpdateEvent(channelId, playerId, destination);
             this.emitMovementCompletedEvent(channelId, playerId, destination);
-            return true;
-        } else {
-            return false;
         }
+
+        return teleportSuccess;
     }
 
     private emitPositionUpdateEvent(channelId: string, playerId: string, position: GridCoordinate): void {

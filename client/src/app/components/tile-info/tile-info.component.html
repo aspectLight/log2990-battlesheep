@@ -7,11 +7,15 @@
     [style.left]="tooltipPosition().left"
     [style.right]="tooltipPosition().right"
 >
-    <div class="tooltip-header">
-        <div class="tooltip-title">{{ tooltipData().title }}</div>
+    @for (element of tooltipData().elements; track $index) {
+    <div class="tooltip-element" [class.element-divider]="$index > 0">
+        <div class="tooltip-header">
+            <div class="tooltip-title">{{ element.title }}</div>
+        </div>
+        <div class="tooltip-content">
+            <div class="tooltip-description">{{ element.description }}</div>
+        </div>
     </div>
-    <div class="tooltip-content">
-        <div class="tooltip-description">{{ tooltipData().description }}</div>
-    </div>
+    }
 </div>
 }

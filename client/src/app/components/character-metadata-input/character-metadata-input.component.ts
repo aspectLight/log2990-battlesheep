@@ -76,9 +76,8 @@ export class CharacterMetadataInputComponent {
     }
 
     private noSpacesValidator(control: AbstractControl): ValidationErrors | null {
-        if (!control.value) return null;
-        if (control.value.includes(' ')) return { [ValidationErrorType.ContainsSpace]: true };
-        return null;
+        const hasSpaces = control.value?.includes(' ');
+        return control.value && hasSpaces ? { [ValidationErrorType.ContainsSpace]: true } : null;
     }
 
     private initializeForm(): FormGroup<NameForm> {

@@ -1,6 +1,6 @@
 import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
-import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby';
-import { BasicLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby, LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
+import { BasicLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { LobbyManagementService } from '@app/modules/live-session/services/lobby-management/lobby-management.service';
 import { PlayerWaitingService } from '@app/modules/live-session/services/player-waiting/player-waiting.service';
 import { Avatar } from '@common/enums/avatar.enum';

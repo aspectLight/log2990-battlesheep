@@ -46,10 +46,8 @@ export class ItemRendererService {
 
     private async updateItemView(item: CanvasItem | null | undefined, position: Position): Promise<void> {
         const positionKey = `${position.row},${position.col}`;
-        this.itemViewBuffer.set(positionKey, item || null);
-        if (this.bufferFlushTimeout === null) {
-            this.bufferFlushTimeout = window.setTimeout(async () => this.flushItemViewBuffer(), ITEM_BUFFER_FLUSH_INTERVAL);
-        }
+        this.itemViewBuffer.set(positionKey, item ?? null);
+        this.bufferFlushTimeout ??= window.setTimeout(async () => this.flushItemViewBuffer(), ITEM_BUFFER_FLUSH_INTERVAL);
 
         return Promise.resolve();
     }
@@ -79,7 +77,7 @@ export class ItemRendererService {
             } else {
                 renderableItems.push({
                     item,
-                    imageUrl: ITEM_IMAGES_PATHS[item.type] || '',
+                    imageUrl: ITEM_IMAGES_PATHS[item.type] ?? '',
                 });
             }
         }
@@ -108,7 +106,7 @@ export class ItemRendererService {
                 const imageMap = await this.preloadBufferedImages(items);
                 this.renderBufferedItems(items, imageMap);
             }
-        } catch (error: unknown) {
+        } catch {
             // Silent catch to not perturb the game loop
         }
     }
@@ -186,7 +184,7 @@ export class ItemRendererService {
             const itemImageMap = await this.preloadItemImages(renderResult.imageReferences);
 
             this.renderItemBatch(renderResult.imageReferences, renderResult.emptyPositions, itemImageMap);
-        } catch (error: unknown) {
+        } catch {
             // silent catch to not perturb the game loop
         }
     }

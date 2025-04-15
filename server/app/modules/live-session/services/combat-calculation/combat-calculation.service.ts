@@ -25,13 +25,8 @@ export class CombatCalculationService {
     determineFirstAttacker(player1: SessionParticipant, player2: SessionParticipant, initialAttackerId: string): string {
         const player1Speed = player1.maxAttributes[Attribute.Speed];
         const player2Speed = player2.maxAttributes[Attribute.Speed];
-
-        if (player1Speed > player2Speed) {
-            return player1.id;
-        } else if (player2Speed > player1Speed) {
-            return player2.id;
-        }
-
+        if (player1Speed > player2Speed) return player1.id;
+        if (player2Speed > player1Speed) return player2.id;
         return initialAttackerId;
     }
 
@@ -44,7 +39,7 @@ export class CombatCalculationService {
         const difference = attackerTotal - defenderTotal;
         const isSuccessful = difference > 0;
 
-        const damage = this.calculateDamage(isSuccessful, difference, defender);
+        const damage = isSuccessful ? this.calculateSuccessfulAttackDamage(difference, defender) : this.calculateMissedAttackDamage();
 
         return {
             isSuccessful,
@@ -80,28 +75,20 @@ export class CombatCalculationService {
         };
     }
 
-    private calculateDamage(isSuccessful: boolean, difference: number, defender: SessionParticipant): number {
-        if (!isSuccessful) {
-            return 0;
-        }
+    private calculateMissedAttackDamage(): number {
+        return 0;
+    }
 
-        const damage = difference;
-        const remainingHealth = defender.attributes[Attribute.Health];
-
-        return Math.min(damage, remainingHealth);
+    private calculateSuccessfulAttackDamage(difference: number, defender: SessionParticipant): number {
+        return Math.min(difference, defender.attributes[Attribute.Health]);
     }
 
     private calculateTerrainEffect(player: SessionParticipant, channelId: string, attribute: Attribute): number {
         const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session?.worldMap) {
-            return 0;
-        }
+        if (!session?.worldMap) return 0;
 
         const tile = this.gridPositionService.getTileAt(player.position, session.worldMap.terrain);
-        const isIceTile = tile && tile.type === TileType.Ice;
-        const isAttackOrDefense = attribute === Attribute.Attack || attribute === Attribute.Defense;
-
-        return isIceTile && isAttackOrDefense ? ICE_TILE_PENALTY : 0;
+        return tile?.type === TileType.Ice && (attribute === Attribute.Attack || attribute === Attribute.Defense) ? ICE_TILE_PENALTY : 0;
     }
 
     private getDiceSidesForAttribute(attribute: Attribute): number {
@@ -110,22 +97,7 @@ export class CombatCalculationService {
 
     private rollDiceWithDebugCheck(sides: number, attribute: Attribute, channelId: string): DiceRollResult {
         const session = this.sessionOrchestrator.getSession(channelId);
-
-        if (session?.state.debugModeEnabled) {
-            if (attribute === Attribute.Attack) {
-                return {
-                    value: sides,
-                    sides,
-                };
-            } else if (attribute === Attribute.Defense) {
-                return {
-                    value: 1,
-                    sides,
-                };
-            }
-        }
-
-        return this.rollDice(sides);
+        return session?.state.debugModeEnabled ? { value: attribute === Attribute.Defense ? 1 : sides, sides } : this.rollDice(sides);
     }
 
     private rollDice(sides: number = DEFAULT_DICE_SIDES): DiceRollResult {

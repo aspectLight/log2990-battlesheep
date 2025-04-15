@@ -75,14 +75,9 @@ export class BoardVerifierService {
         for (let r = 0; r < tiles.length; r++) {
             for (let c = 0; c < tiles.length; c++) {
                 const tile = tiles[r][c];
-                const isAccessible = this.isAccessibleTile(tile);
-
-                if (isAccessible) {
-                    return { row: r, col: c };
-                }
+                if (this.isAccessibleTile(tile)) return { row: r, col: c };
             }
         }
-
         return null;
     }
 
@@ -90,15 +85,15 @@ export class BoardVerifierService {
         const gridSize = tiles.length;
         const tile = tiles[row][col];
 
-        if (!isDoor(tile)) return true;
+        const hasValidHorizontalPosition = col > 0 && col < gridSize - 1;
+        const hasValidVerticalPosition = row > 0 && row < gridSize - 1;
 
         const hasHorizontalWalls =
-            col > 0 && col < gridSize - 1 && tiles[row][col - 1].type === TileType.Wall && tiles[row][col + 1].type === TileType.Wall;
+            hasValidHorizontalPosition && tiles[row][col - 1].type === TileType.Wall && tiles[row][col + 1].type === TileType.Wall;
 
-        const hasVerticalWalls =
-            row > 0 && row < gridSize - 1 && tiles[row - 1][col].type === TileType.Wall && tiles[row + 1][col].type === TileType.Wall;
+        const hasVerticalWalls = hasValidVerticalPosition && tiles[row - 1][col].type === TileType.Wall && tiles[row + 1][col].type === TileType.Wall;
 
-        return hasHorizontalWalls || hasVerticalWalls;
+        return !isDoor(tile) ? true : hasHorizontalWalls || hasVerticalWalls;
     }
 
     private isAccessibleTile(tile: CanvasTile): boolean {
@@ -106,7 +101,7 @@ export class BoardVerifierService {
     }
 
     private isSurfaceTile(tile: CanvasTile): boolean {
-        return TILE_PROPERTIES[tile.type].isAccessible || isDoor(tile);
+        return TILE_PROPERTIES[tile.type].isAccessible ?? isDoor(tile);
     }
 
     private exploreFromPosition(tiles: CanvasTile[][], start: Position, visited: boolean[][]): void {

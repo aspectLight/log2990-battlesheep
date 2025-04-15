@@ -6,13 +6,8 @@ import { ItemType } from '@common/enums/item.enum';
     providedIn: 'root',
 })
 export class ContainerService {
-    readonly items: Signal<ContainerItem[]>;
-    private readonly itemsSignal: WritableSignal<ContainerItem[]>;
-
-    constructor() {
-        this.itemsSignal = signal<ContainerItem[]>([]);
-        this.items = computed(() => this.itemsSignal());
-    }
+    readonly items: Signal<ContainerItem[]> = computed(() => this.itemsSignal());
+    private readonly itemsSignal: WritableSignal<ContainerItem[]> = signal<ContainerItem[]>([]);
 
     initialize(boardContainerConfig: ContainerConfig): void {
         this.itemsSignal.set(boardContainerConfig.items);
@@ -29,13 +24,8 @@ export class ContainerService {
     private updateItemStock(item: ItemType, delta: number): void {
         this.itemsSignal.update((currentItems: ContainerItem[]) => {
             return currentItems.map((containerItem: ContainerItem) => {
-                if (containerItem.type === item) {
-                    const newStock = containerItem.stock + delta;
-                    if (newStock >= 0) {
-                        return { ...containerItem, stock: newStock };
-                    }
-                }
-                return containerItem;
+                const newStock = containerItem.type === item ? containerItem.stock + delta : containerItem.stock;
+                return containerItem.type === item && newStock >= 0 ? { ...containerItem, stock: newStock } : containerItem;
             });
         });
     }

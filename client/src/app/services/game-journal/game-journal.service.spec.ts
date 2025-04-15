@@ -18,7 +18,12 @@ import { BoardUpdatedEventDto, WorldGridEvent } from '@common/dtos/board-event.d
 import { CombatAction, CombatEndReasonType, CombatSocketEvent } from '@common/dtos/combat-event.dto';
 import { DebugModeChangedEventDto } from '@common/dtos/debug-event.dto';
 import { CurrentPlayerChangedEventDto, GameSocketEvent } from '@common/dtos/game-event.dto';
-import { PlayerInventoryChoiceRequestDto, PlayerItemPickupEventDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
+import {
+    PlayerAbandonmentEventDto,
+    PlayerInventoryChoiceRequestDto,
+    PlayerItemPickupEventDto,
+    PlayerSocketEvent,
+} from '@common/dtos/player-event.dto';
 import { WaitingRoomEvent } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
@@ -56,6 +61,11 @@ fdescribe('GameJournalService', () => {
         itemType: ItemType.Potion,
         position: { row: 0, col: 0 },
     });
+    const playerAbandonmentSubject = new BehaviorSubject<PlayerAbandonmentEventDto>({
+        channelId: 'channel1',
+        playerId: 'player2',
+        hasAbandoned: true,
+    });
 
     beforeEach(() => {
         socketClientMock = jasmine.createSpyObj('SocketClientService', ['on']);
@@ -70,9 +80,10 @@ fdescribe('GameJournalService', () => {
             'getCombatEndMessage',
             'getDoorStateChangeMessage',
             'getDebugModeChangeMessage',
+            'getGameEndMessage',
         ]);
         gameStateSocketMock = jasmine.createSpyObj('GameStateSocketService', ['onCurrentPlayerChanged']);
-        playerSocketServiceMock = jasmine.createSpyObj('PlayerSocketService', ['onItemPickup']);
+        playerSocketServiceMock = jasmine.createSpyObj('PlayerSocketService', ['onItemPickup', 'onPlayerAbandonmentUpdated']);
 
         // Mock returns
         // Both myPlayerId and adminId are function calls that return values from signals
@@ -132,6 +143,7 @@ fdescribe('GameJournalService', () => {
         debugModeSocketMock.onDebugModeChanged.and.returnValue(debugModeChangedSubject.asObservable());
         gameStateSocketMock.onCurrentPlayerChanged.and.returnValue(currentPlayerChangedSubject.asObservable());
         playerSocketServiceMock.onItemPickup.and.returnValue(playerItemPickupSubject.asObservable());
+        playerSocketServiceMock.onPlayerAbandonmentUpdated.and.returnValue(playerAbandonmentSubject.asObservable());
 
         // Mock message handlers
         messageHandlersMock.getTurnChangeMessage.and.returnValue('Turn changed to player2');
@@ -141,6 +153,11 @@ fdescribe('GameJournalService', () => {
         messageHandlersMock.getCombatEndMessage.and.returnValue('Combat ended');
         messageHandlersMock.getDoorStateChangeMessage.and.returnValue('Door state changed');
         messageHandlersMock.getDebugModeChangeMessage.and.returnValue('Debug mode changed');
+        messageHandlersMock.getGameEndMessage.and.callFake((playerId, winnerId) => {
+            return playerId === winnerId
+                ? JOURNAL_MESSAGES.gameEnd.youWon
+                : JOURNAL_MESSAGES.gameEnd.playerWon(gamePlayerServiceMock.players().find((p) => p.id === winnerId)?.name || 'Unknown');
+        });
 
         // Mock socketClient.on for different events
         setupSocketMocks();
@@ -975,6 +992,67 @@ fdescribe('GameJournalService', () => {
                         channelId: 'channel1',
                     });
                 }
+
+                // Assert
+                expect(entries.length).toBe(0);
+            });
+        });
+
+        describe('setupPlayerAbandonmentListener', () => {
+            it('should add player quit entry when player abandons', () => {
+                // Arrange
+                service.clear(); // Clear previous entries
+                spyOn(service, 'addEntry').and.callThrough();
+
+                // Act - first set up the listener
+                (service as any).setupPlayerAbandonmentListener();
+
+                // Then trigger the event with the default event data (player2 abandoned)
+                playerAbandonmentSubject.next({
+                    channelId: 'channel1',
+                    playerId: 'player2',
+                    hasAbandoned: true,
+                });
+
+                // Assert
+                expect(service.addEntry).toHaveBeenCalledWith(JournalEventType.PlayerQuit, JOURNAL_MESSAGES.player.abandoned('Player Two'));
+            });
+
+            it('should not add entry when current player abandons', () => {
+                // Arrange
+                let entries: JournalEntry[] = [];
+                service.getEntries().subscribe((e) => (entries = e));
+                service.clear(); // Clear previous entries
+
+                // Update subject to emit current player abandonment event
+                playerAbandonmentSubject.next({
+                    channelId: 'channel1',
+                    playerId: 'player1', // Current player
+                    hasAbandoned: true,
+                });
+
+                // Call the method directly to test it
+                (service as any).setupPlayerAbandonmentListener();
+
+                // Assert
+                expect(entries.length).toBe(0);
+            });
+
+            it('should not add entry when hasAbandoned is false', () => {
+                // Arrange
+                let entries: JournalEntry[] = [];
+                service.getEntries().subscribe((e) => (entries = e));
+                service.clear(); // Clear previous entries
+
+                // Update subject to emit abandonment=false event
+                playerAbandonmentSubject.next({
+                    channelId: 'channel1',
+                    playerId: 'player2',
+                    hasAbandoned: false,
+                });
+
+                // Call the method directly to test it
+                (service as any).setupPlayerAbandonmentListener();
 
                 // Assert
                 expect(entries.length).toBe(0);
