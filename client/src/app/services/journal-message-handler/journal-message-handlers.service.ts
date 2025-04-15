@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { UNKNOWN_PLAYER_NAME } from '@app/constants/chat.constants';
 import {
     COMBAT_ACTION_HANDLERS,
