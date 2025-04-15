@@ -3,7 +3,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { Router } from '@angular/router';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
-import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
+import { NOTIFICATION_TIMING, WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationContextType } from '@app/enums/notification.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
@@ -173,7 +173,6 @@ fdescribe('GamePageComponent', () => {
                 // Assert
                 expect(mockGameCleanupService.cleanupGameState).toHaveBeenCalled();
                 expect(mockChatService.clearMessages).toHaveBeenCalled();
-                expect(mockGameJournalService.clear).toHaveBeenCalled();
                 expect(mockNotificationNavigationService.showWarningAndNavigate).toHaveBeenCalledWith(
                     GAME_DISCONNECTED_MESSAGES.title,
                     GAME_DISCONNECTED_MESSAGES.message,
@@ -235,6 +234,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith({
@@ -244,7 +244,6 @@ fdescribe('GamePageComponent', () => {
                     contextType: NotificationContextType.Victory,
                 });
                 expect(mockGameCleanupService.cleanupGameState).toHaveBeenCalled();
-                expect(mockGameJournalService.clear).toHaveBeenCalled();
 
                 tick(GAME_END_NAVIGATION_DELAY);
                 expect(mockRouter.navigate).toHaveBeenCalledWith([ROUTES.home]);
@@ -257,6 +256,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith({
@@ -266,7 +266,6 @@ fdescribe('GamePageComponent', () => {
                     contextType: NotificationContextType.Defeat,
                 });
                 expect(mockGameCleanupService.cleanupGameState).toHaveBeenCalled();
-                expect(mockGameJournalService.clear).toHaveBeenCalled();
 
                 tick(GAME_END_NAVIGATION_DELAY);
                 expect(mockRouter.navigate).toHaveBeenCalledWith([ROUTES.home]);
@@ -279,6 +278,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith(
@@ -297,6 +297,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith(

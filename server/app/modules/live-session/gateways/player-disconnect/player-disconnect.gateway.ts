@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, UsePipes, ValidationPipe } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
@@ -21,7 +21,7 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
     private readonly socketPlayerMap = new Map<string, string>();
     private readonly eventSubscriptions = new Set<EventSubscription>();
     private readonly subscriberId = 'player-disconnect-gateway';
-
+    private readonly logger = new Logger(PlayerDisconnectGateway.name);
     constructor(
         private readonly playerAbandonmentService: PlayerAbandonmentService,
         private readonly eventBus: EventBusService,
@@ -126,7 +126,7 @@ export class PlayerDisconnectGateway implements OnGatewayConnection, OnGatewayDi
             channelId: attributes.channelId,
             hasAbandoned: attributes.hasAbandoned,
         };
-
+        this.logger.log(`Broadcasting abandonment attributes to channel ${attributes.channelId}`);
         this.server.to(attributes.channelId).emit(PlayerSocketEvent.AbandonmentUpdated, dto);
     }
 

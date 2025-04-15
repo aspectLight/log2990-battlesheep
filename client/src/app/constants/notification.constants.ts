@@ -7,6 +7,7 @@ export const NOTIFICATION_TIMING = {
     safetyTimeout: 10000,
     forcedNavigationDelay: 3000,
     combatCompletionTimeout: 3000,
+    notificationRenderDelay: 100,
 } as const;
 
 export const NOTIFICATION_TEXT = {

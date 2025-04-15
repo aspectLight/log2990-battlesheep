@@ -18,7 +18,6 @@ export class NameManagerService {
         }
 
         return !sessionNames.has(normalizedName);
-        
     }
 
     reserveName(sessionId: string, name: string): boolean {

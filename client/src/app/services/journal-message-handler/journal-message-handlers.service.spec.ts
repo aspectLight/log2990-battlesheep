@@ -536,6 +536,30 @@ fdescribe('JournalMessageHandlersService', () => {
             // Assert
             expect(result).toBe(expectedMessage);
         });
+
+        it('should handle missing attackerId and defenderId in victory message for observers', () => {
+            // Arrange
+            const missingIdsData = {
+                ...combatCompletedData,
+                winnerId: opponentId,
+                loserId: otherPlayerId,
+                attackerId: undefined,
+                defenderId: undefined,
+            };
+
+            // Should use winner/loser IDs as fallbacks for the between players message
+            const expectedMessage = JOURNAL_MESSAGES.combatEnd.betweenPlayersWithWinner(
+                getPlayerNameFn(opponentId), // winner used as player1
+                getPlayerNameFn(otherPlayerId), // loser used as player2
+                getPlayerNameFn(opponentId), // winner
+            );
+
+            // Act
+            const result = (service as any).getCombatVictoryMessage(myPlayerId, missingIdsData, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(expectedMessage);
+        });
     });
 
     describe('getCombatEvasionMessage', () => {
@@ -544,39 +568,39 @@ fdescribe('JournalMessageHandlersService', () => {
         beforeEach(() => {
             combatCompletedData = {
                 channelId: 'channel-1',
-                winnerId: undefined,
-                loserId: undefined,
+                winnerId: opponentId,
+                loserId: myPlayerId,
                 endReason: CombatEndReasonType.PlayerEvasion,
                 attackerId: opponentId,
                 defenderId: myPlayerId,
             };
         });
 
-        it('should return generic message when attackerId is invalid', () => {
+        it('should return generic message when winnerId is invalid', () => {
             // Arrange
-            const invalidAttackerData = {
+            const invalidWinnerData = {
                 ...combatCompletedData,
-                attackerId: undefined as any,
+                winnerId: undefined as any,
             };
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = (service as any).getCombatEvasionMessage(myPlayerId, invalidAttackerData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, invalidWinnerData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
         });
 
-        it('should return generic message when defenderId is invalid', () => {
+        it('should return generic message when loserId is invalid', () => {
             // Arrange
-            const invalidDefenderData = {
+            const invalidLoserData = {
                 ...combatCompletedData,
-                defenderId: undefined as any,
+                loserId: undefined as any,
             };
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.generic;
 
             // Act
-            const result = (service as any).getCombatEvasionMessage(myPlayerId, invalidDefenderData, getPlayerNameFn);
+            const result = (service as any).getCombatEvasionMessage(myPlayerId, invalidLoserData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -586,6 +610,8 @@ fdescribe('JournalMessageHandlersService', () => {
             // Arrange
             const evaderData = {
                 ...combatCompletedData,
+                winnerId: opponentId,
+                loserId: myPlayerId,
                 attackerId: opponentId,
                 defenderId: myPlayerId,
             };
@@ -602,6 +628,8 @@ fdescribe('JournalMessageHandlersService', () => {
             // Arrange
             const attackerData = {
                 ...combatCompletedData,
+                winnerId: myPlayerId,
+                loserId: opponentId,
                 attackerId: myPlayerId,
                 defenderId: opponentId,
             };
@@ -620,10 +648,12 @@ fdescribe('JournalMessageHandlersService', () => {
             // Arrange
             const observerData = {
                 ...combatCompletedData,
+                winnerId: opponentId,
+                loserId: otherPlayerId,
                 attackerId: opponentId,
                 defenderId: otherPlayerId,
             };
-            // The defender is the one who evades
+            // The loser is the one who evades
             const evaderId = otherPlayerId;
             const expectedMessage = JOURNAL_MESSAGES.combatEnd.playerEvaded(
                 getPlayerNameFn(opponentId),
@@ -732,6 +762,30 @@ fdescribe('JournalMessageHandlersService', () => {
 
             // Act
             const result = (service as any).getCombatAbandonmentMessage(myPlayerId, observerData, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(expectedMessage);
+        });
+
+        it('should handle missing attackerId and defenderId in abandonment message for observers', () => {
+            // Arrange
+            const missingIdsData = {
+                ...combatCompletedData,
+                winnerId: opponentId,
+                loserId: otherPlayerId,
+                attackerId: undefined,
+                defenderId: undefined,
+            };
+
+            // Should use playerAbandoned with winner/loser IDs when attacker/defender IDs are missing
+            const expectedMessage = JOURNAL_MESSAGES.combatEnd.playerAbandoned(
+                getPlayerNameFn(opponentId), // winner
+                getPlayerNameFn(otherPlayerId), // loser
+                getPlayerNameFn(otherPlayerId), // loser is the one who abandoned
+            );
+
+            // Act
+            const result = (service as any).getCombatAbandonmentMessage(myPlayerId, missingIdsData, getPlayerNameFn);
 
             // Assert
             expect(result).toBe(expectedMessage);
@@ -988,6 +1042,124 @@ fdescribe('JournalMessageHandlersService', () => {
             // Assert
             expect((service as any).getCombatAbandonmentMessage).toHaveBeenCalledWith(myPlayerId, abandonmentData, getPlayerNameFn);
             expect(result).toBe('Abandonment Message');
+        });
+    });
+
+    describe('formatPlayerList', () => {
+        it('should return empty string for empty list', () => {
+            // Act
+            const result = (service as any).formatPlayerList([]);
+
+            // Assert
+            expect(result).toBe('');
+        });
+
+        it('should return the name for a single player', () => {
+            // Act
+            const result = (service as any).formatPlayerList(['Player 1']);
+
+            // Assert
+            expect(result).toBe('Player 1');
+        });
+
+        it('should format list with two players correctly', () => {
+            // Act
+            const result = (service as any).formatPlayerList(['Player 1', 'Player 2']);
+
+            // Assert
+            expect(result).toBe('Player 1 et Player 2');
+        });
+
+        it('should format list with multiple players correctly', () => {
+            // Act
+            const result = (service as any).formatPlayerList(['Player 1', 'Player 2', 'Player 3']);
+
+            // Assert
+            expect(result).toBe('Player 1, Player 2 et Player 3');
+        });
+    });
+
+    describe('getGameEndMessage', () => {
+        let allPlayers: any[];
+
+        beforeEach(() => {
+            allPlayers = [
+                { id: 'player-1', name: 'Player 1', hasAbandoned: false },
+                { id: 'player-2', name: 'Player 2', hasAbandoned: false },
+                { id: 'player-3', name: 'Player 3', hasAbandoned: false },
+                { id: 'player-4', name: 'Player 4', hasAbandoned: true }, // Abandoned player
+            ];
+        });
+
+        it('should return victory message when current player is winner with no other active players', () => {
+            // Arrange
+            const myId = 'player-1';
+            const winnerId = 'player-1';
+            const playersWithOnlyWinner = [
+                { id: 'player-1', name: 'Player 1', hasAbandoned: false },
+                { id: 'player-2', name: 'Player 2', hasAbandoned: true },
+                { id: 'player-3', name: 'Player 3', hasAbandoned: true },
+            ];
+
+            // Act
+            const result = service.getGameEndMessage(myId, winnerId, playersWithOnlyWinner, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(JOURNAL_MESSAGES.gameEnd.youWon);
+        });
+
+        it('should return victory against specific players message when current player is winner', () => {
+            // Arrange
+            const myId = 'player-1';
+            const winnerId = 'player-1';
+
+            // Act
+            const result = service.getGameEndMessage(myId, winnerId, allPlayers, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(JOURNAL_MESSAGES.gameEnd.youWonAgainst('Player 2 et Player 3'));
+        });
+
+        it('should return loss message when current player is active but not winner', () => {
+            // Arrange
+            const myId = 'player-2';
+            const winnerId = 'player-1';
+
+            // Act
+            const result = service.getGameEndMessage(myId, winnerId, allPlayers, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(JOURNAL_MESSAGES.gameEnd.youLostTo('Player 1'));
+        });
+
+        it('should return player won message when current player is not active or winner', () => {
+            // Arrange
+            const myId = 'player-4'; // Abandoned player
+            const winnerId = 'player-1';
+
+            // Act
+            const result = service.getGameEndMessage(myId, winnerId, allPlayers, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(JOURNAL_MESSAGES.gameEnd.playerWonAgainst('Player 1', 'Player 2 et Player 3'));
+        });
+
+        it('should return simple player won message when there are no other active players', () => {
+            // Arrange
+            const myId = 'player-4'; // Abandoned player
+            const winnerId = 'player-1';
+            const playersWithOnlyWinner = [
+                { id: 'player-1', name: 'Player 1', hasAbandoned: false },
+                { id: 'player-2', name: 'Player 2', hasAbandoned: true },
+                { id: 'player-3', name: 'Player 3', hasAbandoned: true },
+                { id: 'player-4', name: 'Player 4', hasAbandoned: true },
+            ];
+
+            // Act
+            const result = service.getGameEndMessage(myId, winnerId, playersWithOnlyWinner, getPlayerNameFn);
+
+            // Assert
+            expect(result).toBe(JOURNAL_MESSAGES.gameEnd.playerWon('Player 1'));
         });
     });
 });

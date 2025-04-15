@@ -515,14 +515,30 @@ fdescribe('GameBoardService', () => {
             const position: Position = { row: 1, col: 2 };
             const element: BoardElement = {
                 position,
+                itemType: ItemType.Potion,
             };
-            boardStateServiceMock.removeItemAtPosition.and.resolveTo();
+            const currentState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+            const updatedItems: CanvasItem[] = [];
+
+            boardStateServiceMock.getStateSnapshot.and.returnValue(currentState);
+            spyOn<any>(service, 'getUpdatedItemsBasedOnOperation').and.returnValue(updatedItems);
+            spyOn<any>(service, 'applyItemStateChange').and.resolveTo();
 
             // Act
             await (service as any).applyItemUpdate(BoardChangeOperation.Removed, element, position);
 
             // Assert
-            expect(boardStateServiceMock.removeItemAtPosition).toHaveBeenCalledWith(position);
+            expect((service as any).getUpdatedItemsBasedOnOperation).toHaveBeenCalledWith(
+                currentState.items,
+                BoardChangeOperation.Removed,
+                element,
+                position,
+            );
+            expect((service as any).applyItemStateChange).toHaveBeenCalledWith(currentState, updatedItems, position);
         });
 
         it('should not update if element has no itemType for non-removal operations', async () => {

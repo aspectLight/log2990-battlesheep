@@ -27,7 +27,7 @@ export class LiveSessionOrchestrator {
     }
 
     getSession(roomId: string): LiveSession | null {
-        return this.activeSessions[roomId] || null;
+        return this.activeSessions[roomId] ?? null;
     }
 
     updateSession(roomId: string, updater: (session: LiveSession) => void): boolean {

@@ -40,11 +40,11 @@ describe('PlayerAbandonmentService', () => {
     const mockPosition: GridCoordinate = { row: 5, col: 5 };
 
     // Create a mock player
-    const createMockPlayer = (id: string, hasAbandoned = false): SessionParticipant => ({
+    const createMockPlayer = (id: string, hasAbandoned = false, customSpawnPoint?: GridCoordinate): SessionParticipant => ({
         id,
         name: `Player ${id}`,
         avatar: Avatar.BlueWarrior,
-        spawnPoint: { ...mockPosition },
+        spawnPoint: customSpawnPoint || { ...mockPosition },
         position: { ...mockPosition },
         attributeModifier: Attribute.Attack,
         attributes: {
@@ -230,7 +230,8 @@ describe('PlayerAbandonmentService', () => {
 
             // Custom position for this test to ensure branch coverage
             const customPosition = { row: 10, col: 10 };
-            const customPlayer = createMockPlayer(mockPlayerId);
+            // Create player with custom spawnPoint
+            const customPlayer = createMockPlayer(mockPlayerId, false, customPosition);
             customPlayer.position = customPosition;
 
             // Replace the original player with our custom one
@@ -612,7 +613,8 @@ describe('PlayerAbandonmentService', () => {
 
             // Create player with custom position to test
             const customPosition = { row: 15, col: 15 };
-            const customPlayer = createMockPlayer('custom-player-id');
+            // Create player with custom spawnPoint
+            const customPlayer = createMockPlayer('custom-player-id', false, customPosition);
             customPlayer.position = customPosition;
 
             // Execute the private method directly with different parameters

@@ -6,7 +6,7 @@ import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
 export const DEFAULT_DICE_SIDES = 4;
 export const DICE_EMOJI = '🎲';
 
-export const GAME_END_DELAY = 500;
+export const GAME_END_DELAY = 300;
 export const COMBAT_COMPLETION_DELAY = 250;
 
 const formatAttackDetails = (details: AttackDetails): string => {
@@ -25,7 +25,10 @@ export const JOURNAL_MESSAGES = {
     },
     gameEnd: {
         youWon: 'Le jeu est terminé. Vous avez gagné!',
+        youWonAgainst: (defeatedPlayers: string) => `Le jeu est terminé. Vous avez gagné contre ${defeatedPlayers}!`,
         playerWon: (playerName: string) => `Le jeu est terminé. Le gagnant est ${playerName}`,
+        playerWonAgainst: (playerName: string, defeatedPlayers: string) => `Le jeu est terminé. ${playerName} a gagné contre ${defeatedPlayers}`,
+        youLostTo: (winnerName: string) => `Le jeu est terminé. Vous avez perdu contre ${winnerName}`,
     },
     combatStart: {
         youInitiated: (defenderName: string) => `Vous avez commencé un combat contre ${defenderName}`,
@@ -128,7 +131,9 @@ export const JOURNAL_MESSAGES = {
         youEvaded: (opponentName: string) => `Le combat est terminé. Vous vous êtes évadé de ${opponentName}`,
         opponentEvaded: (evaderName: string) => `Le combat est terminé. ${evaderName} s'est évadé de vous`,
         playerEvaded: (attackerName: string, defenderName: string, evaderName: string) =>
-            `Le combat entre ${attackerName} et ${defenderName} est terminé. ${evaderName} s'est évadé`,
+            `Le combat entre ${attackerName} et ${defenderName} est terminé. ${evaderName} s'est évadé de ${
+                evaderName === attackerName ? defenderName : attackerName
+            }`,
 
         opponentAbandoned: (abandonerName: string) => `Le combat est terminé. ${abandonerName} a abandonné, vous gagnez par défaut`,
         youAbandoned: (opponentName: string) => `Vous avez abandonné le combat contre ${opponentName}`,
@@ -154,6 +159,7 @@ export const JOURNAL_MESSAGES = {
     player: {
         left: (playerName: string) => `${playerName} a quitté le jeu`,
         kicked: (playerName: string) => `${playerName} a été expulsé du jeu par l'admin`,
+        abandoned: (playerName: string) => `${playerName} a abandonné le jeu`,
     },
     items: {
         youPickedUp: (itemName: string) => `Vous avez ramassé un(e) ${itemName}`,

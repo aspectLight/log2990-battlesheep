@@ -118,7 +118,7 @@ export class PlayerItemPickupService implements OnModuleInit, OnModuleDestroy {
 
         const itemsAtPosition = this.getPickableItemsAtPosition(session.worldMap.objects, position);
         if (itemsAtPosition.length === 0) {
-        return false;
+            return false;
         }
 
         return this.processItemPickup(channelId, player, itemsAtPosition[0]);

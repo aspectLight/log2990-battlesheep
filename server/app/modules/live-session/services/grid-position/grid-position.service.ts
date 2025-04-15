@@ -17,7 +17,7 @@ export class GridPositionService {
         if (!tile) return true;
 
         const isBlocked = tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed);
-        
+
         return isBlocked;
     }
 

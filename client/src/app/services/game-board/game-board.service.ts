@@ -145,11 +145,6 @@ export class GameBoardService implements OnDestroy {
     }
 
     private async applyItemUpdate(operation: BoardChangeOperation, element: BoardElement, position: Position): Promise<void> {
-        if (operation === BoardChangeOperation.Removed) {
-            await this.boardState.removeItemAtPosition(position);
-            return;
-        }
-
         if (!element.itemType) {
             return;
         }
@@ -197,7 +192,9 @@ export class GameBoardService implements OnDestroy {
     }
 
     private handleItemRemoval(items: CanvasItem[], position: Position): CanvasItem[] {
-        return items.filter((item) => !(item.position.row === position.row && item.position.col === position.col));
+        return items.filter((item) => {
+            return !(item.position.row === position.row && item.position.col === position.col);
+        });
     }
 
     private findItemIndex(items: CanvasItem[], position: Position): number {

@@ -167,11 +167,13 @@ fdescribe('TileInfoComponent', () => {
 
     describe('position selection handling', () => {
         it('should hide tooltip when selected position becomes null', fakeAsync(() => {
-            // Arrange: First show tooltip
-            (component as any).showTooltip({
-                title: 'Initial',
-                description: 'State',
-            });
+            // Arrange: First show tooltip with elements array
+            (component as any).showTooltip([
+                {
+                    title: 'Initial',
+                    description: 'State',
+                },
+            ]);
 
             expect(component.tooltipData().visible).toBeTrue();
 
@@ -198,8 +200,8 @@ fdescribe('TileInfoComponent', () => {
 
             // Assert
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe(mockPlayer.name);
-            expect(component.tooltipData().description).toContain('Combat gagnés: 3');
+            expect(component.tooltipData().elements[0].title).toBe(mockPlayer.name);
+            expect(component.tooltipData().elements[0].description).toContain('Combat gagnés: 3');
 
             // Should set a timeout to hide tooltip later
             expect(window.setTimeout).toHaveBeenCalledWith(jasmine.any(Function), TOOLTIP_DISPLAY_DURATION);
@@ -220,7 +222,7 @@ fdescribe('TileInfoComponent', () => {
 
             // Assert
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe(AVATAR_DISPLAY_NAMES[playerWithNoName.avatar]);
+            expect(component.tooltipData().elements[0].title).toBe(AVATAR_DISPLAY_NAMES[playerWithNoName.avatar]);
         });
 
         it('should show item info when item is at position and no player', () => {
@@ -238,8 +240,8 @@ fdescribe('TileInfoComponent', () => {
 
             // Assert
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe(ITEM_INFO[mockItem.type].name);
-            expect(component.tooltipData().description).toBe(ITEM_INFO[mockItem.type].description);
+            expect(component.tooltipData().elements[0].title).toBe(ITEM_INFO[mockItem.type].name);
+            expect(component.tooltipData().elements[0].description).toBe(ITEM_INFO[mockItem.type].description);
         });
 
         it('should show tile info when no player or item is at position', () => {
@@ -259,8 +261,8 @@ fdescribe('TileInfoComponent', () => {
 
             // Assert
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe(TILE_INFO[expectedTile.type].name);
-            expect(component.tooltipData().description).toContain(TILE_INFO[expectedTile.type].description);
+            expect(component.tooltipData().elements[0].title).toBe(TILE_INFO[expectedTile.type].name);
+            expect(component.tooltipData().elements[0].description).toContain(TILE_INFO[expectedTile.type].description);
         });
 
         it('should show door state in description for door tiles', () => {
@@ -287,8 +289,8 @@ fdescribe('TileInfoComponent', () => {
 
             // Assert
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe(TILE_INFO[mockDoorTile.type].name);
-            expect(component.tooltipData().description).toContain('État: Fermé');
+            expect(component.tooltipData().elements[0].title).toBe(TILE_INFO[mockDoorTile.type].name);
+            expect(component.tooltipData().elements[0].description).toContain('État: Fermé');
         });
 
         it('should not show player info when player has abandoned', () => {
@@ -309,8 +311,8 @@ fdescribe('TileInfoComponent', () => {
 
             // Assert: Should show item info instead of abandoned player info
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe(ITEM_INFO[mockItem.type].name);
-            expect(component.tooltipData().description).toBe(ITEM_INFO[mockItem.type].description);
+            expect(component.tooltipData().elements[0].title).toBe(ITEM_INFO[mockItem.type].name);
+            expect(component.tooltipData().elements[0].description).toBe(ITEM_INFO[mockItem.type].description);
         });
     });
 
@@ -322,16 +324,18 @@ fdescribe('TileInfoComponent', () => {
             // Make sure no timeout is set initially
             expect((component as any).tooltipTimeoutId).toBeNull();
 
-            // Act: Directly call the method
-            (component as any).showTooltip({
-                title: 'Test Title',
-                description: 'Test Description',
-            });
+            // Act: Directly call the method with array of elements
+            (component as any).showTooltip([
+                {
+                    title: 'Test Title',
+                    description: 'Test Description',
+                },
+            ]);
 
             // Assert: Check component state changes
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe('Test Title');
-            expect(component.tooltipData().description).toBe('Test Description');
+            expect(component.tooltipData().elements[0].title).toBe('Test Title');
+            expect(component.tooltipData().elements[0].description).toBe('Test Description');
             expect(setTimeoutSpy).toHaveBeenCalledWith(jasmine.any(Function), TOOLTIP_DISPLAY_DURATION);
             expect((component as any).tooltipTimeoutId).toBe(TEST_TIMEOUT_ID);
         });
@@ -344,26 +348,32 @@ fdescribe('TileInfoComponent', () => {
             // Setup: Set a fake tooltipTimeoutId directly
             (component as any).tooltipTimeoutId = MockTimeoutId.Initial;
 
-            // Act: Call showTooltip to override the existing tooltip
-            (component as any).showTooltip({
-                title: 'New Title',
-                description: 'New Description',
-            });
+            // Act: Call showTooltip with array of elements to override the existing tooltip
+            (component as any).showTooltip([
+                {
+                    title: 'New Title',
+                    description: 'New Description',
+                },
+            ]);
 
             // Assert: Check the tooltip was updated
             expect(component.tooltipData().visible).toBeTrue();
-            expect(component.tooltipData().title).toBe('New Title');
-            expect(component.tooltipData().description).toBe('New Description');
+            expect(component.tooltipData().elements[0].title).toBe('New Title');
+            expect(component.tooltipData().elements[0].description).toBe('New Description');
             expect(setTimeoutSpy).toHaveBeenCalledWith(jasmine.any(Function), TOOLTIP_DISPLAY_DURATION);
             expect((component as any).tooltipTimeoutId).toBe(TEST_TIMEOUT_ID);
         });
 
         it('should clear timeout when hiding tooltip', () => {
-            // Arrange: Ensure tooltip is visible
+            // Arrange: Ensure tooltip is visible with elements array
             component.tooltipData.set({
                 visible: true,
-                title: 'Test',
-                description: 'Description',
+                elements: [
+                    {
+                        title: 'Test',
+                        description: 'Description',
+                    },
+                ],
                 position: mockPosition,
             });
 
@@ -430,54 +440,35 @@ fdescribe('TileInfoComponent', () => {
         });
     });
 
-    describe('tryShowPlayerInfo method', () => {
-        it('should directly return false when no players match the position', () => {
+    describe('getPlayerInfo method', () => {
+        it('should directly return null when no players match the position', () => {
             // Arrange - setup an empty players array
             gamePlayerServiceSpy.getPlayers.and.returnValue([]);
-            spyOn(component as any, 'showTooltip');
 
             // Act - call the method directly with a position
-            const result = (component as any).tryShowPlayerInfo(mockPosition);
+            const result = (component as any).getPlayerInfo(mockPosition);
 
             // Assert
-            expect(result).toBeFalse();
-            expect((component as any).showTooltip).not.toHaveBeenCalled();
+            expect(result).toBeNull();
         });
 
-        it('should directly return false when player positions do not match', () => {
+        it('should directly return null when player positions do not match', () => {
             // Arrange - setup a player at a different position
             const playerAtDifferentPosition = {
                 ...mockPlayer,
                 position: { row: 99, col: 99 }, // Definitely different position
             };
             gamePlayerServiceSpy.getPlayers.and.returnValue([playerAtDifferentPosition]);
-            spyOn(component as any, 'showTooltip');
 
             // Act - call the method directly with the original test position
-            const result = (component as any).tryShowPlayerInfo(mockPosition);
+            const result = (component as any).getPlayerInfo(mockPosition);
 
             // Assert
-            expect(result).toBeFalse();
-            expect((component as any).showTooltip).not.toHaveBeenCalled();
+            expect(result).toBeNull();
         });
 
-        it('should check all conditions in the find method for player matching', () => {
-            // Arrange - create three players:
-            // 1. Matching position but abandoned
-            // 2. Not abandoned but different position
-            // 3. Not abandoned and matching position (should match)
-            const abandonedMatchingPlayer = {
-                ...mockPlayer,
-                hasAbandoned: true,
-                position: mockPosition,
-            };
-
-            const activeNonMatchingPlayer = {
-                ...mockPlayer,
-                hasAbandoned: false,
-                position: { row: 99, col: 99 },
-            };
-
+        it('should return a TooltipElement when a valid player is found', () => {
+            // Arrange - create a valid player at the test position
             const activeMatchingPlayer = {
                 ...mockPlayer,
                 hasAbandoned: false,
@@ -485,32 +476,19 @@ fdescribe('TileInfoComponent', () => {
                 name: 'Active Match',
             };
 
-            // Provide all three players for the test
-            gamePlayerServiceSpy.getPlayers.and.returnValue([abandonedMatchingPlayer, activeNonMatchingPlayer, activeMatchingPlayer]);
-
-            // Spy on showTooltip
-            spyOn(component as any, 'showTooltip');
+            // Provide the player for the test
+            gamePlayerServiceSpy.getPlayers.and.returnValue([activeMatchingPlayer]);
 
             // Act - call the method directly
-            const result = (component as any).tryShowPlayerInfo(mockPosition);
+            const result = (component as any).getPlayerInfo(mockPosition);
 
             // Assert
-            expect(result).toBeTrue(); // Should find a match
-            expect((component as any).showTooltip).toHaveBeenCalled();
-            expect((component as any).showTooltip).toHaveBeenCalledWith(
-                jasmine.objectContaining({
-                    title: 'Active Match', // Should match the active player
-                }),
-            );
+            expect(result).not.toBeNull();
+            expect(result?.title).toBe('Active Match');
+            expect(result?.description).toContain('Combat gagnés: 3');
         });
-    });
 
-    /* eslint-disable */
-    describe('tryShowPlayerInfo method - line by line coverage', () => {
-        it('should check !p.hasAbandoned condition separately', () => {
-            // Spy on the find function to examine the filter predicate
-            const findSpy = spyOn(Array.prototype, 'find').and.callThrough();
-
+        it('should check player abandonment condition', () => {
             // Create a player array with only an abandoned player at the correct position
             const abandonedPlayer = {
                 ...mockPlayer,
@@ -521,83 +499,18 @@ fdescribe('TileInfoComponent', () => {
             gamePlayerServiceSpy.getPlayers.and.returnValue([abandonedPlayer]);
 
             // Call the method
-            const result = (component as any).tryShowPlayerInfo(mockPosition);
+            const result = (component as any).getPlayerInfo(mockPosition);
 
-            // Verify
-            expect(result).toBeFalse(); // Should not find a match
-            expect(findSpy).toHaveBeenCalled();
+            // Verify it returns null for abandoned player
+            expect(result).toBeNull();
 
-            // Get the predicate function that was passed to find
-            const predicate = findSpy.calls.mostRecent().args[0];
-
-            // Verify the predicate returns false for abandoned player - provide all required arguments
-            expect(predicate(abandonedPlayer, 0, [abandonedPlayer])).toBeFalse();
-
-            // Verify it would return true if not abandoned - provide all required arguments
+            // Now test with non-abandoned player
             const notAbandonedPlayer = { ...abandonedPlayer, hasAbandoned: false };
-            expect(predicate(notAbandonedPlayer, 0, [notAbandonedPlayer])).toBeTrue();
-        });
+            gamePlayerServiceSpy.getPlayers.and.returnValue([notAbandonedPlayer]);
 
-        it('should check position.row condition separately', () => {
-            // Spy on the find function to examine the filter predicate
-            const findSpy = spyOn(Array.prototype, 'find').and.callThrough();
-
-            // Create a player array with only a player at wrong row
-            const wrongRowPlayer = {
-                ...mockPlayer,
-                id: 'wrong-row-id',
-                hasAbandoned: false,
-                position: { ...mockPosition, row: mockPosition.row + 1 },
-            };
-            gamePlayerServiceSpy.getPlayers.and.returnValue([wrongRowPlayer]);
-
-            // Call the method
-            const result = (component as any).tryShowPlayerInfo(mockPosition);
-
-            // Verify
-            expect(result).toBeFalse(); // Should not find a match
-            expect(findSpy).toHaveBeenCalled();
-
-            // Get the predicate function that was passed to find
-            const predicate = findSpy.calls.mostRecent().args[0];
-
-            // Verify the predicate returns false for wrong row - provide all required arguments
-            expect(predicate(wrongRowPlayer, 0, [wrongRowPlayer])).toBeFalse();
-
-            // Verify it would return true if row was correct - provide all required arguments
-            const correctRowPlayer = { ...wrongRowPlayer, position: { ...wrongRowPlayer.position, row: mockPosition.row } };
-            expect(predicate(correctRowPlayer, 0, [correctRowPlayer])).toBeTrue();
-        });
-
-        it('should check position.col condition separately', () => {
-            // Spy on the find function to examine the filter predicate
-            const findSpy = spyOn(Array.prototype, 'find').and.callThrough();
-
-            // Create a player array with only a player at wrong column
-            const wrongColPlayer = {
-                ...mockPlayer,
-                id: 'wrong-col-id',
-                hasAbandoned: false,
-                position: { ...mockPosition, col: mockPosition.col + 1 },
-            };
-            gamePlayerServiceSpy.getPlayers.and.returnValue([wrongColPlayer]);
-
-            // Call the method
-            const result = (component as any).tryShowPlayerInfo(mockPosition);
-
-            // Verify
-            expect(result).toBeFalse(); // Should not find a match
-            expect(findSpy).toHaveBeenCalled();
-
-            // Get the predicate function that was passed to find
-            const predicate = findSpy.calls.mostRecent().args[0];
-
-            // Verify the predicate returns false for wrong column - provide all required arguments
-            expect(predicate(wrongColPlayer, 0, [wrongColPlayer])).toBeFalse();
-
-            // Verify it would return true if column was correct - provide all required arguments
-            const correctColPlayer = { ...wrongColPlayer, position: { ...wrongColPlayer.position, col: mockPosition.col } };
-            expect(predicate(correctColPlayer, 0, [correctColPlayer])).toBeTrue();
+            // Call again and verify
+            const secondResult = (component as any).getPlayerInfo(mockPosition);
+            expect(secondResult).not.toBeNull();
         });
     });
 
@@ -634,14 +547,10 @@ fdescribe('TileInfoComponent', () => {
             expect((component as any).tooltipTimeoutId).toBe(originalId); // Should still be null
         });
     });
-    /* eslint-enable */
 
-    describe('tryShowTileInfo method', () => {
-        it('should return false when tile type is undefined', () => {
+    describe('getTileInfo method', () => {
+        it('should return null when tile type is undefined', () => {
             // Arrange
-            spyOn(window, 'setTimeout').and.returnValue(TEST_TIMEOUT_ID);
-            spyOn(window, 'clearTimeout');
-
             // Setup a tile with undefined type
             const tileWithUndefinedType: CanvasTile[][] = Array.from({ length: GRID_SIZE }, (_, r) =>
                 Array.from({ length: GRID_SIZE }, (__, c) => {
@@ -658,14 +567,11 @@ fdescribe('TileInfoComponent', () => {
                 dirtyRegions: new Set<Position>(),
             });
 
-            spyOn(component as any, 'showTooltip');
-
             // Act
-            const result = (component as any).tryShowTileInfo(mockPosition);
+            const result = (component as any).getTileInfo(mockPosition);
 
             // Assert
-            expect(result).toBeFalse();
-            expect((component as any).showTooltip).not.toHaveBeenCalled();
+            expect(result).toBeNull();
         });
     });
 
@@ -696,55 +602,74 @@ fdescribe('TileInfoComponent', () => {
     });
 
     describe('full showInfoForPosition flow', () => {
-        it('should try all methods in sequence when nothing is found', () => {
+        it('should create elements array from all available info sources', () => {
             // Arrange
-            spyOn(component as any, 'tryShowPlayerInfo').and.returnValue(false);
-            spyOn(component as any, 'tryShowItemInfo').and.returnValue(false);
-            spyOn(component as any, 'tryShowTileInfo').and.returnValue(false);
+            spyOn(component as any, 'getPlayerInfo').and.returnValue({
+                title: 'Player Title',
+                description: 'Player Description',
+            });
+
+            spyOn(component as any, 'getItemInfo').and.returnValue({
+                title: 'Item Title',
+                description: 'Item Description',
+            });
+
+            spyOn(component as any, 'getTileInfo').and.returnValue({
+                title: 'Tile Title',
+                description: 'Tile Description',
+            });
+
+            spyOn(component as any, 'showTooltip');
             spyOn(component as any, 'clearTooltipTimeout');
 
             // Act
             (component as any).showInfoForPosition(mockPosition);
 
-            // Assert - verify all methods were called in sequence
+            // Assert - verify all methods were called
             expect((component as any).clearTooltipTimeout).toHaveBeenCalled();
-            expect((component as any).tryShowPlayerInfo).toHaveBeenCalledWith(mockPosition);
-            expect((component as any).tryShowItemInfo).toHaveBeenCalledWith(mockPosition);
-            expect((component as any).tryShowTileInfo).toHaveBeenCalledWith(mockPosition);
+            expect((component as any).getPlayerInfo).toHaveBeenCalledWith(mockPosition);
+            expect((component as any).getItemInfo).toHaveBeenCalledWith(mockPosition);
+            expect((component as any).getTileInfo).toHaveBeenCalledWith(mockPosition);
+
+            // Should call showTooltip with all elements
+            expect((component as any).showTooltip).toHaveBeenCalledWith([
+                {
+                    title: 'Player Title',
+                    description: 'Player Description',
+                },
+                {
+                    title: 'Item Title',
+                    description: 'Item Description',
+                },
+                {
+                    title: 'Tile Title',
+                    description: 'Tile Description',
+                },
+            ]);
         });
 
-        it('should stop at player info when player is found', () => {
+        it('should not show tooltip when no elements are created', () => {
             // Arrange
-            spyOn(component as any, 'tryShowPlayerInfo').and.returnValue(true);
-            spyOn(component as any, 'tryShowItemInfo');
-            spyOn(component as any, 'tryShowTileInfo');
+            spyOn(component as any, 'getPlayerInfo').and.returnValue(null);
+            spyOn(component as any, 'getItemInfo').and.returnValue(null);
+            spyOn(component as any, 'getTileInfo').and.returnValue(null);
+
+            spyOn(component as any, 'showTooltip');
+            spyOn(component as any, 'hideTooltip');
             spyOn(component as any, 'clearTooltipTimeout');
 
             // Act
             (component as any).showInfoForPosition(mockPosition);
 
-            // Assert - verify early return after finding player
+            // Assert
             expect((component as any).clearTooltipTimeout).toHaveBeenCalled();
-            expect((component as any).tryShowPlayerInfo).toHaveBeenCalledWith(mockPosition);
-            expect((component as any).tryShowItemInfo).not.toHaveBeenCalled();
-            expect((component as any).tryShowTileInfo).not.toHaveBeenCalled();
-        });
+            expect((component as any).getPlayerInfo).toHaveBeenCalledWith(mockPosition);
+            expect((component as any).getItemInfo).toHaveBeenCalledWith(mockPosition);
+            expect((component as any).getTileInfo).toHaveBeenCalledWith(mockPosition);
 
-        it('should stop at item info when item is found but no player', () => {
-            // Arrange
-            spyOn(component as any, 'tryShowPlayerInfo').and.returnValue(false);
-            spyOn(component as any, 'tryShowItemInfo').and.returnValue(true);
-            spyOn(component as any, 'tryShowTileInfo');
-            spyOn(component as any, 'clearTooltipTimeout');
-
-            // Act
-            (component as any).showInfoForPosition(mockPosition);
-
-            // Assert - verify early return after finding item
-            expect((component as any).clearTooltipTimeout).toHaveBeenCalled();
-            expect((component as any).tryShowPlayerInfo).toHaveBeenCalledWith(mockPosition);
-            expect((component as any).tryShowItemInfo).toHaveBeenCalledWith(mockPosition);
-            expect((component as any).tryShowTileInfo).not.toHaveBeenCalled();
+            // Should call hideTooltip when no elements are available
+            expect((component as any).showTooltip).not.toHaveBeenCalled();
+            expect((component as any).hideTooltip).toHaveBeenCalled();
         });
     });
 });

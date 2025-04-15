@@ -4,6 +4,8 @@ import { Position } from '@app/interfaces/core/coordinate.interface';
 import { Player } from '@app/interfaces/player/player-state.interface';
 import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { GameInitializationSocketService } from '@app/services/game-initialization-socket/game-initialization-socket.service';
+import { GameJournalService } from '@app/services/game-journal/game-journal.service';
+import { JournalMessageHandlersService } from '@app/services/journal-message-handler/journal-message-handlers.service';
 import { PlayerMapper } from '@app/services/player-mapper/player.mapper';
 import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
@@ -46,6 +48,7 @@ fdescribe('GamePlayerService', () => {
     let socketClientMock: jasmine.SpyObj<SocketClientService>;
     let gameInitSocketMock: jasmine.SpyObj<GameInitializationSocketService>;
     let combatSocketMock: jasmine.SpyObj<CombatSocketService>;
+    let messageHandlersMock: jasmine.SpyObj<JournalMessageHandlersService>;
 
     let playerPositionUpdatedSubject: Subject<PlayerPositionEventDto>;
     let playerAbandonmentUpdatedSubject: Subject<PlayerAbandonmentEventDto>;
@@ -131,6 +134,9 @@ fdescribe('GamePlayerService', () => {
 
         combatSocketMock = jasmine.createSpyObj('CombatSocketService', ['onCombatCompleted', 'onCombatWinsUpdated']);
 
+        messageHandlersMock = jasmine.createSpyObj('JournalMessageHandlersService', ['getGameEndMessage']);
+        messageHandlersMock.getGameEndMessage.and.returnValue('Game ended');
+
         playerSocketMock.onPlayerPositionUpdated.and.returnValue(playerPositionUpdatedSubject.asObservable());
         playerSocketMock.onPlayerAbandonmentUpdated.and.returnValue(playerAbandonmentUpdatedSubject.asObservable());
         playerSocketMock.onPlayerAttributeUpdated.and.returnValue(playerAttributeUpdatedSubject.asObservable());
@@ -151,6 +157,8 @@ fdescribe('GamePlayerService', () => {
                 { provide: SocketClientService, useValue: socketClientMock },
                 { provide: GameInitializationSocketService, useValue: gameInitSocketMock },
                 { provide: CombatSocketService, useValue: combatSocketMock },
+                { provide: JournalMessageHandlersService, useValue: messageHandlersMock },
+                { provide: GameJournalService, useValue: {} },
             ],
         });
 
@@ -200,10 +208,14 @@ fdescribe('GamePlayerService', () => {
         });
 
         it('should set an empty set of dirty positions when there are no players', () => {
+            // Arrange
             service['players'].set([]);
+            service['dirtyPositions'].set(new Set([{ row: 5, col: 5 }])); // Set some initial dirty position
 
+            // Act
             service.markAllPlayerPositionsDirty();
 
+            // Assert
             expect(service.getDirtyPositions().size).toBe(0);
             expect(service.getDirtyPositions()).toEqual(new Set());
         });

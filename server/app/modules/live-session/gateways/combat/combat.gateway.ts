@@ -73,7 +73,7 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Attack,
             isSuccessful: true,
-            actionType: actionType || CombatActionType.Manual,
+            actionType: actionType ?? CombatActionType.Manual,
             attackerRoll,
             defenderRoll,
             attackerTotal,
@@ -98,7 +98,7 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Attack,
             isSuccessful: false,
-            actionType: actionType || CombatActionType.Manual,
+            actionType: actionType ?? CombatActionType.Manual,
             attackerRoll,
             defenderRoll,
             attackerTotal,
@@ -118,7 +118,7 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Evade,
             isSuccessful: true,
-            actionType: actionType || CombatActionType.Manual,
+            actionType: actionType ?? CombatActionType.Manual,
         };
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.ActionCompleted, turnCompletedEvent);
@@ -137,7 +137,7 @@ export class CombatGateway implements OnModuleInit, OnModuleDestroy {
             defenderId,
             actionTaken: CombatAction.Evade,
             isSuccessful: false,
-            actionType: actionType || CombatActionType.Manual,
+            actionType: actionType ?? CombatActionType.Manual,
         };
 
         this.server.to(combatRoomId).emit(CombatSocketEvent.ActionCompleted, turnCompletedEvent);

@@ -60,7 +60,7 @@ export class BoardStateService implements OnDestroy {
 
     getTileAt(position: Position): CanvasTile {
         const currentState = this.getStateOrDefault();
-        return !currentState.tiles[position.row]?.[position.col] ? { type: DEFAULT_TILE, position } : currentState.tiles[position.row][position.col];
+        return currentState.tiles[position.row]?.[position.col] ?? { type: DEFAULT_TILE, position };
     }
 
     async markAllPositionsDirty(): Promise<void> {
@@ -214,7 +214,7 @@ export class BoardStateService implements OnDestroy {
         return !configItems?.length
             ? []
             : configItems.map((item: CanvasItem) => ({
-                  id: item.id || uuidv4(),
+                  id: item.id ?? uuidv4(),
                   type: item.type,
                   position: { ...item.position },
               }));

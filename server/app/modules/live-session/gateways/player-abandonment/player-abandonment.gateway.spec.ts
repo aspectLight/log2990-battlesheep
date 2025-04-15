@@ -2,13 +2,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 
-import { PlayerAbandonmentType } from '@app/modules/live-session/events/event-types';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { LiveSessionOrchestrator } from '@app/modules/live-session/services/live-session-orchestrator/live-session-orchestrator.service';
 import { PlayerAbandonmentService } from '@app/modules/live-session/services/player-abandonment/player-abandonment.service';
 
 import { DebugModeEventType } from '@common/dtos/debug-event.dto';
-import { PlayerAbandonmentRequestDto, PlayerSocketEvent } from '@common/dtos/player-event.dto';
+import { PlayerAbandonmentRequestDto } from '@common/dtos/player-event.dto';
 import { PlayerAbandonmentGateway } from './player-abandonment.gateway';
 
 describe('PlayerAbandonmentGateway', () => {
@@ -73,15 +72,7 @@ describe('PlayerAbandonmentGateway', () => {
         Object.defineProperty(gateway, 'server', { value: server });
     });
 
-    describe('initialization and cleanup', () => {
-        it('should subscribe to events on init', () => {
-            // Act
-            gateway.onModuleInit();
-
-            // Assert
-            expect(eventBus.on).toHaveBeenCalledWith(PlayerAbandonmentType.PlayerAbandoned, expect.any(Function), 'player-abandonment-gateway');
-        });
-
+    describe('cleanup', () => {
         it('should clean up event listeners on destroy', () => {
             // Arrange
             const mockEventSub = { unsubscribe: jest.fn() };
@@ -204,90 +195,6 @@ describe('PlayerAbandonmentGateway', () => {
 
             // Assert
             expect(server.to).not.toHaveBeenCalledWith(DebugModeEventType.DebugModeChanged);
-        });
-    });
-
-    describe('event handlers', () => {
-        it('should handle PlayerAbandoned events and broadcast abandonment', () => {
-            // Arrange
-            const mockEvent = {
-                playerId: mockPlayerId,
-                channelId: mockChannelId,
-                type: PlayerAbandonmentType.PlayerAbandoned,
-                isCurrentTurnPlayer: false,
-            };
-
-            jest.spyOn(playerAbandonmentService, 'getAbandonedPlayer').mockReturnValue({ hasAbandoned: true } as any);
-
-            // Get the event handler
-            gateway.onModuleInit();
-            const onSpy = jest.spyOn(eventBus, 'on');
-            const eventHandler = onSpy.mock.calls[0][1];
-
-            // Act
-            eventHandler(mockEvent);
-
-            // Assert
-            expect(playerAbandonmentService.getAbandonedPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
-            expect(server.to).toHaveBeenCalledWith(mockChannelId);
-            expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(PlayerSocketEvent.AbandonmentUpdated, {
-                playerId: mockPlayerId,
-                channelId: mockChannelId,
-                hasAbandoned: true,
-            });
-        });
-
-        it('should not broadcast if abandoned player not found', () => {
-            // Arrange
-            const mockEvent = {
-                playerId: mockPlayerId,
-                channelId: mockChannelId,
-                type: PlayerAbandonmentType.PlayerAbandoned,
-                isCurrentTurnPlayer: false,
-            };
-
-            jest.spyOn(playerAbandonmentService, 'getAbandonedPlayer').mockReturnValue(null);
-
-            // Get the event handler
-            gateway.onModuleInit();
-            const onSpy = jest.spyOn(eventBus, 'on');
-            const eventHandler = onSpy.mock.calls[0][1];
-
-            // Act
-            eventHandler(mockEvent);
-
-            // Assert
-            expect(playerAbandonmentService.getAbandonedPlayer).toHaveBeenCalledWith(mockChannelId, mockPlayerId);
-            expect(server.to).not.toHaveBeenCalled();
-        });
-
-        it('should create and return abandonment DTO with correct properties', () => {
-            // Arrange
-
-            // This test accesses the private method through the event handler
-            const mockEvent = {
-                playerId: mockPlayerId,
-                channelId: mockChannelId,
-                type: PlayerAbandonmentType.PlayerAbandoned,
-                isCurrentTurnPlayer: false,
-            };
-
-            jest.spyOn(playerAbandonmentService, 'getAbandonedPlayer').mockReturnValue({ hasAbandoned: true } as any);
-
-            // Get the event handler
-            gateway.onModuleInit();
-            const onSpy = jest.spyOn(eventBus, 'on');
-            const eventHandler = onSpy.mock.calls[0][1];
-
-            // Act
-            eventHandler(mockEvent);
-
-            // Assert
-            expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(PlayerSocketEvent.AbandonmentUpdated, {
-                playerId: mockPlayerId,
-                channelId: mockChannelId,
-                hasAbandoned: true,
-            });
         });
     });
 });

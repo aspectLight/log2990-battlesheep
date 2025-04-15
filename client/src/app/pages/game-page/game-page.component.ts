@@ -16,7 +16,7 @@ import { NextPlayerNotificationComponent } from '@app/components/next-player-not
 import { NotificationDialogComponent } from '@app/components/notification-dialog/notification-dialog.component';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
-import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
+import { NOTIFICATION_TIMING, WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationContextType } from '@app/enums/notification.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
@@ -102,7 +102,6 @@ export class GamePageComponent implements OnInit, OnDestroy {
     private redirectToHomeOnRefresh(): void {
         this.gameCleanupService.cleanupGameState();
         this.chatService.clearMessages();
-        this.gameJournalService.clear();
         this.notificationNavigationService.showWarningAndNavigate(GAME_DISCONNECTED_MESSAGES.title, GAME_DISCONNECTED_MESSAGES.message, ROUTES.home);
     }
 
@@ -133,18 +132,21 @@ export class GamePageComponent implements OnInit, OnDestroy {
         const messages = isWinner ? GAME_MESSAGES.winner : GAME_MESSAGES.gameEnd;
         const message = messages[reason] ?? (isWinner ? GAME_MESSAGES.winner.default : GAME_MESSAGES.gameEnd.default);
 
-        this.notificationService.showNotification({
-            ...WARNING_NOTIFICATION_CONFIG,
-            title,
-            message,
-            contextType: isWinner ? NotificationContextType.Victory : NotificationContextType.Defeat,
-        });
+        const navigationDelay = reason === GameEndReason.CombatDomination ? GAME_END_NAVIGATION_DELAY * 2 : GAME_END_NAVIGATION_DELAY;
 
-        this.gameCleanupService.cleanupGameState();
-        this.gameJournalService.clear();
+        setTimeout(() => {
+            this.notificationService.showNotification({
+                ...WARNING_NOTIFICATION_CONFIG,
+                title,
+                message,
+                contextType: isWinner ? NotificationContextType.Victory : NotificationContextType.Defeat,
+            });
+
+            this.gameCleanupService.cleanupGameState();
+        }, NOTIFICATION_TIMING.notificationRenderDelay);
 
         setTimeout(() => {
             this.router.navigate([ROUTES.home]);
-        }, GAME_END_NAVIGATION_DELAY);
+        }, navigationDelay);
     }
 }

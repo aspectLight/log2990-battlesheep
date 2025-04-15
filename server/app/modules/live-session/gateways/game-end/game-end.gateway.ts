@@ -58,7 +58,6 @@ export class GameEndGateway implements OnModuleInit, OnModuleDestroy {
         );
 
         this.eventSubscriptions.add(this.eventBus.on(GameStateEventType.GameEnded, this.handleGameEndedEvent.bind(this), this.subscriberId));
-
         this.eventSubscriptions.add(this.eventBus.on(CombatEventType.CombatWinsUpdated, this.handleCombatWinsUpdated.bind(this), this.subscriberId));
     }
 

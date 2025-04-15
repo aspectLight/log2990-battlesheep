@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { UNKNOWN_PLAYER_NAME } from '@app/constants/chat.constants';
 import {
     COMBAT_ACTION_HANDLERS,
     DEBUG_MODE_HANDLERS,
@@ -20,6 +21,8 @@ import {
     PlayerRole,
     TurnStatus,
 } from '@app/enums/journal.enum';
+import { BaseParticipant } from '@app/interfaces/player/participant.interface';
+import { BasePlayerState } from '@app/interfaces/player/player-state.interface';
 import { CombatDataMapperService } from '@app/services/combat-data-mapper/combat-data-mapper.service';
 import { GetPlayerNameFn } from '@app/types/journal.type';
 import { BoardUpdatedEventDto } from '@common/dtos/board-event.dto';
@@ -121,13 +124,42 @@ export class JournalMessageHandlersService {
         return messageHandlers[data.endReason]();
     }
 
+    getGameEndMessage(
+        myPlayerId: string,
+        winnerId: string,
+        allPlayers: (BasePlayerState & BaseParticipant)[],
+        getPlayerName: GetPlayerNameFn,
+    ): string {
+        const isCurrentPlayerWinner = winnerId === myPlayerId;
+
+        const activePlayers = allPlayers.filter((player) => !player.hasAbandoned && player.id !== winnerId);
+
+        const defeatedPlayersNames = activePlayers.map((player) => getPlayerName(player.id)).filter((name) => name !== UNKNOWN_PLAYER_NAME);
+
+        const defeatedPlayersText = this.formatPlayerList(defeatedPlayersNames);
+
+        if (isCurrentPlayerWinner) {
+            return defeatedPlayersNames.length > 0 ? JOURNAL_MESSAGES.gameEnd.youWonAgainst(defeatedPlayersText) : JOURNAL_MESSAGES.gameEnd.youWon;
+        } else {
+            const winnerName = getPlayerName(winnerId);
+
+            if (activePlayers.some((player) => player.id === myPlayerId)) {
+                return JOURNAL_MESSAGES.gameEnd.youLostTo(winnerName);
+            } else {
+                return defeatedPlayersNames.length > 0
+                    ? JOURNAL_MESSAGES.gameEnd.playerWonAgainst(winnerName, defeatedPlayersText)
+                    : JOURNAL_MESSAGES.gameEnd.playerWon(winnerName);
+            }
+        }
+    }
+
     private getCombatEvasionMessage(myPlayerId: string, data: CombatCompletedEventDto, getPlayerName: GetPlayerNameFn): string {
-        if (!this.isValidPlayerId(data.attackerId) || !this.isValidPlayerId(data.defenderId)) {
+        if (!this.isValidPlayerId(data.winnerId) || !this.isValidPlayerId(data.loserId)) {
             return JOURNAL_MESSAGES.combatEnd.generic;
         }
 
-        const evaderId = data.defenderId;
-        const otherPlayerId = data.attackerId;
+        const evaderId = data.loserId;
+        const otherPlayerId = data.winnerId;
 
         let role: CombatEvasionRole;
         if (myPlayerId === evaderId) {
@@ -145,7 +177,7 @@ export class JournalMessageHandlersService {
         } else if (role === CombatEvasionRole.Attacker) {
             return handlers[role](evaderId);
         } else {
-            return handlers[role](data.attackerId, data.defenderId, evaderId);
+            return handlers[role](otherPlayerId, evaderId, evaderId);
         }
     }
 
@@ -169,6 +201,13 @@ export class JournalMessageHandlersService {
         } else if (role === CombatAbandonmentRole.Abandoner) {
             return handlers[role](data.winnerId);
         } else {
+            if (!this.isValidPlayerId(data.attackerId) || !this.isValidPlayerId(data.defenderId)) {
+                return JOURNAL_MESSAGES.combatEnd.playerAbandoned(
+                    getPlayerName(data.winnerId),
+                    getPlayerName(data.loserId),
+                    getPlayerName(data.loserId),
+                );
+            }
             return handlers[role](data.attackerId, data.defenderId, data.loserId);
         }
     }
@@ -193,8 +232,18 @@ export class JournalMessageHandlersService {
         } else if (role === CombatVictoryRole.Loser) {
             return handlers[role](data.winnerId);
         } else {
-            return handlers[role](data.attackerId, data.defenderId, data.winnerId);
+            const player1 = this.isValidPlayerId(data.attackerId) ? data.attackerId : data.winnerId;
+            const player2 = this.isValidPlayerId(data.defenderId) ? data.defenderId : data.loserId ?? data.winnerId;
+            return handlers[role](player1, player2, data.winnerId);
         }
+    }
+
+    private formatPlayerList(playerNames: string[]): string {
+        if (playerNames.length === 0) return '';
+        if (playerNames.length === 1) return playerNames[0];
+
+        const lastPlayer = playerNames.pop();
+        return `${playerNames.join(', ')} et ${lastPlayer}`;
     }
 
     private isValidPlayerId(playerId: string | undefined): playerId is string {

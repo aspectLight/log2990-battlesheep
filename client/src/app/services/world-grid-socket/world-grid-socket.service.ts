@@ -15,13 +15,11 @@ export class WorldGridSocketService implements OnDestroy {
     constructor(private readonly socketClient: SocketClientService) {}
 
     onBoardUpdated(): Observable<BoardUpdatedEventDto> {
-        if (!this.boardUpdated$) {
-            this.boardUpdated$ = new Observable<BoardUpdatedEventDto>((observer) => {
-                this.socketClient.on(WorldGridEvent.GridUpdated, (data: BoardUpdatedEventDto) => {
-                    observer.next(data);
-                });
-            }).pipe(share(), takeUntil(this.destroy$));
-        }
+        this.boardUpdated$ ??= new Observable<BoardUpdatedEventDto>((observer) => {
+            this.socketClient.on(WorldGridEvent.GridUpdated, (data: BoardUpdatedEventDto) => {
+                observer.next(data);
+            });
+        }).pipe(share(), takeUntil(this.destroy$));
         return this.boardUpdated$;
     }
 

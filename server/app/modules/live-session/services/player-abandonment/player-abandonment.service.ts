@@ -90,8 +90,8 @@ export class PlayerAbandonmentService {
             operationType: BoardChangeOperation.Removed,
             targetElement: {
                 position: {
-                    row: player.position.row,
-                    col: player.position.col,
+                    row: player.spawnPoint.row,
+                    col: player.spawnPoint.col,
                 },
                 itemType: ItemType.SpawnPoint,
             },
