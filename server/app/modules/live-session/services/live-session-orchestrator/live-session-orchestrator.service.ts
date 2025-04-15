@@ -1,3 +1,4 @@
+import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { LiveSession, SessionRegistry } from '@app/modules/live-session/models/session.model';
 import { tryCatchSync } from '@app/modules/live-session/utils/async-utils';
 import { Injectable } from '@nestjs/common';
@@ -40,6 +41,16 @@ export class LiveSessionOrchestrator {
     isPlayerInSession(roomId: string, playerId: string): boolean {
         const session = this.getSession(roomId);
         return !session ? false : session.participants.some((p) => p.id === playerId);
+    }
+
+    findSessionAndPlayer(channelId: string, playerId: string): [LiveSession | null, SessionParticipant | undefined] {
+        const session = this.getSession(channelId);
+        if (!session) {
+            return [null, undefined];
+        }
+
+        const player = session.participants.find((p) => p.id === playerId);
+        return [session, player];
     }
 
     private executeAddSession(session: LiveSession): boolean {

@@ -101,27 +101,68 @@ describe('PathAnalyzerService', () => {
     });
 
     describe('getTileCost', () => {
-        it('should return correct cost for each tile type', () => {
+        it('should return -1 for wall tiles without booster', () => {
             // Arrange
-            const grassTile: TerrainTile = { type: TileType.Grass, position: { row: 0, col: 0 } };
-            const iceTile: TerrainTile = { type: TileType.Ice, position: { row: 0, col: 0 } };
-            const waterTile: TerrainTile = { type: TileType.Water, position: { row: 0, col: 0 } };
-            const doorTile: TerrainTile = { type: TileType.Door, position: { row: 0, col: 0 } };
-            const wallTile: TerrainTile = { type: TileType.Wall, position: { row: 0, col: 0 } };
+            const wallTile = { type: TileType.Wall, position: { row: 1, col: 1 } };
+            const player = {
+                id: 'player1',
+                position: { row: 1, col: 1 },
+                hasAbandoned: false,
+                inventory: [],
+            } as SessionParticipant;
 
             // Act
-            const grassCost = service.getTileCost(grassTile);
-            const iceCost = service.getTileCost(iceTile);
-            const waterCost = service.getTileCost(waterTile);
-            const doorCost = service.getTileCost(doorTile);
-            const wallCost = service.getTileCost(wallTile);
+            const result = service.getTileCost(wallTile, player);
 
             // Assert
-            expect(grassCost).toBe(1);
-            expect(iceCost).toBe(0);
-            expect(waterCost).toBe(2);
-            expect(doorCost).toBe(1);
-            expect(wallCost).toBe(-1);
+            expect(result).toBe(-1);
+        });
+
+        it('should return 1 for wall tiles with booster', () => {
+            // Arrange
+            const wallTile = { type: TileType.Wall, position: { row: 1, col: 1 } };
+            const player = {
+                id: 'player1',
+                position: { row: 1, col: 1 },
+                hasAbandoned: false,
+                inventory: [ItemType.Booster],
+            } as SessionParticipant;
+
+            // Act
+            const result = service.getTileCost(wallTile, player);
+
+            // Assert
+            expect(result).toBe(1);
+        });
+
+        it('should return correct costs for non-wall tiles regardless of booster', () => {
+            // Arrange
+            const grassTile = { type: TileType.Grass, position: { row: 1, col: 1 } };
+            const iceTile = { type: TileType.Ice, position: { row: 2, col: 2 } };
+            const waterTile = { type: TileType.Water, position: { row: 3, col: 3 } };
+
+            const playerWithBooster = {
+                id: 'player1',
+                position: { row: 1, col: 1 },
+                hasAbandoned: false,
+                inventory: [ItemType.Booster],
+            } as SessionParticipant;
+            const playerWithoutBooster = {
+                id: 'player2',
+                position: { row: 1, col: 1 },
+                hasAbandoned: false,
+                inventory: [],
+            } as SessionParticipant;
+
+            // Act & Assert
+            expect(service.getTileCost(grassTile, playerWithBooster)).toBe(1);
+            expect(service.getTileCost(grassTile, playerWithoutBooster)).toBe(1);
+
+            expect(service.getTileCost(iceTile, playerWithBooster)).toBe(0);
+            expect(service.getTileCost(iceTile, playerWithoutBooster)).toBe(0);
+
+            expect(service.getTileCost(waterTile, playerWithBooster)).toBe(2);
+            expect(service.getTileCost(waterTile, playerWithoutBooster)).toBe(2);
         });
     });
 
@@ -620,26 +661,60 @@ describe('PathAnalyzerService', () => {
 
     describe('Private methods', () => {
         describe('isTraversableTile', () => {
-            it('should return true for traversable tiles', () => {
+            it('should return false for wall tiles without booster', () => {
                 // Arrange
-                const position: GridCoordinate = { row: 1, col: 1 }; // Grass tile
+                const terrain: TerrainTile[][] = [
+                    [
+                        { type: TileType.Grass, position: { row: 0, col: 0 } },
+                        { type: TileType.Grass, position: { row: 0, col: 1 } },
+                    ],
+                    [
+                        { type: TileType.Wall, position: { row: 1, col: 0 } },
+                        { type: TileType.Grass, position: { row: 1, col: 1 } },
+                    ],
+                ];
+                const wallPosition: GridCoordinate = { row: 1, col: 0 };
+                const player = {
+                    id: 'player1',
+                    position: { row: 1, col: 1 },
+                    hasAbandoned: false,
+                    inventory: [],
+                } as SessionParticipant;
 
                 // Act
-                const result = (service as any).isTraversableTile(position, mockTerrain);
-
-                // Assert
-                expect(result).toBe(true);
-            });
-
-            it('should return false for non-traversable tiles', () => {
-                // Arrange
-                const position: GridCoordinate = { row: 0, col: 2 }; // Wall tile
-
-                // Act
-                const result = (service as any).isTraversableTile(position, mockTerrain);
+                // @ts-ignore: Access private method for testing
+                const result = service['isTraversableTile'](wallPosition, terrain, player);
 
                 // Assert
                 expect(result).toBe(false);
+            });
+
+            it('should return true for wall tiles with booster', () => {
+                // Arrange
+                const terrain: TerrainTile[][] = [
+                    [
+                        { type: TileType.Grass, position: { row: 0, col: 0 } },
+                        { type: TileType.Grass, position: { row: 0, col: 1 } },
+                    ],
+                    [
+                        { type: TileType.Wall, position: { row: 1, col: 0 } },
+                        { type: TileType.Grass, position: { row: 1, col: 1 } },
+                    ],
+                ];
+                const wallPosition: GridCoordinate = { row: 1, col: 0 };
+                const player = {
+                    id: 'player1',
+                    position: { row: 1, col: 1 },
+                    hasAbandoned: false,
+                    inventory: [ItemType.Booster],
+                } as SessionParticipant;
+
+                // Act
+                // @ts-ignore: Access private method for testing
+                const result = service['isTraversableTile'](wallPosition, terrain, player);
+
+                // Assert
+                expect(result).toBe(true);
             });
         });
 

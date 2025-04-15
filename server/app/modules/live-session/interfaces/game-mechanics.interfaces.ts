@@ -2,7 +2,9 @@ import { GridCoordinate } from '@app/modules/live-session/models/coordinates.mod
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
+import { Attribute } from '@common/enums/attribute.enum';
 import { ItemType } from '@common/enums/item.enum';
+import { TileType } from '@common/enums/tile.enum';
 import { ParticipantData, WorldMapContext } from './game-structure.interfaces';
 import {
     CoordinatePair,
@@ -61,11 +63,13 @@ export interface BfsData extends PositionTracker {
 export interface MovementCalculationParams extends WorldMapData {
     startPosition: GridCoordinate;
     movementOptions: MovementOptions;
+    player?: SessionParticipant;
 }
 
 export interface PathFindParams extends WorldMapData, PlayerAvoidance {
     start: GridCoordinate;
     end: GridCoordinate;
+    player?: SessionParticipant;
 }
 
 export interface MovementPositionValidationParams extends WorldMapData {
@@ -127,3 +131,20 @@ export interface NeighborCostUpdateParams {
     costToReach: Map<string, number>;
     previousPosition: Map<string, GridCoordinate>;
 }
+
+export interface AttributeEffect {
+    attribute: Attribute;
+    value: number;
+}
+
+export interface TerrainEffect {
+    itemType: ItemType;
+    tileType: TileType;
+    attribute: Attribute;
+    value: number;
+    playerEffectSet: Set<string>;
+    effectKey: string;
+}
+
+export type ItemEffectsMap = Partial<Record<ItemType, AttributeEffect[]>>;
+export type TerrainEffectsMap = Partial<Record<ItemType, TerrainEffect>>;

@@ -5,19 +5,21 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class GridPositionService {
-    private readonly logger = new Logger(GridPositionService.name);
-
     isPositionOccupied(position: GridCoordinate, players: SessionParticipant[]): boolean {
         return players.some((player) => player.position.row === position.row && player.position.col === position.col);
     }
 
-    isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+    isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): boolean {
         const tile = this.getTileAt(position, terrain);
         if (!tile) return true;
+
+        if (tile.type === TileType.Wall && player?.inventory.includes(ItemType.Booster)) {
+            return false;
+        }
 
         const isBlocked = tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed);
 
@@ -29,26 +31,8 @@ export class GridPositionService {
     }
 
     getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
-        this.logger.debug(`[GridPositionService] getTileCost - tile: ${tile.type} - player: ${player?.inventory}`);
-        if (player?.inventory && tile.type === TileType.Water) {
-            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
-            if (hasTrap) {
-                return 0;
-            }
-        }
-
-        // if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
-        //     const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
-        //     if (hasGate) {
-        //         return 1;
-        //     }
-        // }
-
-        if (tile.type === TileType.Wall) {
-            return 0;
-        }
-
-        return TILE_COSTS[tile.type];
+        const playerHasBooster = player?.inventory.includes(ItemType.Booster);
+        return tile.type === TileType.Wall && playerHasBooster ? 1 : TILE_COSTS[tile.type];
     }
 
     getTileAt(position: GridCoordinate, terrain: TerrainTile[][]): TerrainTile | null {

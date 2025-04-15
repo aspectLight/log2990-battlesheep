@@ -2,6 +2,7 @@ import { WorldMapContext } from '@app/modules/live-session/interfaces/game-struc
 import {
     BfsData,
     CandidatePositionParams,
+    ExploreAdjacentPositionsParams,
     MovementCalculationParams,
     MovementPositionValidationParams,
     PathFindParams,
@@ -13,16 +14,6 @@ import { TerrainTile } from '@app/modules/live-session/models/world-map.model';
 import { GridPositionService } from '@app/modules/live-session/services/grid-position/grid-position.service';
 import { PathFindingAlgorithmService } from '@app/modules/live-session/services/path-finding-algorithm/path-finding-algorithm.service';
 import { Injectable } from '@nestjs/common';
-
-interface ExplorationParams {
-    mapContext: WorldMapContext;
-    position: GridCoordinate;
-    currentCost: number;
-    maxPoints: number;
-    bfs: BfsData;
-    activePlayer?: SessionParticipant;
-}
-
 @Injectable()
 export class MovementCalculatorService {
     constructor(
@@ -31,7 +22,7 @@ export class MovementCalculatorService {
     ) {}
 
     calculatePossibleMoves(params: MovementCalculationParams): GridCoordinate[] {
-        const { mapContext, startPosition, movementOptions, activePlayer } = params;
+        const { mapContext, startPosition, movementOptions, player } = params;
         const { maxPoints } = movementOptions;
 
         if (maxPoints <= 0) {
@@ -42,20 +33,22 @@ export class MovementCalculatorService {
             mapContext,
             start: startPosition,
             maxPoints,
+            player,
         };
-        const candidatePositions = this.findCandidatePositions(candidateParams, activePlayer);
+        const candidatePositions = this.findCandidatePositions(candidateParams);
 
         const validationParams: MovementPositionValidationParams = {
             mapContext,
             candidates: candidatePositions,
             start: startPosition,
             options: movementOptions,
+            player,
         };
-        return this.validatePositions(validationParams, activePlayer);
+        return this.validatePositions(validationParams);
     }
 
     findPath(params: PathFindParams): PathCost {
-        const { mapContext, start, end, avoidPlayers, activePlayer } = params;
+        const { mapContext, start, end, avoidPlayers, player } = params;
         const { terrain, objects } = mapContext;
 
         const path = this.pathFinder.findShortestPath({
@@ -64,6 +57,7 @@ export class MovementCalculatorService {
             start,
             destination: end,
             otherPlayers: avoidPlayers,
+            player,
         });
 
         if (path.path.length === 0) {
@@ -73,14 +67,14 @@ export class MovementCalculatorService {
         let cost = 0;
         for (let i = 1; i < path.path.length; i++) {
             const tile = this.gridPosition.getTileAt(path.path[i], terrain);
-            cost += this.gridPosition.getTileCost(tile, activePlayer);
+            cost += this.gridPosition.getTileCost(tile, player);
         }
 
         return { path: path.path, cost };
     }
 
-    private validatePositions(params: MovementPositionValidationParams, activePlayer?: SessionParticipant): GridCoordinate[] {
-        const { mapContext, candidates, start, options } = params;
+    private validatePositions(params: MovementPositionValidationParams): GridCoordinate[] {
+        const { mapContext, candidates, start, options, player } = params;
         const { maxPoints, avoidPlayers } = options;
         const valid: GridCoordinate[] = [];
 
@@ -98,7 +92,7 @@ export class MovementCalculatorService {
                 start,
                 end: position,
                 avoidPlayers,
-                activePlayer,
+                player,
             };
             const pathCost = this.findPath(pathParams);
 
@@ -110,10 +104,10 @@ export class MovementCalculatorService {
         return valid;
     }
 
-    private findCandidatePositions(params: CandidatePositionParams, activePlayer?: SessionParticipant): GridCoordinate[] {
-        const { mapContext, start, maxPoints } = params;
+    private findCandidatePositions(params: CandidatePositionParams): GridCoordinate[] {
+        const { mapContext, start, maxPoints, player } = params;
         const bfs = this.initializeBfs(start);
-        return this.performBfs(mapContext, bfs, maxPoints, activePlayer);
+        return this.performBfs(mapContext, bfs, maxPoints, player);
     }
 
     private initializeBfs(start: GridCoordinate): BfsData {
@@ -132,25 +126,27 @@ export class MovementCalculatorService {
         return bfsData;
     }
 
-    private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number, activePlayer?: SessionParticipant): GridCoordinate[] {
+    private performBfs(mapContext: WorldMapContext, bfs: BfsData, maxPoints: number, player?: SessionParticipant): GridCoordinate[] {
         while (bfs.queue.length > 0) {
             const [position, cost] = bfs.queue.shift();
-            const params: ExplorationParams = {
+
+            const params: ExploreAdjacentPositionsParams = {
                 mapContext,
                 position,
                 currentCost: cost,
                 maxPoints,
                 bfs,
-                activePlayer,
+                player,
             };
+
             this.exploreAdjacentPositions(params);
         }
 
         return bfs.reachablePositions;
     }
 
-    private exploreAdjacentPositions(params: ExplorationParams): void {
-        const { mapContext, position, currentCost, maxPoints, bfs, activePlayer } = params;
+    private exploreAdjacentPositions(params: ExploreAdjacentPositionsParams): void {
+        const { mapContext, position, currentCost, maxPoints, bfs, player } = params;
         const { terrain } = mapContext;
         const directions = this.gridPosition.getDirections();
 
@@ -160,11 +156,11 @@ export class MovementCalculatorService {
                 col: position.col + direction.col,
             };
 
-            if (this.isPositionInvalid(nextPos, terrain, activePlayer)) {
+            if (this.isPositionInvalid(nextPos, terrain, player)) {
                 continue;
             }
 
-            const tileCost = this.getTileCostForPosition(nextPos, terrain, activePlayer);
+            const tileCost = this.getTileCostForPosition(nextPos, terrain, player);
             if (tileCost < 0) {
                 continue;
             }
@@ -178,24 +174,13 @@ export class MovementCalculatorService {
         }
     }
 
-    private isPositionInvalid(position: GridCoordinate, terrain: TerrainTile[][], activePlayer?: SessionParticipant): boolean {
-        return this.gridPosition.isOutOfBounds(position, terrain) || this.gridPosition.isPositionBlocked(position, terrain);
+    private isPositionInvalid(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): boolean {
+        return this.gridPosition.isOutOfBounds(position, terrain) || this.gridPosition.isPositionBlocked(position, terrain, player);
     }
 
-    private isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][], activePlayer?: SessionParticipant): boolean {
-        if (this.gridPosition.isOutOfBounds(position, terrain)) {
-            return true;
-        }
-
+    private getTileCostForPosition(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): number {
         const tile = terrain[position.row][position.col];
-        const tileCost = this.gridPosition.getTileCost(tile, activePlayer);
-
-        return tileCost < 0;
-    }
-
-    private getTileCostForPosition(position: GridCoordinate, terrain: TerrainTile[][], activePlayer?: SessionParticipant): number {
-        const tile = terrain[position.row][position.col];
-        return this.gridPosition.getTileCost(tile, activePlayer);
+        return this.gridPosition.getTileCost(tile, player);
     }
 
     private processBfsPosition(position: GridCoordinate, cost: number, maxPoints: number, bfs: BfsData): void {

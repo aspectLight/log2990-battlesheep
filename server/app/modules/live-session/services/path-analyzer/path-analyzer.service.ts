@@ -14,27 +14,14 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class PathAnalyzerService {
-    calculateMovementCost(position: GridCoordinate, terrain: TerrainTile[][]): number {
+    calculateMovementCost(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): number {
         const tile = terrain[position.row][position.col];
-        return this.getTileCost(tile);
+        return this.getTileCost(tile, player);
     }
 
     getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
-        if (player?.inventory && tile.type === TileType.Water) {
-            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
-            if (hasTrap) {
-                return 0;
-            }
-        }
-
-        if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
-            const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
-            if (hasGate) {
-                return 1;
-            }
-        }
-
-        return TILE_COSTS[tile.type];
+        const playerHasBooster = player?.inventory.includes(ItemType.Booster);
+        return tile.type === TileType.Wall && playerHasBooster ? 1 : TILE_COSTS[tile.type];
     }
 
     isPositionOccupiedByPlayer(position: GridCoordinate, players: SessionParticipant[]): boolean {
@@ -62,13 +49,13 @@ export class PathAnalyzerService {
     }
 
     isValidPositionForPath(params: PositionValidationParams): boolean {
-        const { position, terrainContext, otherPlayers } = params;
+        const { position, terrainContext, otherPlayers, player } = params;
 
         if (this.isOutOfBounds(position, terrainContext.terrain)) {
             return false;
         }
 
-        if (!this.isTraversableTile(position, terrainContext.terrain)) {
+        if (!this.isTraversableTile(position, terrainContext.terrain, player)) {
             return false;
         }
 
@@ -84,12 +71,13 @@ export class PathAnalyzerService {
     }
 
     isValidTeleportDestination(params: TeleportValidationParams): boolean {
-        const { destination, terrainContext, otherPlayers } = params;
+        const { destination, terrainContext, otherPlayers, player } = params;
 
         const positionParams: PositionValidationParams = {
             position: destination,
             terrainContext,
             otherPlayers,
+            player,
         };
 
         if (!this.isValidPositionForPath(positionParams)) {
@@ -112,9 +100,9 @@ export class PathAnalyzerService {
         return path.length > 0 && pathCost <= availablePoints;
     }
 
-    private isTraversableTile(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+    private isTraversableTile(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): boolean {
         const tile = terrain[position.row][position.col];
-        const tileCost = this.getTileCost(tile);
+        const tileCost = this.getTileCost(tile, player);
         return tileCost !== -1;
     }
 

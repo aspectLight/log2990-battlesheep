@@ -114,17 +114,17 @@ export class PlayerMovementFacadeService {
     }
 
     private calculateStepCosts(channelId: string, path: GridCoordinate[], playerId: string): number[] {
+        if (!path || path.length < 2) {
+            return [];
+        }
+
         const session = this.sessionOrchestrator.getSession(channelId);
         if (!session) {
             return [];
         }
 
-        const player = session.participants.find((p) => p.id === playerId);
-        if (!player) {
-            return [];
-        }
-
         const stepCosts: number[] = [];
+        const player = session.participants.find((p) => p.id === playerId);
 
         for (let i = 1; i < path.length; i++) {
             const position = path[i];
