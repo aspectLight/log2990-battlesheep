@@ -1,11 +1,11 @@
-import { DatePipe, NgIf } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { GAME_MODE_META, GAME_SIZE_META } from '@app/constants/game-ui.constants';
 import { GameDisplay } from '@app/interfaces/game/game-state.interface';
 
 @Component({
     selector: 'app-game-card',
-    imports: [DatePipe, NgIf],
+    imports: [DatePipe],
     templateUrl: './game-card.component.html',
     styleUrl: './game-card.component.scss',
 })

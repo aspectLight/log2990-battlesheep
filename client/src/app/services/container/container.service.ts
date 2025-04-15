@@ -6,13 +6,8 @@ import { ItemType } from '@common/enums/item.enum';
     providedIn: 'root',
 })
 export class ContainerService {
-    readonly items: Signal<ContainerItem[]>;
-    private readonly itemsSignal: WritableSignal<ContainerItem[]>;
-
-    constructor() {
-        this.itemsSignal = signal<ContainerItem[]>([]);
-        this.items = computed(() => this.itemsSignal());
-    }
+    readonly items: Signal<ContainerItem[]> = computed(() => this.itemsSignal());
+    private readonly itemsSignal: WritableSignal<ContainerItem[]> = signal<ContainerItem[]>([]);
 
     initialize(boardContainerConfig: ContainerConfig): void {
         this.itemsSignal.set(boardContainerConfig.items);

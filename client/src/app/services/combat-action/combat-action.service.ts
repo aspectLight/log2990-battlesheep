@@ -16,11 +16,10 @@ import {
 })
 export class CombatActionService {
     private readonly destroyRef = inject(DestroyRef);
+    private readonly combatSocket = inject(CombatSocketService);
+    private readonly combatState = inject(CombatStateService);
 
-    constructor(
-        private readonly combatSocket: CombatSocketService,
-        private readonly combatState: CombatStateService,
-    ) {
+    constructor() {
         this.setupSocketListeners();
         this.setupPlayerIdSubscription();
     }

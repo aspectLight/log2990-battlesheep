@@ -14,7 +14,7 @@ import { Subject, takeUntil } from 'rxjs';
     providedIn: 'root',
 })
 export class PlayerInventoryService implements OnDestroy {
-    readonly items: WritableSignal<InventoryItem[]>;
+    readonly items: WritableSignal<InventoryItem[]> = signal<InventoryItem[]>([]);
     readonly isChoiceModalVisible = signal<boolean>(false);
     readonly newItem = signal<ItemType | null>(null);
     readonly itemPosition = signal<GridCoordinateDto | null>(null);
@@ -29,7 +29,6 @@ export class PlayerInventoryService implements OnDestroy {
     private readonly gameStateSocketService = inject(GameStateSocketService);
 
     constructor() {
-        this.items = signal<InventoryItem[]>([]);
         this.setupSocketListeners();
         this.setupSocketConnection();
         this.setupTurnChangeListener();

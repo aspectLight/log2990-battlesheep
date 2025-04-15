@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy } from '@angular/core';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import {
     AdminLeftNotificationDto,
@@ -33,8 +33,7 @@ import { Observable, Subject, takeUntil } from 'rxjs';
 })
 export class WaitingRoomSocketService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
-
-    constructor(private readonly socketClient: SocketClientService) {}
+    private readonly socketClient = inject(SocketClientService);
 
     createRoom(request: CreateRoomRequestDto): Observable<RoomCreatedResponseDto> {
         return this.socketClient.sendObservable(WaitingRoomEvent.CreateRoom, request, this.destroy$);

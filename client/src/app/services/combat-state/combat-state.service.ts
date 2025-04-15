@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { ACTION_RESULT_DISPLAY_DURATION } from '@app/constants/combat.constants';
 import { ActionResult } from '@app/interfaces/combat/action.interface';
 import { CombatParticipant, CombatState } from '@app/interfaces/combat/combat-state.interface';
@@ -76,8 +76,7 @@ export class CombatStateService {
     private actionResultTimerId: number | null = null;
     private readonly lastActionResult = signal<ActionResult | null>(null);
     private readonly combatEndReason = signal<CombatEndReasonType | null>(null);
-
-    constructor(private readonly gamePlayerService: GamePlayerService) {}
+    private readonly gamePlayerService = inject(GamePlayerService);
 
     updateCombatState(state: CombatState): void {
         this.combatState.set(state);

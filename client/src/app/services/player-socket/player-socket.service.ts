@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -30,8 +30,7 @@ import { ItemType } from '@common/enums/item.enum';
 })
 export class PlayerSocketService implements OnDestroy {
     private readonly destroy$ = new Subject<void>();
-
-    constructor(private readonly socketClient: SocketClientService) {}
+    private readonly socketClient = inject(SocketClientService);
 
     abandonGame(channelId: string, playerId: string): Observable<PlayerAbandonmentResponseDto> {
         const payload: PlayerAbandonmentRequestDto = {

@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { CHAT_ROOM_MESSAGES, MESSAGE_ID_CONFIG } from '@app/constants/chat.constants';
-import { DisplayChatMessage, SystemMessage } from '@app/interfaces/communication/chat.interface';
+import { MESSAGE_ID_CONFIG } from '@app/constants/chat.constants';
+import { DisplayChatMessage } from '@app/interfaces/communication/chat.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomSocketService } from '@app/services/chat-room-socket/chat-room-socket.service';
 import { MessageType } from '@app/types/chat.type';
@@ -21,11 +21,6 @@ export class ChatRoomService {
     }
 
     sendMessage(content: string): boolean {
-        if (this.chatPlayerContext.isUserAlone()) {
-            this.addSystemMessage(CHAT_ROOM_MESSAGES.userAlone);
-            return true;
-        }
-
         const messageDto = this.createChatMessageRequestDto(content);
         if (!messageDto) return false;
 
@@ -48,17 +43,6 @@ export class ChatRoomService {
 
     clearMessages(): void {
         this.messages.set([]);
-    }
-
-    private addSystemMessage(content: string): void {
-        const systemMessage: SystemMessage = {
-            id: `system-${Date.now()}`,
-            content,
-            timestamp: new Date(),
-            isSystem: true,
-        };
-
-        this.messages.update((messages) => [...messages, systemMessage]);
     }
 
     private setupMessageListener(): void {

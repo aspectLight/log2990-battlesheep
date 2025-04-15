@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, signal } from '@angular/core';
+import { inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { Player } from '@app/interfaces/player/player-state.interface';
 
@@ -29,13 +29,13 @@ export class GamePlayerService implements OnDestroy {
     private channelId: string | undefined;
     private playerId: string | null = null;
 
-    constructor(
-        private readonly playerSocket: PlayerSocketService,
-        private readonly playerMapper: PlayerMapper,
-        private readonly socketClient: SocketClientService,
-        private readonly gameInitSocket: GameInitializationSocketService,
-        private readonly combatSocket: CombatSocketService,
-    ) {
+    private readonly playerSocket = inject(PlayerSocketService);
+    private readonly gameInitSocket = inject(GameInitializationSocketService);
+    private readonly combatSocket = inject(CombatSocketService);
+    private readonly playerMapper = inject(PlayerMapper);
+    private readonly socketClient = inject(SocketClientService);
+
+    constructor() {
         this.setupPositionUpdates();
         this.setupAbandonmentUpdates();
         this.setupAttributeUpdates();

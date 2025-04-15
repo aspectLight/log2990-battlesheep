@@ -302,4 +302,58 @@ fdescribe('ChatRoomComponent', () => {
             expect(mockDisconnect).toHaveBeenCalled();
         });
     });
+
+    describe('checkForOverflow', () => {
+        it('should add overflowing class when content overflows', () => {
+            // Setup mock element with overflow (scrollHeight > clientHeight)
+            const mockElement = {
+                scrollHeight: 500,
+                clientHeight: 300,
+                classList: {
+                    add: jasmine.createSpy('add'),
+                    remove: jasmine.createSpy('remove'),
+                },
+            };
+
+            // Set the mock element as the nativeElement of messagesContainer
+            (component as any).messagesContainer = { nativeElement: mockElement };
+
+            // Call the private method
+            (component as any).checkForOverflow();
+
+            // Verify the 'overflowing' class was added
+            expect(mockElement.classList.add).toHaveBeenCalledWith('overflowing');
+            expect(mockElement.classList.remove).not.toHaveBeenCalled();
+        });
+
+        it('should remove overflowing class when content fits', () => {
+            // Setup mock element without overflow (scrollHeight <= clientHeight)
+            const mockElement = {
+                scrollHeight: 300,
+                clientHeight: 300,
+                classList: {
+                    add: jasmine.createSpy('add'),
+                    remove: jasmine.createSpy('remove'),
+                },
+            };
+
+            // Set the mock element as the nativeElement of messagesContainer
+            (component as any).messagesContainer = { nativeElement: mockElement };
+
+            // Call the private method
+            (component as any).checkForOverflow();
+
+            // Verify the 'overflowing' class was removed
+            expect(mockElement.classList.remove).toHaveBeenCalledWith('overflowing');
+            expect(mockElement.classList.add).not.toHaveBeenCalled();
+        });
+
+        it('should handle null messagesContainer', () => {
+            // Set messagesContainer to null
+            (component as any).messagesContainer = null;
+
+            // Verify the method doesn't throw when messagesContainer is null
+            expect(() => (component as any).checkForOverflow()).not.toThrow();
+        });
+    });
 });
