@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { DisplayChatMessage } from '@app/interfaces/communication/chat.interface';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomSocketService } from '@app/services/chat-room-socket/chat-room-socket.service';
@@ -24,13 +24,19 @@ fdescribe('ChatRoomService', () => {
 
     beforeEach(() => {
         // Create mock services
-        chatPlayerContextMock = jasmine.createSpyObj('ChatPlayerContextService', ['isUserAlone', 'getChannelId', 'getCurrentPlayerId']);
+        chatPlayerContextMock = jasmine.createSpyObj('ChatPlayerContextService', [
+            'isUserAlone',
+            'getChannelId',
+            'getCurrentPlayerId',
+            'getPlayerName',
+        ]);
         chatRoomSocketMock = jasmine.createSpyObj('ChatRoomSocketService', ['sendMessage', 'onMessageReceived']);
 
         // Set up default spy behaviors
         chatPlayerContextMock.isUserAlone.and.returnValue(false);
         chatPlayerContextMock.getChannelId.and.returnValue(mockChannelId);
         chatPlayerContextMock.getCurrentPlayerId.and.returnValue(mockPlayerId);
+        chatPlayerContextMock.getPlayerName.and.callFake((id: string) => `Player ${id}`);
 
         chatRoomSocketMock.onMessageReceived.and.returnValue(of());
 
@@ -42,10 +48,8 @@ fdescribe('ChatRoomService', () => {
             ],
         });
 
+        // Initialize the service
         service = TestBed.inject(ChatRoomService);
-
-        // Reset the messages signal to empty array before each test
-        service.messages.set([]);
     });
 
     it('should be created', () => {
@@ -178,7 +182,7 @@ fdescribe('ChatRoomService', () => {
     });
 
     describe('message reception', () => {
-        it('should add received messages to the messages array', () => {
+        it('should add received messages to the messages array with static sender name', fakeAsync(() => {
             // Arrange
             const mockChatMessage: ChatMessageDto = {
                 id: 'msg-123',
@@ -191,14 +195,14 @@ fdescribe('ChatRoomService', () => {
                 senderId: 'sender-456',
             };
 
-            // Reset TestBed and reconfigure with our message response
-            TestBed.resetTestingModule();
-            chatRoomSocketMock = jasmine.createSpyObj('ChatRoomSocketService', ['sendMessage', 'onMessageReceived']);
-            chatPlayerContextMock = jasmine.createSpyObj('ChatPlayerContextService', ['isUserAlone', 'getChannelId', 'getCurrentPlayerId']);
+            const expectedPlayerName = 'Player sender-456';
+            chatPlayerContextMock.getPlayerName.and.returnValue(expectedPlayerName);
 
-            // Configure mocks with the specific response we want to test
+            // Configure mocks BEFORE creating the service
             chatRoomSocketMock.onMessageReceived.and.returnValue(of(mockResponse));
 
+            // Create a new instance of the service after setting up the mock
+            TestBed.resetTestingModule();
             TestBed.configureTestingModule({
                 providers: [
                     ChatRoomService,
@@ -207,16 +211,20 @@ fdescribe('ChatRoomService', () => {
                 ],
             });
 
-            // Get the service through TestBed instead of 'new'
+            // Get the service through TestBed
             service = TestBed.inject(ChatRoomService);
+
+            // Allow the observable to emit
+            tick();
 
             // Assert
             expect(service.messages().length).toBe(1);
-
             const receivedMessage = service.messages()[0] as DisplayChatMessage;
             expect(receivedMessage.id).toBe(mockChatMessage.id);
             expect(receivedMessage.content).toBe(mockChatMessage.content);
             expect(receivedMessage.senderId).toBe(mockResponse.senderId);
-        });
+            expect(receivedMessage.senderName).toBe(expectedPlayerName);
+            expect(chatPlayerContextMock.getPlayerName).toHaveBeenCalledWith(mockResponse.senderId);
+        }));
     });
 });
