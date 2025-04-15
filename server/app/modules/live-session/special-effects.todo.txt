@@ -1,7 +1,0 @@
-TODO: Update inventory-effects.service.ts when found.
-Places to update:
-1. Replace ItemType.Switch with ItemType.WaterSword in the canTraverseWalls settings.
-Line found: [ItemType.Switch]: { canTraverseWalls: true },
-
-Grep shows the file at server/app/modules/live-session/services/inventory-effects/inventory-effects.service.ts 
-but direct file access doesn't work. This may be a virtual reference or a planned file. 
