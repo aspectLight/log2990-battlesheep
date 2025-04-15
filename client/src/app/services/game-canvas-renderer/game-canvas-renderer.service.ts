@@ -65,7 +65,7 @@ export class GameCanvasRendererService implements OnDestroy {
 
     async redrawCanvas(): Promise<void> {
         if (!this.isReady()) {
-            throw new Error('Cannot redraw canvas - not fully initialized');
+            return;
         }
 
         await this.boardService.markAllPositionsDirty();
