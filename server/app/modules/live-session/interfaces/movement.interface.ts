@@ -38,14 +38,18 @@ export interface BfsData extends PositionTracker {
 }
 
 export interface MovementCalculationParams extends WorldMapData {
+    mapContext: WorldMapContext;
     startPosition: GridCoordinate;
     movementOptions: MovementOptions;
+    activePlayer?: SessionParticipant;
 }
 
 export interface PathFindParams extends WorldMapData {
+    mapContext: WorldMapContext;
     start: GridCoordinate;
     end: GridCoordinate;
     avoidPlayers?: SessionParticipant[];
+    activePlayer?: SessionParticipant;
 }
 
 export interface MovementPositionValidationParams extends WorldMapData {

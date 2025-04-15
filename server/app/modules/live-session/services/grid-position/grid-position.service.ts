@@ -3,6 +3,7 @@ import { TILE_COSTS } from '@app/modules/live-session/constants/movement.constan
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { SessionParticipant } from '@app/modules/live-session/models/participant.model';
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
+import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Injectable } from '@nestjs/common';
 
@@ -17,7 +18,7 @@ export class GridPositionService {
         if (!tile) return true;
 
         const isBlocked = tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed);
-        
+
         return isBlocked;
     }
 
@@ -25,7 +26,21 @@ export class GridPositionService {
         return position.row < 0 || position.row >= terrain.length || position.col < 0 || position.col >= terrain[0].length;
     }
 
-    getTileCost(tile: TerrainTile): number {
+    getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
+        if (player?.inventory && tile.type === TileType.Water) {
+            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
+            if (hasTrap) {
+                return 0;
+            }
+        }
+
+        if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
+            const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
+            if (hasGate) {
+                return 1;
+            }
+        }
+
         return TILE_COSTS[tile.type];
     }
 

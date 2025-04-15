@@ -31,6 +31,19 @@ export class ItemRendererService {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
+    /**
+     * Force le vidage immédiat du buffer de rendu des items
+     * Cette méthode est utile pour résoudre les problèmes de rendu
+     * lors des opérations rapides comme l'échange d'objets
+     */
+    async forceBufferFlush(): Promise<void> {
+        if (this.bufferFlushTimeout !== null) {
+            window.clearTimeout(this.bufferFlushTimeout);
+            this.bufferFlushTimeout = null;
+        }
+        return this.flushItemViewBuffer();
+    }
+
     private async updateItemView(item: CanvasItem | null | undefined, position: Position): Promise<void> {
         const positionKey = `${position.row},${position.col}`;
         this.itemViewBuffer.set(positionKey, item || null);

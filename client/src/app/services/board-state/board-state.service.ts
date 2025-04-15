@@ -159,6 +159,49 @@ export class BoardStateService implements OnDestroy {
         return true;
     }
 
+    /**
+     * Vérifie et supprime les doublons d'objets à une position spécifique
+     * Cette méthode est utilisée pour résoudre les problèmes de doublons visuels
+     */
+    async ensureUniqueItemAtPosition(position: Position): Promise<boolean> {
+        if (!this.isInitialized()) {
+            return false;
+        }
+
+        const currentState = this.getStateSnapshot();
+        const itemsAtPosition = currentState.items.filter((item) => item.position.row === position.row && item.position.col === position.col);
+
+        // S'il n'y a pas de doublons, rien à faire
+        if (itemsAtPosition.length <= 1) {
+            return true;
+        }
+
+        // Garder seulement le dernier objet à cette position pour éviter les problèmes visuels
+        const lastItem = itemsAtPosition[itemsAtPosition.length - 1];
+
+        // Supprimer tous les items à cette position et n'ajouter que le dernier
+        const itemsWithoutDuplicates = currentState.items.filter(
+            (item) => !(item.position.row === position.row && item.position.col === position.col),
+        );
+
+        // Ajouter le dernier item (le plus récent)
+        itemsWithoutDuplicates.push(lastItem);
+
+        // Mettre à jour l'état du plateau
+        const newState = {
+            ...currentState,
+            items: itemsWithoutDuplicates,
+        };
+
+        this.state.set(newState);
+        await this.markItemDirty(position);
+
+        // Afficher un log pour faciliter le débogage
+        // eslint-disable-next-line no-console
+        console.debug(`✅ Nettoyage de ${itemsAtPosition.length - 1} objets dupliqués à la position [${position.row},${position.col}]`);
+        return true;
+    }
+
     private clearDirtyRegions(): void {
         this.dirtyTiles.set(new Set<Position>());
         this.dirtyItems.set(new Set<Position>());

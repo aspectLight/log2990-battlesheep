@@ -44,6 +44,7 @@ import { EventBusService } from './services/event-bus/event-bus.service';
 import { GameStateManager } from './services/game-state-manager/game-state-manager.service';
 import { GameplayActionTrackerService } from './services/gameplay-action-tracker/gameplay-action-tracker.service';
 import { GridPositionService } from './services/grid-position/grid-position.service';
+import { ItemEffectService } from './services/item-effect/item-effect.service';
 import { LiveSessionFactory } from './services/live-session-factory/live-session-factory.service';
 import { LiveSessionOrchestrator } from './services/live-session-orchestrator/live-session-orchestrator.service';
 import { LobbyManagementService } from './services/lobby-management/lobby-management.service';
@@ -97,6 +98,7 @@ const PLAYER_SERVICES = [
     PlayerAbandonmentService,
     PlayerItemPickupService,
     PlayerInventoryDropService,
+    ItemEffectService,
 ];
 
 const MOVEMENT_SERVICES = [

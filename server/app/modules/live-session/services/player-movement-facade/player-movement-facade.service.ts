@@ -107,7 +107,7 @@ export class PlayerMovementFacadeService {
             return false;
         }
 
-        const stepCosts = this.calculateStepCosts(channelId, pathResult.path);
+        const stepCosts = this.calculateStepCosts(channelId, pathResult.path, playerId);
         if (!stepCosts || stepCosts.length === 0) {
             return false;
         }
@@ -117,13 +117,14 @@ export class PlayerMovementFacadeService {
         return true;
     }
 
-    private calculateStepCosts(channelId: string, path: GridCoordinate[]): number[] {
-        if (!path || path.length < 2) {
+    private calculateStepCosts(channelId: string, path: GridCoordinate[], playerId: string): number[] {
+        const session = this.sessionOrchestrator.getSession(channelId);
+        if (!session) {
             return [];
         }
 
-        const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session) {
+        const player = session.participants.find((p) => p.id === playerId);
+        if (!player) {
             return [];
         }
 
@@ -132,7 +133,7 @@ export class PlayerMovementFacadeService {
         for (let i = 1; i < path.length; i++) {
             const position = path[i];
             const tile = this.gridPosition.getTileAt(position, session.worldMap.terrain);
-            const cost = this.gridPosition.getTileCost(tile);
+            const cost = this.gridPosition.getTileCost(tile, player);
             stepCosts.push(cost);
         }
 

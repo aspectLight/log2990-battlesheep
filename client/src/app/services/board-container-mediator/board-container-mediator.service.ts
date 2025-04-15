@@ -95,8 +95,8 @@ export class BoardContainerMediator {
         }
 
         if (type === ItemType.Flag) {
-            return boardConfig.gameMode === GameMode.CaptureTheFlag ? Math.max(0, 2 - count) : 0;
+            return boardConfig.gameMode === GameMode.CaptureTheFlag ? Math.max(0, 1 - count) : 0;
         }
-        return Math.max(0, 2 - count);
+        return Math.max(0, 1 - count);
     }
 }

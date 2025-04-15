@@ -51,9 +51,9 @@ export const ITEM_INFO: Record<ItemType, ElementInfo> = {
         name: ITEM_LABELS[ItemType.Trap],
         description: ITEM_DESCRIPTIONS[ItemType.Trap],
     },
-    [ItemType.Switch]: {
-        name: ITEM_LABELS[ItemType.Switch],
-        description: ITEM_DESCRIPTIONS[ItemType.Switch],
+    [ItemType.WaterSword]: {
+        name: ITEM_LABELS[ItemType.WaterSword],
+        description: ITEM_DESCRIPTIONS[ItemType.WaterSword],
     },
     [ItemType.Gate]: {
         name: ITEM_LABELS[ItemType.Gate],
@@ -71,9 +71,9 @@ export const ITEM_INFO: Record<ItemType, ElementInfo> = {
         name: ITEM_LABELS[ItemType.Bone],
         description: ITEM_DESCRIPTIONS[ItemType.Bone],
     },
-    [ItemType.Earthquake]: {
-        name: ITEM_LABELS[ItemType.Earthquake],
-        description: ITEM_DESCRIPTIONS[ItemType.Earthquake],
+    [ItemType.IceShield]: {
+        name: ITEM_LABELS[ItemType.IceShield],
+        description: ITEM_DESCRIPTIONS[ItemType.IceShield],
     },
     [ItemType.Flag]: {
         name: ITEM_LABELS[ItemType.Flag],

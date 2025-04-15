@@ -15,6 +15,7 @@ import { LiveSessionFactory } from './live-session-factory.service';
 describe('LiveSessionFactory', () => {
     let service: LiveSessionFactory;
     let gameModel: jest.Mocked<Model<Game>>;
+    let originalRandom: () => number;
 
     const mockGameId = 'game-123';
     const mockHostId = 'host-456';
@@ -66,6 +67,9 @@ describe('LiveSessionFactory', () => {
     };
 
     beforeEach(async () => {
+        // Save original Math.random before any mocking
+        originalRandom = Math.random;
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 LiveSessionFactory,
@@ -80,17 +84,12 @@ describe('LiveSessionFactory', () => {
 
         service = module.get<LiveSessionFactory>(LiveSessionFactory);
         gameModel = module.get(getModelToken(Game.name));
-
-        const mockLeanFn = jest.fn().mockReturnThis();
-        const mockExecFn = jest.fn();
-        (gameModel.findById as jest.Mock).mockReturnValue({
-            lean: mockLeanFn,
-            exec: mockExecFn,
-        });
     });
 
     afterEach(() => {
         jest.clearAllMocks();
+        // Restore Math.random after each test to prevent issues between tests
+        Math.random = originalRandom;
     });
 
     it('should be defined', () => {
@@ -98,15 +97,17 @@ describe('LiveSessionFactory', () => {
     });
 
     describe('createLiveSession', () => {
-        it('should create a live session successfully', async () => {
+        beforeEach(() => {
+            // Set up mock for all tests in this describe block
             const mockExec = jest.fn().mockResolvedValue(mockGame);
             (gameModel.findById as jest.Mock).mockReturnValue({
                 lean: jest.fn().mockReturnThis(),
                 exec: mockExec,
             });
+        });
 
+        it('should create a live session successfully', async () => {
             // Mock Math.random to have predictable results for spawnPoint assignment
-            const originalRandom = Math.random;
             Math.random = jest.fn().mockReturnValue(0);
 
             const result = await service.createLiveSession(mockCreationParams);
@@ -124,9 +125,6 @@ describe('LiveSessionFactory', () => {
             expect(result?.state.debugModeEnabled).toBeFalsy();
 
             expect(gameModel.findById).toHaveBeenCalledWith(mockGameId);
-
-            // Restore Math.random
-            Math.random = originalRandom;
         });
 
         it('should return null when game template cannot be fetched', async () => {
@@ -177,12 +175,6 @@ describe('LiveSessionFactory', () => {
                 participantsInitialState: [mockCreationParams.participantsInitialState[0]],
             };
 
-            const mockExec = jest.fn().mockResolvedValue(mockGame);
-            (gameModel.findById as jest.Mock).mockReturnValue({
-                lean: jest.fn().mockReturnThis(),
-                exec: mockExec,
-            });
-
             const result = await service.createLiveSession(singlePlayerParams);
 
             expect(result).not.toBeNull();
@@ -191,36 +183,34 @@ describe('LiveSessionFactory', () => {
         });
 
         it('should handle correctly when a player has abandoned the game (should skip to next non-abandoned player)', async () => {
-            const mockExec = jest.fn().mockResolvedValue(mockGame);
-            (gameModel.findById as jest.Mock).mockReturnValue({
-                lean: jest.fn().mockReturnThis(),
-                exec: mockExec,
-            });
+            // Mock Math.random for predictable spawn point assignment
+            Math.random = jest.fn().mockReturnValue(0);
 
             // First create normal session
             const result = await service.createLiveSession(mockCreationParams);
+            expect(result).not.toBeNull();
 
             // Then mark second player as abandoned
             result!.participants[1].hasAbandoned = true;
 
-            // Determine next player when current is player 1 (should skip player 2 who abandoned)
-            // This tests a private method indirectly through the created session's behavior
-            const nextPlayerId = service['determineNextPlayerId'](result!.participants, mockParticipantId1);
+            // Access the private method using type assertion
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const nextPlayerId = (service as any).determineNextPlayerId(result!.participants, mockParticipantId1);
 
             // With only 2 players and player 2 abandoned, there should be no next player
             expect(nextPlayerId).toBeNull();
         });
 
         it('should handle when current player is not found (should default to first player)', async () => {
-            const mockExec = jest.fn().mockResolvedValue(mockGame);
-            (gameModel.findById as jest.Mock).mockReturnValue({
-                lean: jest.fn().mockReturnThis(),
-                exec: mockExec,
-            });
+            // Mock Math.random for predictable spawn point assignment
+            Math.random = jest.fn().mockReturnValue(0);
 
             const result = await service.createLiveSession(mockCreationParams);
+            expect(result).not.toBeNull();
 
-            const nextPlayerId = service['determineNextPlayerId'](result!.participants, 'non-existent-player-id');
+            // Access the private method using type assertion
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const nextPlayerId = (service as any).determineNextPlayerId(result!.participants, 'non-existent-player-id');
 
             expect(nextPlayerId).toEqual(mockParticipantId1);
         });
@@ -229,8 +219,8 @@ describe('LiveSessionFactory', () => {
             const gameWithEmptyArrays = {
                 _id: mockGameId,
                 size: GameSize.Small,
-                tiles: undefined,
-                items: undefined,
+                tiles: [],
+                items: [],
             };
 
             const mockExec = jest.fn().mockResolvedValue(gameWithEmptyArrays);
@@ -246,14 +236,7 @@ describe('LiveSessionFactory', () => {
         });
 
         it('should initialize participants with correct properties', async () => {
-            const mockExec = jest.fn().mockResolvedValue(mockGame);
-            (gameModel.findById as jest.Mock).mockReturnValue({
-                lean: jest.fn().mockReturnThis(),
-                exec: mockExec,
-            });
-
             // Mock Math.random for predictable spawn point assignment
-            const originalRandom = Math.random;
             Math.random = jest.fn().mockReturnValue(0);
 
             const result = await service.createLiveSession(mockCreationParams);
@@ -273,13 +256,12 @@ describe('LiveSessionFactory', () => {
                 actionsPerRound: 1,
                 inventory: [],
             });
-
-            // Restore Math.random
-            Math.random = originalRandom;
         });
 
-        it('should handle initializing empty participants array', () => {
-            const result = service['createParticipantsWithSpawns']({
+        it('should handle initializing empty participants array', async () => {
+            // Access the private method using type assertion
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const result = (service as any).createParticipantsWithSpawns({
                 initialStates: [],
                 availableSpawnPoints: [],
             });
@@ -290,14 +272,14 @@ describe('LiveSessionFactory', () => {
 
     describe('admin/test', () => {
         it('should perform a smoke test of the service', async () => {
-            // This is a smoke test to verify the service works in the simplest case
+            // Setup mock for this specific test
             const mockExec = jest.fn().mockResolvedValue(mockGame);
             (gameModel.findById as jest.Mock).mockReturnValue({
                 lean: jest.fn().mockReturnThis(),
                 exec: mockExec,
             });
 
-            const originalRandom = Math.random;
+            // Mock Math.random for predictable spawn point assignment
             Math.random = jest.fn().mockReturnValue(0);
 
             const result = await service.createLiveSession(mockCreationParams);
@@ -306,8 +288,6 @@ describe('LiveSessionFactory', () => {
             expect(result?.channelId).toEqual(mockRoomId);
             // eslint-disable-next-line @typescript-eslint/no-magic-numbers
             expect(result?.worldMap.objects).toHaveLength(3); // 2 spawn points + 1 gate
-
-            Math.random = originalRandom;
         });
     });
 });

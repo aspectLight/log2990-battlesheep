@@ -34,6 +34,7 @@ export class PlayerMovementService {
             mapContext,
             startPosition: player.position,
             movementOptions,
+            activePlayer: player,
         };
 
         return this.movementCalculator.calculatePossibleMoves(calculationParams);

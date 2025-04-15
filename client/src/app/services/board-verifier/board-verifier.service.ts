@@ -29,7 +29,7 @@ export class BoardVerifierService {
         if (!sizeRequirements) return false;
 
         const filteredItems = items.filter((item) => item.type !== ItemType.SpawnPoint && item.type !== ItemType.Flag);
-        return filteredItems.length >= sizeRequirements.requiredItems;
+        return filteredItems.length === sizeRequirements.requiredItems;
     }
 
     verifyDoorRequirements(tiles: CanvasTile[][]): boolean {

@@ -14,7 +14,7 @@ fdescribe('InventoryChoiceModalComponent', () => {
     let playerInventoryServiceSpy: jasmine.SpyObj<PlayerInventoryService>;
 
     const mockPosition: GridCoordinateDto = { row: 1, col: 2 };
-    const mockInventoryItems = [ItemType.Potion, ItemType.Earthquake];
+    const mockInventoryItems = [ItemType.Potion, ItemType.IceShield];
 
     beforeEach(async () => {
         playerInventoryServiceSpy = jasmine.createSpyObj(
@@ -66,7 +66,7 @@ fdescribe('InventoryChoiceModalComponent', () => {
 
             // Only check for the filename part of the path
             expect(itemButtons[0].query(By.css('.item-icon')).nativeElement.src).toContain('potion.png');
-            expect(itemButtons[1].query(By.css('.item-icon')).nativeElement.src).toContain('earthquake.png');
+            expect(itemButtons[1].query(By.css('.item-icon')).nativeElement.src).toContain('ice-shield.png');
         });
 
         it('should have confirm button disabled initially', () => {
@@ -174,7 +174,7 @@ fdescribe('InventoryChoiceModalComponent', () => {
         it('should return correct item name', () => {
             expect(component.getItemName(ItemType.Potion)).toBe('Potion');
             expect(component.getItemName(ItemType.Gate)).toContain('Portail');
-            expect(component.getItemName(ItemType.Earthquake)).toContain('Tremblement');
+            expect(component.getItemName(ItemType.IceShield)).toContain('Bouclier de glace');
         });
 
         it('should return correct item description', () => {
@@ -191,7 +191,7 @@ fdescribe('InventoryChoiceModalComponent', () => {
         it('should return correct item tooltip', () => {
             expect(component.getItemTooltip(ItemType.Potion)).toContain('Potion');
             expect(component.getItemTooltip(ItemType.Trap)).toContain('Piège');
-            expect(component.getItemTooltip(ItemType.Earthquake)).toContain('Tremblement');
+            expect(component.getItemTooltip(ItemType.IceShield)).toContain('Bouclier de glace');
         });
 
         it('should return correct item icon path', () => {
@@ -203,15 +203,15 @@ fdescribe('InventoryChoiceModalComponent', () => {
         it('should check if item is selected correctly', () => {
             (component as any).selectedItem = ItemType.Potion;
             expect(component.isItemSelected(ItemType.Potion)).toBeTrue();
-            expect(component.isItemSelected(ItemType.Earthquake)).toBeFalse();
+            expect(component.isItemSelected(ItemType.IceShield)).toBeFalse();
         });
 
         it('should check if item is auto-selected correctly', () => {
             // Test auto-selection part of isItemSelected
-            (playerInventoryServiceSpy.autoSelectionMade as any).set(ItemType.Earthquake);
+            (playerInventoryServiceSpy.autoSelectionMade as any).set(ItemType.IceShield);
             fixture.detectChanges();
 
-            expect(component.isItemSelected(ItemType.Earthquake)).toBeTrue();
+            expect(component.isItemSelected(ItemType.IceShield)).toBeTrue();
             expect(component.isItemSelected(ItemType.Potion)).toBeFalse();
         });
     });

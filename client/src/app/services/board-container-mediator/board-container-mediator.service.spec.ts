@@ -13,7 +13,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { BoardContainerMediator } from './board-container-mediator.service';
 
-const DEFAULT_STOCK = 2;
+const DEFAULT_STOCK = 1;
 const MOCK_ROW = 1;
 const MOCK_COL = 1;
 
@@ -197,7 +197,7 @@ fdescribe('BoardContainerMediator', () => {
                     const flagItem = result.items.find((item: ContainerItem) => item.type === ItemType.Flag);
                     if (config.gameMode === GameMode.CaptureTheFlag) {
                         expect(flagItem).toBeDefined();
-                        expect(flagItem.stock).toBe(2);
+                        expect(flagItem.stock).toBe(1);
                     } else {
                         if (flagItem) {
                             expect(flagItem.stock).toBe(0);
@@ -305,7 +305,7 @@ fdescribe('BoardContainerMediator', () => {
                         const stock = (mediator as any).getItemStock(type, emptyCounts, config);
 
                         if (type === ItemType.Flag) {
-                            expect(stock).toBe(config.gameMode === GameMode.CaptureTheFlag ? 2 : 0);
+                            expect(stock).toBe(config.gameMode === GameMode.CaptureTheFlag ? 1 : 0);
                         } else {
                             expect(stock).toBeGreaterThan(0);
                         }

@@ -6,15 +6,15 @@ import { VALIDATION_MESSAGES } from './game-validation-messages.constants';
 export const BOARD_SIZES = {
     [GameSize.Small]: {
         size: GameSize.Small,
-        requiredItems: 5,
+        requiredItems: 2,
     },
     [GameSize.Medium]: {
         size: GameSize.Medium,
-        requiredItems: 8,
+        requiredItems: 4,
     },
     [GameSize.Large]: {
         size: GameSize.Large,
-        requiredItems: 12,
+        requiredItems: 6,
     },
 } as const;
 
@@ -51,12 +51,12 @@ export const TILE_BUTTON_TITLES: Record<TileType, string> = {
 export const ITEM_LABELS: Record<ItemType, string> = {
     [ItemType.Potion]: 'Potion',
     [ItemType.Trap]: 'Piège',
-    [ItemType.Switch]: 'Interrupteur',
+    [ItemType.WaterSword]: "Épée d'eau",
     [ItemType.Gate]: 'Portail',
     [ItemType.Booster]: 'Booster',
     [ItemType.SpawnPoint]: 'Point de départ',
     [ItemType.Bone]: 'Os',
-    [ItemType.Earthquake]: 'Tremblement',
+    [ItemType.IceShield]: 'Bouclier de glace',
     [ItemType.Flag]: 'Drapeau',
 } as const;
 
@@ -71,13 +71,13 @@ export const TILE_BUTTON_LABELS: Record<TileType, string> = {
 export const ITEM_DESCRIPTIONS: Record<ItemType, string> = {
     [ItemType.Potion]: 'Restaure les points de vie',
     [ItemType.Trap]: 'Inflige des dégâts aux joueurs qui marchent dessus',
-    [ItemType.Switch]: 'Active ou désactive une porte à distance',
+    [ItemType.WaterSword]: "Augmente l'attaque lorsque le joueur est sur une tuile d'eau",
     [ItemType.Gate]: 'Permet de se téléporter à un autre portail',
     [ItemType.Booster]: 'Augmente temporairement les attributs du joueur',
     [ItemType.SpawnPoint]: 'Point de départ pour les joueurs',
-    [ItemType.Bone]: 'Objet à collecter pour gagner des points',
-    [ItemType.Earthquake]: 'Provoque un tremblement qui affecte tous les joueurs proches',
-    [ItemType.Flag]: 'Objectif à capturer pour gagner des points',
+    [ItemType.Bone]: 'Objets que les joueurs peuvent ramasser',
+    [ItemType.IceShield]: 'Procure un bouclier de glace qui augmente la défense sur les tuiles de glace',
+    [ItemType.Flag]: 'Drapeau qui peut être capturé par les joueurs',
 };
 
 export const VALIDATION_ITEMS_CONFIG = {

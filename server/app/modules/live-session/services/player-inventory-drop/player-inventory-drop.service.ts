@@ -109,6 +109,8 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
         player.inventory = [];
 
         for (const itemType of inventory) {
+            this.emitItemRemovedEvent(channelId, player.id, itemType);
+
             this.processSingleItem(channelId, itemType, dropContext);
         }
     }
@@ -224,5 +226,23 @@ export class PlayerInventoryDropService implements OnModuleInit, OnModuleDestroy
         };
 
         this.eventBus.emit(WorldGridEventType.BoardChanged, boardChangeEvent);
+    }
+
+    /**
+     * Émet un événement de suppression d'objet pour notifier les services intéressés
+     * @param channelId L'ID du canal
+     * @param playerId L'ID du joueur
+     * @param itemType Le type d'objet supprimé
+     */
+    private emitItemRemovedEvent(channelId: string, playerId: string, itemType: ItemType): void {
+        const itemRemovedEvent = {
+            type: 'PLAYER_ITEM_REMOVED', // Utilisation d'une chaîne de caractères car l'événement n'est pas dans l'enum standard
+            channelId,
+            playerId,
+            itemType,
+        };
+
+        // @ts-expect-error - Utilisation d'un événement personnalisé non défini dans GameEventType
+        this.eventBus.emit('PLAYER_ITEM_REMOVED', itemRemovedEvent);
     }
 }

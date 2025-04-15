@@ -6,6 +6,7 @@ import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameInitMapper } from '@app/services/game-init-mapper/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { ItemRendererService } from '@app/services/item-renderer/item-renderer.service';
 import { WorldGridSocketService } from '@app/services/world-grid-socket/world-grid-socket.service';
 import { BoardChangeOperation, BoardElement, BoardElementType } from '@common/dtos/board-event.dto';
 import { GameInitializationResponseDto } from '@common/dtos/game-event.dto';
@@ -22,6 +23,7 @@ export class GameBoardService implements OnDestroy {
     private readonly gameInitMapper = inject(GameInitMapper);
     private readonly gamePlayerService = inject(GamePlayerService);
     private readonly worldGridSocket = inject(WorldGridSocketService);
+    private readonly itemRenderer = inject(ItemRendererService);
     private readonly destroy$ = new Subject<void>();
 
     constructor() {
@@ -64,6 +66,18 @@ export class GameBoardService implements OnDestroy {
 
     private async applyBoardUpdate(operation: BoardChangeOperation, element: BoardElement, position: Position): Promise<void> {
         const elementType = this.determineElementType(element);
+
+        if (elementType === BoardElementType.Item && operation === BoardChangeOperation.Added && element.itemType) {
+            const currentState = this.boardState.getStateSnapshot();
+            const itemsAtPosition = currentState.items.filter((item) => item.position.row === position.row && item.position.col === position.col);
+
+            if (itemsAtPosition.length > 0) {
+                const filteredItems = currentState.items.filter(
+                    (item) => !(item.position.row === position.row && item.position.col === position.col),
+                );
+                await this.applyItemStateChange(currentState, filteredItems, position);
+            }
+        }
 
         if (elementType === BoardElementType.Tile) {
             await this.applyTileUpdate(operation, element, position);
@@ -146,7 +160,9 @@ export class GameBoardService implements OnDestroy {
 
     private async applyItemUpdate(operation: BoardChangeOperation, element: BoardElement, position: Position): Promise<void> {
         if (operation === BoardChangeOperation.Removed) {
-            await this.boardState.removeItemAtPosition(position);
+            const stateSnapshot = this.boardState.getStateSnapshot();
+            const filteredItems = this.handleItemRemoval(stateSnapshot.items, position);
+            await this.applyItemStateChange(stateSnapshot, filteredItems, position);
             return;
         }
 
@@ -181,7 +197,9 @@ export class GameBoardService implements OnDestroy {
     }
 
     private handleItemAddition(items: CanvasItem[], element: BoardElement, position: Position): CanvasItem[] {
-        return [...items, this.createItemObject(element, position)];
+        const existingItemIndex = this.findItemIndex(items, position);
+        const filteredItems = existingItemIndex >= 0 ? [...items.slice(0, existingItemIndex), ...items.slice(existingItemIndex + 1)] : items;
+        return [...filteredItems, this.createItemObject(element, position)];
     }
 
     private handleItemChange(items: CanvasItem[], element: BoardElement, position: Position): CanvasItem[] {
@@ -216,5 +234,12 @@ export class GameBoardService implements OnDestroy {
         const newBoardState = { ...currentState, items: updatedItems };
         this.boardState.state.set(newBoardState);
         await this.boardState.markItemDirty(position);
+
+        // S'assurer qu'il n'y a pas de doublons à cette position
+        await this.boardState.ensureUniqueItemAtPosition(position);
+
+        // Forcer le vidage du buffer de rendu pour éviter les problèmes visuels
+        // avec les objets lors des échanges rapides
+        await this.itemRenderer.forceBufferFlush();
     }
 }
