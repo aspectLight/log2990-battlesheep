@@ -6,7 +6,6 @@ import { JOURNAL_ENTRY_CLASS_MAP, JOURNAL_ENTRY_ICON_MAP } from '@app/constants/
 import { JournalEventType } from '@app/enums/journal.enum';
 import { JournalEntry } from '@app/interfaces/communication/journal.interface';
 import { GameJournalService } from '@app/services/game-journal/game-journal.service';
-import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -32,10 +31,7 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
     private mutationObserver: MutationObserver;
     private isInitialLoad = true;
 
-    constructor(
-        private readonly gameJournalService: GameJournalService,
-        private readonly socketClient: SocketClientService,
-    ) {}
+    constructor(private readonly gameJournalService: GameJournalService) {}
 
     ngOnInit(): void {
         this.setupEntriesSubscription();
@@ -96,8 +92,7 @@ export class GameJournalComponent implements OnInit, OnDestroy, AfterViewInit, A
         if (GLOBAL_NOTIFICATION_TYPES.includes(entry.type)) {
             return true;
         }
-        const currentPlayerName = this.gameJournalService.getPlayerNameById(this.socketClient.getSocketId() ?? '');
-        return !!currentPlayerName && entry.message.includes(currentPlayerName);
+        return /\b(vous|votre)\b/i.test(entry.message);
     };
 
     private setupScrollListener(): void {
