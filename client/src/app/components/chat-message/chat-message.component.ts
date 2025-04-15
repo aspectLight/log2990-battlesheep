@@ -19,7 +19,9 @@ export class ChatMessageComponent {
 
     senderName = computed(() => {
         const message = this.message();
-        return isRegularMessage(message) ? this.chatPlayerContext.getPlayerName(message.senderId) : '';
+        if (!isRegularMessage(message)) return '';
+        // Use the static name if available, otherwise fall back to getting it from the context
+        return message.senderName ?? this.chatPlayerContext.getPlayerName(message.senderId);
     });
 
     message = input.required<MessageType>();

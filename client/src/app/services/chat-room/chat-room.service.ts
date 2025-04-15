@@ -48,7 +48,12 @@ export class ChatRoomService {
     private setupMessageListener(): void {
         this.socketService.onMessageReceived().subscribe((response) => {
             const displayMessage: DisplayChatMessage = this.mapToDisplayMessage(response.chatMessage, response.senderId);
-            this.messages.update((messages) => [...messages, displayMessage]);
+            const playerName = this.chatPlayerContext.getPlayerName(response.senderId);
+            const messageWithStaticName: DisplayChatMessage = {
+                ...displayMessage,
+                senderName: playerName,
+            };
+            this.messages.update((messages) => [...messages, messageWithStaticName]);
         });
     }
 
@@ -63,6 +68,7 @@ export class ChatRoomService {
 
     private createChatMessageRequestDto(content: string): ChatMessageRequestDto | null {
         const channelId = this.chatPlayerContext.getChannelId();
+
         return !channelId
             ? null
             : {
