@@ -1,6 +1,7 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CombatAction } from '@app/enums/combat.enum';
+import { CombatNotificationService } from '@app/services/combat-notification/combat-notification.service';
 import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { CombatStateService } from '@app/services/combat-state/combat-state.service';
 import {
@@ -15,13 +16,15 @@ import {
     providedIn: 'root',
 })
 export class CombatActionService {
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly combatSocket = inject(CombatSocketService);
-    private readonly combatState = inject(CombatStateService);
-
-    constructor() {
+    constructor(
+        private readonly destroyRef: DestroyRef,
+        private readonly combatSocket: CombatSocketService,
+        private readonly combatState: CombatStateService,
+        private readonly combatNotificationService: CombatNotificationService,
+    ) {
         this.setupSocketListeners();
         this.setupPlayerIdSubscription();
+        this.combatNotificationService.initialize();
     }
 
     performCombatAction(action: CombatAction): void {

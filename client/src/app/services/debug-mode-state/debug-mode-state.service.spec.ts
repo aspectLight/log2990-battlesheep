@@ -151,37 +151,14 @@ fdescribe('DebugModeStateService', () => {
         });
     });
 
-    describe('getDebugModeState$', () => {
-        it('should return an observable of the debug mode state', (done) => {
-            const values: boolean[] = [];
-            service.getDebugModeState$().subscribe({
-                next: (value) => {
-                    values.push(value);
-
-                    if (values.length === 2) {
-                        expect(values).toEqual([false, true]);
-                        done();
-                    }
-                },
-                error: (err) => done.fail(err),
-            });
-
-            expect(values[0]).toBeFalse();
-
+    describe('clear', () => {
+        it('should reset debug mode state to false', () => {
             debugModeChangedSubject.next({ channelId: 'channel1', debugModeEnabled: true });
-        });
-    });
-
-    describe('setupDebugModeListener', () => {
-        it('should update subject and signal when debug mode changes', () => {
-            expect(debugModeSocketMock.onDebugModeChanged).toHaveBeenCalled();
-
-            const subjectSpy = spyOn((service as any).isDebugModeEnabledSubject, 'next');
-
-            debugModeChangedSubject.next({ channelId: 'channel1', debugModeEnabled: true });
-
-            expect(subjectSpy).toHaveBeenCalledWith(true);
             expect(service.isDebugModeEnabled()).toBeTrue();
+
+            service.clear();
+
+            expect(service.isDebugModeEnabled()).toBeFalse();
         });
     });
 

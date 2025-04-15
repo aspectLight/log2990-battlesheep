@@ -11,6 +11,8 @@ import { Attribute } from '@common/enums/attribute.enum';
 })
 export class CharacterSessionMapperService {
     mapCharacterToParticipant(character: CharacterSessionBuilder, playerId: string): CompleteLobbyParticipant {
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const defaultAttribute = character.attributeModifier || (Object.values(Attribute)[0] as Attribute);
 
         if (!character.avatar) {

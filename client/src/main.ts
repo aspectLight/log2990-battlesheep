@@ -14,6 +14,7 @@ import { JoinSessionPageComponent } from '@app/pages/join-session-page/join-sess
 import { MainPageComponent } from '@app/pages/main-page/main-page.component';
 import { UserGameListPageComponent } from '@app/pages/user-game-list-page/user-game-list.component';
 import { WaitingRoomPageComponent } from '@app/pages/waiting-room-page/waiting-room-page.component';
+import { CombatNotificationService } from '@app/services/combat-notification/combat-notification.service';
 import { removeLeadingSlash } from './app/utils/route.utils';
 import { environment } from './environments/environment';
 
@@ -68,5 +69,5 @@ const routes: Routes = [
 ];
 
 bootstrapApplication(AppComponent, {
-    providers: [provideHttpClient(), provideRouter(routes, withHashLocation()), provideAnimations()],
+    providers: [provideHttpClient(), provideRouter(routes, withHashLocation()), provideAnimations(), CombatNotificationService],
 });

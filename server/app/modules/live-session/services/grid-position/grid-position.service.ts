@@ -17,7 +17,7 @@ export class GridPositionService {
         if (!tile) return true;
 
         const isBlocked = tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed);
-        
+
         return isBlocked;
     }
 
@@ -50,8 +50,22 @@ export class GridPositionService {
             return { ...spawnPoint };
         }
 
+        const adjacentPosition = this.findFreeAdjacentPosition(spawnPoint, players);
+        const fallbackPosition = {
+            row: spawnPoint.row + DEFAULT_FALLBACK_POSITION.row,
+            col: spawnPoint.col + DEFAULT_FALLBACK_POSITION.col,
+        };
+
+        return adjacentPosition ?? fallbackPosition;
+    }
+
+    getDirections(): GridCoordinate[] {
+        return CARDINAL_DIRECTIONS;
+    }
+
+    private findFreeAdjacentPosition(spawnPoint: GridCoordinate, players: SessionParticipant[]): GridCoordinate | null {
         for (const offset of ADJACENT_POSITIONS) {
-            const position: GridCoordinate = {
+            const position = {
                 row: spawnPoint.row + offset.row,
                 col: spawnPoint.col + offset.col,
             };
@@ -61,13 +75,6 @@ export class GridPositionService {
             }
         }
 
-        return {
-            row: spawnPoint.row + DEFAULT_FALLBACK_POSITION.row,
-            col: spawnPoint.col + DEFAULT_FALLBACK_POSITION.col,
-        };
-    }
-
-    getDirections(): GridCoordinate[] {
-        return CARDINAL_DIRECTIONS;
+        return null;
     }
 }

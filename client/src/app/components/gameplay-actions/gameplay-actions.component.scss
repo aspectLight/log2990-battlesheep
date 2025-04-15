@@ -157,6 +157,11 @@ $purple-color: #9c27b0;
     color: color.adjust($purple-color, $lightness: -10%);
 }
 
+.turn-transition-badge {
+    background-color: rgba($warning-color, 0.1);
+    color: color.adjust($warning-color, $lightness: -10%);
+}
+
 .actions-content {
     display: flex;
     flex-direction: column;
@@ -223,6 +228,19 @@ $purple-color: #9c27b0;
 
     p {
         color: color.adjust($purple-color, $lightness: -15%);
+    }
+}
+
+.turn-transition-message {
+    background-color: rgba($warning-color, 0.05);
+    border-left: 4px solid $warning-color;
+
+    i.material-icons {
+        color: color.adjust($warning-color, $lightness: -10%);
+    }
+
+    p {
+        color: color.adjust($warning-color, $lightness: -15%);
     }
 }
 

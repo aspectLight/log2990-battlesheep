@@ -1,5 +1,5 @@
 import { GameStartValidationResult } from '@app/modules/live-session/interfaces/validation-result.interface';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { StartGameFailureReason } from '@common/dtos/room-event.dto';
 import { Injectable } from '@nestjs/common';
 

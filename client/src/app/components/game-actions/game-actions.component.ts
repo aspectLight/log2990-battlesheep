@@ -45,7 +45,7 @@ export class GameActionsComponent {
             if (navigateOnSuccess) {
                 await this.navigateToHome();
             }
-        } catch (error) {
+        } catch {
             await this.navigateToHome();
         }
     }

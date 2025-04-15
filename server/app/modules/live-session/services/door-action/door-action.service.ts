@@ -32,7 +32,6 @@ export class DoorActionService {
         const { row, col } = position;
         const isOutOfBounds = row < 0 || col < 0 || row >= terrain.length || !terrain[row] || col >= terrain[row].length;
         return isOutOfBounds ? null : terrain[row][col];
-
     }
 
     private isValidDoorTile(tile: TerrainTile | null): boolean {

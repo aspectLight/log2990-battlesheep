@@ -235,11 +235,7 @@ export class HoverPathService {
 
     private getOtherPlayers(): Player[] {
         const myPlayerId = this.gameState.myPlayerId();
-        if (!myPlayerId) {
-            return [];
-        }
-
-        return this.playerService.getPlayers().filter((p) => p.id !== myPlayerId && !p.hasAbandoned);
+        return !myPlayerId ? [] : this.playerService.getPlayers().filter((p) => p.id !== myPlayerId && !p.hasAbandoned);
     }
 
     private executePathFinding(pathData: ShortestPathParams): void {
@@ -280,7 +276,7 @@ export class HoverPathService {
             if (context && this.pathRenderer.canvas) {
                 context.clearRect(0, 0, this.pathRenderer.canvas.width, this.pathRenderer.canvas.height);
             }
-        } catch (error) {
+        } catch {
             this.clearPath();
         }
     }

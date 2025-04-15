@@ -68,7 +68,7 @@ export class RoomLockService {
         try {
             const isCurrentlyLocked = this.isRoomLocked();
             await (isCurrentlyLocked ? this.handleRoomUnlock(roomId) : this.handleRoomLock(roomId));
-        } catch (error) {
+        } catch {
             this.showToggleError();
         } finally {
             this.state.update((state) => ({ ...state, isToggling: false }));
@@ -137,18 +137,11 @@ export class RoomLockService {
     private handleRoomLockStatusChange(isNowLocked: boolean): void {
         const wasLocked = this.isRoomLocked();
 
-        if (wasLocked && !isNowLocked) {
-            this.state.update((state) => ({
-                ...state,
-                isRoomLocked: isNowLocked,
-                manuallyLocked: false,
-            }));
-        } else {
-            this.state.update((state) => ({
-                ...state,
-                isRoomLocked: isNowLocked,
-            }));
-        }
+        this.state.update((state) => ({
+            ...state,
+            isRoomLocked: isNowLocked,
+            ...(wasLocked && !isNowLocked ? { manuallyLocked: false } : {}),
+        }));
     }
 
     private setupPlayersChangedSubscription(): void {
@@ -169,8 +162,10 @@ export class RoomLockService {
             ...state,
             playerCount: newPlayerCount,
         }));
+        const isUnlockable = this.isRoomLocked() && !this.isManuallyLocked();
+        const isMaxPlayersNotSet = this.maxPlayers() === 0;
 
-        if (this.isRoomLocked() && this.maxPlayers() === 0 && !this.isManuallyLocked()) {
+        if (isUnlockable && isMaxPlayersNotSet) {
             this.state.update((state) => ({
                 ...state,
                 maxPlayers: newPlayerCount,

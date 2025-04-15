@@ -27,6 +27,11 @@ const TEST_VALUES = {
     canvasCount: 8, // Number of canvas references in the component
 } as const;
 
+// Timer constants
+const DEFAULT_TIMER_VALUE = 10;
+const TRANSITION_THRESHOLD = 2;
+const NON_TRANSITION_TIMER_VALUE = 3;
+
 fdescribe('GameCanvasComponent', () => {
     let component: GameCanvasComponent;
     let fixture: ComponentFixture<GameCanvasComponent>;
@@ -44,6 +49,7 @@ fdescribe('GameCanvasComponent', () => {
     // Create signals
     const rendererReadySignal = signal(false);
     const playerTurnSignal = signal(false);
+    const timerSignal = signal(DEFAULT_TIMER_VALUE); // Default timer value, not in transition state
 
     beforeEach(async () => {
         destroyRefSpy = jasmine.createSpyObj('DestroyRef', ['onDestroy']);
@@ -71,6 +77,11 @@ fdescribe('GameCanvasComponent', () => {
         // Define the isMyTurn signal getter
         Object.defineProperty(gameStateSpy, 'isMyTurn', {
             get: () => computed(() => playerTurnSignal()),
+        });
+
+        // Define the timer signal getter
+        Object.defineProperty(gameStateSpy, 'timer', {
+            get: () => computed(() => timerSignal()),
         });
 
         // Mock the movement state to return a function that gives the current state
@@ -190,10 +201,12 @@ fdescribe('GameCanvasComponent', () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (component as any).isInitializedSignal.set(true);
 
-            // Mock the canvas references
-            setupCanvasReferences(component);
+            // Set timer to a value > 2 to avoid the timer check
+            timerSignal.set(DEFAULT_TIMER_VALUE);
+            // Set player turn to true
+            playerTurnSignal.set(true);
 
-            // Spy on private methods
+            // Instead of modifying read-only properties, just spy on the methods
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             spyOn<any>(component, 'canHandleEvent').and.returnValue(true);
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -531,6 +544,9 @@ fdescribe('GameCanvasComponent', () => {
                 const mockEvent = new MouseEvent('mousemove');
                 playerTurnSignal.set(true);
                 playerMovementState = PlayerMovementState.Idle;
+                // Explicitly set timer to a value above transition threshold
+                timerSignal.set(DEFAULT_TIMER_VALUE);
+                fixture.detectChanges();
 
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 spyOn<any>(component, 'canHandleEvent').and.returnValue(true);
@@ -966,6 +982,109 @@ fdescribe('GameCanvasComponent', () => {
                 expect(calls[6].args[1]).toBe((component as any).pathCanvasRef);
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 expect(calls[7].args[1]).toBe((component as any).avatarCanvasRef);
+            });
+        });
+
+        describe('isInTransitionState computed property', () => {
+            it('should return true when timer is 2 seconds and it is my turn', () => {
+                // Arrange
+                timerSignal.set(TRANSITION_THRESHOLD);
+                playerTurnSignal.set(true);
+                fixture.detectChanges();
+
+                // Act
+                const result = component.isInTransitionState();
+
+                // Assert
+                expect(result).toBeTrue();
+            });
+
+            it('should return true when timer is less than 2 seconds and it is my turn', () => {
+                // Arrange
+                timerSignal.set(TRANSITION_THRESHOLD - 1);
+                playerTurnSignal.set(true);
+                fixture.detectChanges();
+
+                // Act
+                const result = component.isInTransitionState();
+
+                // Assert
+                expect(result).toBeTrue();
+            });
+
+            it('should return false when timer is greater than 2 seconds', () => {
+                // Arrange
+                timerSignal.set(NON_TRANSITION_TIMER_VALUE);
+                playerTurnSignal.set(true);
+                fixture.detectChanges();
+
+                // Act
+                const result = component.isInTransitionState();
+
+                // Assert
+                expect(result).toBeFalse();
+            });
+
+            it('should return false when it is not my turn, regardless of timer', () => {
+                // Arrange
+                timerSignal.set(TRANSITION_THRESHOLD);
+                playerTurnSignal.set(false);
+                fixture.detectChanges();
+
+                // Act
+                const result = component.isInTransitionState();
+
+                // Assert
+                expect(result).toBeFalse();
+            });
+        });
+
+        describe('onMouseDown with timer check', () => {
+            it('should not call gameCanvasController.onMouseDown when in transition state', fakeAsync(() => {
+                // Arrange
+                const mockEvent = new MouseEvent('mousedown');
+                timerSignal.set(TRANSITION_THRESHOLD);
+                playerTurnSignal.set(true);
+
+                // Setup private isInitializedSignal
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                (component as any).isInitializedSignal.set(true);
+
+                // Instead of using setupCanvasReferences, directly spy on canHandleEvent
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                spyOn<any>(component, 'canHandleEvent').and.returnValue(true);
+
+                // Act
+                component.onMouseDown(mockEvent);
+                tick();
+
+                // Assert
+                expect(gameControllerSpy.onMouseDown).not.toHaveBeenCalled();
+            }));
+        });
+
+        describe('shouldProcessHover with timer check', () => {
+            it('should return false when in transition state', () => {
+                // Arrange
+                const mockEvent = new MouseEvent('mousemove');
+                timerSignal.set(TRANSITION_THRESHOLD);
+                playerTurnSignal.set(true);
+                playerMovementState = PlayerMovementState.Idle;
+
+                // Mock canHandleEvent to return true
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                spyOn<any>(component, 'canHandleEvent').and.returnValue(true);
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                spyOn<any>(component, 'handleHoverEnd');
+
+                // Act
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const result = (component as any).shouldProcessHover(mockEvent);
+
+                // Assert
+                expect(result).toBeFalse();
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                expect((component as any).handleHoverEnd).toHaveBeenCalled();
             });
         });
     });

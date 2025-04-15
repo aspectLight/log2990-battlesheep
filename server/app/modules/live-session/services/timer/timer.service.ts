@@ -105,22 +105,14 @@ export class TimerService implements OnModuleDestroy, OnModuleInit {
         }
 
         const success = this.internalSetTime(channelId, newTime ?? TIMER_CONSTANTS.cycleSeconds);
-        if (!success) {
-            return false;
-        }
+        if (!success) return false;
 
-        if (wasRunning) {
-            return this.startTimer(channelId);
-        }
-        return true;
+        return wasRunning ? this.startTimer(channelId) : true;
     }
 
     getRemainingTime(channelId: string): number | null {
         const session = this.sessionOrchestrator.getSession(channelId);
-        if (!session) {
-            return null;
-        }
-        return session.state.turnTimeRemaining;
+        return !session ? null : session.state.turnTimeRemaining;
     }
 
     cleanupAllTimers(): void {

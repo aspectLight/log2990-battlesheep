@@ -37,10 +37,7 @@ export class GameplayActionMapperService {
     }
 
     mapAvailableActionsResponse(dto: AvailableActionsResponseDto): GameplayAction[] {
-        if (!dto?.actions || !Array.isArray(dto.actions)) {
-            return [];
-        }
-        return dto.actions.map((action) => this.mapAction(action));
+        return !dto?.actions || !Array.isArray(dto.actions) ? [] : dto.actions.map((action) => this.mapAction(action));
     }
 
     mapPerformActionRequestToDto(request: PerformActionRequest): PerformActionRequestDto {

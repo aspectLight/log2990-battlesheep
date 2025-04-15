@@ -523,7 +523,7 @@ fdescribe('TileRendererService', () => {
                     (service as any).processDirtyTiles(dirtyPositions);
                     tick(TEST_DELAY * 2);
                     flush();
-                } catch (e) {
+                } catch {
                     // Expected - error thrown in promise
                 }
 

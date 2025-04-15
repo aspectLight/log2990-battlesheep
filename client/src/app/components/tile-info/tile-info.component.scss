@@ -9,6 +9,13 @@
     overflow: hidden;
     animation: fadeIn 0.3s ease-in-out;
 
+    .tooltip-element {
+        &.element-divider {
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            margin-top: 4px;
+        }
+    }
+
     .tooltip-header {
         background-color: rgba(50, 50, 50, 0.9);
         padding: 10px 15px;

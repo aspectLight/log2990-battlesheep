@@ -3,7 +3,6 @@ import { Server } from 'socket.io';
 
 import { CombatEndedEvent, CombatWinsUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
 import { CombatEndReasonType, CombatEventType } from '@app/modules/live-session/events/event-types';
-import { CombatOrchestratorService } from '@app/modules/live-session/services/combat-orchestrator/combat-orchestrator.service';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
 import { CombatSocketEvent } from '@common/dtos/combat-event.dto';
 import { CombatEndGateway } from './combat-end.gateway';
@@ -11,7 +10,6 @@ import { CombatEndGateway } from './combat-end.gateway';
 describe('CombatEndGateway', () => {
     let gateway: CombatEndGateway;
     let eventBus: EventBusService;
-    let combatOrchestrator: CombatOrchestratorService;
     let server: Server;
 
     // Mock data
@@ -20,7 +18,6 @@ describe('CombatEndGateway', () => {
     const mockDefenderId = 'defender123';
     const mockWinnerId = 'winner123';
     const mockLoserId = 'loser123';
-    const mockCombatRoomId = 'combat-channel123-attacker123-defender123';
     const mockSubscription = { unsubscribe: jest.fn() };
 
     beforeEach(async () => {
@@ -34,20 +31,11 @@ describe('CombatEndGateway', () => {
                         unsubscribeAll: jest.fn(),
                     },
                 },
-                {
-                    provide: CombatOrchestratorService,
-                    useValue: {
-                        generateCombatKey: jest
-                            .fn()
-                            .mockImplementation((channelId, attackerId, defenderId) => `combat-${channelId}-${attackerId}-${defenderId}`),
-                    },
-                },
             ],
         }).compile();
 
         gateway = module.get<CombatEndGateway>(CombatEndGateway);
         eventBus = module.get<EventBusService>(EventBusService);
-        combatOrchestrator = module.get<CombatOrchestratorService>(CombatOrchestratorService);
 
         // Mock server
         server = {
@@ -109,8 +97,6 @@ describe('CombatEndGateway', () => {
                     type: CombatEventType.CombatEnded,
                 };
 
-                jest.spyOn(combatOrchestrator, 'generateCombatKey').mockReturnValue(mockCombatRoomId);
-
                 // Create a spy to get the event handler function
                 const onSpy = jest.spyOn(eventBus, 'on');
 
@@ -124,9 +110,8 @@ describe('CombatEndGateway', () => {
                 combatEndedHandler(mockEvent);
 
                 // Assert
-                expect(combatOrchestrator.generateCombatKey).toHaveBeenCalledWith(mockChannelId, mockAttackerId, mockDefenderId);
-                expect(server.to).toHaveBeenCalledWith(mockCombatRoomId);
-                expect(server.to(mockCombatRoomId).emit).toHaveBeenCalledWith(CombatSocketEvent.Completed, {
+                expect(server.to).toHaveBeenCalledWith(mockChannelId);
+                expect(server.to(mockChannelId).emit).toHaveBeenCalledWith(CombatSocketEvent.Completed, {
                     channelId: mockChannelId,
                     winnerId: mockWinnerId,
                     loserId: mockLoserId,

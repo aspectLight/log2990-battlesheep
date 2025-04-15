@@ -47,14 +47,8 @@ export class PathFindingAlgorithmService {
     }
 
     private checkEarlyReturnConditions(start: GridCoordinate, destination: GridCoordinate, otherPlayers?: SessionParticipant[]): PathResult | null {
-        if (this.pathAnalyzer.isSamePosition(start, destination)) {
-            return { path: [start], cost: 0 };
-        }
-
-        if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) {
-            return { path: [], cost: Infinity };
-        }
-
+        if (this.pathAnalyzer.isSamePosition(start, destination)) return { path: [start], cost: 0 };
+        if (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(destination, otherPlayers)) return { path: [], cost: Infinity };
         return null;
     }
 

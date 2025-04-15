@@ -71,7 +71,8 @@ export class GameCanvasControllerService implements OnDestroy {
     }
 
     private canInteract(): boolean {
-        return this.movementState() !== PlayerMovementState.Moving && !!this.channelId && this.gameState.isMyTurn();
+        const isTimerInTransition = this.gameState.timer() <= 2;
+        return this.movementState() !== PlayerMovementState.Moving && !!this.channelId && this.gameState.isMyTurn() && !isTimerInTransition;
     }
 
     private findPlayerAtPosition(position: Position): Player | undefined {

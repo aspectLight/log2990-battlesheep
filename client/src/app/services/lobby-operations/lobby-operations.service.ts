@@ -129,7 +129,6 @@ export class LobbyOperationsService {
         this.lobbyState.clearErrorCode();
 
         const roleError = this.validateCreatorRole();
-
         if (roleError) return roleError;
 
         return this.socketService.startLiveSession(roomId).pipe(
@@ -152,9 +151,6 @@ export class LobbyOperationsService {
     }
 
     validateParticipantRole(): Observable<void> | null {
-        if (this.userRoleService.isParticipant()) {
-            return null;
-        }
-        return this.errorHandler.handleError(RoomFailureReason.PlayerAlreadyInRoom);
+        return this.userRoleService.isParticipant() ? null : this.errorHandler.handleError(RoomFailureReason.PlayerAlreadyInRoom);
     }
 }

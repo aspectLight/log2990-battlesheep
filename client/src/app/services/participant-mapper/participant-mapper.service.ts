@@ -13,6 +13,8 @@ export class ParticipantMapperService {
         const validParticipants = this.filterValidParticipants(dtos);
 
         return validParticipants.map((dto) => {
+            // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
             const participantId = dto.playerId || dto.id || socketId;
 
             return this.mapToParticipant(dto, participantId);

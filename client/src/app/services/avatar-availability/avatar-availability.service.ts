@@ -36,19 +36,14 @@ export class AvatarAvailabilityService implements OnDestroy {
     }
 
     isAvatarAvailable(avatar: Avatar | null): boolean {
-        if (!avatar) {
-            return true;
-        }
+        const isNullAvatar = !avatar;
+        const isCurrentlyClaimed = this.claimedAvatar() === avatar;
+        const isClaimedByOthers = avatar ? this.claimedAvatarsMap()?.has(avatar) : false;
+        const isAvailableInStatus = avatar ? this.avatarStatuses()[avatar].isAvailable : false;
 
-        if (this.claimedAvatar() === avatar) {
-            return true;
-        }
-
-        if (this.claimedAvatarsMap()?.has(avatar)) {
-            return false;
-        }
-
-        return this.avatarStatuses()[avatar].isAvailable;
+        if (isNullAvatar || isCurrentlyClaimed) return true;
+        if (isClaimedByOthers) return false;
+        return isAvailableInStatus;
     }
 
     getAvatarOwner(avatar: Avatar): CompleteLobbyParticipant | null {
@@ -67,7 +62,7 @@ export class AvatarAvailabilityService implements OnDestroy {
             }
 
             return result;
-        } catch (error) {
+        } catch {
             this.revertAvatarClaim(avatar);
             return false;
         }
@@ -169,7 +164,7 @@ export class AvatarAvailabilityService implements OnDestroy {
 
             acc[avatar] = {
                 isAvailable,
-                owner: avatarMap.get(avatar) || null,
+                owner: avatarMap.get(avatar) ?? null,
             };
             return acc;
         }, {} as AvatarStatusMap);

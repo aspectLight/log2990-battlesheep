@@ -52,6 +52,7 @@ export class PlayerInventoryService implements OnDestroy {
     rejectNewItem(position: GridCoordinateDto): void {
         const itemToReject = this.newItem();
         const channelId = this.gameStateService.sessionId();
+
         if (this.socketId && itemToReject && channelId) {
             this.playerSocketService
                 .makeInventoryChoice(channelId, this.socketId, itemToReject, position)

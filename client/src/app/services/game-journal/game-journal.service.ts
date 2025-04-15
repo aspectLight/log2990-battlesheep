@@ -100,17 +100,19 @@ export class GameJournalService implements OnDestroy {
         this.setupPlayerKickedListener();
         this.setupItemPickupListener();
         this.setupInventoryFullListener();
+        this.setupPlayerAbandonmentListener();
     }
 
     private setupGameEndedListener(): void {
         this.socketClient.on(GameSocketEvent.GameEnded, (data: EventPayloadMap[typeof GameSocketEvent.GameEnded]) => {
             setTimeout(() => {
-                const isCurrentPlayerWinner = data.winnerId === this.getMyPlayerIdOrDefault();
-                if (isCurrentPlayerWinner) {
-                    this.addEntry(JournalEventType.GameEnd, JOURNAL_MESSAGES.gameEnd.youWon);
-                } else {
-                    this.addEntry(JournalEventType.GameEnd, JOURNAL_MESSAGES.gameEnd.playerWon(this.getPlayerNameById(data.winnerId)));
-                }
+                const message = this.messageHandlers.getGameEndMessage(
+                    this.getMyPlayerIdOrDefault(),
+                    data.winnerId,
+                    this.gamePlayerService.players(),
+                    this.getPlayerNameById.bind(this),
+                );
+                this.addEntry(JournalEventType.GameEnd, message);
             }, GAME_END_DELAY);
         });
     }
@@ -226,6 +228,14 @@ export class GameJournalService implements OnDestroy {
         this.socketClient.on(PlayerSocketEvent.InventoryChoice, (data: PlayerInventoryChoiceRequestDto) => {
             if (data.playerId === this.getMyPlayerIdOrDefault()) {
                 this.addEntry(JournalEventType.ItemSwapped, JOURNAL_MESSAGES.items.itemSwapped);
+            }
+        });
+    }
+
+    private setupPlayerAbandonmentListener(): void {
+        this.playerSocketService.onPlayerAbandonmentUpdated().subscribe((event) => {
+            if (event.playerId !== this.getMyPlayerIdOrDefault() && event.hasAbandoned) {
+                this.addEntry(JournalEventType.PlayerQuit, JOURNAL_MESSAGES.player.abandoned(this.getPlayerNameById(event.playerId)));
             }
         });
     }

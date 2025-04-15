@@ -5,7 +5,7 @@ import { AVATAR_DISPLAY_NAMES } from '@app/constants/character-config.constants'
 import { DESCRIPTION_TEMPLATES, ITEM_INFO, TILE_INFO } from '@app/constants/element-descriptions.constants';
 import { FIXED_TOP_RIGHT_POSITION, TOOLTIP_DISPLAY_DURATION } from '@app/constants/tooltip.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
-import { InfoTooltipData } from '@app/interfaces/ui/info-display.interface';
+import { InfoTooltipData, TooltipElement } from '@app/interfaces/ui/info-display.interface';
 
 import { TooltipPosition } from '@app/interfaces/ui/tooltip.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
@@ -24,8 +24,7 @@ export class TileInfoComponent implements OnInit, OnDestroy {
 
     readonly tooltipData = signal<InfoTooltipData>({
         visible: false,
-        title: '',
-        description: '',
+        elements: [],
         position: null,
     });
 
@@ -59,50 +58,63 @@ export class TileInfoComponent implements OnInit, OnDestroy {
     private showInfoForPosition(position: Position): void {
         this.clearTooltipTimeout();
 
-        if (this.tryShowPlayerInfo(position)) {
-            return;
+        const elements: TooltipElement[] = [];
+
+        const playerElement = this.getPlayerInfo(position);
+        if (playerElement) {
+            elements.push(playerElement);
         }
 
-        if (this.tryShowItemInfo(position)) {
-            return;
+        const itemElement = this.getItemInfo(position);
+        if (itemElement) {
+            elements.push(itemElement);
         }
 
-        this.tryShowTileInfo(position);
+        const tileElement = this.getTileInfo(position);
+        if (tileElement) {
+            elements.push(tileElement);
+        }
+
+        if (elements.length > 0) {
+            this.showTooltip(elements);
+        } else {
+            this.hideTooltip();
+        }
     }
 
-    private tryShowPlayerInfo(position: Position): boolean {
+    private getPlayerInfo(position: Position): TooltipElement | null {
         const player = this.gamePlayerService
             .getPlayers()
             .find((p) => !p.hasAbandoned && p.position.row === position.row && p.position.col === position.col);
 
         if (player) {
             const avatarName = AVATAR_DISPLAY_NAMES[player.avatar];
-            this.showTooltip({
+            return {
+                // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+                // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
                 title: player.name || avatarName,
                 description: DESCRIPTION_TEMPLATES.playerStats(player.combatsWon, player.actionsPerRound),
-            });
-            return true;
+            };
         }
 
-        return false;
+        return null;
     }
 
-    private tryShowItemInfo(position: Position): boolean {
+    private getItemInfo(position: Position): TooltipElement | null {
         const item = this.boardStateService.findItemAtPosition(position);
 
         if (item?.type && ITEM_INFO[item.type]) {
             const info = ITEM_INFO[item.type];
-            this.showTooltip({
+            return {
                 title: info.name,
                 description: info.description,
-            });
-            return true;
+            };
         }
 
-        return false;
+        return null;
     }
 
-    private tryShowTileInfo(position: Position): boolean {
+    private getTileInfo(position: Position): TooltipElement | null {
         const currentState = this.boardStateService.getStateOrDefault();
         const tile = currentState.tiles[position.row]?.[position.col];
 
@@ -114,21 +126,19 @@ export class TileInfoComponent implements OnInit, OnDestroy {
                 description += DESCRIPTION_TEMPLATES.doorState(tile.doorState);
             }
 
-            this.showTooltip({
+            return {
                 title: info.name,
                 description,
-            });
-            return true;
+            };
         }
 
-        return false;
+        return null;
     }
 
-    private showTooltip(content: { title: string; description: string }): void {
+    private showTooltip(elements: TooltipElement[]): void {
         this.tooltipData.set({
             visible: true,
-            title: content.title,
-            description: content.description,
+            elements,
             position: this.selectedTileService.getLastSelectedPositionValue(),
         });
 

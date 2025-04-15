@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as participantCompletionGuard from '@app/modules/live-session/guards/participant-completion.guard';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { RoomJoinValidator } from '@app/modules/live-session/validators/room-join/room-join.validator';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 

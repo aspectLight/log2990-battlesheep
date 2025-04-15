@@ -26,7 +26,7 @@ export class NotificationNavigationService {
                 ...ERROR_NOTIFICATION_CONFIG,
                 title,
                 message,
-                contextType: contextType || null,
+                contextType: contextType ?? null,
             },
             targetRoute,
         );
@@ -38,7 +38,7 @@ export class NotificationNavigationService {
                 ...WARNING_NOTIFICATION_CONFIG,
                 title,
                 message,
-                contextType: contextType || null,
+                contextType: contextType ?? null,
             },
             targetRoute,
         );

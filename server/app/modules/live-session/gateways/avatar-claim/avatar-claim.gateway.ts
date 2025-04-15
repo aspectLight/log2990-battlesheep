@@ -66,6 +66,8 @@ export class AvatarClaimGateway {
     }
 
     private isAvatarAvailableForPlayer(roomId: string, playerId: string, avatar: Avatar): boolean {
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         return this.avatarManager.isAvatarAvailable(roomId, avatar) || this.isAvatarClaimedByPlayer(roomId, playerId, avatar);
     }
 
@@ -108,13 +110,8 @@ export class AvatarClaimGateway {
 
     private validateRoomAndAvatar(roomId: string, playerId: string, avatar: Avatar): AvatarValidationResult {
         const lobby = this.sessionRegistry.getSession(roomId);
-        if (!lobby) {
-            return { isValid: false, reason: RoomFailureReason.RoomNotFound };
-        }
-
-        if (!this.isAvatarAvailableForPlayer(roomId, playerId, avatar)) {
-            return { isValid: false, reason: RoomFailureReason.AvatarAlreadyClaimed };
-        }
+        if (!lobby) return { isValid: false, reason: RoomFailureReason.RoomNotFound };
+        if (!this.isAvatarAvailableForPlayer(roomId, playerId, avatar)) return { isValid: false, reason: RoomFailureReason.AvatarAlreadyClaimed };
         return { isValid: true };
     }
 

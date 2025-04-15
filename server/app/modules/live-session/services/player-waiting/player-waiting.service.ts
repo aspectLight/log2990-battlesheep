@@ -1,7 +1,7 @@
 import { countCompletedParticipants, isCompleteParticipant } from '@app/modules/live-session/guards/participant-completion.guard';
 import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
-import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
+import { BasicLobbyParticipant, CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { AvatarManagerService } from '@app/modules/live-session/services/avatar-manager/avatar-manager.service';
 import { LobbyManagementService } from '@app/modules/live-session/services/lobby-management/lobby-management.service';
 import { NameManagerService } from '@app/modules/live-session/services/name-manager/name-manager.service';
@@ -39,7 +39,7 @@ export class PlayerWaitingService {
 
     findPlayerLobby(playerId: string): GameLobby | null {
         const allLobbies = this.sessionRegistry.getAllSessions();
-        return allLobbies.find((lobby) => lobby.players.some((player) => player.id === playerId)) || null;
+        return allLobbies.find((lobby) => lobby.players.some((player) => player.id === playerId)) ?? null;
     }
 
     private executeAddPlayer(channelId: string, participant: BasicLobbyParticipant): boolean {
@@ -202,7 +202,11 @@ export class PlayerWaitingService {
 
         lobby.players.splice(playerIndex, 1);
 
-        if (wasAtMaxCapacity && countCompletedParticipants(lobby.players) < lobby.maxPlayers && lobby.isLocked) {
+        const isAtMaxCapacity = countCompletedParticipants(lobby.players) >= lobby.maxPlayers;
+        const isLocked = !!lobby.isLocked;
+        const shouldUnlock = wasAtMaxCapacity && !isAtMaxCapacity;
+
+        if (shouldUnlock && isLocked) {
             lobby.isLocked = false;
 
             if (previousLockState) {

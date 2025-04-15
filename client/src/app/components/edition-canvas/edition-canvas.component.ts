@@ -114,7 +114,7 @@ export class EditionCanvasComponent implements AfterViewInit, OnDestroy {
     }
 
     private scheduleTooltipDisplay(itemType: ItemType, position: BaseXYCoordinate): void {
-        const itemName = ITEM_LABELS[itemType] || itemType;
+        const itemName = ITEM_LABELS[itemType] ?? itemType;
         const tooltipData = {
             visible: true,
             text: itemName,

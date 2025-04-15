@@ -38,24 +38,18 @@ export class GameDisplayService {
                 this.gameDisplays.update((displays) => displays.filter((game) => game.id !== gameId));
             }),
             map(() => void 0),
-            catchError((error: HttpErrorResponse) => {
-                if (error.status === HttpStatusCode.NotFound) {
-                    return throwError(() => GameError.NotFound);
-                }
-                return throwError(() => GameError.Error);
-            }),
+            catchError((error: HttpErrorResponse) =>
+                error.status === HttpStatusCode.NotFound ? throwError(() => GameError.NotFound) : throwError(() => GameError.Error),
+            ),
         );
     }
 
     getGameVisibility(gameId: string): Observable<void> {
         return this.gameManager.getGameVisibility(gameId).pipe(
             map(() => void 0),
-            catchError((error: HttpErrorResponse) => {
-                if (error.status === HttpStatusCode.NotFound) {
-                    return throwError(() => GameError.NotFound);
-                }
-                return throwError(() => GameError.Error);
-            }),
+            catchError((error: HttpErrorResponse) =>
+                error.status === HttpStatusCode.NotFound ? throwError(() => GameError.NotFound) : throwError(() => GameError.Error),
+            ),
         );
     }
 
@@ -68,12 +62,9 @@ export class GameDisplayService {
             }),
             catchError((error) => {
                 if (error instanceof HttpErrorResponse) {
-                    if (error.status === HttpStatusCode.NotFound) {
-                        return throwError(() => GameError.NotFound);
-                    }
-                    if (error.status === HttpStatusCode.Conflict) {
-                        return throwError(() => GameError.VisibilityConflict);
-                    }
+                    if (error.status === HttpStatusCode.NotFound) return throwError(() => GameError.NotFound);
+                    if (error.status === HttpStatusCode.Conflict) return throwError(() => GameError.VisibilityConflict);
+                    return throwError(() => GameError.Error);
                 }
                 return throwError(() => GameError.Error);
             }),
@@ -83,12 +74,9 @@ export class GameDisplayService {
     checkIfGameExists(gameId: string): Observable<void> {
         return this.gameManager.verifyGameExists(gameId).pipe(
             map(() => void 0),
-            catchError((error: HttpErrorResponse) => {
-                if (error.status === HttpStatusCode.NotFound) {
-                    return throwError(() => GameError.NotFound);
-                }
-                return throwError(() => GameError.Error);
-            }),
+            catchError((error: HttpErrorResponse) =>
+                error.status === HttpStatusCode.NotFound ? throwError(() => GameError.NotFound) : throwError(() => GameError.Error),
+            ),
         );
     }
 }

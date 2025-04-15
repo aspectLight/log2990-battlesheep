@@ -3,13 +3,15 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { Router } from '@angular/router';
 import { GAME_DISCONNECTED_MESSAGES } from '@app/constants/game-session.constants';
 import { GAME_END_NAVIGATION_DELAY, GAME_MESSAGES } from '@app/constants/game-state.constants';
-import { WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
+import { NOTIFICATION_TIMING, WARNING_NOTIFICATION_CONFIG } from '@app/constants/notification.constants';
 import { ROUTES } from '@app/constants/routes.constants';
 import { NotificationContextType } from '@app/enums/notification.enum';
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatRoomService } from '@app/services/chat-room/chat-room.service';
+import { DebugModeStateService } from '@app/services/debug-mode-state/debug-mode-state.service';
 import { GameCanvasRendererService } from '@app/services/game-canvas-renderer/game-canvas-renderer.service';
 import { GameCleanupService } from '@app/services/game-cleanup/game-cleanup.service';
+import { GameJournalService } from '@app/services/game-journal/game-journal.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { NotificationNavigationService } from '@app/services/notification-navigation/notification-navigation.service';
 import { NotificationService } from '@app/services/notification/notification.service';
@@ -32,6 +34,8 @@ fdescribe('GamePageComponent', () => {
     let mockChatPlayerContext: jasmine.SpyObj<ChatPlayerContextService>;
     let mockChatService: jasmine.SpyObj<ChatRoomService>;
     let mockGameCanvasRendererService: jasmine.SpyObj<GameCanvasRendererService>;
+    let mockGameJournalService: jasmine.SpyObj<GameJournalService>;
+    let mockDebugModeStateService: jasmine.SpyObj<DebugModeStateService>;
 
     // Observables
     let gameEndedSubject: Subject<{ reason: GameEndReason; winnerId: string; channelId: string }>;
@@ -56,6 +60,8 @@ fdescribe('GamePageComponent', () => {
         mockChatPlayerContext = jasmine.createSpyObj('ChatPlayerContextService', ['setGameMode']);
         mockChatService = jasmine.createSpyObj('ChatRoomService', ['clearMessagesUnlessTransitioning', 'clearMessages']);
         mockGameCanvasRendererService = jasmine.createSpyObj('GameCanvasRendererService', ['cleanup', 'initializeCanvas']);
+        mockGameJournalService = jasmine.createSpyObj('GameJournalService', ['clear']);
+        mockDebugModeStateService = jasmine.createSpyObj('DebugModeStateService', ['clear']);
 
         // Setup observable returns
         mockGameStateSocket.onGameEnded.and.returnValue(gameEndedSubject.asObservable());
@@ -75,6 +81,8 @@ fdescribe('GamePageComponent', () => {
                 { provide: ChatPlayerContextService, useValue: mockChatPlayerContext },
                 { provide: ChatRoomService, useValue: mockChatService },
                 { provide: GameCanvasRendererService, useValue: mockGameCanvasRendererService },
+                { provide: GameJournalService, useValue: mockGameJournalService },
+                { provide: DebugModeStateService, useValue: mockDebugModeStateService },
             ],
         });
 
@@ -141,6 +149,8 @@ fdescribe('GamePageComponent', () => {
             expect(component['destroy$'].next).toHaveBeenCalled();
             expect(component['destroy$'].complete).toHaveBeenCalled();
             expect(mockGameCleanupService.cleanupGameState).toHaveBeenCalled();
+            expect(mockGameJournalService.clear).toHaveBeenCalled();
+            expect(mockDebugModeStateService.clear).toHaveBeenCalled();
         });
     });
 
@@ -224,6 +234,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith({
@@ -245,6 +256,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith({
@@ -266,6 +278,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith(
@@ -284,6 +297,7 @@ fdescribe('GamePageComponent', () => {
 
                 // Act
                 (component as any).showGameEndedNotification(reason, isWinner);
+                tick(NOTIFICATION_TIMING.notificationRenderDelay); // Add tick to wait for setTimeout
 
                 // Assert
                 expect(mockNotificationService.showNotification).toHaveBeenCalledWith(

@@ -17,13 +17,17 @@ export interface TooltipInfo extends BaseTooltipInfo, BaseXYCoordinate {
     text: string;
 }
 
+export interface TooltipElement {
+    title: string;
+    description: string;
+}
+
+export interface InfoTooltipData extends BaseTooltip {
+    elements: TooltipElement[];
+    position: Position | null;
+}
+
 export interface ElementInfo extends BaseInfo {
     effects?: string;
     additionalInfo?: string;
-}
-
-export interface InfoTooltipData extends BaseTooltipInfo {
-    title: string;
-    description: string;
-    position: Position | null;
 }

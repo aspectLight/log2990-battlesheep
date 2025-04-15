@@ -85,18 +85,19 @@ export class BoardContainerMediator {
 
     private getItemStock(type: ItemType, itemCounts: Map<ItemType, number>, boardConfig: BoardConfig): number {
         const count = itemCounts.get(type) ?? 0;
+
         if (type === ItemType.SpawnPoint) {
             const maxSpawnPoints = SPAWN_POINTS_REQUIREMENTS_BY_SIZE[boardConfig.gameSize][0].stock;
             return Math.max(0, maxSpawnPoints - count);
         }
+
         if (type === ItemType.Bone) {
             const maxBones = BONE_REQUIREMENTS_BY_SIZE[boardConfig.gameSize][0].stock;
             return Math.max(0, maxBones - count);
         }
 
-        if (type === ItemType.Flag) {
-            return boardConfig.gameMode === GameMode.CaptureTheFlag ? Math.max(0, 2 - count) : 0;
-        }
+        if (type === ItemType.Flag) return boardConfig.gameMode === GameMode.CaptureTheFlag ? Math.max(0, 2 - count) : 0;
+
         return Math.max(0, 2 - count);
     }
 }

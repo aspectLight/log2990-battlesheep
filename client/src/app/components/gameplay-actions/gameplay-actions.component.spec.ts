@@ -18,6 +18,8 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { GameplayActionsComponent } from './gameplay-actions.component';
 
+const DEFAULT_TIMER_VALUE = 10;
+
 fdescribe('GameplayActionsComponent', () => {
     let component: GameplayActionsComponent;
     let fixture: ComponentFixture<GameplayActionsComponent>;
@@ -74,6 +76,7 @@ fdescribe('GameplayActionsComponent', () => {
 
         mockGameStateService = jasmine.createSpyObj('GameStateService', [], {
             isMyTurn: signal(true),
+            timer: signal(DEFAULT_TIMER_VALUE),
         });
 
         mockCanvasControllerService = jasmine.createSpyObj('GameCanvasControllerService', [], {
@@ -347,6 +350,57 @@ fdescribe('GameplayActionsComponent', () => {
             // Assert
             expect(result).toBe(ActionPanelState.ActionsAvailable);
         });
+
+        it('should return ActionPanelState.TurnTransition when timer is 2', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(true);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.TurnTransition);
+        });
+
+        it('should return ActionPanelState.TurnTransition when timer is less than 2', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(1);
+            (mockGameStateService.isMyTurn as any).set(true);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.TurnTransition);
+        });
+
+        it('should not return ActionPanelState.TurnTransition when timer is 2 but not my turn', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(false);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.actionPanelState();
+
+            // Assert
+            expect(result).toBe(ActionPanelState.NotYourTurn);
+        });
     });
 
     describe('isActionDisabled', () => {
@@ -458,6 +512,45 @@ fdescribe('GameplayActionsComponent', () => {
 
             // Assert
             expect(result).toBe(DisabledReason.None);
+        });
+
+        it('should return DisabledReason.TurnTransition when timer is 2 or less and is my turn', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(true);
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            const result = component.getDisabledReason();
+
+            // Assert
+            expect(result).toBe(DisabledReason.TurnTransition);
+        });
+    });
+
+    describe('blockActions', () => {
+        it('should block actions when timer is 2 or less', () => {
+            // Arrange
+            (mockGameStateService.timer as any).set(2);
+            (mockGameStateService.isMyTurn as any).set(true);
+            mockGameplayActionService.performAction.calls.reset();
+            const mockAction = mockActions[0];
+
+            // Force re-evaluation of computed properties
+            fixture = TestBed.createComponent(GameplayActionsComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+
+            // Act
+            component.onActionClick(mockAction);
+
+            // Assert
+            expect(mockGameplayActionService.performAction).not.toHaveBeenCalled();
+            expect(component.isActionDisabled()).toBeTrue();
         });
     });
 });

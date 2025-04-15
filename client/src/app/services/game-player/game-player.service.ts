@@ -214,16 +214,16 @@ export class GamePlayerService implements OnDestroy {
         updatedPlayers[playerIndex] = updatedPlayer;
         this.players.set(updatedPlayers);
 
-        if (postUpdateFn) {
-            return postUpdateFn(player);
-        }
+        if (postUpdateFn) return postUpdateFn(player);
 
         return true;
     }
 
     private markPositionsAsDirty(positions: Position[]): void {
-        const currentDirtyPositions = new Set(this.dirtyPositions());
-        positions.forEach((position) => currentDirtyPositions.add(position));
-        this.dirtyPositions.set(currentDirtyPositions);
+        this.dirtyPositions.update((dirtyPositions) => {
+            const newDirtyPositions = new Set(dirtyPositions);
+            positions.forEach((position) => newDirtyPositions.add(position));
+            return newDirtyPositions;
+        });
     }
 }

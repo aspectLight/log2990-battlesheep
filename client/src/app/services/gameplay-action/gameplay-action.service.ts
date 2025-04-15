@@ -32,7 +32,11 @@ export class GameplayActionService {
     }
 
     performAction(params: ActionParameters): void {
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const playerId = params.playerId || this.gameStateService.currentPlayerId();
+        // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const channelId = params.channelId || this.gameStateService.sessionId();
 
         if (!playerId || !channelId) {

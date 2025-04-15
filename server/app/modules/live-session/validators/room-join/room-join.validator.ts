@@ -1,6 +1,6 @@
 import { countCompletedParticipants } from '@app/modules/live-session/guards/participant-completion.guard';
 import { RoomValidationResult } from '@app/modules/live-session/interfaces/validation-result.interface';
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Injectable } from '@nestjs/common';
 

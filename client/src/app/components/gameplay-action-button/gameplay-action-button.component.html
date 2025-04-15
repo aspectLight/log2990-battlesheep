@@ -6,6 +6,7 @@
     [class.not-your-turn]="disabledReason() === disabledReasonEnum.NotYourTurn"
     [class.no-actions]="disabledReason() === disabledReasonEnum.NoActionsRemaining"
     [class.player-moving]="disabledReason() === disabledReasonEnum.PlayerMoving"
+    [class.turn-transition]="disabledReason() === disabledReasonEnum.TurnTransition"
     [disabled]="disabled()"
     (click)="onButtonClick()"
     [title]="getDisabledTooltip()"

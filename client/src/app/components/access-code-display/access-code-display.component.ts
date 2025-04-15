@@ -62,6 +62,7 @@ export class AccessCodeDisplayComponent {
         textArea.focus();
         textArea.select();
 
+        // Using execCommand as fallback for older browsers that don't support navigator.clipboard
         document.execCommand('copy');
         document.body.removeChild(textArea);
     }

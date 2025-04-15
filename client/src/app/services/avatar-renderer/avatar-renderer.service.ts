@@ -42,7 +42,14 @@ export class AvatarRendererService implements OnDestroy {
             if (dirtyPositions.size > 0) {
                 this.processPositions(dirtyPositions)
                     .catch(() => {
-                        // Silently handle rendering errors during transitions
+                        // During avatar transitions and game state updates, temporary rendering errors may occur
+                        // due to race conditions between state changes and canvas updates. These errors are expected
+                        // and non-critical since:
+                        // 1. The next render cycle will correct any visual inconsistencies
+                        // 2. Game logic and state remain unaffected
+                        // 3. Prevents error logging spam in the console
+                        // 4. Improves user experience by avoiding error popups for transient visual issues
+                        // Silently handling rendering errors during transitions
                     })
                     .finally(() => {
                         this.playerService.clearDirtyPositions();
@@ -58,7 +65,7 @@ export class AvatarRendererService implements OnDestroy {
 
         try {
             this.baseRenderer.validateInitialization();
-        } catch (error) {
+        } catch {
             return;
         }
 
@@ -66,7 +73,7 @@ export class AvatarRendererService implements OnDestroy {
             this.clearPositions(positions);
             const players = this.playerService.getPlayers();
             await this.renderPlayers(players);
-        } catch (error: unknown) {
+        } catch {
             return;
         }
     }
@@ -76,8 +83,15 @@ export class AvatarRendererService implements OnDestroy {
             try {
                 this.baseRenderer.validatePosition(position);
                 this.baseRenderer.clearCellAtPosition(position);
-            } catch (error) {
-                // Silently handle rendering errors during transitions
+            } catch {
+                // During avatar transitions and game state updates, temporary rendering errors may occur
+                // due to race conditions between state changes and canvas updates. These errors are expected
+                // and non-critical since:
+                // 1. The next render cycle will correct any visual inconsistencies
+                // 2. Game logic and state remain unaffected
+                // 3. Prevents error logging spam in the console
+                // 4. Improves user experience by avoiding error popups for transient visual issues
+                // Silently handling rendering errors during transitions
             }
         }
     }
@@ -97,8 +111,15 @@ export class AvatarRendererService implements OnDestroy {
                 if (player.id === myPlayerId) {
                     this.drawAvatarHighlight(player.position);
                 }
-            } catch (error) {
-                // Silently handle rendering errors during transitions
+            } catch {
+                // During avatar transitions and game state updates, temporary rendering errors may occur
+                // due to race conditions between state changes and canvas updates. These errors are expected
+                // and non-critical since:
+                // 1. The next render cycle will correct any visual inconsistencies
+                // 2. Game logic and state remain unaffected
+                // 3. Prevents error logging spam in the console
+                // 4. Improves user experience by avoiding error popups for transient visual issues
+                // Silently handling rendering errors during transitions
             }
         }
     }

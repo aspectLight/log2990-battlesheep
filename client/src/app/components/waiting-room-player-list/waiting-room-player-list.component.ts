@@ -44,7 +44,7 @@ export class WaitingRoomPlayerListComponent {
         this.notificationService.showConfirmation(PLAYER_NOTIFICATIONS.confirmRemoval(playerName), async () => {
             try {
                 await firstValueFrom(this.lobbyFacade.kickPlayer(playerId));
-            } catch (error) {
+            } catch {
                 this.showNotification(PLAYER_NOTIFICATIONS.removalError(playerName));
             }
         });

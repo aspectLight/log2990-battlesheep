@@ -1,12 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 
-import { GameLobby } from '@app/modules/live-session/models/lobby';
+import { GameLobby } from '@app/modules/live-session/models/lobby.model';
 import { SessionRegistryService } from '@app/modules/live-session/services/session-registry/session-registry.service';
 import { WaitingRoomService } from '@app/modules/live-session/services/waiting-room/waiting-room.service';
 import { RoomLockGateway } from './room-lock.gateway';
 
-import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants';
+import { CompleteLobbyParticipant } from '@app/modules/live-session/models/participants.model';
 import { ToggleRoomLockRequestDto, WaitingRoomEvent } from '@common/dtos/room-event.dto';
 import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';

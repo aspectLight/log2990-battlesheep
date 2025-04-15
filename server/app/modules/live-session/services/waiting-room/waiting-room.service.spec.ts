@@ -1,5 +1,5 @@
 import { CharacterCreationParams } from '@app/modules/live-session/interfaces/player.interfaces';
-import { LobbyCreationParams } from '@app/modules/live-session/models/lobby';
+import { LobbyCreationParams } from '@app/modules/live-session/models/lobby.model';
 import { LobbyManagementService } from '@app/modules/live-session/services/lobby-management/lobby-management.service';
 import { PlayerWaitingService } from '@app/modules/live-session/services/player-waiting/player-waiting.service';
 import { Attribute } from '@common/enums/attribute.enum';

@@ -105,11 +105,6 @@ export class PathAnalyzerService {
 
     private isDoorAccessible(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
         const tile = terrain[position.row][position.col];
-
-        if (tile.type === TileType.Door) {
-            return tile.doorState !== DoorState.Closed;
-        }
-
-        return true;
+        return tile.type === TileType.Door ? tile.doorState !== DoorState.Closed : true;
     }
 }

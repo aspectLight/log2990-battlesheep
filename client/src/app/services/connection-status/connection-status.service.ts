@@ -40,7 +40,7 @@ export class ConnectionStatusService implements OnDestroy {
 
     getSocketId(): string | null {
         const socketId = this.socketClient.getSocketId();
-        return socketId || null;
+        return socketId ?? null;
     }
 
     private initializeSocketConnection(): void {
@@ -56,7 +56,7 @@ export class ConnectionStatusService implements OnDestroy {
             this.socketClient.connect();
 
             this.socketConnectionTimeout = window.setTimeout(() => this.checkSocketConnectionStatus(), SOCKET_CONNECTION_TIMEOUTS.connectionAttempt);
-        } catch (error) {
+        } catch {
             this.handleSocketConnectionFailure();
         }
     }

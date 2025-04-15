@@ -38,24 +38,15 @@ export class LobbyErrorHandlerService {
 
     validateSocketId(): ValidationResult<string> {
         const socketId = this.socketClient.getSocketId();
-        if (!socketId) {
-            return ['', this.handleError(RoomFailureReason.ServerError)];
-        }
-        return [socketId, null];
+        return socketId ? [socketId, null] : ['', this.handleError(RoomFailureReason.ServerError)];
     }
 
     validateRoomId(): ValidationResult<string> {
         const roomId = this.lobbyState.roomId();
-        if (!roomId) {
-            return ['', this.handleError(RoomFailureReason.RoomNotFound)];
-        }
-        return [roomId, null];
+        return roomId ? [roomId, null] : ['', this.handleError(RoomFailureReason.RoomNotFound)];
     }
 
     validateIsCreator(): Observable<never> | null {
-        if (!this.lobbyState.isHost()) {
-            return this.handleError(RoomFailureReason.NotAdmin);
-        }
-        return null;
+        return !this.lobbyState.isHost() ? this.handleError(RoomFailureReason.NotAdmin) : null;
     }
 }

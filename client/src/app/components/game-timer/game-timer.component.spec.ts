@@ -1,6 +1,6 @@
 import { Signal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TIME_FORMAT } from '@app/constants/game-state.constants';
+import { TIME_ADJUSTMENT_SECONDS, TIME_FORMAT } from '@app/constants/game-state.constants';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { GameTimerComponent } from './game-timer.component';
 
@@ -10,6 +10,8 @@ const TEST_VALUES = {
     doubleDigitMinutes: 10,
     arbSecondsForPauseTest: 123,
     timeInSecondsForDisplay: 75, // 1:15
+    secondsLessThanSixty: 45,
+    smallSingleDigitSeconds: 9,
 } as const;
 
 fdescribe('GameTimerComponent', () => {
@@ -50,7 +52,8 @@ fdescribe('GameTimerComponent', () => {
     });
 
     it('should format time correctly for seconds less than 60', () => {
-        const testSeconds = 45;
+        // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+        const testSeconds = TEST_VALUES.secondsLessThanSixty + TIME_ADJUSTMENT_SECONDS;
         timerSignal.set(testSeconds);
         fixture.detectChanges();
 
@@ -58,7 +61,8 @@ fdescribe('GameTimerComponent', () => {
     });
 
     it('should format time correctly for minutes and seconds', () => {
-        const testSeconds = TIME_FORMAT.secondsInMinute * 2 + TEST_VALUES.singleDigitSeconds; // 2 minutes and 5 seconds
+        // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+        const testSeconds = TIME_FORMAT.secondsInMinute * 2 + TEST_VALUES.singleDigitSeconds + TIME_ADJUSTMENT_SECONDS;
         timerSignal.set(testSeconds);
         fixture.detectChanges();
 
@@ -66,7 +70,8 @@ fdescribe('GameTimerComponent', () => {
     });
 
     it('should format time correctly for single-digit minutes and seconds', () => {
-        const testSeconds = TIME_FORMAT.secondsInMinute + TEST_VALUES.singleDigitSeconds; // 1 minute and 5 seconds
+        // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+        const testSeconds = TIME_FORMAT.secondsInMinute + TEST_VALUES.singleDigitSeconds + TIME_ADJUSTMENT_SECONDS;
         timerSignal.set(testSeconds);
         fixture.detectChanges();
 
@@ -74,7 +79,8 @@ fdescribe('GameTimerComponent', () => {
     });
 
     it('should format time correctly for double-digit minutes', () => {
-        const testSeconds = TIME_FORMAT.secondsInMinute * TEST_VALUES.doubleDigitMinutes + TEST_VALUES.singleDigitSeconds; // 10 minutes and 5 seconds
+        // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+        const testSeconds = TIME_FORMAT.secondsInMinute * TEST_VALUES.doubleDigitMinutes + TEST_VALUES.singleDigitSeconds + TIME_ADJUSTMENT_SECONDS;
         timerSignal.set(testSeconds);
         fixture.detectChanges();
 
@@ -122,7 +128,8 @@ fdescribe('GameTimerComponent', () => {
     });
 
     it('should pad minutes with leading zeros', () => {
-        const testSeconds = TIME_FORMAT.secondsInMinute; // 1 minute
+        // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+        const testSeconds = TIME_FORMAT.secondsInMinute + TIME_ADJUSTMENT_SECONDS;
         timerSignal.set(testSeconds);
         fixture.detectChanges();
 
@@ -130,7 +137,8 @@ fdescribe('GameTimerComponent', () => {
     });
 
     it('should pad seconds with leading zeros', () => {
-        const singleDigitSeconds = 9; // Single digit that needs padding
+        // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+        const singleDigitSeconds = TEST_VALUES.smallSingleDigitSeconds + TIME_ADJUSTMENT_SECONDS;
         timerSignal.set(singleDigitSeconds);
         fixture.detectChanges();
 
@@ -165,7 +173,8 @@ fdescribe('GameTimerComponent', () => {
 
         it('should update display when pause state changes', () => {
             // Set initial state (not paused, showing timer)
-            timerSignal.set(TEST_VALUES.timeInSecondsForDisplay); // 1:15
+            // Adding TIME_ADJUSTMENT_SECONDS to account for the adjustment in the component
+            timerSignal.set(TEST_VALUES.timeInSecondsForDisplay + TIME_ADJUSTMENT_SECONDS); // 1:15
             pausedSignal.set(false);
             fixture.detectChanges();
             expect(component.formattedTime()).toBe('01:15');

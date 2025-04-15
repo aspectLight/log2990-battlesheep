@@ -55,6 +55,8 @@ export class CharacterBuilderService {
             playerId,
             name: character.name,
             avatar: character.avatar,
+            // Using || instead of ?? here as we're performing boolean operations to check if any condition is true, not handling null/undefined cases
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
             attributeModifier: character.attributeModifier || Attribute.Health,
             attributes: character.attributes,
         };

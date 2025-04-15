@@ -143,13 +143,13 @@ export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
 
     private findDefenderAtPosition(session: LiveSession, attackerId: string, targetPosition: GridCoordinate): SessionParticipant | null {
         return (
-            session.participants.find(
-                (participant) =>
-                    participant.position.row === targetPosition.row &&
-                    participant.position.col === targetPosition.col &&
-                    participant.id !== attackerId &&
-                    !participant.hasAbandoned,
-            ) || null
+            session.participants.find((participant) => {
+                const isAtTargetPosition = participant.position.row === targetPosition.row && participant.position.col === targetPosition.col;
+                const isNotAttacker = participant.id !== attackerId;
+                const isActiveParticipant = !participant.hasAbandoned;
+
+                return isAtTargetPosition && isNotAttacker && isActiveParticipant;
+            }) ?? null
         );
     }
 
@@ -170,13 +170,13 @@ export class GameplayActionGateway implements OnModuleInit, OnModuleDestroy {
             this.server.sockets.sockets.get(defenderSocketId)?.join(combatRoomId);
         }
 
-        this.server.to(combatRoomId).emit(CombatSocketEvent.Initialized, {
+        this.server.to(channelId).emit(CombatSocketEvent.Initialized, {
             channelId: combatState.channelId,
             attackerId: combatState.attackerId,
             defenderId: combatState.defenderId,
             currentAttackerId: combatState.combatTurn.currentAttackerId,
             turnTimeRemaining: combatState.combatTurn.turnTimeRemaining,
-            turnDuration: combatState.combatTurn.turnDuration || 0,
+            turnDuration: combatState.combatTurn.turnDuration ?? 0,
             evasionAttemptsLeft: combatState.evasionAttemptsLeft,
         });
     }
