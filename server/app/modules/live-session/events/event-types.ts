@@ -30,6 +30,7 @@ export enum PlayerEventType {
     InventoryFull = 'PLAYER_INVENTORY_FULL',
     InventoryChoice = 'PLAYER_INVENTORY_CHOICE',
     ItemPickup = 'PLAYER_ITEM_PICKUP',
+    ItemDrop = 'PLAYER_ITEM_REMOVED',
 }
 
 export enum PlayerAbandonmentType {

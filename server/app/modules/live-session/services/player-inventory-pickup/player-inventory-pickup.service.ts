@@ -295,12 +295,6 @@ export class PlayerItemPickupService implements OnModuleInit, OnModuleDestroy {
         this.eventBus.emit(PlayerEventType.ItemPickup, itemPickupEvent);
     }
 
-    /**
-     * Émet un événement de suppression d'objet
-     * @param channelId L'ID du canal
-     * @param playerId L'ID du joueur
-     * @param itemType Le type d'objet supprimé
-     */
     private emitItemRemovedEvent(channelId: string, playerId: string, itemType: ItemType): void {
         const itemRemovedEvent = {
             type: 'PLAYER_ITEM_REMOVED',
@@ -309,7 +303,6 @@ export class PlayerItemPickupService implements OnModuleInit, OnModuleDestroy {
             itemType,
         };
 
-        // @ts-expect-error - Utilisation d'un événement personnalisé non défini dans GameEventType
-        this.eventBus.emit('PLAYER_ITEM_REMOVED', itemRemovedEvent);
+        this.eventBus.emit(PlayerEventType.ItemDrop, itemRemovedEvent);
     }
 }

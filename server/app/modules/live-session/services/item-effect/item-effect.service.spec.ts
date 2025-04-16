@@ -1,6 +1,11 @@
 /* eslint-disable max-lines */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { PlayerAttributesUpdatedEvent, PlayerItemPickupEvent, PlayerPositionUpdatedEvent } from '@app/modules/live-session/events/event-payloads';
+import {
+    PlayerAttributesUpdatedEvent,
+    PlayerItemDropEvent,
+    PlayerItemPickupEvent,
+    PlayerPositionUpdatedEvent,
+} from '@app/modules/live-session/events/event-payloads';
 import { PlayerEventType, PositionUpdateType } from '@app/modules/live-session/events/event-types';
 import { GridCoordinate } from '@app/modules/live-session/models/coordinates.model';
 import { EventBusService } from '@app/modules/live-session/services/event-bus/event-bus.service';
@@ -17,8 +22,9 @@ const PLAYER_ID = 'test-player-id';
 const DEFAULT_HEALTH = 100;
 const DEFAULT_STAT = 10;
 const EFFECT_VALUE = 2;
+const EXPECTED_EVENT_SUBSCRIPTIONS = 3;
 
-fdescribe('ItemEffectService', () => {
+describe('ItemEffectService', () => {
     let service: ItemEffectService;
     let mockEventBus: any;
     let mockSessionOrchestrator: any;
@@ -138,9 +144,10 @@ fdescribe('ItemEffectService', () => {
             (service as any).subscribeToEvents();
 
             // Assert
-            expect(mockEventBus.on).toHaveBeenCalledTimes(2);
+            expect(mockEventBus.on).toHaveBeenCalledTimes(EXPECTED_EVENT_SUBSCRIPTIONS);
             expect(mockEventBus.on).toHaveBeenCalledWith(PlayerEventType.ItemPickup, expect.any(Function), (service as any).subscriberId);
             expect(mockEventBus.on).toHaveBeenCalledWith(PlayerEventType.PositionUpdated, expect.any(Function), (service as any).subscriberId);
+            expect(mockEventBus.on).toHaveBeenCalledWith(PlayerEventType.ItemDrop, expect.any(Function), (service as any).subscriberId);
         });
     });
 
@@ -613,6 +620,213 @@ fdescribe('ItemEffectService', () => {
             // Assert
             expect(updatePlayerAttributeSpy).toHaveBeenCalledTimes(2);
             expect(emitAttributeUpdatedEventSpy).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe('handleItemDrop', () => {
+        it('should remove item effect when valid item is dropped', () => {
+            // Arrange
+            const event: PlayerItemDropEvent = {
+                type: PlayerEventType.ItemDrop,
+                channelId: CHANNEL_ID,
+                playerId: PLAYER_ID,
+                itemType: ItemType.Potion,
+            };
+            const removeItemEffectSpy = jest.spyOn<any, any>(service, 'removeItemEffect');
+            const removeTerrainEffectByItemSpy = jest.spyOn<any, any>(service, 'removeTerrainEffectByItem');
+
+            // Act
+            (service as any).handleItemDrop(event);
+
+            // Assert
+            expect(removeItemEffectSpy).toHaveBeenCalledWith(CHANNEL_ID, mockPlayer, ItemType.Potion);
+            expect(removeTerrainEffectByItemSpy).toHaveBeenCalledWith(CHANNEL_ID, mockPlayer, ItemType.Potion);
+        });
+
+        it('should not remove effects for invalid item types', () => {
+            // Arrange
+            const event: PlayerItemDropEvent = {
+                type: PlayerEventType.ItemDrop,
+                channelId: CHANNEL_ID,
+                playerId: PLAYER_ID,
+                itemType: ItemType.Boat,
+            };
+            const removeItemEffectSpy = jest.spyOn<any, any>(service, 'removeItemEffect');
+
+            // Act
+            (service as any).handleItemDrop(event);
+
+            // Assert
+            expect(removeItemEffectSpy).not.toHaveBeenCalled();
+        });
+
+        it('should not apply effects if player or session is not found', () => {
+            // Arrange
+            mockSessionOrchestrator.findSessionAndPlayer.mockReturnValueOnce([null, null]);
+            const event: PlayerItemDropEvent = {
+                type: PlayerEventType.ItemDrop,
+                channelId: CHANNEL_ID,
+                playerId: 'nonExistentPlayer',
+                itemType: ItemType.Potion,
+            };
+            const removeItemEffectSpy = jest.spyOn<any, any>(service, 'removeItemEffect');
+
+            // Act
+            (service as any).handleItemDrop(event);
+
+            // Assert
+            expect(removeItemEffectSpy).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('removeItemEffect', () => {
+        it('should restore original attributes and emit events when removing item effects', () => {
+            // Arrange
+            const itemType = ItemType.Potion;
+            const playerKey = `${PLAYER_ID}-${itemType}`;
+            const originalAttributes = { ...mockPlayer.attributes };
+
+            // Mock the item effects
+            const mockEffects = [
+                { attribute: Attribute.Defense, value: 2 },
+                { attribute: Attribute.Attack, value: -1 },
+            ];
+            (service as any).itemEffects = { [itemType]: mockEffects };
+
+            // Apply effect first to set up state
+            mockPlayer.attributes[Attribute.Defense] += 2;
+            mockPlayer.maxAttributes[Attribute.Defense] += 2;
+            mockPlayer.attributes[Attribute.Attack] -= 1;
+            mockPlayer.maxAttributes[Attribute.Attack] -= 1;
+
+            (service as any).originalAttributes.set(playerKey, originalAttributes);
+
+            const emitAttributeUpdatedEventSpy = jest.spyOn<any, any>(service, 'emitAttributeUpdatedEvent');
+
+            // Act
+            (service as any).removeItemEffect(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(mockPlayer.attributes[Attribute.Defense]).toBe(originalAttributes[Attribute.Defense]);
+            expect(mockPlayer.attributes[Attribute.Attack]).toBe(originalAttributes[Attribute.Attack]);
+            expect(emitAttributeUpdatedEventSpy).toHaveBeenCalledTimes(2);
+            expect((service as any).originalAttributes.has(playerKey)).toBe(false);
+        });
+
+        it('should do nothing if original attributes are not found', () => {
+            // Arrange
+            const itemType = ItemType.Potion;
+            const emitAttributeUpdatedEventSpy = jest.spyOn<any, any>(service, 'emitAttributeUpdatedEvent');
+
+            // Act
+            (service as any).removeItemEffect(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(emitAttributeUpdatedEventSpy).not.toHaveBeenCalled();
+        });
+
+        it('should do nothing if no effects are defined for the item type', () => {
+            // Arrange
+            const itemType = ItemType.Potion;
+            const playerKey = `${PLAYER_ID}-${itemType}`;
+            (service as any).originalAttributes.set(playerKey, { ...mockPlayer.attributes });
+            (service as any).itemEffects = { [itemType]: [] };
+
+            const emitAttributeUpdatedEventSpy = jest.spyOn<any, any>(service, 'emitAttributeUpdatedEvent');
+
+            // Act
+            (service as any).removeItemEffect(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(emitAttributeUpdatedEventSpy).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('removeTerrainEffectByItem', () => {
+        it('should call removeTerrainEffect for WaterSword if player has active effect', () => {
+            // Arrange
+            const itemType = ItemType.WaterSword;
+            const playerKey = `${PLAYER_ID}-water-sword`;
+
+            const mockEffect = {
+                itemType: ItemType.WaterSword,
+                tileType: TileType.Water,
+                attribute: Attribute.Attack,
+                value: EFFECT_VALUE,
+                effectKey: 'water-sword',
+                playerEffectSet: new Set([playerKey]),
+            };
+
+            (service as any).terrainEffects = { [ItemType.WaterSword]: mockEffect };
+
+            const removeTerrainEffectSpy = jest.spyOn<any, any>(service, 'removeTerrainEffect');
+
+            // Act
+            (service as any).removeTerrainEffectByItem(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(removeTerrainEffectSpy).toHaveBeenCalledWith(CHANNEL_ID, mockPlayer, mockEffect, playerKey);
+        });
+
+        it('should call removeTerrainEffect for IceShield if player has active effect', () => {
+            // Arrange
+            const itemType = ItemType.IceShield;
+            const playerKey = `${PLAYER_ID}-ice-shield`;
+
+            const mockEffect = {
+                itemType: ItemType.IceShield,
+                tileType: TileType.Ice,
+                attribute: Attribute.Defense,
+                value: EFFECT_VALUE,
+                effectKey: 'ice-shield',
+                playerEffectSet: new Set([playerKey]),
+            };
+
+            (service as any).terrainEffects = { [ItemType.IceShield]: mockEffect };
+
+            const removeTerrainEffectSpy = jest.spyOn<any, any>(service, 'removeTerrainEffect');
+
+            // Act
+            (service as any).removeTerrainEffectByItem(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(removeTerrainEffectSpy).toHaveBeenCalledWith(CHANNEL_ID, mockPlayer, mockEffect, playerKey);
+        });
+
+        it('should not call removeTerrainEffect if player has no active effect', () => {
+            // Arrange
+            const itemType = ItemType.WaterSword;
+
+            const mockEffect = {
+                itemType: ItemType.WaterSword,
+                tileType: TileType.Water,
+                attribute: Attribute.Attack,
+                value: EFFECT_VALUE,
+                effectKey: 'water-sword',
+                playerEffectSet: new Set(),
+            };
+
+            (service as any).terrainEffects = { [ItemType.WaterSword]: mockEffect };
+
+            const removeTerrainEffectSpy = jest.spyOn<any, any>(service, 'removeTerrainEffect');
+
+            // Act
+            (service as any).removeTerrainEffectByItem(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(removeTerrainEffectSpy).not.toHaveBeenCalled();
+        });
+
+        it('should not call removeTerrainEffect for non-terrain effect items', () => {
+            // Arrange
+            const itemType = ItemType.Potion;
+            const removeTerrainEffectSpy = jest.spyOn<any, any>(service, 'removeTerrainEffect');
+
+            // Act
+            (service as any).removeTerrainEffectByItem(CHANNEL_ID, mockPlayer, itemType);
+
+            // Assert
+            expect(removeTerrainEffectSpy).not.toHaveBeenCalled();
         });
     });
 });

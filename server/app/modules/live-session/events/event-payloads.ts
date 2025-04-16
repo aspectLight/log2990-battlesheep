@@ -142,6 +142,12 @@ export interface PlayerItemPickupEvent extends BaseEventPayload {
     readonly position: GridCoordinate;
 }
 
+export interface PlayerItemDropEvent extends BaseEventPayload {
+    readonly type: PlayerEventType.ItemDrop;
+    readonly playerId: string;
+    readonly itemType: ItemType;
+}
+
 export interface PlayerInventoryFullEvent extends BaseEventPayload {
     readonly type: PlayerEventType.InventoryFull;
     readonly playerId: string;
@@ -165,6 +171,7 @@ export interface PlayerEventPayloadMap {
     [PlayerEventType.InventoryFull]: PlayerInventoryFullEvent;
     [PlayerEventType.InventoryChoice]: PlayerInventoryChoiceEvent;
     [PlayerEventType.ItemPickup]: PlayerItemPickupEvent;
+    [PlayerEventType.ItemDrop]: PlayerItemDropEvent;
 }
 
 export interface PlayerAbandonedEventPayloadMap {

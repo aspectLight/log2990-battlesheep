@@ -637,6 +637,22 @@ describe('PlayerItemPickupService', () => {
                 expect(result).toHaveLength(1);
                 expect(result[0].type).toBe(ItemType.Potion);
             });
+
+            it('should return empty array when no pickable items at position', () => {
+                // Arrange
+                const nonPickableItem = NON_PICKABLE_ITEM_TYPES[0];
+                const objects = [
+                    { position: { row: 5, col: 5 }, type: nonPickableItem },
+                    { position: { row: 6, col: 6 }, type: ItemType.Random },
+                ];
+                const position = { row: 5, col: 5 };
+
+                // Act
+                const result = (service as any).getPickableItemsAtPosition(objects, position);
+
+                // Assert
+                expect(result).toHaveLength(0);
+            });
         });
 
         describe('swapInventoryItem', () => {
@@ -768,20 +784,20 @@ describe('PlayerItemPickupService', () => {
         });
 
         describe('requestInventoryChoice', () => {
-            it('should emit inventory full event', () => {
+            it('should emit inventory full event with correct data', () => {
                 // Arrange
                 const player = {
                     ...mockPlayer,
                     inventory: [ItemType.Random, ItemType.Potion],
                 };
-                const itemToPickup = {
+                const newItem = {
                     type: ItemType.Boat,
                     position: mockPosition,
                 };
                 const emitSpy = jest.spyOn(eventBus, 'emit');
 
                 // Act
-                (service as any).requestInventoryChoice(mockChannelId, player, itemToPickup);
+                (service as any).requestInventoryChoice(mockChannelId, player, newItem);
 
                 // Assert
                 expect(emitSpy).toHaveBeenCalledWith(
@@ -937,6 +953,155 @@ describe('PlayerItemPickupService', () => {
                         position: mockPosition,
                     }),
                 );
+            });
+        });
+
+        describe('emitItemRemovedEvent', () => {
+            it('should emit item removed event with correct data', () => {
+                // Arrange
+                const emitSpy = jest.spyOn(eventBus, 'emit');
+
+                // Act
+                (service as any).emitItemRemovedEvent(mockChannelId, mockPlayerId, mockItemType);
+
+                // Assert
+                expect(emitSpy).toHaveBeenCalledWith(
+                    PlayerEventType.ItemDrop,
+                    expect.objectContaining({
+                        type: PlayerEventType.ItemDrop,
+                        channelId: mockChannelId,
+                        playerId: mockPlayerId,
+                        itemType: mockItemType,
+                    }),
+                );
+            });
+        });
+
+        describe('getItemAtPosition', () => {
+            it('should return the first item at the specified position', () => {
+                // Arrange
+                const objects = [
+                    { position: { row: 5, col: 5 }, type: ItemType.Potion },
+                    { position: { row: 5, col: 5 }, type: ItemType.Random },
+                ];
+                const position = { row: 5, col: 5 };
+
+                // Act
+                const result = (service as any).getItemAtPosition(objects, position);
+
+                // Assert
+                expect(result).toEqual(objects[0]);
+            });
+
+            it('should return null when no items at the position', () => {
+                // Arrange
+                const objects = [{ position: { row: 6, col: 6 }, type: ItemType.Random }];
+                const position = { row: 5, col: 5 };
+
+                // Act
+                const result = (service as any).getItemAtPosition(objects, position);
+
+                // Assert
+                expect(result).toBeNull();
+            });
+        });
+
+        describe('isSameItemType', () => {
+            it('should return true when item types are the same', () => {
+                // Arrange
+                const itemTypeA = ItemType.Potion;
+                const itemTypeB = ItemType.Potion;
+
+                // Act
+                const result = (service as any).isSameItemType(itemTypeA, itemTypeB);
+
+                // Assert
+                expect(result).toBe(true);
+            });
+
+            it('should return false when item types are different', () => {
+                // Arrange
+                const itemTypeA = ItemType.Potion;
+                const itemTypeB = ItemType.Random;
+
+                // Act
+                const result = (service as any).isSameItemType(itemTypeA, itemTypeB);
+
+                // Assert
+                expect(result).toBe(false);
+            });
+        });
+
+        describe('performInventorySwap', () => {
+            it('should call swapInventoryItem with correct parameters', () => {
+                // Arrange
+                const player = { ...mockPlayer };
+                const itemToPickup = { ...mockWorldObject };
+                const itemToDiscard = ItemType.Random;
+                const position = { ...mockPosition };
+                const swapInventoryItemSpy = jest.spyOn(service as any, 'swapInventoryItem').mockReturnValue(true);
+
+                // Act
+                const result = (service as any).performInventorySwap(mockChannelId, player, itemToPickup, itemToDiscard, position);
+
+                // Assert
+                expect(result).toBe(true);
+                expect(swapInventoryItemSpy).toHaveBeenCalledWith({
+                    channelId: mockChannelId,
+                    player,
+                    itemToPickup,
+                    itemToDiscard,
+                    position,
+                });
+            });
+        });
+
+        describe('createSuccessResponse', () => {
+            it('should create a successful response with inventory items', () => {
+                // Arrange
+                const inventory = [ItemType.Potion, ItemType.Random];
+
+                // Act
+                const result = (service as any).createSuccessResponse(mockChannelId, mockPlayerId, inventory);
+
+                // Assert
+                expect(result).toEqual({
+                    channelId: mockChannelId,
+                    playerId: mockPlayerId,
+                    updatedItems: [...inventory],
+                    success: true,
+                });
+            });
+        });
+
+        describe('createFailureResponse', () => {
+            it('should create a failure response with inventory items when provided', () => {
+                // Arrange
+                const inventory = [ItemType.Potion, ItemType.Random];
+
+                // Act
+                const result = (service as any).createFailureResponse(mockChannelId, mockPlayerId, inventory);
+
+                // Assert
+                expect(result).toEqual({
+                    channelId: mockChannelId,
+                    playerId: mockPlayerId,
+                    updatedItems: [...inventory],
+                    success: false,
+                });
+            });
+
+            it('should create a failure response with empty inventory when not provided', () => {
+                // Act
+                const result = (service as any).createFailureResponse(mockChannelId, mockPlayerId);
+
+                // Assert
+                expect(result).toEqual({
+                    channelId: mockChannelId,
+                    playerId: mockPlayerId,
+                    updatedItems: [],
+                    success: false,
+                });
             });
         });
     });

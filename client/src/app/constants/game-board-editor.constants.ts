@@ -72,7 +72,7 @@ export const ITEM_DESCRIPTIONS: Record<ItemType, string> = {
     [ItemType.Potion]: "Augmente la défense de 2 mais diminue l'attaque de 1",
     [ItemType.Boat]: "Permet de se déplacer sur l'eau sans perdre de point de mouvement",
     [ItemType.WaterSword]: "Augmente l'attaque de 2 lorsque le joueur est sur une tuile d'eau",
-    [ItemType.FlyingBoots]: 'Permet de se deplacer sur les murs et les portes fermées (cout de 1 point de mouvement)',
+    [ItemType.FlyingBoots]: 'Permet de se deplacer sur les murs (cout de 1 point de mouvement)',
     [ItemType.Booster]: "Augmente la santé de +2 et l'attaque de +1",
     [ItemType.SpawnPoint]: 'Point de départ pour les joueurs',
     [ItemType.Random]: 'Objet remplacé aléatoirement lors du début de la partie',
