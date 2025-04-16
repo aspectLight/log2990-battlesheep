@@ -49,6 +49,10 @@ export interface PlayerContainer {
     otherPlayers?: SessionParticipant[];
 }
 
+export interface PlayerDataContainer {
+    player?: SessionParticipant;
+}
+
 export interface RoomValidationResult extends BaseValidationResult, FailureReasonContainer<RoomFailureReason> {}
 
 export interface RoomValidationDetails extends RoomValidationResult {
@@ -69,7 +73,7 @@ export interface SocketCleanupResult {
     success: boolean;
 }
 
-export interface PositionValidationParams extends PositionContainer, TerrainContextContainer, PlayerContainer {}
+export interface PositionValidationParams extends PositionContainer, TerrainContextContainer, PlayerContainer, PlayerDataContainer {}
 
 export interface PathValidationParams {
     path: GridCoordinate[];
@@ -81,7 +85,7 @@ export interface DestinationValidationParams extends DestinationContainer {
     validDestinations: GridCoordinate[];
 }
 
-export interface TeleportValidationParams extends DestinationContainer, TerrainContextContainer, PlayerContainer {}
+export interface TeleportValidationParams extends DestinationContainer, TerrainContextContainer, PlayerContainer, PlayerDataContainer {}
 
 export interface MovementValidationResult extends BaseValidationResult, SessionContainer, ParticipantContainer {}
 

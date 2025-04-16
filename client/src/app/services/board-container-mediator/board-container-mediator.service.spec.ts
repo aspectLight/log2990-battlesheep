@@ -24,9 +24,9 @@ fdescribe('BoardContainerMediator', () => {
     let boardStateServiceSpy: jasmine.SpyObj<BoardStateService>;
 
     const mockPosition: Position = { row: MOCK_ROW, col: MOCK_COL };
-    const mockItem: CanvasItem = { id: '1', type: ItemType.Bone, position: mockPosition };
+    const mockItem: CanvasItem = { id: '1', type: ItemType.Random, position: mockPosition };
     const mockContainerItems: ContainerItem[] = [
-        { type: ItemType.Bone, stock: DEFAULT_STOCK },
+        { type: ItemType.Random, stock: DEFAULT_STOCK },
         { type: ItemType.SpawnPoint, stock: DEFAULT_STOCK },
     ];
 
@@ -98,7 +98,7 @@ fdescribe('BoardContainerMediator', () => {
             tick();
 
             expect(boardServiceSpy.removeItemAtPosition).toHaveBeenCalledWith(mockPosition);
-            expect(containerServiceSpy.addItem).toHaveBeenCalledWith(ItemType.Bone);
+            expect(containerServiceSpy.addItem).toHaveBeenCalledWith(ItemType.Random);
 
             // Reset spies
             boardServiceSpy.removeItemAtPosition.calls.reset();
@@ -135,15 +135,15 @@ fdescribe('BoardContainerMediator', () => {
             boardStateServiceSpy.getTileAt.and.returnValue({ type: TileType.Grass, position });
             boardStateServiceSpy.findItemAtPosition.and.returnValue(undefined);
 
-            mediator.dropItem(ItemType.Bone, position);
+            mediator.dropItem(ItemType.Random, position);
             tick();
 
             expect(boardServiceSpy.addItemToBoard).toHaveBeenCalledWith({
                 id: jasmine.any(String),
-                type: ItemType.Bone,
+                type: ItemType.Random,
                 position,
             });
-            expect(containerServiceSpy.removeItem).toHaveBeenCalledWith(ItemType.Bone);
+            expect(containerServiceSpy.removeItem).toHaveBeenCalledWith(ItemType.Random);
 
             // Reset spies
             boardServiceSpy.addItemToBoard.calls.reset();
@@ -160,7 +160,7 @@ fdescribe('BoardContainerMediator', () => {
                 boardStateServiceSpy.getTileAt.and.returnValue({ type: scenario.tileType, position });
                 boardStateServiceSpy.findItemAtPosition.and.returnValue(scenario.hasItem ? mockItem : undefined);
 
-                mediator.dropItem(ItemType.Bone, position);
+                mediator.dropItem(ItemType.Random, position);
                 tick();
 
                 expect(boardServiceSpy.addItemToBoard).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ fdescribe('BoardContainerMediator', () => {
                     {
                         gameMode: GameMode.Classic,
                         gameSize: GameSize.Small,
-                        items: [{ type: ItemType.Bone, position: { row: 0, col: 0 } }],
+                        items: [{ type: ItemType.Random, position: { row: 0, col: 0 } }],
                     },
                     {
                         gameMode: GameMode.CaptureTheFlag,
@@ -191,7 +191,7 @@ fdescribe('BoardContainerMediator', () => {
                     expect(result.items.length).toBeGreaterThan(0);
 
                     // Check specific items based on game mode
-                    const boneItem = result.items.find((item: ContainerItem) => item.type === ItemType.Bone);
+                    const boneItem = result.items.find((item: ContainerItem) => item.type === ItemType.Random);
                     expect(boneItem).toBeDefined();
 
                     const flagItem = result.items.find((item: ContainerItem) => item.type === ItemType.Flag);
@@ -211,17 +211,17 @@ fdescribe('BoardContainerMediator', () => {
                     gameMode: GameMode.Classic,
                     gameSize: GameSize.Small,
                     items: [
-                        { type: ItemType.Bone, position: { row: 0, col: 0 } },
-                        { type: ItemType.Bone, position: { row: 0, col: 1 } },
+                        { type: ItemType.Random, position: { row: 0, col: 0 } },
+                        { type: ItemType.Random, position: { row: 0, col: 1 } },
                         { type: ItemType.SpawnPoint, position: { row: 1, col: 0 } },
                     ],
                 };
 
                 const result = (mediator as any).countExistingItems(boardConfig);
 
-                expect(result.get(ItemType.Bone)).toBe(2);
+                expect(result.get(ItemType.Random)).toBe(2);
                 expect(result.get(ItemType.SpawnPoint)).toBe(1);
-                expect(result.get(ItemType.Trap)).toBe(0);
+                expect(result.get(ItemType.Boat)).toBe(0);
 
                 // Test with undefined items
                 const emptyConfig = { gameMode: GameMode.Classic, gameSize: GameSize.Small };
@@ -257,7 +257,7 @@ fdescribe('BoardContainerMediator', () => {
                     gameMode: GameMode.Classic,
                     gameSize: GameSize.Small,
                     items: [
-                        { type: ItemType.Bone, position: { row: 0, col: 0 } },
+                        { type: ItemType.Random, position: { row: 0, col: 0 } },
                         { type: null as any as ItemType, position: { row: 0, col: 1 } },
                         { type: ItemType.SpawnPoint, position: { row: 1, col: 0 } },
                     ],
@@ -265,7 +265,7 @@ fdescribe('BoardContainerMediator', () => {
 
                 const result = (mediator as any).countExistingItems(boardConfig);
 
-                expect(result.get(ItemType.Bone)).toBe(1);
+                expect(result.get(ItemType.Random)).toBe(1);
                 expect(result.get(ItemType.SpawnPoint)).toBe(1);
             });
 

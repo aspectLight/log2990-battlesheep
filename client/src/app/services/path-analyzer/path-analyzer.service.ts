@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { TILE_MOVEMENT_COSTS } from '@app/constants/pathfinding.constants';
 import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { WorldObject } from '@app/interfaces/game/game-state.interface';
 import { TerrainTile } from '@app/interfaces/game/terrain.interface';
 import { PositionValidationParams } from '@app/interfaces/movement/pathfinding.interface';
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
+import { PlayerInventoryService } from '@app/services/player-inventory/player-inventory.service';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 
@@ -13,6 +14,7 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
 })
 export class PathAnalyzerService {
     private readonly tileCosts: Record<TileType, number> = TILE_MOVEMENT_COSTS;
+    private readonly inventoryService = inject(PlayerInventoryService);
 
     calculateMovementCost(position: GridCoordinate, terrain: TerrainTile[][]): number {
         const tile = terrain[position.row][position.col];
@@ -20,20 +22,14 @@ export class PathAnalyzerService {
     }
 
     getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
-        // Cas spécial pour les tuiles d'eau avec piège
-        if (player?.inventory && tile.type === TileType.Water) {
-            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
-            if (hasTrap) {
-                return 0;
-            }
+        if (tile.type === TileType.Wall) {
+            const playerHasFlyingBoots = player?.inventory?.includes(ItemType.FlyingBoots) || this.hasFlyingBootsItem();
+            return playerHasFlyingBoots ? 1 : -1;
         }
 
-        // Cas spécial pour les murs et portes fermées avec gate
-        if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
-            const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
-            if (hasGate) {
-                return 1;
-            }
+        if (tile.type === TileType.Water) {
+            const playerHasTrap = player?.inventory?.includes(ItemType.Boat) || this.hasItemType(ItemType.Boat);
+            return playerHasTrap ? 0 : this.tileCosts[tile.type];
         }
 
         return this.tileCosts[tile.type];
@@ -75,7 +71,16 @@ export class PathAnalyzerService {
     }
 
     private isTraversableTile(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+        if (this.isOutOfBounds(position, terrain)) {
+            return false;
+        }
+
         const tile = terrain[position.row][position.col];
+
+        if (tile.type === TileType.Wall && this.hasFlyingBootsItem()) {
+            return true;
+        }
+
         const tileCost = this.getTileCost(tile);
         return tileCost !== -1;
     }
@@ -83,5 +88,13 @@ export class PathAnalyzerService {
     private isDoorAccessible(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
         const tile = terrain[position.row][position.col];
         return tile.type !== TileType.Door || tile.doorState !== DoorState.Closed;
+    }
+
+    private hasItemType(itemType: ItemType): boolean {
+        return this.inventoryService.getInventoryItemTypes().includes(itemType);
+    }
+
+    private hasFlyingBootsItem(): boolean {
+        return this.hasItemType(ItemType.FlyingBoots);
     }
 }

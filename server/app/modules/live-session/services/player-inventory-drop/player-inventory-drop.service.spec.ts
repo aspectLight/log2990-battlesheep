@@ -35,7 +35,7 @@ fdescribe('PlayerInventoryDropService', () => {
     // Mock player
     const mockPlayer: Partial<SessionParticipant> = {
         id: mockPlayerId,
-        inventory: [ItemType.Potion, ItemType.Bone],
+        inventory: [ItemType.Potion, ItemType.Random],
         name: 'TestPlayer',
         attributes: {
             [Attribute.Health]: 10,
@@ -459,7 +459,7 @@ fdescribe('PlayerInventoryDropService', () => {
             });
             expect(addItemToWorldSpy).toHaveBeenCalledTimes(2);
             expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Potion, validPosition, mockPlayerId);
-            expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Bone, validPosition, mockPlayerId);
+            expect(addItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Random, validPosition, mockPlayerId);
             expect((mockPlayer as any).inventory).toEqual([]);
         });
 
@@ -474,7 +474,7 @@ fdescribe('PlayerInventoryDropService', () => {
             // Create a test player with a known inventory of 2 items
             const testPlayer = {
                 ...mockPlayer,
-                inventory: [ItemType.Potion, ItemType.Bone],
+                inventory: [ItemType.Potion, ItemType.Random],
                 id: mockPlayerId,
             };
 

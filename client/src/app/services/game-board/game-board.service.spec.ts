@@ -8,6 +8,7 @@ import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { GameInitMapper } from '@app/services/game-init-mapper/game-init.mapper';
 import { GamePlayerService } from '@app/services/game-player/game-player.service';
+import { ItemRendererService } from '@app/services/item-renderer/item-renderer.service';
 import { WorldGridSocketService } from '@app/services/world-grid-socket/world-grid-socket.service';
 import { BoardChangeOperation, BoardElement, BoardElementType, BoardUpdatedEventDto } from '@common/dtos/board-event.dto';
 import { GameInitializationResponseDto, SessionParticipantDto, WorldMapDto } from '@common/dtos/game-event.dto';
@@ -22,6 +23,7 @@ fdescribe('GameBoardService', () => {
     let gameInitMapperMock: jasmine.SpyObj<GameInitMapper>;
     let gamePlayerServiceMock: jasmine.SpyObj<GamePlayerService>;
     let worldGridSocketMock: jasmine.SpyObj<WorldGridSocketService>;
+    let itemRendererServiceMock: jasmine.SpyObj<any>;
     let boardUpdateSubject: Subject<BoardUpdatedEventDto>;
     let mockStateSignal: any;
 
@@ -31,12 +33,13 @@ fdescribe('GameBoardService', () => {
 
         boardStateServiceMock = jasmine.createSpyObj(
             'BoardStateService',
-            ['reset', 'initialize', 'getStateSnapshot', 'markTileDirty', 'markItemDirty', 'removeItemAtPosition'],
+            ['reset', 'initialize', 'getStateSnapshot', 'markTileDirty', 'markItemDirty', 'removeItemAtPosition', 'ensureUniqueItemAtPosition'],
             {
                 state: mockStateSignal,
             },
         );
 
+        itemRendererServiceMock = jasmine.createSpyObj('ItemRendererService', ['forceBufferFlush']);
         gameInitMapperMock = jasmine.createSpyObj('GameInitMapper', ['mapToBoardConfig']);
         gamePlayerServiceMock = jasmine.createSpyObj('GamePlayerService', ['initializePlayers']);
         worldGridSocketMock = jasmine.createSpyObj('WorldGridSocketService', ['onBoardUpdated']);
@@ -49,6 +52,7 @@ fdescribe('GameBoardService', () => {
                 { provide: GameInitMapper, useValue: gameInitMapperMock },
                 { provide: GamePlayerService, useValue: gamePlayerServiceMock },
                 { provide: WorldGridSocketService, useValue: worldGridSocketMock },
+                { provide: ItemRendererService, useValue: itemRendererServiceMock },
                 provideZoneChangeDetection({ eventCoalescing: false }),
             ],
         });
@@ -216,6 +220,12 @@ fdescribe('GameBoardService', () => {
                 position,
                 tileType: TileType.Grass,
             };
+            const mockBoardState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+            boardStateServiceMock.getStateSnapshot.and.returnValue(mockBoardState);
             const applyTileSpy = spyOn<any>(service, 'applyTileUpdate').and.resolveTo();
             const applyItemSpy = spyOn<any>(service, 'applyItemUpdate').and.resolveTo();
 
@@ -234,6 +244,12 @@ fdescribe('GameBoardService', () => {
                 position,
                 itemType: ItemType.Potion,
             };
+            const mockBoardState: BoardState = {
+                tiles: [],
+                items: [],
+                dirtyRegions: new Set(),
+            };
+            boardStateServiceMock.getStateSnapshot.and.returnValue(mockBoardState);
             const applyTileSpy = spyOn<any>(service, 'applyTileUpdate').and.resolveTo();
             const applyItemSpy = spyOn<any>(service, 'applyItemUpdate').and.resolveTo();
 
@@ -525,19 +541,15 @@ fdescribe('GameBoardService', () => {
             const updatedItems: CanvasItem[] = [];
 
             boardStateServiceMock.getStateSnapshot.and.returnValue(currentState);
-            spyOn<any>(service, 'getUpdatedItemsBasedOnOperation').and.returnValue(updatedItems);
+            spyOn<any>(service, 'handleItemRemoval').and.returnValue(updatedItems);
             spyOn<any>(service, 'applyItemStateChange').and.resolveTo();
 
             // Act
             await (service as any).applyItemUpdate(BoardChangeOperation.Removed, element, position);
 
             // Assert
-            expect((service as any).getUpdatedItemsBasedOnOperation).toHaveBeenCalledWith(
-                currentState.items,
-                BoardChangeOperation.Removed,
-                element,
-                position,
-            );
+            expect(boardStateServiceMock.getStateSnapshot).toHaveBeenCalled();
+            expect((service as any).handleItemRemoval).toHaveBeenCalledWith(currentState.items, position);
             expect((service as any).applyItemStateChange).toHaveBeenCalledWith(currentState, updatedItems, position);
         });
 
@@ -722,7 +734,7 @@ fdescribe('GameBoardService', () => {
             const position: Position = { row: 1, col: 2 };
             const element: BoardElement = {
                 position,
-                itemType: ItemType.Trap,
+                itemType: ItemType.Boat,
             };
             const currentItems: CanvasItem[] = [
                 {
@@ -733,7 +745,7 @@ fdescribe('GameBoardService', () => {
             ];
             const mockItem: CanvasItem = {
                 id: 'new-id',
-                type: ItemType.Trap,
+                type: ItemType.Boat,
                 position,
             };
             spyOn<any>(service, 'findItemIndex').and.returnValue(0);
@@ -786,7 +798,7 @@ fdescribe('GameBoardService', () => {
                 },
                 {
                     id: 'item2',
-                    type: ItemType.Trap,
+                    type: ItemType.Boat,
                     position,
                 },
                 {
@@ -836,7 +848,7 @@ fdescribe('GameBoardService', () => {
                 },
                 {
                     id: 'item2',
-                    type: ItemType.Trap,
+                    type: ItemType.Boat,
                     position,
                 },
             ];
@@ -904,6 +916,8 @@ fdescribe('GameBoardService', () => {
                     position,
                 },
             ];
+            boardStateServiceMock.ensureUniqueItemAtPosition.and.resolveTo();
+            itemRendererServiceMock.forceBufferFlush.and.resolveTo();
 
             // Act
             await (service as any).applyItemStateChange(currentState, updatedItems, position);
@@ -914,6 +928,8 @@ fdescribe('GameBoardService', () => {
                 items: updatedItems,
             });
             expect(boardStateServiceMock.markItemDirty).toHaveBeenCalledWith(position);
+            expect(boardStateServiceMock.ensureUniqueItemAtPosition).toHaveBeenCalledWith(position);
+            expect(itemRendererServiceMock.forceBufferFlush).toHaveBeenCalled();
         });
     });
 });

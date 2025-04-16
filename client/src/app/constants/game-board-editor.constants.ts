@@ -24,10 +24,10 @@ export const SPAWN_POINTS_REQUIREMENTS_BY_SIZE: Record<GameSize, { type: ItemTyp
     [GameSize.Large]: [{ type: ItemType.SpawnPoint, stock: 6 }],
 };
 
-export const BONE_REQUIREMENTS_BY_SIZE: Record<GameSize, { type: ItemType; stock: number }[]> = {
-    [GameSize.Small]: [{ type: ItemType.Bone, stock: 2 }],
-    [GameSize.Medium]: [{ type: ItemType.Bone, stock: 4 }],
-    [GameSize.Large]: [{ type: ItemType.Bone, stock: 6 }],
+export const RANDOM_REQUIREMENTS_BY_SIZE: Record<GameSize, { type: ItemType; stock: number }[]> = {
+    [GameSize.Small]: [{ type: ItemType.Random, stock: 2 }],
+    [GameSize.Medium]: [{ type: ItemType.Random, stock: 4 }],
+    [GameSize.Large]: [{ type: ItemType.Random, stock: 6 }],
 };
 
 export const TILE_PROPERTIES: Record<TileType, { isAccessible: boolean }> = {
@@ -50,12 +50,12 @@ export const TILE_BUTTON_TITLES: Record<TileType, string> = {
 
 export const ITEM_LABELS: Record<ItemType, string> = {
     [ItemType.Potion]: 'Potion',
-    [ItemType.Trap]: 'Piège',
+    [ItemType.Boat]: 'Bateau',
     [ItemType.WaterSword]: "Épée d'eau",
-    [ItemType.Gate]: 'Portail',
+    [ItemType.FlyingBoots]: 'Chaussures volantes',
     [ItemType.Booster]: 'Booster',
     [ItemType.SpawnPoint]: 'Point de départ',
-    [ItemType.Bone]: 'Os',
+    [ItemType.Random]: 'Objet aléatoire',
     [ItemType.IceShield]: 'Bouclier de glace',
     [ItemType.Flag]: 'Drapeau',
 } as const;
@@ -69,14 +69,14 @@ export const TILE_BUTTON_LABELS: Record<TileType, string> = {
 } as const;
 
 export const ITEM_DESCRIPTIONS: Record<ItemType, string> = {
-    [ItemType.Potion]: 'Restaure les points de vie',
-    [ItemType.Trap]: 'Inflige des dégâts aux joueurs qui marchent dessus',
-    [ItemType.WaterSword]: "Augmente l'attaque lorsque le joueur est sur une tuile d'eau",
-    [ItemType.Gate]: 'Permet de se téléporter à un autre portail',
-    [ItemType.Booster]: 'Augmente temporairement les attributs du joueur',
+    [ItemType.Potion]: "Augmente la défense de 2 mais diminue l'attaque de 1",
+    [ItemType.Boat]: "Permet de se déplacer sur l'eau sans perdre de point de mouvement",
+    [ItemType.WaterSword]: "Augmente l'attaque de 2 lorsque le joueur est sur une tuile d'eau",
+    [ItemType.FlyingBoots]: 'Permet de se deplacer sur les murs et les portes fermées (cout de 1 point de mouvement)',
+    [ItemType.Booster]: "Augmente la santé de +2 et l'attaque de +1",
     [ItemType.SpawnPoint]: 'Point de départ pour les joueurs',
-    [ItemType.Bone]: 'Objets que les joueurs peuvent ramasser',
-    [ItemType.IceShield]: 'Procure un bouclier de glace qui augmente la défense sur les tuiles de glace',
+    [ItemType.Random]: 'Objet remplacé aléatoirement lors du début de la partie',
+    [ItemType.IceShield]: 'Augmente la défense de 2 lorsque le joueur est sur une tuile de glace',
     [ItemType.Flag]: 'Drapeau qui peut être capturé par les joueurs',
 };
 

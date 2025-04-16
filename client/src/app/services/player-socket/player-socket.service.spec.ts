@@ -240,7 +240,7 @@ fdescribe('PlayerSocketService', () => {
             const mockResponse: PlayerInventoryChoiceResponseDto = {
                 channelId,
                 playerId,
-                updatedItems: [ItemType.Potion, ItemType.Trap],
+                updatedItems: [ItemType.Potion, ItemType.Boat],
                 success: true,
             };
             const mockResponseObservable = new Observable<PlayerInventoryChoiceResponseDto>((observer) => {
@@ -553,8 +553,8 @@ fdescribe('PlayerSocketService', () => {
             const mockEventData: PlayerInventoryFullEventDto = {
                 channelId: 'channel-123',
                 playerId: 'player-123',
-                currentItems: [ItemType.Potion, ItemType.Trap],
-                newItemType: ItemType.Bone,
+                currentItems: [ItemType.Potion, ItemType.Boat],
+                newItemType: ItemType.Random,
                 position: mockPosition,
             };
 

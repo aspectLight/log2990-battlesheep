@@ -11,9 +11,19 @@ export interface BfsData {
     queue: [GridCoordinate, number][];
 }
 
+export interface ExploreAdjacentPositionsParams {
+    position: GridCoordinate;
+    cost: number;
+    maxPoints: number;
+    directions: GridCoordinate[];
+    terrain: TerrainTile[][];
+    bfs: BfsData;
+}
+
 export interface MovementOptions {
     maxPoints: number;
     avoidPlayers?: SessionParticipant[];
+    activePlayer?: SessionParticipant;
 }
 
 export interface MovementCalculationParams {
@@ -85,6 +95,7 @@ export interface ShortestPathParams {
     start: GridCoordinate;
     destination: GridCoordinate;
     otherPlayers?: SessionParticipant[];
+    activePlayer?: SessionParticipant;
 }
 
 export interface PathSearchParams {

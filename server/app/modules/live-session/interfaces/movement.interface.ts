@@ -20,12 +20,16 @@ import {
 
 export interface ShortestPathParams extends CoordinatePair, PlayerAvoidance, TerrainData {
     objects: WorldObject[];
+    player?: SessionParticipant;
 }
 
-export interface PathSearchParams extends CoordinatePair, TerrainContextData, PathfindingDataContainer, PlayerAvoidance {}
+export interface PathSearchParams extends CoordinatePair, TerrainContextData, PathfindingDataContainer, PlayerAvoidance {
+    player?: SessionParticipant;
+}
 
 export interface NeighborExplorationParams extends PositionData, CostCalculation, TerrainContextData, PathfindingDataContainer, PlayerAvoidance {
     directions: GridCoordinate[];
+    player?: SessionParticipant;
 }
 
 export interface PathReconstructionParams extends CoordinatePair {
@@ -38,29 +42,29 @@ export interface BfsData extends PositionTracker {
 }
 
 export interface MovementCalculationParams extends WorldMapData {
-    mapContext: WorldMapContext;
     startPosition: GridCoordinate;
     movementOptions: MovementOptions;
-    activePlayer?: SessionParticipant;
+    player?: SessionParticipant;
 }
 
 export interface PathFindParams extends WorldMapData {
-    mapContext: WorldMapContext;
     start: GridCoordinate;
     end: GridCoordinate;
     avoidPlayers?: SessionParticipant[];
-    activePlayer?: SessionParticipant;
+    player?: SessionParticipant;
 }
 
 export interface MovementPositionValidationParams extends WorldMapData {
     candidates: GridCoordinate[];
     start: GridCoordinate;
     options: MovementOptions;
+    player?: SessionParticipant;
 }
 
 export interface CandidatePositionParams extends WorldMapData {
     start: GridCoordinate;
     maxPoints: number;
+    player?: SessionParticipant;
 }
 
 export interface MovementStepExecutionParams extends PathContainer {
@@ -97,6 +101,7 @@ export interface CostCalculationParams extends NextPositionData, TerrainData, Co
 
 export interface PathFinalizationParams extends CoordinatePair, PathfindingDataContainer, TerrainData {
     found: boolean;
+    player?: SessionParticipant;
 }
 
 export interface NeighborCostUpdateParams {
@@ -104,4 +109,13 @@ export interface NeighborCostUpdateParams {
     pathfindingData: PathfindingData;
     costToReach: Map<string, number>;
     previousPosition: Map<string, GridCoordinate>;
+}
+
+export interface ExploreAdjacentPositionsParams {
+    mapContext: WorldMapContext;
+    position: GridCoordinate;
+    currentCost: number;
+    maxPoints: number;
+    bfs: BfsData;
+    player?: SessionParticipant;
 }

@@ -1,7 +1,5 @@
-import { WorldMapContext } from '@app/modules/live-session/interfaces/game-structure.interfaces';
-import { MovementCalculationParams, PathFindParams } from '@app/modules/live-session/interfaces/movement.interface';
+import { MovementCalculationParams, PathFindParams } from '@app/modules/live-session/interfaces/game-mechanics.interfaces';
 import {
-    MovementOptions,
     MovementPathValidationResult,
     PathCostValidationResult,
     PathResult,
@@ -81,23 +79,25 @@ export class PlayerMovementCoreService {
     }
 
     calculatePossibleMoves(session: LiveSession, playerId: string): GridCoordinate[] {
-        if (!session || !playerId) {
+        if (!session) {
             return [];
         }
 
-        const player = session.participants.find((p) => p.id === playerId);
-        if (!player || player.hasAbandoned) {
+        const player = this.playerManager.getPlayer(session.channelId, playerId);
+        if (!player) {
             return [];
         }
 
-        const otherPlayers = session.participants.filter((p) => p.id !== playerId && !p.hasAbandoned);
-
-        const movementOptions: MovementOptions = {
+        const movementOptions = {
             maxPoints: player.attributes[Attribute.Speed],
-            avoidPlayers: otherPlayers,
+            avoidPlayers: session.participants.filter((p) => p.id !== playerId && !p.hasAbandoned),
         };
 
-        const mapContext: WorldMapContext = {
+        if (movementOptions.maxPoints <= 0) {
+            return [];
+        }
+
+        const mapContext = {
             terrain: session.worldMap.terrain,
             objects: session.worldMap.objects,
         };
@@ -106,7 +106,7 @@ export class PlayerMovementCoreService {
             mapContext,
             startPosition: player.position,
             movementOptions,
-            activePlayer: player,
+            player,
         };
 
         const possibleMoves = this.movementCalculator.calculatePossibleMoves(calculationParams);
@@ -118,6 +118,11 @@ export class PlayerMovementCoreService {
     }
 
     private isValidDestination(session: LiveSession, playerId: string, destination: GridCoordinate): boolean {
+        const player = this.playerManager.getPlayer(session.channelId, playerId);
+        if (!player) {
+            return false;
+        }
+
         const validDestinations = this.calculatePossibleMoves(session, playerId);
 
         const destinationParams: DestinationValidationParams = {
@@ -148,6 +153,7 @@ export class PlayerMovementCoreService {
             start: player.position,
             end: destination,
             avoidPlayers: otherPlayers,
+            player,
         };
 
         return this.movementCalculator.findPath(pathParams);

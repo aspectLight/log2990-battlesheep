@@ -18,7 +18,7 @@ fdescribe('DraggableItemListComponent', () => {
     beforeEach(async () => {
         mockItems = [
             { type: ItemType.Potion, stock: 5 },
-            { type: ItemType.Trap, stock: 3 },
+            { type: ItemType.Boat, stock: 3 },
         ];
 
         // Create a proper signal for items

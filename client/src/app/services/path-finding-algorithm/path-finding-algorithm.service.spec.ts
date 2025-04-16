@@ -17,7 +17,9 @@ import {
 } from '@app/interfaces/movement/pathfinding.interface';
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { PathAnalyzerService } from '@app/services/path-analyzer/path-analyzer.service';
+import { PlayerInventoryService } from '@app/services/player-inventory/player-inventory.service';
 import { Attribute } from '@common/enums/attribute.enum';
+import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { PathFindingAlgorithmService } from './path-finding-algorithm.service';
 
@@ -52,6 +54,9 @@ type PrivatePathFindingAlgorithm = {
     addToQueue: (item: QueueItem, pathfindingData: PathfindingData) => void;
     getDirectionsForPathfinding: () => GridCoordinate[];
     sortQueueByLowestCost: (queue: QueueItem[]) => void;
+    hasFlyingBootsItem: () => boolean;
+    isValidNextPosition: (position: GridCoordinate, terrainContext: TerrainContext, otherPlayers?: SessionParticipant[]) => boolean;
+    isWallTile: (position: GridCoordinate, terrain: TerrainTile[][]) => boolean;
 };
 
 // Constants for magic numbers
@@ -69,10 +74,11 @@ const NUM_CARDINAL_DIRECTIONS = 4;
 const NUM_NEIGHBORS_3 = 3;
 const NUM_NEIGHBORS_4 = 4;
 
-fdescribe('PathFindingAlgorithmService', () => {
+describe('PathFindingAlgorithmService', () => {
     let service: PathFindingAlgorithmService;
     let privateService: PrivatePathFindingAlgorithm;
     let pathAnalyzerMock: jasmine.SpyObj<PathAnalyzerService>;
+    let playerInventoryServiceMock: jasmine.SpyObj<PlayerInventoryService>;
 
     // Mock data
     const mockStart: GridCoordinate = { row: 0, col: 0 };
@@ -108,10 +114,18 @@ fdescribe('PathFindingAlgorithmService', () => {
             'getPositionKey',
             'getTileCost',
             'calculateMovementCost',
+            'isOutOfBounds',
         ]);
 
+        playerInventoryServiceMock = jasmine.createSpyObj('PlayerInventoryService', ['getInventoryItemTypes']);
+        playerInventoryServiceMock.getInventoryItemTypes.and.returnValue([]);
+
         TestBed.configureTestingModule({
-            providers: [PathFindingAlgorithmService, { provide: PathAnalyzerService, useValue: pathAnalyzerMock }],
+            providers: [
+                PathFindingAlgorithmService,
+                { provide: PathAnalyzerService, useValue: pathAnalyzerMock },
+                { provide: PlayerInventoryService, useValue: playerInventoryServiceMock },
+            ],
         });
         service = TestBed.inject(PathFindingAlgorithmService);
         privateService = service as unknown as PrivatePathFindingAlgorithm;
@@ -428,17 +442,23 @@ fdescribe('PathFindingAlgorithmService', () => {
                     const { position } = params;
                     return position.row >= 0 && position.row < rows && position.col >= 0 && position.col < cols;
                 });
+                pathAnalyzerMock.isOutOfBounds.and.callFake((pos, terrain) => {
+                    return pos.row < 0 || pos.row >= terrain.length || pos.col < 0 || pos.col >= terrain[0].length;
+                });
                 pathAnalyzerMock.getTileCost.and.returnValue(MOCK_COST_1);
+                playerInventoryServiceMock.getInventoryItemTypes.and.returnValue([]);
 
                 // Spy on internal methods
-                spyOn(privateService, 'sortQueueByLowestCost').and.callThrough();
-                spyOn(privateService, 'shouldSkipPosition').and.callThrough();
-                spyOn(privateService, 'markPositionAsVisited').and.callThrough();
-                spyOn(privateService, 'isDestinationReached').and.callThrough();
-                spyOn(privateService, 'createNeighborParams').and.callThrough();
-                spyOn(privateService, 'processNeighbors').and.callThrough();
-                spyOn(privateService, 'addToQueue').and.callThrough();
-                spyOn(privateService, 'getDirectionsForPathfinding').and.callThrough();
+                spyOn<any>(privateService, 'sortQueueByLowestCost').and.callThrough();
+                spyOn<any>(privateService, 'shouldSkipPosition').and.callThrough();
+                spyOn<any>(privateService, 'markPositionAsVisited').and.callThrough();
+                spyOn<any>(privateService, 'isDestinationReached').and.callThrough();
+                spyOn<any>(privateService, 'createNeighborParams').and.callThrough();
+                spyOn<any>(privateService, 'processNeighbors').and.callThrough();
+                spyOn<any>(privateService, 'addToQueue').and.callThrough();
+                spyOn<any>(privateService, 'getDirectionsForPathfinding').and.callThrough();
+                spyOn<any>(privateService, 'hasFlyingBootsItem').and.callThrough();
+                spyOn<any>(privateService, 'isValidNextPosition').and.callThrough();
 
                 // Act
                 const result = privateService.runDijkstra(pathParams);
@@ -493,11 +513,17 @@ fdescribe('PathFindingAlgorithmService', () => {
                         context.terrain[position.row][position.col].type !== TileType.Wall;
                     return isValid;
                 });
+                pathAnalyzerMock.isOutOfBounds.and.callFake((pos, terrain) => {
+                    return pos.row < 0 || pos.row >= terrain.length || pos.col < 0 || pos.col >= terrain[0].length;
+                });
                 pathAnalyzerMock.getTileCost.and.returnValue(MOCK_COST_1);
+                playerInventoryServiceMock.getInventoryItemTypes.and.returnValue([]);
 
                 // Spy on internal methods
-                spyOn(privateService, 'processNeighbors').and.callThrough();
-                spyOn(privateService, 'isDestinationReached').and.callThrough();
+                spyOn<any>(privateService, 'processNeighbors').and.callThrough();
+                spyOn<any>(privateService, 'isDestinationReached').and.callThrough();
+                spyOn<any>(privateService, 'hasFlyingBootsItem').and.callThrough();
+                spyOn<any>(privateService, 'isValidNextPosition').and.callThrough();
 
                 // Act
                 const result = privateService.runDijkstra(pathParams);
@@ -549,7 +575,14 @@ fdescribe('PathFindingAlgorithmService', () => {
                         context.terrain[position.row][position.col].type !== TileType.Wall
                     );
                 });
+                pathAnalyzerMock.isOutOfBounds.and.callFake((pos, terrain) => {
+                    return pos.row < 0 || pos.row >= terrain.length || pos.col < 0 || pos.col >= terrain[0].length;
+                });
                 pathAnalyzerMock.getTileCost.and.returnValue(MOCK_COST_1);
+                playerInventoryServiceMock.getInventoryItemTypes.and.returnValue([]);
+
+                spyOn<any>(privateService, 'hasFlyingBootsItem').and.callThrough();
+                spyOn<any>(privateService, 'isValidNextPosition').and.callThrough();
 
                 // Act
                 const result = privateService.runDijkstra(pathParams);
@@ -1023,6 +1056,147 @@ fdescribe('PathFindingAlgorithmService', () => {
                 expect(result).toEqual([start]);
                 expect(pathAnalyzerMock.isSamePosition).toHaveBeenCalledWith(destination, start);
                 expect(pathAnalyzerMock.getPositionKey).not.toHaveBeenCalled();
+            });
+        });
+
+        describe('hasFlyingBootsItem', () => {
+            it('should return true when inventory contains flying boots', () => {
+                // Arrange
+                playerInventoryServiceMock.getInventoryItemTypes.and.returnValue([ItemType.Potion, ItemType.FlyingBoots]);
+
+                // Act
+                const result = (privateService as any).hasFlyingBootsItem();
+
+                // Assert
+                expect(result).toBe(true);
+                expect(playerInventoryServiceMock.getInventoryItemTypes).toHaveBeenCalled();
+            });
+
+            it('should return false when inventory does not contain flying boots', () => {
+                // Arrange
+                playerInventoryServiceMock.getInventoryItemTypes.and.returnValue([ItemType.Potion]);
+
+                // Act
+                const result = (privateService as any).hasFlyingBootsItem();
+
+                // Assert
+                expect(result).toBe(false);
+                expect(playerInventoryServiceMock.getInventoryItemTypes).toHaveBeenCalled();
+            });
+        });
+
+        describe('isValidNextPosition', () => {
+            const terrain: TerrainTile[][] = [
+                [{ type: TileType.Grass }, { type: TileType.Grass }],
+                [{ type: TileType.Wall }, { type: TileType.Grass }],
+            ];
+            const terrainContext: TerrainContext = {
+                terrain,
+                objects: [],
+                objectMap: new Map(),
+            };
+
+            it('should call isValidPositionForPath when position is not a wall', () => {
+                // Arrange
+                const normalPosition: GridCoordinate = { row: 0, col: 0 };
+                pathAnalyzerMock.isValidPositionForPath.and.returnValue(true);
+                spyOn<any>(privateService, 'isWallTile').and.returnValue(false);
+
+                // Act
+                const result = (privateService as any).isValidNextPosition(normalPosition, terrainContext);
+
+                // Assert
+                expect(result).toBe(true);
+                expect(pathAnalyzerMock.isValidPositionForPath).toHaveBeenCalled();
+                expect((privateService as any).isWallTile).toHaveBeenCalledWith(normalPosition, terrain);
+            });
+
+            it('should allow movement through walls when player has flying boots', () => {
+                // Arrange
+                const wallPosition: GridCoordinate = { row: 1, col: 1 };
+                spyOn<any>(privateService, 'isWallTile').and.returnValue(true);
+                spyOn<any>(privateService, 'hasFlyingBootsItem').and.returnValue(true);
+                pathAnalyzerMock.isOutOfBounds.and.returnValue(false);
+                pathAnalyzerMock.isPositionOccupiedByPlayer.and.returnValue(false);
+
+                // Act
+                const result = (privateService as any).isValidNextPosition(wallPosition, terrainContext);
+
+                // Assert
+                expect(result).toBe(true);
+                expect((privateService as any).isWallTile).toHaveBeenCalledWith(wallPosition, terrain);
+                expect((privateService as any).hasFlyingBootsItem).toHaveBeenCalled();
+                expect(pathAnalyzerMock.isOutOfBounds).toHaveBeenCalled();
+            });
+
+            it('should not allow movement through walls without flying boots', () => {
+                // Arrange
+                const wallPosition: GridCoordinate = { row: 1, col: 1 };
+                spyOn<any>(privateService, 'isWallTile').and.returnValue(true);
+                spyOn<any>(privateService, 'hasFlyingBootsItem').and.returnValue(false);
+                pathAnalyzerMock.isValidPositionForPath.and.returnValue(false);
+
+                // Act
+                const result = (privateService as any).isValidNextPosition(wallPosition, terrainContext);
+
+                // Assert
+                expect(result).toBe(false);
+                expect((privateService as any).isWallTile).toHaveBeenCalledWith(wallPosition, terrain);
+                expect((privateService as any).hasFlyingBootsItem).toHaveBeenCalled();
+                expect(pathAnalyzerMock.isValidPositionForPath).toHaveBeenCalled();
+            });
+        });
+
+        describe('isWallTile', () => {
+            it('should return true when the position has a wall tile', () => {
+                // Arrange
+                const wallPosition: GridCoordinate = { row: 0, col: 0 };
+                const terrain: TerrainTile[][] = [
+                    [{ type: TileType.Wall }, { type: TileType.Grass }],
+                    [{ type: TileType.Grass }, { type: TileType.Grass }],
+                ];
+                pathAnalyzerMock.isOutOfBounds.and.returnValue(false);
+
+                // Act
+                const result = (privateService as any).isWallTile(wallPosition, terrain);
+
+                // Assert
+                expect(result).toBe(true);
+                expect(pathAnalyzerMock.isOutOfBounds).toHaveBeenCalledWith(wallPosition, terrain);
+            });
+
+            it('should return false when the position has a non-wall tile', () => {
+                // Arrange
+                const grassPosition: GridCoordinate = { row: 0, col: 0 };
+                const terrain: TerrainTile[][] = [
+                    [{ type: TileType.Grass }, { type: TileType.Grass }],
+                    [{ type: TileType.Grass }, { type: TileType.Grass }],
+                ];
+                pathAnalyzerMock.isOutOfBounds.and.returnValue(false);
+
+                // Act
+                const result = (privateService as any).isWallTile(grassPosition, terrain);
+
+                // Assert
+                expect(result).toBe(false);
+                expect(pathAnalyzerMock.isOutOfBounds).toHaveBeenCalledWith(grassPosition, terrain);
+            });
+
+            it('should return false when the position is out of bounds', () => {
+                // Arrange
+                const outOfBoundsPosition: GridCoordinate = { row: 5, col: 5 };
+                const terrain: TerrainTile[][] = [
+                    [{ type: TileType.Wall }, { type: TileType.Grass }],
+                    [{ type: TileType.Grass }, { type: TileType.Grass }],
+                ];
+                pathAnalyzerMock.isOutOfBounds.and.returnValue(true);
+
+                // Act
+                const result = (privateService as any).isWallTile(outOfBoundsPosition, terrain);
+
+                // Assert
+                expect(result).toBe(false);
+                expect(pathAnalyzerMock.isOutOfBounds).toHaveBeenCalledWith(outOfBoundsPosition, terrain);
             });
         });
     });

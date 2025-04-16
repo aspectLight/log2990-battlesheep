@@ -33,7 +33,7 @@ fdescribe('PlayerItemPickupService', () => {
     // Mock session and player
     const mockPlayer: Partial<SessionParticipant> = {
         id: mockPlayerId,
-        inventory: [ItemType.Bone],
+        inventory: [ItemType.Random],
         name: 'TestPlayer',
         attributes: {
             [Attribute.Health]: 10,
@@ -182,7 +182,7 @@ fdescribe('PlayerItemPickupService', () => {
                 type: PlayerEventType.InventoryChoice,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                itemToDiscard: ItemType.Bone,
+                itemToDiscard: ItemType.Random,
                 position: mockPosition,
             };
 
@@ -210,7 +210,7 @@ fdescribe('PlayerItemPickupService', () => {
                 type: PlayerEventType.InventoryChoice,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                itemToDiscard: ItemType.Bone,
+                itemToDiscard: ItemType.Random,
                 position: mockPosition,
             };
 
@@ -238,7 +238,7 @@ fdescribe('PlayerItemPickupService', () => {
                 type: PlayerEventType.InventoryChoice,
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                itemToDiscard: ItemType.Bone,
+                itemToDiscard: ItemType.Random,
                 position: mockPosition,
             };
 
@@ -249,7 +249,7 @@ fdescribe('PlayerItemPickupService', () => {
             expect(result).toEqual({
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                updatedItems: [ItemType.Bone],
+                updatedItems: [ItemType.Random],
                 success: false,
             });
         });
@@ -278,14 +278,14 @@ fdescribe('PlayerItemPickupService', () => {
             expect(result).toEqual({
                 channelId: mockChannelId,
                 playerId: mockPlayerId,
-                updatedItems: [ItemType.Bone],
+                updatedItems: [ItemType.Random],
                 success: true,
             });
         });
 
         it('should handle swapping inventory items successfully', () => {
             // Arrange
-            const itemToDiscard = ItemType.Bone;
+            const itemToDiscard = ItemType.Random;
             const playerWithItem = { ...mockPlayer, inventory: [itemToDiscard] };
             const sessionWithItems = {
                 participants: [playerWithItem],
@@ -313,8 +313,8 @@ fdescribe('PlayerItemPickupService', () => {
 
         it('should handle unsuccessful swap when item not in inventory', () => {
             // Arrange
-            const itemToDiscard = ItemType.Gate; // Not in inventory
-            const playerWithoutItem = { ...mockPlayer, inventory: [ItemType.Bone] };
+            const itemToDiscard = ItemType.FlyingBoots; // Not in inventory
+            const playerWithoutItem = { ...mockPlayer, inventory: [ItemType.Random] };
             const sessionWithItems = {
                 participants: [playerWithoutItem],
                 worldMap: { objects: [mockWorldObject] },
@@ -334,7 +334,7 @@ fdescribe('PlayerItemPickupService', () => {
 
             // Assert
             expect(result.success).toBe(false);
-            expect(result.updatedItems).toEqual([ItemType.Bone]);
+            expect(result.updatedItems).toEqual([ItemType.Random]);
         });
     });
 
@@ -594,7 +594,7 @@ fdescribe('PlayerItemPickupService', () => {
                 // Arrange
                 const objects = [
                     { position: { row: 5, col: 5 }, type: ItemType.Potion },
-                    { position: { row: 6, col: 6 }, type: ItemType.Bone },
+                    { position: { row: 6, col: 6 }, type: ItemType.Random },
                 ];
                 const position = { row: 5, col: 5 };
 
@@ -608,7 +608,7 @@ fdescribe('PlayerItemPickupService', () => {
 
             it('should return empty array when no items at position', () => {
                 // Arrange
-                const objects = [{ position: { row: 6, col: 6 }, type: ItemType.Bone }];
+                const objects = [{ position: { row: 6, col: 6 }, type: ItemType.Random }];
                 const position = { row: 5, col: 5 };
 
                 // Act
@@ -626,7 +626,7 @@ fdescribe('PlayerItemPickupService', () => {
                 const objects = [
                     { position: { row: 5, col: 5 }, type: ItemType.Potion },
                     { position: { row: 5, col: 5 }, type: nonPickableItem },
-                    { position: { row: 6, col: 6 }, type: ItemType.Bone },
+                    { position: { row: 6, col: 6 }, type: ItemType.Random },
                 ];
                 const position = { row: 5, col: 5 };
 
@@ -650,7 +650,7 @@ fdescribe('PlayerItemPickupService', () => {
                     channelId: mockChannelId,
                     player,
                     itemToPickup: mockWorldObject,
-                    itemToDiscard: ItemType.Bone,
+                    itemToDiscard: ItemType.Random,
                     position: mockPosition,
                 };
 
@@ -666,13 +666,13 @@ fdescribe('PlayerItemPickupService', () => {
                 // Arrange
                 const player = {
                     ...mockPlayer,
-                    inventory: [ItemType.Bone],
+                    inventory: [ItemType.Random],
                 };
                 const params = {
                     channelId: mockChannelId,
                     player,
                     itemToPickup: mockWorldObject,
-                    itemToDiscard: ItemType.Bone,
+                    itemToDiscard: ItemType.Random,
                     position: mockPosition,
                 };
                 const removeItemFromWorldSpy = jest.spyOn(service as any, 'removeItemFromWorld').mockImplementation(() => {});
@@ -686,7 +686,7 @@ fdescribe('PlayerItemPickupService', () => {
                 expect(result).toBe(true);
                 expect(player.inventory).toEqual([ItemType.Potion]);
                 expect(removeItemFromWorldSpy).toHaveBeenCalledWith(mockChannelId, mockWorldObject, mockPlayerId);
-                expect(addDiscardedItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Bone, mockPosition, mockPlayerId);
+                expect(addDiscardedItemToWorldSpy).toHaveBeenCalledWith(mockChannelId, ItemType.Random, mockPosition, mockPlayerId);
                 expect(emitItemPickupEventSpy).toHaveBeenCalledWith(mockChannelId, mockPlayerId, mockWorldObject);
             });
         });
@@ -729,7 +729,7 @@ fdescribe('PlayerItemPickupService', () => {
                 const emitBoardChangedEventSpy = jest.spyOn(service as any, 'emitBoardChangedEvent');
 
                 // Act
-                (service as any).addDiscardedItemToWorld(mockChannelId, ItemType.Bone, mockPosition, mockPlayerId);
+                (service as any).addDiscardedItemToWorld(mockChannelId, ItemType.Random, mockPosition, mockPlayerId);
 
                 // Assert
                 expect(emitBoardChangedEventSpy).not.toHaveBeenCalled();
@@ -747,18 +747,18 @@ fdescribe('PlayerItemPickupService', () => {
                 const emitBoardChangedEventSpy = jest.spyOn(service as any, 'emitBoardChangedEvent').mockImplementation(() => {});
 
                 // Act
-                (service as any).addDiscardedItemToWorld(mockChannelId, ItemType.Bone, mockPosition, mockPlayerId);
+                (service as any).addDiscardedItemToWorld(mockChannelId, ItemType.Random, mockPosition, mockPlayerId);
 
                 // Assert
                 expect(mockSessionData.worldMap.objects.length).toBe(1);
                 expect(mockSessionData.worldMap.objects[0]).toEqual({
-                    type: ItemType.Bone,
+                    type: ItemType.Random,
                     position: mockPosition,
                 });
                 expect(emitBoardChangedEventSpy).toHaveBeenCalledWith(
                     mockChannelId,
                     {
-                        type: ItemType.Bone,
+                        type: ItemType.Random,
                         position: mockPosition,
                     },
                     BoardChangeOperation.Added,
@@ -772,10 +772,10 @@ fdescribe('PlayerItemPickupService', () => {
                 // Arrange
                 const player = {
                     ...mockPlayer,
-                    inventory: [ItemType.Bone, ItemType.Potion],
+                    inventory: [ItemType.Random, ItemType.Potion],
                 };
                 const itemToPickup = {
-                    type: ItemType.Trap,
+                    type: ItemType.Boat,
                     position: mockPosition,
                 };
                 const emitSpy = jest.spyOn(eventBus, 'emit');
@@ -790,8 +790,8 @@ fdescribe('PlayerItemPickupService', () => {
                         type: PlayerEventType.InventoryFull,
                         channelId: mockChannelId,
                         playerId: mockPlayerId,
-                        currentItems: [ItemType.Bone, ItemType.Potion],
-                        newItemType: ItemType.Trap,
+                        currentItems: [ItemType.Random, ItemType.Potion],
+                        newItemType: ItemType.Boat,
                         position: mockPosition,
                     }),
                 );
@@ -857,9 +857,9 @@ fdescribe('PlayerItemPickupService', () => {
                 // Arrange
                 const objects = [
                     { position: { row: 5, col: 5 }, type: ItemType.Potion },
-                    { position: { row: 6, col: 6 }, type: ItemType.Bone },
+                    { position: { row: 6, col: 6 }, type: ItemType.Random },
                 ];
-                const item = { position: { row: 6, col: 6 }, type: ItemType.Bone };
+                const item = { position: { row: 6, col: 6 }, type: ItemType.Random };
 
                 // Act
                 const result = (service as any).findItemIndex(objects, item);
@@ -871,7 +871,7 @@ fdescribe('PlayerItemPickupService', () => {
             it('should return -1 when item not found', () => {
                 // Arrange
                 const objects = [{ position: { row: 5, col: 5 }, type: ItemType.Potion }];
-                const item = { position: { row: 6, col: 6 }, type: ItemType.Bone };
+                const item = { position: { row: 6, col: 6 }, type: ItemType.Random };
 
                 // Act
                 const result = (service as any).findItemIndex(objects, item);
@@ -883,7 +883,7 @@ fdescribe('PlayerItemPickupService', () => {
             it('should return -1 when position matches but type does not', () => {
                 // Arrange
                 const objects = [{ position: { row: 5, col: 5 }, type: ItemType.Potion }];
-                const item = { position: { row: 5, col: 5 }, type: ItemType.Bone };
+                const item = { position: { row: 5, col: 5 }, type: ItemType.Random };
 
                 // Act
                 const result = (service as any).findItemIndex(objects, item);

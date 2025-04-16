@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { v4 as uuidv4 } from 'uuid';
 
-import { BONE_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
+import { RANDOM_REQUIREMENTS_BY_SIZE, SPAWN_POINTS_REQUIREMENTS_BY_SIZE } from '@app/constants/game-board-editor.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
 import { BoardConfig } from '@app/interfaces/game/board.interface';
 import { GameEditionConfig } from '@app/interfaces/game/game-config.interface';
@@ -91,8 +91,8 @@ export class BoardContainerMediator {
             return Math.max(0, maxSpawnPoints - count);
         }
 
-        if (type === ItemType.Bone) {
-            const maxBones = BONE_REQUIREMENTS_BY_SIZE[boardConfig.gameSize][0].stock;
+        if (type === ItemType.Random) {
+            const maxBones = RANDOM_REQUIREMENTS_BY_SIZE[boardConfig.gameSize][0].stock;
             return Math.max(0, maxBones - count);
         }
 

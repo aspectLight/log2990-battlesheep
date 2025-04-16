@@ -47,17 +47,17 @@ export const ITEM_INFO: Record<ItemType, ElementInfo> = {
         name: ITEM_LABELS[ItemType.Potion],
         description: ITEM_DESCRIPTIONS[ItemType.Potion],
     },
-    [ItemType.Trap]: {
-        name: ITEM_LABELS[ItemType.Trap],
-        description: ITEM_DESCRIPTIONS[ItemType.Trap],
+    [ItemType.Boat]: {
+        name: ITEM_LABELS[ItemType.Boat],
+        description: ITEM_DESCRIPTIONS[ItemType.Boat],
     },
     [ItemType.WaterSword]: {
         name: ITEM_LABELS[ItemType.WaterSword],
         description: ITEM_DESCRIPTIONS[ItemType.WaterSword],
     },
-    [ItemType.Gate]: {
-        name: ITEM_LABELS[ItemType.Gate],
-        description: ITEM_DESCRIPTIONS[ItemType.Gate],
+    [ItemType.FlyingBoots]: {
+        name: ITEM_LABELS[ItemType.FlyingBoots],
+        description: ITEM_DESCRIPTIONS[ItemType.FlyingBoots],
     },
     [ItemType.Booster]: {
         name: ITEM_LABELS[ItemType.Booster],
@@ -67,9 +67,9 @@ export const ITEM_INFO: Record<ItemType, ElementInfo> = {
         name: ITEM_LABELS[ItemType.SpawnPoint],
         description: ITEM_DESCRIPTIONS[ItemType.SpawnPoint],
     },
-    [ItemType.Bone]: {
-        name: ITEM_LABELS[ItemType.Bone],
-        description: ITEM_DESCRIPTIONS[ItemType.Bone],
+    [ItemType.Random]: {
+        name: ITEM_LABELS[ItemType.Random],
+        description: ITEM_DESCRIPTIONS[ItemType.Random],
     },
     [ItemType.IceShield]: {
         name: ITEM_LABELS[ItemType.IceShield],

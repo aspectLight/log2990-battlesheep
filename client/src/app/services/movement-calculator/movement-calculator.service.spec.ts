@@ -16,6 +16,7 @@ import {
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { PathAnalyzerService } from '@app/services/path-analyzer/path-analyzer.service';
 import { PathFindingAlgorithmService } from '@app/services/path-finding-algorithm/path-finding-algorithm.service';
+import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { MovementCalculatorService } from './movement-calculator.service';
 
@@ -191,6 +192,7 @@ fdescribe('MovementCalculatorService', () => {
                 start: mockStartPosition,
                 destination: mockEndPosition,
                 otherPlayers: mockPlayers,
+                activePlayer: undefined,
             });
         });
 
@@ -664,6 +666,53 @@ fdescribe('MovementCalculatorService', () => {
 
                 // Assert
                 expect(result).toBeFalse();
+            });
+
+            it('should return false for wall tiles when player has flying boots', () => {
+                // Arrange
+                const wallPosition: GridCoordinate = { row: 0, col: 2 }; // Wall in our mock terrain
+                pathAnalyzerMock.isOutOfBounds.and.returnValue(false);
+                spyOn<any>(service, 'hasFlyingBootsItem').and.returnValue(true);
+
+                // Act
+                const result = service['isPositionBlocked'](wallPosition, mockTerrain);
+
+                // Assert
+                expect(result).toBeFalse();
+            });
+        });
+
+        describe('hasFlyingBootsItem', () => {
+            it('should check if inventory includes flying boots', () => {
+                // We need to mock the private inventoryService
+                const inventoryServiceMock = jasmine.createSpyObj('PlayerInventoryService', ['getInventoryItemTypes']);
+                inventoryServiceMock.getInventoryItemTypes.and.returnValue([ItemType.FlyingBoots]);
+
+                // Use reflection to set the private field
+                (service as any).inventoryService = inventoryServiceMock;
+
+                // Act
+                const result = service['hasFlyingBootsItem']();
+
+                // Assert
+                expect(result).toBeTrue();
+                expect(inventoryServiceMock.getInventoryItemTypes).toHaveBeenCalled();
+            });
+
+            it('should return false when inventory does not include flying boots', () => {
+                // We need to mock the private inventoryService
+                const inventoryServiceMock = jasmine.createSpyObj('PlayerInventoryService', ['getInventoryItemTypes']);
+                inventoryServiceMock.getInventoryItemTypes.and.returnValue([ItemType.Potion]);
+
+                // Use reflection to set the private field
+                (service as any).inventoryService = inventoryServiceMock;
+
+                // Act
+                const result = service['hasFlyingBootsItem']();
+
+                // Assert
+                expect(result).toBeFalse();
+                expect(inventoryServiceMock.getInventoryItemTypes).toHaveBeenCalled();
             });
         });
     });

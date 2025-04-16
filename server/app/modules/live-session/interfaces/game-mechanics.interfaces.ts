@@ -63,11 +63,13 @@ export interface BfsData extends PositionTracker {
 export interface MovementCalculationParams extends WorldMapData {
     startPosition: GridCoordinate;
     movementOptions: MovementOptions;
+    player?: SessionParticipant;
 }
 
 export interface PathFindParams extends WorldMapData, PlayerAvoidance {
     start: GridCoordinate;
     end: GridCoordinate;
+    player?: SessionParticipant;
 }
 
 export interface MovementPositionValidationParams extends WorldMapData {

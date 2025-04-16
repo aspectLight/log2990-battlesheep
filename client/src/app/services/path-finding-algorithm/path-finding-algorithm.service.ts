@@ -15,12 +15,16 @@ import {
 } from '@app/interfaces/movement/pathfinding.interface';
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
 import { PathAnalyzerService } from '@app/services/path-analyzer/path-analyzer.service';
+import { PlayerInventoryService } from '@app/services/player-inventory/player-inventory.service';
+import { ItemType } from '@common/enums/item.enum';
+import { TileType } from '@common/enums/tile.enum';
 
 @Injectable({
     providedIn: 'root',
 })
 export class PathFindingAlgorithmService {
     private readonly pathAnalyzer = inject(PathAnalyzerService);
+    private readonly inventoryService = inject(PlayerInventoryService);
 
     findShortestPath(params: ShortestPathParams): PathResult {
         const { terrain, objects, start, destination, otherPlayers } = params;
@@ -158,10 +162,10 @@ export class PathFindingAlgorithmService {
 
     private getDirectionsForPathfinding(): GridCoordinate[] {
         return [
-            { row: -1, col: 0 }, // Up
-            { row: 0, col: 1 }, // Right
-            { row: 1, col: 0 }, // Down
-            { row: 0, col: -1 }, // Left
+            { row: -1, col: 0 },
+            { row: 0, col: 1 },
+            { row: 1, col: 0 },
+            { row: 0, col: -1 },
         ];
     }
 
@@ -226,6 +230,16 @@ export class PathFindingAlgorithmService {
     }
 
     private isValidNextPosition(position: GridCoordinate, terrainContext: TerrainContext, otherPlayers?: SessionParticipant[]): boolean {
+        if (this.isWallTile(position, terrainContext.terrain) && this.hasFlyingBootsItem()) {
+            if (
+                this.pathAnalyzer.isOutOfBounds(position, terrainContext.terrain) ||
+                (otherPlayers && this.pathAnalyzer.isPositionOccupiedByPlayer(position, otherPlayers))
+            ) {
+                return false;
+            }
+            return true;
+        }
+
         const validationParams: PositionValidationParams = {
             position,
             terrainContext,
@@ -235,11 +249,25 @@ export class PathFindingAlgorithmService {
         return this.pathAnalyzer.isValidPositionForPath(validationParams);
     }
 
+    private isWallTile(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+        if (this.pathAnalyzer.isOutOfBounds(position, terrain)) {
+            return false;
+        }
+
+        const tile = terrain[position.row][position.col];
+        return tile.type === TileType.Wall;
+    }
+
+    private hasFlyingBootsItem(): boolean {
+        return this.inventoryService.getInventoryItemTypes().includes(ItemType.FlyingBoots);
+    }
+
     private processCostAndUpdatePath(params: PositionProcessingParams): void {
         const { nextPos, currentPos, currentCost, nextKey, pathfindingData, terrainContext } = params;
         const { costToReach } = pathfindingData;
 
         const tileCost = this.calculateTileCost(nextPos, terrainContext.terrain);
+
         const totalCost = currentCost + tileCost;
 
         const shouldUpdatePath = this.shouldUpdatePathData(nextKey, totalCost, costToReach);
@@ -249,7 +277,16 @@ export class PathFindingAlgorithmService {
     }
 
     private calculateTileCost(position: GridCoordinate, terrain: TerrainTile[][]): number {
+        if (this.pathAnalyzer.isOutOfBounds(position, terrain)) {
+            return Infinity;
+        }
+
         const tile = terrain[position.row][position.col];
+
+        if (tile.type === TileType.Wall && this.hasFlyingBootsItem()) {
+            return 1;
+        }
+
         return this.pathAnalyzer.getTileCost(tile);
     }
 

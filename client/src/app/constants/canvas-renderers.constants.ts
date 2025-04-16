@@ -15,11 +15,11 @@ export const PATH_RENDERER_CONFIG: PathRendererConfig = {
 };
 
 export const TILE_EFFECT_DESCRIPTIONS = {
-    [TileType.Water]: 'Affaiblissement',
-    [TileType.Wall]: 'Protection',
-    [TileType.Ice]: 'Précision',
-    [TileType.Door]: 'Défense',
-    [TileType.Grass]: 'Régénération',
+    [TileType.Water]: 'cout de déplacement de 2',
+    [TileType.Wall]: 'Infranchissable',
+    [TileType.Ice]: 'cout de déplacement de 0',
+    [TileType.Door]: 'Peut être ouverte ou fermée',
+    [TileType.Grass]: 'cout de déplacement de 1',
 };
 
 export const EDGE_HIGHLIGHT_COLOR = '#f44336';

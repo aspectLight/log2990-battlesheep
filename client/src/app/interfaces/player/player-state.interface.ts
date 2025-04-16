@@ -12,7 +12,6 @@ export interface Player extends CompleteParticipant, PositionParticipant, BasePl
     maxAttributes: Record<Attribute, number>;
     combatsWon: number;
     actionsPerRound: number;
-    inventory: ItemType[];
 }
 
 export interface SessionParticipant extends AttributeParticipant, PositionParticipant, BasePlayerState {

@@ -5,19 +5,21 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class GridPositionService {
-    private readonly logger = new Logger(GridPositionService.name);
-
     isPositionOccupied(position: GridCoordinate, players: SessionParticipant[]): boolean {
         return players.some((player) => player.position.row === position.row && player.position.col === position.col);
     }
 
-    isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][]): boolean {
+    isPositionBlocked(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): boolean {
         const tile = this.getTileAt(position, terrain);
         if (!tile) return true;
+
+        if (tile.type === TileType.Wall && player?.inventory.includes(ItemType.FlyingBoots)) {
+            return false;
+        }
 
         const isBlocked = tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed);
 
@@ -29,22 +31,13 @@ export class GridPositionService {
     }
 
     getTileCost(tile: TerrainTile, player?: SessionParticipant): number {
-        this.logger.debug(`[GridPositionService] getTileCost - tile: ${tile.type} - player: ${player?.inventory}`);
-        if (player?.inventory && tile.type === TileType.Water) {
-            const hasTrap = player.inventory.some((itemType) => itemType === ItemType.Trap);
-            if (hasTrap) {
-                return 0;
-            }
+        const playerHasFlyingBoots = player?.inventory.includes(ItemType.FlyingBoots);
+        if (tile.type === TileType.Wall && playerHasFlyingBoots) {
+            return 1;
         }
 
-        // if (player?.inventory && (tile.type === TileType.Wall || (tile.type === TileType.Door && tile.doorState === DoorState.Closed))) {
-        //     const hasGate = player.inventory.some((itemType) => itemType === ItemType.Gate);
-        //     if (hasGate) {
-        //         return 1;
-        //     }
-        // }
-
-        if (tile.type === TileType.Wall) {
+        const playerHasTrap = player?.inventory.includes(ItemType.Boat);
+        if (tile.type === TileType.Water && playerHasTrap) {
             return 0;
         }
 

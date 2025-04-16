@@ -173,7 +173,7 @@ fdescribe('InventoryChoiceModalComponent', () => {
     describe('Helper methods', () => {
         it('should return correct item name', () => {
             expect(component.getItemName(ItemType.Potion)).toBe('Potion');
-            expect(component.getItemName(ItemType.Gate)).toContain('Portail');
+            expect(component.getItemName(ItemType.FlyingBoots)).toBe('Chaussures volantes');
             expect(component.getItemName(ItemType.IceShield)).toContain('Bouclier de glace');
         });
 
@@ -184,20 +184,20 @@ fdescribe('InventoryChoiceModalComponent', () => {
 
             // Test that different items have different descriptions
             const potionDesc = component.getItemDescription(ItemType.Potion);
-            const trapDesc = component.getItemDescription(ItemType.Trap);
-            expect(potionDesc).not.toEqual(trapDesc);
+            const boatDesc = component.getItemDescription(ItemType.Boat);
+            expect(potionDesc).not.toEqual(boatDesc);
         });
 
         it('should return correct item tooltip', () => {
             expect(component.getItemTooltip(ItemType.Potion)).toContain('Potion');
-            expect(component.getItemTooltip(ItemType.Trap)).toContain('Piège');
+            expect(component.getItemTooltip(ItemType.Boat)).toContain('Bateau');
             expect(component.getItemTooltip(ItemType.IceShield)).toContain('Bouclier de glace');
         });
 
         it('should return correct item icon path', () => {
             // Test for the returned value rather than comparison with the constant
             expect(component.getItemIcon(ItemType.Potion)).toContain('potion.png');
-            expect(component.getItemIcon(ItemType.Bone)).toContain('bone.png');
+            expect(component.getItemIcon(ItemType.Random)).toContain('random.png');
         });
 
         it('should check if item is selected correctly', () => {

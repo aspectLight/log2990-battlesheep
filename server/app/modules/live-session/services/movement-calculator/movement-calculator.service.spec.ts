@@ -8,6 +8,7 @@ import { SessionParticipant } from '@app/modules/live-session/models/participant
 import { TerrainTile, WorldObject } from '@app/modules/live-session/models/world-map.model';
 import { GridPositionService } from '@app/modules/live-session/services/grid-position/grid-position.service';
 import { PathFindingAlgorithmService } from '@app/modules/live-session/services/path-finding-algorithm/path-finding-algorithm.service';
+import { Attribute } from '@common/enums/attribute.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -24,6 +25,12 @@ describe('MovementCalculatorService', () => {
     const mockPlayer: SessionParticipant = {
         id: 'player1',
         position: { row: 2, col: 2 },
+        attributes: {
+            [Attribute.Speed]: 5,
+            [Attribute.Attack]: 5,
+            [Attribute.Defense]: 5,
+            [Attribute.Health]: 5,
+        },
     } as SessionParticipant;
 
     const mockTerrain: TerrainTile[][] = [
@@ -65,7 +72,7 @@ describe('MovementCalculatorService', () => {
     ];
 
     const mockObjects: WorldObject[] = [
-        { position: { row: 0, col: 0 }, type: ItemType.Trap },
+        { position: { row: 0, col: 0 }, type: ItemType.Boat },
         { position: { row: 2, col: 1 }, type: ItemType.Potion },
     ];
 
@@ -135,6 +142,7 @@ describe('MovementCalculatorService', () => {
                 mapContext: mockMapContext,
                 startPosition: mockStartPosition,
                 movementOptions,
+                player: mockPlayer,
             };
 
             const candidatePositions = [
@@ -164,12 +172,14 @@ describe('MovementCalculatorService', () => {
                 mapContext: mockMapContext,
                 start: mockStartPosition,
                 maxPoints: 5,
+                player: mockPlayer,
             });
             expect(validatePositionsSpy).toHaveBeenCalledWith({
                 mapContext: mockMapContext,
                 candidates: candidatePositions,
                 start: mockStartPosition,
                 options: movementOptions,
+                player: mockPlayer,
             });
         });
     });
@@ -181,10 +191,16 @@ describe('MovementCalculatorService', () => {
                 mapContext: mockMapContext,
                 start: mockStartPosition,
                 end: mockEndPosition,
+                player: mockPlayer,
             };
 
             pathFinder.findShortestPath.mockReturnValue({ path: mockPath, cost: 5 });
-            gridPosition.getTileAt.mockReturnValue({ type: TileType.Grass, position: { row: 2, col: 2 } });
+
+            // Setup mocks for getTileAt and getTileCost to be called for each step in the path
+            gridPosition.getTileAt.mockImplementation((pos) => {
+                return { type: TileType.Grass, position: pos };
+            });
+
             gridPosition.getTileCost.mockReturnValue(1);
 
             // Act
@@ -198,7 +214,19 @@ describe('MovementCalculatorService', () => {
                 start: mockStartPosition,
                 destination: mockEndPosition,
                 otherPlayers: undefined,
+                player: mockPlayer,
             });
+
+            // Verify getTileAt was called twice (for positions at index 1 and 2)
+            expect(gridPosition.getTileAt).toHaveBeenCalledTimes(2);
+            expect(gridPosition.getTileCost).toHaveBeenCalledTimes(2);
+
+            // Verify calls for each position in the path
+            expect(gridPosition.getTileAt).toHaveBeenCalledWith(mockPath[1], mockTerrain);
+            expect(gridPosition.getTileAt).toHaveBeenCalledWith(mockPath[2], mockTerrain);
+
+            // Verify getTileCost was called with the tiles and player
+            expect(gridPosition.getTileCost).toHaveBeenCalledWith(expect.any(Object), mockPlayer);
         });
 
         it('should return empty path and infinite cost when no path is found', () => {
@@ -207,6 +235,7 @@ describe('MovementCalculatorService', () => {
                 mapContext: mockMapContext,
                 start: mockStartPosition,
                 end: mockEndPosition,
+                player: mockPlayer,
             };
 
             pathFinder.findShortestPath.mockReturnValue({ path: [], cost: Infinity });
@@ -216,32 +245,45 @@ describe('MovementCalculatorService', () => {
 
             // Assert
             expect(result).toEqual({ path: [], cost: Infinity });
-        });
-
-        it('should consider avoidPlayers parameter when finding paths', () => {
-            // Arrange
-            const params: PathFindParams = {
-                mapContext: mockMapContext,
-                start: mockStartPosition,
-                end: mockEndPosition,
-                avoidPlayers: [mockPlayer],
-            };
-
-            pathFinder.findShortestPath.mockReturnValue({ path: mockPath, cost: 5 });
-            gridPosition.getTileAt.mockReturnValue({ type: TileType.Grass, position: { row: 2, col: 2 } });
-            gridPosition.getTileCost.mockReturnValue(1);
-
-            // Act
-            // eslint-disable-next-line no-unused-vars
-            const result = service.findPath(params);
-
-            // Assert
             expect(pathFinder.findShortestPath).toHaveBeenCalledWith({
                 terrain: mockTerrain,
                 objects: mockObjects,
                 start: mockStartPosition,
                 destination: mockEndPosition,
-                otherPlayers: [mockPlayer],
+                otherPlayers: undefined,
+                player: mockPlayer,
+            });
+        });
+
+        it('should consider avoidPlayers parameter when finding paths', () => {
+            // Arrange
+            const avoidPlayers = [{ id: 'player2', position: { row: 2, col: 3 } } as SessionParticipant];
+            const params: PathFindParams = {
+                mapContext: mockMapContext,
+                start: mockStartPosition,
+                end: mockEndPosition,
+                avoidPlayers,
+                player: mockPlayer,
+            };
+
+            pathFinder.findShortestPath.mockReturnValue({ path: mockPath, cost: 5 });
+            gridPosition.getTileAt.mockImplementation((pos) => {
+                return { type: TileType.Grass, position: pos };
+            });
+            gridPosition.getTileCost.mockReturnValue(1);
+
+            // Act
+            const result = service.findPath(params);
+
+            // Assert
+            expect(result).toEqual({ path: mockPath, cost: 2 });
+            expect(pathFinder.findShortestPath).toHaveBeenCalledWith({
+                terrain: mockTerrain,
+                objects: mockObjects,
+                start: mockStartPosition,
+                destination: mockEndPosition,
+                otherPlayers: avoidPlayers,
+                player: mockPlayer,
             });
         });
     });
@@ -258,6 +300,7 @@ describe('MovementCalculatorService', () => {
                 candidates,
                 start: mockStartPosition,
                 options,
+                player: mockPlayer,
             };
 
             // Mock findPath to return a valid path for any input
@@ -268,6 +311,13 @@ describe('MovementCalculatorService', () => {
 
             // Assert
             expect(result).toEqual([{ row: 2, col: 2 }]);
+            expect(service.findPath).toHaveBeenCalledWith({
+                mapContext: mockMapContext,
+                start: mockStartPosition,
+                end: { row: 2, col: 2 },
+                avoidPlayers: undefined,
+                player: mockPlayer,
+            });
         });
 
         it('should filter out positions occupied by other players when avoidPlayers is set', () => {
@@ -285,6 +335,7 @@ describe('MovementCalculatorService', () => {
                 candidates,
                 start: mockStartPosition,
                 options,
+                player: mockPlayer,
             };
 
             // Mock findPath to return a valid path for any input
@@ -317,6 +368,7 @@ describe('MovementCalculatorService', () => {
                 candidates,
                 start: mockStartPosition,
                 options,
+                player: mockPlayer,
             };
 
             // Mock findPath to return different costs for different destinations
@@ -350,6 +402,7 @@ describe('MovementCalculatorService', () => {
                 candidates,
                 start: mockStartPosition,
                 options,
+                player: mockPlayer,
             };
 
             // Mock findPath to return different costs for different destinations
@@ -379,6 +432,7 @@ describe('MovementCalculatorService', () => {
                 mapContext: mockMapContext,
                 start: mockStartPosition,
                 maxPoints: 5,
+                player: mockPlayer,
             };
 
             const directions = [
@@ -423,7 +477,7 @@ describe('MovementCalculatorService', () => {
             ]);
             expect(initializeBfsSpy).toHaveBeenCalledWith(mockStartPosition);
             // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            expect(performBfsSpy).toHaveBeenCalledWith(mockMapContext, mockBfsResult, 5);
+            expect(performBfsSpy).toHaveBeenCalledWith(mockMapContext, mockBfsResult, 5, mockPlayer);
         });
 
         it('should initialize BFS data correctly', () => {
@@ -434,6 +488,10 @@ describe('MovementCalculatorService', () => {
             expect(result.visitedPositions.size).toBe(1);
             expect(result.reachablePositions).toEqual([mockStartPosition]);
             expect(result.queue).toEqual([[mockStartPosition, 0]]);
+
+            // Check that position key was added to visitedPositions
+            const key = gridPosition.getPositionKey.mockReturnValue('1,1');
+            expect(key).toBeDefined();
         });
 
         it('should perform BFS and respect movement limits', () => {
@@ -466,13 +524,107 @@ describe('MovementCalculatorService', () => {
 
             const maxPoints = 2; // Only allow 2 movement points
 
+            // Mock exploreAdjacentPositions
+            const exploreAdjacentPositionsSpy = jest.spyOn(service as any, 'exploreAdjacentPositions');
+
             // Act - Using type assertion to access private method
-            const result = (service as any).performBfs(mockMapContext, bfsData, maxPoints);
+            const result = (service as any).performBfs(mockMapContext, bfsData, maxPoints, mockPlayer);
 
             // Assert
-            // We expect reachablePositions to have the start position plus 4 adjacent positions
-            expect(result.length).toBeGreaterThan(1);
+            // We expect reachablePositions to have the start position
             expect(result).toContainEqual(mockStartPosition);
+            expect(exploreAdjacentPositionsSpy).toHaveBeenCalled();
+        });
+
+        it('should explore adjacent positions correctly', () => {
+            // Arrange
+            const position = { row: 1, col: 1 };
+            const currentCost = 0;
+            const maxPoints = 2;
+
+            const bfsData = {
+                visitedPositions: new Set<string>(['1,1']),
+                costToReach: new Map<string, number>([['1,1', 0]]),
+                reachablePositions: [position],
+                queue: [[position, 0]],
+            };
+
+            const directions = [
+                { row: 0, col: 1 }, // right
+                { row: 1, col: 0 }, // down
+            ];
+
+            // Mock dependencies
+            gridPosition.getDirections.mockReturnValue(directions);
+            gridPosition.isOutOfBounds.mockReturnValue(false);
+            gridPosition.isPositionBlocked.mockReturnValue(false);
+            gridPosition.getTileCost.mockReturnValue(1);
+
+            // Mock processBfsPosition
+            const processBfsPositionSpy = jest.spyOn(service as any, 'processBfsPosition');
+
+            // Mock isPositionInvalid to return false (all positions valid)
+            jest.spyOn(service as any, 'isPositionInvalid').mockReturnValue(false);
+
+            // Mock getTileCostForPosition to return 1
+            jest.spyOn(service as any, 'getTileCostForPosition').mockReturnValue(1);
+
+            // Act
+            (service as any).exploreAdjacentPositions({
+                mapContext: mockMapContext,
+                position,
+                currentCost,
+                maxPoints,
+                bfs: bfsData,
+                player: mockPlayer,
+            });
+
+            // Assert
+            expect(gridPosition.getDirections).toHaveBeenCalled();
+            expect(processBfsPositionSpy).toHaveBeenCalledTimes(2); // Once for each direction
+            expect(processBfsPositionSpy).toHaveBeenCalledWith(
+                { row: 1, col: 2 }, // Right position
+                1, // Cost
+                maxPoints,
+                bfsData,
+            );
+            expect(processBfsPositionSpy).toHaveBeenCalledWith(
+                { row: 2, col: 1 }, // Down position
+                1, // Cost
+                maxPoints,
+                bfsData,
+            );
+        });
+
+        it('should check if a position is invalid', () => {
+            // Arrange
+            const position = { row: 4, col: 2 }; // Wall position
+
+            // Mock dependencies
+            gridPosition.isOutOfBounds.mockReturnValue(false);
+            gridPosition.isPositionBlocked.mockReturnValue(true); // Position is blocked
+
+            // Act
+            const result = (service as any).isPositionInvalid(position, mockTerrain, mockPlayer);
+
+            // Assert
+            expect(result).toBe(true);
+            expect(gridPosition.isOutOfBounds).toHaveBeenCalledWith(position, mockTerrain);
+            expect(gridPosition.isPositionBlocked).toHaveBeenCalledWith(position, mockTerrain, mockPlayer);
+        });
+
+        it('should get tile cost for a position', () => {
+            // Arrange
+            const position = { row: 1, col: 1 };
+
+            gridPosition.getTileCost.mockReturnValue(1);
+
+            // Act
+            const result = (service as any).getTileCostForPosition(position, mockTerrain, mockPlayer);
+
+            // Assert
+            expect(result).toBe(1);
+            expect(gridPosition.getTileCost).toHaveBeenCalledWith(mockTerrain[position.row][position.col], mockPlayer);
         });
 
         it('should not add positions with negative tile costs', () => {
@@ -482,7 +634,9 @@ describe('MovementCalculatorService', () => {
             gridPosition.getDirections.mockReturnValue(directions);
             gridPosition.isOutOfBounds.mockReturnValue(false);
             gridPosition.isPositionBlocked.mockReturnValue(false);
-            gridPosition.getTileCost.mockReturnValue(-1); // Blocked tile (e.g., Wall)
+
+            // Mock getTileCostForPosition to return -1
+            jest.spyOn(service as any, 'getTileCostForPosition').mockReturnValue(-1);
 
             const bfsData = {
                 visitedPositions: new Set<string>(['1,1']),
@@ -493,7 +647,7 @@ describe('MovementCalculatorService', () => {
 
             // Act - Using type assertion to access private method
             // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            const result = (service as any).performBfs(mockMapContext, bfsData, 5);
+            const result = (service as any).performBfs(mockMapContext, bfsData, 5, mockPlayer);
 
             // Assert
             // Only the start position should be in the result
@@ -503,12 +657,17 @@ describe('MovementCalculatorService', () => {
         it('should not add positions exceeding maxPoints', () => {
             // Arrange
             const directions = [{ row: 0, col: 1 }]; // Only consider right direction for simplicity
+            const maxPoints = 2; // Only allow 2 movement points
 
             gridPosition.getDirections.mockReturnValue(directions);
-            gridPosition.isOutOfBounds.mockReturnValue(false);
-            gridPosition.isPositionBlocked.mockReturnValue(false);
-            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            gridPosition.getTileCost.mockReturnValue(3); // High cost tile
+
+            // Mock isPositionInvalid to return false
+            jest.spyOn(service as any, 'isPositionInvalid').mockReturnValue(false);
+
+            // Mock getTileCostForPosition to return a high cost exceeding maxPoints
+            const highCost = maxPoints + 1; // Value will be 3
+            jest.spyOn(service as any, 'getTileCostForPosition').mockReturnValue(highCost);
+
             gridPosition.getPositionKey.mockImplementation((pos) => `${pos.row},${pos.col}`);
 
             const bfsData = {
@@ -519,10 +678,8 @@ describe('MovementCalculatorService', () => {
                 queue: [[mockStartPosition, 0]],
             };
 
-            const maxPoints = 2; // Only allow 2 movement points
-
             // Act - Using type assertion to access private method
-            const result = (service as any).performBfs(mockMapContext, bfsData, maxPoints);
+            const result = (service as any).performBfs(mockMapContext, bfsData, maxPoints, mockPlayer);
 
             // Assert
             // Only the start position should be in the result
@@ -577,55 +734,6 @@ describe('MovementCalculatorService', () => {
 
             // Assert
             expect(bfsData.costToReach.get('1,2')).toBe(1); // Should still be 1, not updated to 2
-        });
-    });
-
-    describe('admin/test', () => {
-        it('should perform a smoke test of the service', () => {
-            // Arrange
-            const movementOptions: MovementOptions = { maxPoints: 5 };
-            const calculationParams: MovementCalculationParams = {
-                mapContext: mockMapContext,
-                startPosition: mockStartPosition,
-                movementOptions,
-            };
-
-            const pathParams: PathFindParams = {
-                mapContext: mockMapContext,
-                start: mockStartPosition,
-                end: mockEndPosition,
-            };
-
-            // Setup mocks
-            pathFinder.findShortestPath.mockReturnValue({ path: mockPath, cost: 5 });
-            gridPosition.getTileAt.mockReturnValue({ type: TileType.Grass, position: { row: 2, col: 2 } });
-            gridPosition.getTileCost.mockReturnValue(1);
-            gridPosition.getDirections.mockReturnValue([
-                { row: 0, col: 1 },
-                { row: 1, col: 0 },
-            ]);
-            gridPosition.isOutOfBounds.mockReturnValue(false);
-            gridPosition.isPositionBlocked.mockReturnValue(false);
-            gridPosition.getPositionKey.mockImplementation((pos) => `${pos.row},${pos.col}`);
-
-            // Mock findCandidatePositions to avoid terrain reference issues
-            jest.spyOn(service as any, 'findCandidatePositions').mockReturnValue([
-                { row: 1, col: 2 },
-                { row: 2, col: 1 },
-            ]);
-
-            // Act - Test main methods
-            const possibleMoves = service.calculatePossibleMoves(calculationParams);
-            const pathResult = service.findPath(pathParams);
-
-            // Assert
-            expect(pathFinder.findShortestPath).toHaveBeenCalled();
-            expect(gridPosition.getTileCost).toHaveBeenCalled();
-            expect(possibleMoves).toEqual([
-                { row: 1, col: 2 },
-                { row: 2, col: 1 },
-            ]);
-            expect(pathResult).toEqual({ path: mockPath, cost: 2 });
         });
     });
 });

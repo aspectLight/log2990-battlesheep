@@ -117,7 +117,7 @@ fdescribe('PlayerItemPickupGateway', () => {
             const mockSocket = { id: mockPlayerId } as Socket;
             const mockRequest: PlayerInventoryChoiceRequestDto = {
                 channelId: mockChannelId,
-                itemToDiscard: ItemType.Bone,
+                itemToDiscard: ItemType.Random,
                 position: mockPosition,
                 playerId: 'should-be-ignored', // This should be ignored as the gateway uses client.id
             };
@@ -138,7 +138,7 @@ fdescribe('PlayerItemPickupGateway', () => {
             expect(playerItemPickupService.handlePlayerInventoryChoice).toHaveBeenCalledWith({
                 type: PlayerEventType.InventoryChoice,
                 channelId: mockChannelId,
-                itemToDiscard: ItemType.Bone,
+                itemToDiscard: ItemType.Random,
                 position: mockPosition,
                 playerId: mockPlayerId, // This should be the socket.id
             });
@@ -177,7 +177,7 @@ fdescribe('PlayerItemPickupGateway', () => {
 
         it('should handle InventoryFull events and emit to player', () => {
             // Arrange
-            const currentItems = [ItemType.Potion, ItemType.Bone];
+            const currentItems = [ItemType.Potion, ItemType.Random];
             const mockEvent: PlayerInventoryFullEvent = {
                 type: PlayerEventType.InventoryFull,
                 channelId: mockChannelId,

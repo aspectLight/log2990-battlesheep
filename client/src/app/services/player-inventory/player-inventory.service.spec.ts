@@ -98,7 +98,7 @@ fdescribe('PlayerInventoryService', () => {
                         channelId: mockSessionId,
                         playerId: mockPlayerId,
                         success: true,
-                        updatedItems: [ItemType.Trap, ItemType.Bone],
+                        updatedItems: [ItemType.Boat, ItemType.Random],
                     }),
             } as any;
         });
@@ -131,7 +131,7 @@ fdescribe('PlayerInventoryService', () => {
             // Arrange
             const itemToDiscard = ItemType.Potion;
             const position = mockPosition;
-            const updatedItems = [ItemType.Trap, ItemType.Bone];
+            const updatedItems = [ItemType.Boat, ItemType.Random];
 
             playerSocketServiceMock.makeInventoryChoice.and.callFake(() => {
                 return {
@@ -271,7 +271,7 @@ fdescribe('PlayerInventoryService', () => {
     describe('clear', () => {
         it('should clear items array', () => {
             // Arrange
-            const initialItems: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Trap }];
+            const initialItems: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Boat }];
             service.items.set(initialItems);
             spyOn(service.items, 'set');
 
@@ -326,14 +326,14 @@ fdescribe('PlayerInventoryService', () => {
     describe('getInventoryItemTypes', () => {
         it('should return array of item types', () => {
             // Arrange
-            const items: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Trap }];
+            const items: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Boat }];
             service.items.set(items);
 
             // Act
             const result = service.getInventoryItemTypes();
 
             // Assert
-            expect(result).toEqual([ItemType.Potion, ItemType.Trap]);
+            expect(result).toEqual([ItemType.Potion, ItemType.Boat]);
         });
     });
 
@@ -412,7 +412,7 @@ fdescribe('PlayerInventoryService', () => {
     describe('handleSuccessfulAutomaticChoice', () => {
         it('should update items and close modal after timeout', fakeAsync(() => {
             // Arrange
-            const updatedItems = [ItemType.Trap, ItemType.Bone];
+            const updatedItems = [ItemType.Boat, ItemType.Random];
             spyOn(service.items, 'set');
             spyOn(service, 'closeChoiceModal');
 
@@ -435,7 +435,7 @@ fdescribe('PlayerInventoryService', () => {
         it('should add items to the inventory', () => {
             // Arrange
             const initialItems: InventoryItem[] = [{ type: ItemType.Potion }];
-            const itemTypesToAdd = [ItemType.Trap];
+            const itemTypesToAdd = [ItemType.Boat];
             service.items.set(initialItems);
             spyOn(service.items, 'update');
 
@@ -507,7 +507,7 @@ fdescribe('PlayerInventoryService', () => {
     describe('setupInventoryFullSubscription', () => {
         it('should show choice modal when inventory is full', () => {
             // Arrange
-            const mockItemType = ItemType.Trap;
+            const mockItemType = ItemType.Boat;
             spyOn(service, 'showChoiceModal');
 
             // Act
@@ -517,7 +517,7 @@ fdescribe('PlayerInventoryService', () => {
             inventoryFullCallback({
                 channelId: mockSessionId,
                 playerId: mockPlayerId,
-                currentItems: [ItemType.Potion, ItemType.Bone],
+                currentItems: [ItemType.Potion, ItemType.Random],
                 newItemType: mockItemType,
                 position: mockPositionForInventory,
             });
