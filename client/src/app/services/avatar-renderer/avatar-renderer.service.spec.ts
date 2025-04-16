@@ -58,7 +58,7 @@ class MockBaseRenderer {
     private readonly imageCacheMap: Map<string, HTMLImageElement> = new Map();
 }
 
-fdescribe('AvatarRendererService', () => {
+describe('AvatarRendererService', () => {
     let service: AvatarRendererService;
     let gamePlayerService: jasmine.SpyObj<GamePlayerService>;
     let boardStateService: jasmine.SpyObj<BoardStateService>;

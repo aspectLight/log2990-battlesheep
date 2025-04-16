@@ -3,7 +3,7 @@ import { ContainerConfig, ContainerItem } from '@app/interfaces/game/item.interf
 import { ItemType } from '@common/enums/item.enum';
 import { ContainerService } from './container.service';
 
-fdescribe('ContainerService', () => {
+describe('ContainerService', () => {
     let service: ContainerService;
     let mockContainerConfig: ContainerConfig;
     let mockItems: ContainerItem[];

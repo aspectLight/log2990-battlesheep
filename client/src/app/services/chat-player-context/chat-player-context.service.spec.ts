@@ -13,7 +13,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { of } from 'rxjs';
 import { ChatPlayerContextService } from './chat-player-context.service';
 
-fdescribe('ChatPlayerContextService', () => {
+describe('ChatPlayerContextService', () => {
     let service: ChatPlayerContextService;
     let lobbyStateMock: jasmine.SpyObj<LobbyStateService>;
     let gamePlayerServiceMock: jasmine.SpyObj<GamePlayerService>;

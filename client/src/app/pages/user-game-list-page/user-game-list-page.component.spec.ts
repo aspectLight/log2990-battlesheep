@@ -17,7 +17,7 @@ class MockGameListPanelComponent {
     isAdmin = false;
 }
 
-fdescribe('UserGameListPageComponent', () => {
+describe('UserGameListPageComponent', () => {
     let component: UserGameListPageComponent;
     let fixture: ComponentFixture<UserGameListPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;

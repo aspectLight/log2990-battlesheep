@@ -8,7 +8,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { LobbyStateService } from './lobby-state.service';
 
-fdescribe('LobbyStateService', () => {
+describe('LobbyStateService', () => {
     let service: LobbyStateService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
     let socketIdSubject: Subject<string | null>;

@@ -5,7 +5,7 @@ import { NO_SELECTION } from '@app/constants/canvas-selection.constants';
 import { TileType } from '@common/enums/tile.enum';
 import { TileSelectionService } from './tile-selection.service';
 
-fdescribe('TileSelectionService', () => {
+describe('TileSelectionService', () => {
     let service: TileSelectionService;
 
     beforeEach(() => {

@@ -51,7 +51,7 @@ class TestHostComponent {
     onToggleVisibility(action: GameVisibilityAction): void {}
 }
 
-fdescribe('GameCardAdminComponent', () => {
+describe('GameCardAdminComponent', () => {
     let hostComponent: TestHostComponent;
     let component: GameCardAdminComponent;
     let fixture: ComponentFixture<TestHostComponent>;

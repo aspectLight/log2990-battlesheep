@@ -6,7 +6,7 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
 import { GameplayActionSocketEvent, GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { GameplayActionSocketService } from './gameplay-action-socket.service';
 
-fdescribe('GameplayActionSocketService', () => {
+describe('GameplayActionSocketService', () => {
     let service: GameplayActionSocketService;
     let socketClientMock: jasmine.SpyObj<SocketClientService>;
     let mapperMock: jasmine.SpyObj<GameplayActionMapperService>;

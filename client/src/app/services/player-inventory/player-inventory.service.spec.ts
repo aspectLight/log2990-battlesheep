@@ -5,27 +5,31 @@ import { DestroyRef } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { AUTO_SELECTION_NOTIFICATION_TIMEOUT } from '@app/constants/inventory.constants';
 import { InventoryItem } from '@app/interfaces/game/item.interface';
+import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GridCoordinateDto } from '@common/dtos/board-event.dto';
+import { CombatEndReasonType } from '@common/dtos/combat-event.dto';
 import { ItemType } from '@common/enums/item.enum';
 import { of, Subscription } from 'rxjs';
 import { PlayerInventoryService } from './player-inventory.service';
 
-fdescribe('PlayerInventoryService', () => {
+describe('PlayerInventoryService', () => {
     let service: PlayerInventoryService;
     let playerSocketServiceMock: jasmine.SpyObj<PlayerSocketService>;
     let gameStateServiceMock: jasmine.SpyObj<GameStateService>;
     let socketClientServiceMock: jasmine.SpyObj<SocketClientService>;
     let gameStateSocketServiceMock: jasmine.SpyObj<GameStateSocketService>;
+    let combatSocketServiceMock: jasmine.SpyObj<CombatSocketService>;
     let destroyRefMock: jasmine.SpyObj<DestroyRef>;
 
     // For storing callback functions to manually trigger them
     let turnChangeCallback: (event: any) => void;
     let itemPickupCallback: (event: any) => void;
     let inventoryFullCallback: (event: any) => void;
+    let combatCompletedCallback: (event: any) => void;
 
     const mockSocketId = 'socket-123';
     const mockPlayerId = 'player-123';
@@ -45,6 +49,8 @@ fdescribe('PlayerInventoryService', () => {
         socketClientServiceMock = jasmine.createSpyObj('SocketClientService', ['getSocketId$']);
 
         gameStateSocketServiceMock = jasmine.createSpyObj('GameStateSocketService', ['onCurrentPlayerChanged']);
+
+        combatSocketServiceMock = jasmine.createSpyObj('CombatSocketService', ['onCombatCompleted']);
 
         destroyRefMock = jasmine.createSpyObj('DestroyRef', [], {
             onDestroy: jasmine.createSpy(),
@@ -84,6 +90,17 @@ fdescribe('PlayerInventoryService', () => {
             } as any;
         });
 
+        combatSocketServiceMock.onCombatCompleted.and.callFake(() => {
+            return {
+                pipe: () => ({
+                    subscribe: (fn: any) => {
+                        combatCompletedCallback = fn;
+                        return new Subscription();
+                    },
+                }),
+            } as any;
+        });
+
         socketClientServiceMock.getSocketId$.and.callFake(() => {
             return {
                 pipe: () => of(mockSocketId),
@@ -110,6 +127,7 @@ fdescribe('PlayerInventoryService', () => {
                 { provide: GameStateService, useValue: gameStateServiceMock },
                 { provide: SocketClientService, useValue: socketClientServiceMock },
                 { provide: GameStateSocketService, useValue: gameStateSocketServiceMock },
+                { provide: CombatSocketService, useValue: combatSocketServiceMock },
                 { provide: DestroyRef, useValue: destroyRefMock },
             ],
         });
@@ -577,6 +595,73 @@ fdescribe('PlayerInventoryService', () => {
 
             // Assert
             expect((service as any).socketId).toEqual(mockSocketId);
+        });
+    });
+
+    describe('setupCombatCompletedListener', () => {
+        it('should clear inventory when player loses combat (loses normally)', () => {
+            // Arrange
+            const mockInventory: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Boat }];
+            service.items.set(mockInventory);
+            spyOn(service, 'clear');
+
+            // Act
+            (service as any).setupCombatCompletedListener();
+
+            // Trigger the combat completed event where the player lost
+            combatCompletedCallback({
+                channelId: mockSessionId,
+                attackerId: 'other-player-id',
+                defenderId: mockPlayerId, // Player was defender
+                endReason: CombatEndReasonType.PlayerVictory,
+                winnerId: 'other-player-id',
+                loserId: mockPlayerId,
+            });
+
+            // Assert
+            expect(service.clear).toHaveBeenCalled();
+        });
+
+        it('should not clear inventory when player wins combat', () => {
+            // Arrange
+            const mockInventory: InventoryItem[] = [{ type: ItemType.Potion }, { type: ItemType.Boat }];
+            service.items.set(mockInventory);
+            spyOn(service, 'clear');
+
+            // Act
+            (service as any).setupCombatCompletedListener();
+
+            // Trigger the combat completed event where the player won
+            combatCompletedCallback({
+                channelId: mockSessionId,
+                attackerId: mockPlayerId, // Player was attacker
+                defenderId: 'other-player-id',
+                endReason: CombatEndReasonType.PlayerVictory,
+                winnerId: mockPlayerId,
+                loserId: 'other-player-id',
+            });
+
+            // Assert
+            expect(service.clear).not.toHaveBeenCalled();
+        });
+
+        it('should handle undefined event data gracefully', () => {
+            // Arrange
+            spyOn(service, 'clear');
+
+            // Act
+            (service as any).setupCombatCompletedListener();
+
+            // Test with undefined data - should handle gracefully
+            try {
+                combatCompletedCallback(undefined);
+            } catch (error) {
+                // This should not throw
+                fail('Should handle undefined event data gracefully');
+            }
+
+            // Assert
+            expect(service.clear).not.toHaveBeenCalled();
         });
     });
 });

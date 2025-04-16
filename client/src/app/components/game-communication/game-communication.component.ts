@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ChatRoomComponent } from '@app/components/chat-room/chat-room.component';
 import { GameJournalComponent } from '@app/components/game-journal/game-journal.component';
@@ -16,7 +16,7 @@ import { Subject, takeUntil } from 'rxjs';
     styleUrls: ['./game-communication.component.scss'],
     imports: [CommonModule, ChatRoomComponent, GameJournalComponent, MatIconModule],
 })
-export class GameCommunicationComponent implements OnInit, OnDestroy {
+export class GameCommunicationComponent implements OnInit, OnDestroy, AfterViewInit {
     @ViewChild(ChatRoomComponent) private readonly chatComponent!: ChatRoomComponent;
     @ViewChild(GameJournalComponent) private readonly journalComponent!: GameJournalComponent;
 
@@ -46,6 +46,10 @@ export class GameCommunicationComponent implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.setupJournalEntriesListener();
+    }
+
+    ngAfterViewInit(): void {
+        this.journalService.clear();
     }
 
     ngOnDestroy(): void {

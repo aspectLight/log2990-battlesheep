@@ -8,7 +8,7 @@ import { GameplayActionType } from '@common/dtos/gameplay-action.dto';
 import { Subject } from 'rxjs';
 import { GameplayActionService } from './gameplay-action.service';
 
-fdescribe('GameplayActionService', () => {
+describe('GameplayActionService', () => {
     let service: GameplayActionService;
     let mockGameplayActionSocketService: jasmine.SpyObj<GameplayActionSocketService>;
     let mockGameStateService: jasmine.SpyObj<GameStateService>;

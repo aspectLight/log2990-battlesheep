@@ -19,7 +19,7 @@ import { InventoryComponent } from './inventory.component';
 })
 class MockInventoryChoiceModalComponent {}
 
-fdescribe('InventoryComponent', () => {
+describe('InventoryComponent', () => {
     let component: InventoryComponent;
     let fixture: ComponentFixture<InventoryComponent>;
     let playerInventoryServiceMock: any;

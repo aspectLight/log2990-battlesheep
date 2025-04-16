@@ -7,7 +7,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { CompleteLobbyParticipant, ParticipantDto } from '@app/interfaces/player/participant.interface';
 import { ParticipantMapperService } from './participant-mapper.service';
 
-fdescribe('ParticipantMapperService', () => {
+describe('ParticipantMapperService', () => {
     let service: ParticipantMapperService;
 
     beforeEach(() => {

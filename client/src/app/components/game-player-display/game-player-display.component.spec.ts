@@ -48,7 +48,7 @@ class TestHostComponent {
     isAdmin = false;
 }
 
-fdescribe('GamePlayerDisplayComponent', () => {
+describe('GamePlayerDisplayComponent', () => {
     let hostComponent: TestHostComponent;
     let component: GamePlayerDisplayComponent;
     let fixture: ComponentFixture<TestHostComponent>;

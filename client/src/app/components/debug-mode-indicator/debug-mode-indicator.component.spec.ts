@@ -7,7 +7,7 @@ import { GameStateService } from '@app/services/game-state/game-state.service';
 import { of } from 'rxjs';
 import { DebugModeIndicatorComponent } from './debug-mode-indicator.component';
 
-fdescribe('DebugModeIndicatorComponent', () => {
+describe('DebugModeIndicatorComponent', () => {
     let component: DebugModeIndicatorComponent;
     let fixture: ComponentFixture<DebugModeIndicatorComponent>;
     let debugModeService: DebugModeStateService;

@@ -14,7 +14,7 @@ import { UserRoleService } from '@app/services/user-role/user-role.service';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { JoinSessionPageComponent } from './join-session-page.component';
 
-fdescribe('JoinSessionPageComponent', () => {
+describe('JoinSessionPageComponent', () => {
     let component: JoinSessionPageComponent;
     let fixture: ComponentFixture<JoinSessionPageComponent>;
     let joinSessionServiceMock: jasmine.SpyObj<JoinSessionService>;

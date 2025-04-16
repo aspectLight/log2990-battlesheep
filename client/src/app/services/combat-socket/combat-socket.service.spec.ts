@@ -20,7 +20,7 @@ import { CombatSocketService } from './combat-socket.service';
 
 const TIMEOUT = 10;
 
-fdescribe('CombatSocketService', () => {
+describe('CombatSocketService', () => {
     let service: CombatSocketService;
     let socketClientMock: jasmine.SpyObj<SocketClientService>;
 

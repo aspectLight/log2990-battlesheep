@@ -22,7 +22,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { JoinSessionService } from './join-session.service';
 
-fdescribe('JoinSessionService', () => {
+describe('JoinSessionService', () => {
     let service: JoinSessionService;
     let mockWaitingRoomService: jasmine.SpyObj<WaitingRoomSocketService>;
     let mockConnectionService: jasmine.SpyObj<ConnectionStatusService>;

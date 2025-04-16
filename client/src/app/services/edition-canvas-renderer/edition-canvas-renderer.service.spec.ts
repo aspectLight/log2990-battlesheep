@@ -15,7 +15,7 @@ import { TileRendererService } from '@app/services/tile-renderer/tile-renderer.s
 import { GameSize } from '@common/enums/game-size.enum';
 import { EditionCanvasRendererService } from './edition-canvas-renderer.service';
 
-fdescribe('EditionCanvasRendererService', () => {
+describe('EditionCanvasRendererService', () => {
     let service: EditionCanvasRendererService;
     let tileRendererSpy: jasmine.SpyObj<TileRendererService>;
     let itemRendererSpy: jasmine.SpyObj<ItemRendererService>;

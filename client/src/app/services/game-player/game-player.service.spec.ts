@@ -41,7 +41,7 @@ const combatWinValues = {
     updated: 5,
 };
 
-fdescribe('GamePlayerService', () => {
+describe('GamePlayerService', () => {
     let service: GamePlayerService;
     let playerSocketMock: jasmine.SpyObj<PlayerSocketService>;
     let playerMapperMock: jasmine.SpyObj<PlayerMapper>;

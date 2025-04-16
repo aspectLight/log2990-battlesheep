@@ -32,7 +32,7 @@ const mockGameDisplay: GameDisplay = {
 
 const mockGameDisplays = [mockGameDisplay];
 
-fdescribe('GameListPanelComponent', () => {
+describe('GameListPanelComponent', () => {
     // Common functionality tests
     describe('Common functionality', () => {
         let component: GameListPanelComponent;

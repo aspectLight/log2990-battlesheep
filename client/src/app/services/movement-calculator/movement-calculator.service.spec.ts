@@ -20,7 +20,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { MovementCalculatorService } from './movement-calculator.service';
 
-fdescribe('MovementCalculatorService', () => {
+describe('MovementCalculatorService', () => {
     let service: MovementCalculatorService;
     let pathFinderMock: jasmine.SpyObj<PathFindingAlgorithmService>;
     let pathAnalyzerMock: jasmine.SpyObj<PathAnalyzerService>;

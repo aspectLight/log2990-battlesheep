@@ -34,7 +34,7 @@ class MockDraggableItemListComponent {}
 @Component({ selector: 'app-editor-validation', template: '' })
 class MockEditorValidationComponent {}
 
-fdescribe('GameEditionPageComponent', () => {
+describe('GameEditionPageComponent', () => {
     let component: GameEditionPageComponent;
     let fixture: ComponentFixture<GameEditionPageComponent>;
     let router: jasmine.SpyObj<Router>;

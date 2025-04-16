@@ -11,7 +11,7 @@ const TEST_NAME_LENGTH = 8;
 const NEW_NAME_LENGTH = 7;
 const SHORT_NAME_LENGTH = 3;
 
-fdescribe('CharacterMetadataInputComponent', () => {
+describe('CharacterMetadataInputComponent', () => {
     let component: CharacterMetadataInputComponent;
     let fixture: ComponentFixture<CharacterMetadataInputComponent>;
     let mockCharacterBuilderService: jasmine.SpyObj<CharacterBuilderService>;

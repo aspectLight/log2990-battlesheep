@@ -30,7 +30,7 @@ class TestHostComponent {
     onCreateSession(gameId: string): void {}
 }
 
-fdescribe('GameCardUserComponent', () => {
+describe('GameCardUserComponent', () => {
     let hostComponent: TestHostComponent;
     let component: GameCardUserComponent;
     let fixture: ComponentFixture<TestHostComponent>;

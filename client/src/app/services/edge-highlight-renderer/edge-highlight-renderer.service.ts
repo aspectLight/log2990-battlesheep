@@ -7,7 +7,8 @@ import {
     EDGE_HIGHLIGHT_PULSE_FREQUENCY,
     EDGE_HIGHLIGHT_WIDTH,
 } from '@app/constants/canvas-renderers.constants';
-import { Position } from '@app/interfaces/core/coordinate.interface';
+import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
+import { CanvasCellDimensions } from '@app/interfaces/ui/canvas.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { Observable, Subject, Subscription } from 'rxjs';
@@ -17,7 +18,7 @@ import { finalize, takeUntil } from 'rxjs/operators';
     providedIn: 'root',
 })
 export class EdgeHighlightRendererService implements OnDestroy {
-    private highlightedPosition: Position | null = null;
+    private highlightedPosition: GridCoordinate | null = null;
     private readonly cancelOperation$ = new Subject<void>();
     private operationSubscription?: Subscription;
     private readonly boardService = inject(BoardStateService);
@@ -38,7 +39,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
         this.baseRenderer.destroy();
     }
 
-    async highlightPosition(position: Position | null): Promise<void> {
+    async highlightPosition(position: GridCoordinate | null): Promise<void> {
         if (!position) return this.clear();
         if (!this.validateInitialConditions()) return;
 
@@ -69,7 +70,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
         }
     }
 
-    private validateAndSetPosition(position: Position | null): boolean {
+    private validateAndSetPosition(position: GridCoordinate | null): boolean {
         if (!position) {
             this.highlightedPosition = null;
             return false;
@@ -116,14 +117,14 @@ export class EdgeHighlightRendererService implements OnDestroy {
         });
     }
 
-    private drawEdgeHighlight(position: Position): void {
+    private drawEdgeHighlight(gridPosition: GridCoordinate): void {
         const ctx = this.getValidContext();
         if (!ctx) return;
 
         try {
-            const { x, y, cellSize } = this.calculateHighlightDimensions(position);
-            this.drawInitialHighlight(ctx, x, y, cellSize);
-            this.startHighlightPulseAnimation(position, x, y, cellSize);
+            const canvasDimensions = this.calculateHighlightDimensions(gridPosition);
+            this.drawInitialHighlight(ctx, canvasDimensions);
+            this.startHighlightPulseAnimation(gridPosition, canvasDimensions);
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
             throw new Error(`Failed to draw edge highlight: ${message}`);
@@ -134,25 +135,25 @@ export class EdgeHighlightRendererService implements OnDestroy {
         return this.baseRenderer.getContext();
     }
 
-    private calculateHighlightDimensions(position: Position): { x: number; y: number; cellSize: number } {
+    private calculateHighlightDimensions(gridPosition: GridCoordinate): CanvasCellDimensions {
         const cellSize = this.baseRenderer.cellSize;
-        const x = position.col * cellSize;
-        const y = position.row * cellSize;
+        const x = gridPosition.col * cellSize;
+        const y = gridPosition.row * cellSize;
         return { x, y, cellSize };
     }
 
-    private drawInitialHighlight(ctx: CanvasRenderingContext2D, x: number, y: number, cellSize: number): void {
+    private drawInitialHighlight(ctx: CanvasRenderingContext2D, dimensions: CanvasCellDimensions): void {
         ctx.strokeStyle = EDGE_HIGHLIGHT_COLOR;
         ctx.lineWidth = EDGE_HIGHLIGHT_WIDTH;
 
         ctx.beginPath();
-        ctx.rect(x, y, cellSize, cellSize);
+        ctx.rect(dimensions.x, dimensions.y, dimensions.cellSize, dimensions.cellSize);
         ctx.stroke();
     }
 
-    private startHighlightPulseAnimation(position: Position, x: number, y: number, cellSize: number): void {
+    private startHighlightPulseAnimation(gridPosition: GridCoordinate, canvasDimensions: CanvasCellDimensions): void {
         const animationLoop = () => {
-            if (this.highlightedPosition?.row !== position.row || this.highlightedPosition?.col !== position.col) {
+            if (this.highlightedPosition?.row !== gridPosition.row || this.highlightedPosition?.col !== gridPosition.col) {
                 return;
             }
 
@@ -161,7 +162,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
             const ctx = this.getValidContext();
             if (!ctx) return;
 
-            this.drawPulsingHighlight(ctx, x, y, cellSize);
+            this.drawPulsingHighlight(ctx, canvasDimensions);
 
             requestAnimationFrame(animationLoop);
         };
@@ -169,7 +170,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
         requestAnimationFrame(animationLoop);
     }
 
-    private drawPulsingHighlight(ctx: CanvasRenderingContext2D, x: number, y: number, cellSize: number): void {
+    private drawPulsingHighlight(ctx: CanvasRenderingContext2D, dimensions: CanvasCellDimensions): void {
         const currentBlur = EDGE_HIGHLIGHT_BASE_BLUR + Math.sin(Date.now() / EDGE_HIGHLIGHT_PULSE_FREQUENCY) * EDGE_HIGHLIGHT_PULSE_AMPLITUDE;
 
         ctx.shadowColor = EDGE_HIGHLIGHT_COLOR;
@@ -178,7 +179,7 @@ export class EdgeHighlightRendererService implements OnDestroy {
         ctx.lineWidth = EDGE_HIGHLIGHT_WIDTH;
 
         ctx.beginPath();
-        ctx.rect(x, y, cellSize, cellSize);
+        ctx.rect(dimensions.x, dimensions.y, dimensions.cellSize, dimensions.cellSize);
         ctx.stroke();
 
         ctx.shadowBlur = 0;

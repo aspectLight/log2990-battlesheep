@@ -16,7 +16,7 @@ import { NotificationService } from '@app/services/notification/notification.ser
 import { RoomEndReason } from '@common/dtos/room-event.dto';
 import { NotificationNavigationService } from './notification-navigation.service';
 
-fdescribe('NotificationNavigationService', () => {
+describe('NotificationNavigationService', () => {
     let service: NotificationNavigationService;
     let notificationService: jasmine.SpyObj<NotificationService>;
     let router: jasmine.SpyObj<Router>;

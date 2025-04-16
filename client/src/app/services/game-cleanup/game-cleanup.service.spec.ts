@@ -9,7 +9,7 @@ import { LobbyStateService } from '@app/services/lobby-state/lobby-state.service
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { GameCleanupService } from './game-cleanup.service';
 
-fdescribe('GameCleanupService', () => {
+describe('GameCleanupService', () => {
     let service: GameCleanupService;
     let gameMetadataService: jasmine.SpyObj<GameMetadataService>;
     let lobbyFacadeService: jasmine.SpyObj<LobbyFacadeService>;

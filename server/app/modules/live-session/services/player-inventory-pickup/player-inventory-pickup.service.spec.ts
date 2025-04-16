@@ -18,7 +18,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { ItemType } from '@common/enums/item.enum';
 import { PlayerItemPickupService } from './player-inventory-pickup.service';
 
-fdescribe('PlayerItemPickupService', () => {
+describe('PlayerItemPickupService', () => {
     let service: PlayerItemPickupService;
     let eventBus: EventBusService;
     let sessionOrchestrator: LiveSessionOrchestrator;

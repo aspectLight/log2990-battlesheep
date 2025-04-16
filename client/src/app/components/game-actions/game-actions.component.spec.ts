@@ -9,7 +9,7 @@ import { NotificationService } from '@app/services/notification/notification.ser
 import { of, throwError } from 'rxjs';
 import { GameActionsComponent } from './game-actions.component';
 
-fdescribe('GameActionsComponent', () => {
+describe('GameActionsComponent', () => {
     let component: GameActionsComponent;
     let fixture: ComponentFixture<GameActionsComponent>;
     let gamePlayerServiceSpy: jasmine.SpyObj<GamePlayerService>;

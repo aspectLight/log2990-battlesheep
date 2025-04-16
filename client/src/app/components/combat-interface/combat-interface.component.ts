@@ -22,18 +22,17 @@ import { Avatar } from '@common/enums/avatar.enum';
     imports: [],
 })
 export class CombatInterfaceComponent {
-    readonly avatarPaths = AVATAR_IMAGES_PATHS;
-
     readonly showDamageFlash = signal(false);
     readonly isPlayerTurn = computed(() => this.combatState.isPlayerTurn());
     readonly evasionAttemptsLeft = computed(() => this.combatState.evasionAttemptsLeft());
     readonly turnTimeRemaining = computed(() => this.combatState.turnTimeRemaining());
-    readonly playerId = computed(() => this.combatState.playerId());
     readonly hasCombatParticipants = computed(() => this.inCombat() && this.hasValidParticipants());
     readonly currentPlayer = computed(() => this.determineCurrentPlayer());
     readonly opponent = computed(() => this.determineOpponent());
     readonly vignetteOpacity = computed(() => this.calculateVignetteOpacity());
 
+    private readonly playerId = computed(() => this.combatState.playerId());
+    private readonly avatarPaths = AVATAR_IMAGES_PATHS;
     private readonly hasPerformedAction = computed(() => this.combatState.hasPerformedAction());
     private readonly attacker = computed(() => this.combatState.attacker());
     private readonly defender = computed(() => this.combatState.defender());

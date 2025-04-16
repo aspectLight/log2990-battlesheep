@@ -8,7 +8,7 @@ import { CharacterBuilderService } from '@app/services/character-builder/charact
 import { Attribute } from '@common/enums/attribute.enum';
 import { AttributeToggleButtonsComponent } from './attribute-toggle-buttons.component';
 
-fdescribe('AttributeToggleButtonsComponent', () => {
+describe('AttributeToggleButtonsComponent', () => {
     let component: AttributeToggleButtonsComponent;
     let fixture: ComponentFixture<AttributeToggleButtonsComponent>;
     let characterBuilderServiceMock: jasmine.SpyObj<CharacterBuilderService>;

@@ -11,7 +11,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 
 import { GameEditionSetupPageComponent } from './game-edition-setup-page.component';
 
-fdescribe('GameEditionSetupPageComponent', () => {
+describe('GameEditionSetupPageComponent', () => {
     let component: GameEditionSetupPageComponent;
     let fixture: ComponentFixture<GameEditionSetupPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;

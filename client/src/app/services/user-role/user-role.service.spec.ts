@@ -2,7 +2,7 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { UserRole } from '@app/enums/session.enum';
 import { UserRoleService } from './user-role.service';
 
-fdescribe('UserRoleService', () => {
+describe('UserRoleService', () => {
     let service: UserRoleService;
 
     const CREATOR_ROLE = UserRole.Creator;

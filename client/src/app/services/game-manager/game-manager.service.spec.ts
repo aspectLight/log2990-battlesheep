@@ -11,7 +11,7 @@ import { TileType } from '@common/enums/tile.enum';
 import { Visibility } from '@common/enums/visibility.enum';
 import { environment } from 'src/environments/environment';
 
-fdescribe('GameManagerService', () => {
+describe('GameManagerService', () => {
     let service: GameManagerService;
     let httpMock: HttpTestingController;
     let baseEndpoint: string;

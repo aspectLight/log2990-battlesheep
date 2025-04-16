@@ -8,7 +8,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { GameInitializationSocketService } from './game-initialization-socket.service';
 
-fdescribe('GameInitializationSocketService', () => {
+describe('GameInitializationSocketService', () => {
     let service: GameInitializationSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 

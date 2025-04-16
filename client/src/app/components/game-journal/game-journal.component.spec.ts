@@ -24,7 +24,7 @@ class TestHostComponent {
     @ViewChild(GameJournalComponent) journalComponent!: GameJournalComponent;
 }
 
-fdescribe('GameJournalComponent', () => {
+describe('GameJournalComponent', () => {
     let component: GameJournalComponent;
     let hostComponent: TestHostComponent;
     let fixture: ComponentFixture<TestHostComponent>;

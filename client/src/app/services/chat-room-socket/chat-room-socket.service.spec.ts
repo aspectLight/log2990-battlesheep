@@ -5,7 +5,7 @@ import { ChatMessageRequestDto, ChatMessageResponseDto, ChatSocketEvent } from '
 import { Subject } from 'rxjs';
 import { ChatRoomSocketService } from './chat-room-socket.service';
 
-fdescribe('ChatRoomSocketService', () => {
+describe('ChatRoomSocketService', () => {
     let service: ChatRoomSocketService;
     let socketClientMock: jasmine.SpyObj<SocketClientService>;
     let messageSubject: Subject<ChatMessageResponseDto>;

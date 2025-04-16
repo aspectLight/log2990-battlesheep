@@ -16,7 +16,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { LobbyOperationsService } from './lobby-operations.service';
 
-fdescribe('LobbyOperationsService', () => {
+describe('LobbyOperationsService', () => {
     let service: LobbyOperationsService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;

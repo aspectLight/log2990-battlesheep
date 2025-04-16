@@ -35,7 +35,7 @@ const DECIMAL_PLACES = 5;
 })
 class MockCombatCommentaryComponent {}
 
-fdescribe('CombatInterfaceComponent', () => {
+describe('CombatInterfaceComponent', () => {
     let component: CombatInterfaceComponent;
     let fixture: ComponentFixture<CombatInterfaceComponent>;
     let mockCombatStateService: jasmine.SpyObj<CombatStateService>;

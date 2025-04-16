@@ -1,3 +1,5 @@
+import { CanvasCoordinate } from '@app/interfaces/core/coordinate.interface';
+
 export interface BaseCanvasLayers {
     tilesCanvas: HTMLCanvasElement;
     itemsCanvas: HTMLCanvasElement;
@@ -24,4 +26,8 @@ export interface PathRendererConfig {
     minTurnPathLength: number;
     innerDotRatio: number;
     lineWidth: number;
+}
+
+export interface CanvasCellDimensions extends CanvasCoordinate {
+    cellSize: number;
 }

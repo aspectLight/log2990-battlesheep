@@ -81,6 +81,14 @@ export class HighlightRendererService implements OnDestroy {
                 this.highlightedPositions.add(position);
             } catch {
                 // Skip invalid positions without crashing
+                // During avatar transitions and game state updates, temporary rendering errors may occur
+                // due to race conditions between state changes and canvas updates. These errors are expected
+                // and non-critical since:
+                // 1. The next render cycle will correct any visual inconsistencies
+                // 2. Game logic and state remain unaffected
+                // 3. Prevents error logging spam in the console
+                // 4. Improves user experience by avoiding error popups for transient visual issues
+                // Silently handling rendering errors during transitions
             }
         });
 

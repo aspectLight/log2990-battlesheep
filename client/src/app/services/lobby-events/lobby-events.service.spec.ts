@@ -31,7 +31,7 @@ const PLAYER_KICKED_NOTIFICATION = {
     contextType: NotificationContextType.Admin,
 };
 
-fdescribe('LobbyEventsService', () => {
+describe('LobbyEventsService', () => {
     let service: LobbyEventsService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockDtoMapper: jasmine.SpyObj<WaitingRoomDtoMapperService>;

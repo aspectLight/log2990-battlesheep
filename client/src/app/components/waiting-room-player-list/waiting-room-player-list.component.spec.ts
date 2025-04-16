@@ -11,7 +11,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { of, throwError } from 'rxjs';
 import { WaitingRoomPlayerListComponent } from './waiting-room-player-list.component';
 
-fdescribe('WaitingRoomPlayerListComponent', () => {
+describe('WaitingRoomPlayerListComponent', () => {
     let component: WaitingRoomPlayerListComponent;
     let fixture: ComponentFixture<WaitingRoomPlayerListComponent>;
     let mockLobbyFacade: jasmine.SpyObj<LobbyFacadeService>;

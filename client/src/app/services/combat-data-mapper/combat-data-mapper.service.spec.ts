@@ -5,7 +5,7 @@ import { DiceRolls } from '@app/interfaces/combat/dice.interface';
 import { CombatAction, CombatActionCompletedEventDto, CombatActionType } from '@common/dtos/combat-event.dto';
 import { CombatDataMapperService } from './combat-data-mapper.service';
 
-fdescribe('CombatDataMapperService', () => {
+describe('CombatDataMapperService', () => {
     let service: CombatDataMapperService;
 
     const createMockEventDto = (overrides: Partial<CombatActionCompletedEventDto> = {}): CombatActionCompletedEventDto => {

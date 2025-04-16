@@ -32,7 +32,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { PlayerSocketService } from './player-socket.service';
 
-fdescribe('PlayerSocketService', () => {
+describe('PlayerSocketService', () => {
     let service: PlayerSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
     let socketHandlers: Map<string, (data: any) => void>;

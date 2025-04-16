@@ -11,7 +11,7 @@ import { ChatRoomService } from './chat-room.service';
 // Define a type alias for system messages
 type SystemMessageType = DisplayChatMessage & { isSystem: true };
 
-fdescribe('ChatRoomService', () => {
+describe('ChatRoomService', () => {
     let service: ChatRoomService;
     let chatPlayerContextMock: jasmine.SpyObj<ChatPlayerContextService>;
     let chatRoomSocketMock: jasmine.SpyObj<ChatRoomSocketService>;

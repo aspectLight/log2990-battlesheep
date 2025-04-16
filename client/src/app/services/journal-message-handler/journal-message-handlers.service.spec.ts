@@ -18,7 +18,7 @@ import {
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { JournalMessageHandlersService } from './journal-message-handlers.service';
 
-fdescribe('JournalMessageHandlersService', () => {
+describe('JournalMessageHandlersService', () => {
     let service: JournalMessageHandlersService;
     let combatDataMapperSpy: jasmine.SpyObj<CombatDataMapperService>;
 

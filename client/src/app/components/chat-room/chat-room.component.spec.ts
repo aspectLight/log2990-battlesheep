@@ -17,7 +17,7 @@ const testConstants = {
     mockSenderName: 'Test User',
 } as const;
 
-fdescribe('ChatRoomComponent', () => {
+describe('ChatRoomComponent', () => {
     let component: ChatRoomComponent;
     let fixture: ComponentFixture<ChatRoomComponent>;
     let chatRoomServiceMock: jasmine.SpyObj<ChatRoomService>;

@@ -7,7 +7,7 @@ import { TileSelectionService } from '@app/services/tile-selection/tile-selectio
 import { TileType } from '@common/enums/tile.enum';
 import { EditorTilePickerComponent } from './editor-tile-picker.component';
 
-fdescribe('EditorTilePickerComponent', () => {
+describe('EditorTilePickerComponent', () => {
     let component: EditorTilePickerComponent;
     let fixture: ComponentFixture<EditorTilePickerComponent>;
     let tileSelectionServiceMock: jasmine.SpyObj<TileSelectionService>;

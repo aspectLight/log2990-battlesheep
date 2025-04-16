@@ -10,7 +10,7 @@ import { PlayerInventoryChoiceRequestDto, PlayerSocketEvent } from '@common/dtos
 import { ItemType } from '@common/enums/item.enum';
 import { PlayerItemPickupGateway } from './player-item-pickup.gateway';
 
-fdescribe('PlayerItemPickupGateway', () => {
+describe('PlayerItemPickupGateway', () => {
     let gateway: PlayerItemPickupGateway;
     let eventBus: EventBusService;
     let playerItemPickupService: PlayerItemPickupService;

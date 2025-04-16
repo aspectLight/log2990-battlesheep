@@ -22,7 +22,7 @@ import { TileType } from '@common/enums/tile.enum';
 import { Observable, of, throwError } from 'rxjs';
 import { GameCreationService } from './game-creation.service';
 
-fdescribe('GameCreationService', () => {
+describe('GameCreationService', () => {
     let service: GameCreationService;
     let boardValidationServiceSpy: jasmine.SpyObj<GameValidationService>;
     let boardStateServiceSpy: jasmine.SpyObj<BoardStateService>;

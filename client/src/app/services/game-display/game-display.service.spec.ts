@@ -10,7 +10,7 @@ import { Visibility } from '@common/enums/visibility.enum';
 import { of, throwError } from 'rxjs';
 import { GameDisplayService } from './game-display.service';
 
-fdescribe('GameDisplayService', () => {
+describe('GameDisplayService', () => {
     let service: GameDisplayService;
     let gameManagerSpy: jasmine.SpyObj<GameManagerService>;
 

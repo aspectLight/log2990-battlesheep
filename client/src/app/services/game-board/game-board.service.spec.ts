@@ -17,7 +17,7 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
 import { GameBoardService } from './game-board.service';
 
-fdescribe('GameBoardService', () => {
+describe('GameBoardService', () => {
     let service: GameBoardService;
     let boardStateServiceMock: jasmine.SpyObj<BoardStateService>;
     let gameInitMapperMock: jasmine.SpyObj<GameInitMapper>;

@@ -8,7 +8,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { InventoryChoiceModalComponent } from './inventory-choice-modal.component';
 
 /* eslint-disable max-lines */
-fdescribe('InventoryChoiceModalComponent', () => {
+describe('InventoryChoiceModalComponent', () => {
     let component: InventoryChoiceModalComponent;
     let fixture: ComponentFixture<InventoryChoiceModalComponent>;
     let playerInventoryServiceSpy: jasmine.SpyObj<PlayerInventoryService>;

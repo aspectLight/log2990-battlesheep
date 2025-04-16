@@ -14,7 +14,7 @@ import { BoardStateService } from '@app/services/board-state/board-state.service
 import { Observable, Subject } from 'rxjs';
 import { PathRendererService } from './path-renderer.service';
 
-fdescribe('PathRendererService', () => {
+describe('PathRendererService', () => {
     let service: PathRendererService;
     let mockBoardStateService: jasmine.SpyObj<BoardStateService>;
     let mockBaseRenderer: jasmine.SpyObj<BaseRenderer>;

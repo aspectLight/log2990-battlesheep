@@ -8,7 +8,7 @@ import { CombatCompletedEventDto, CombatEndReasonType } from '@common/dtos/comba
 import { Subject } from 'rxjs';
 import { CombatNotificationService } from './combat-notification.service';
 
-fdescribe('CombatNotificationService', () => {
+describe('CombatNotificationService', () => {
     let service: CombatNotificationService;
     let combatSocketServiceSpy: jasmine.SpyObj<CombatSocketService>;
     let notificationServiceSpy: jasmine.SpyObj<NotificationService>;

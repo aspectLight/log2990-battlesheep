@@ -9,7 +9,7 @@ import { SessionParticipant } from '@app/interfaces/player/player-state.interfac
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { PathAnalyzerService } from './path-analyzer.service';
 
-fdescribe('PathAnalyzerService', () => {
+describe('PathAnalyzerService', () => {
     let service: PathAnalyzerService;
 
     // Mock data for tests

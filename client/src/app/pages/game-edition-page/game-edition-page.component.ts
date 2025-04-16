@@ -67,9 +67,7 @@ export class GameEditionPageComponent implements OnInit, OnDestroy {
 
     async onResetGame(): Promise<void> {
         this.notificationService.showConfirmation(GAME_ADMIN_NOTIFICATIONS.confirmReset, async () => {
-            if (!this.pageMode) {
-                this.pageMode = history.state.pageMode as GameEditionPageMode;
-            }
+            this.pageMode ??= history.state.pageMode as GameEditionPageMode;
 
             if (this.pageMode) {
                 await this.initializeGame(this.pageMode);

@@ -5,7 +5,7 @@ import { DebugModeChangedEventDto, DebugModeEventType, DebugModeToggleRequestDto
 import { Subject, of } from 'rxjs';
 import { DebugModeSocketService } from './debug-mode-socket.service';
 
-fdescribe('DebugModeSocketService', () => {
+describe('DebugModeSocketService', () => {
     let service: DebugModeSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 

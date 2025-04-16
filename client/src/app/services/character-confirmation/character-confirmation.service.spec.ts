@@ -9,7 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { CharacterConfirmationService } from './character-confirmation.service';
 
 /* eslint-disable max-lines */
-fdescribe('CharacterConfirmationService', () => {
+describe('CharacterConfirmationService', () => {
     let service: CharacterConfirmationService;
     let characterBuilderSpy: jasmine.SpyObj<CharacterBuilderService>;
     let avatarAvailabilitySpy: jasmine.SpyObj<AvatarAvailabilityService>;
@@ -104,15 +104,6 @@ fdescribe('CharacterConfirmationService', () => {
                 const result = service.canCreateCharacter();
                 expect(result).toBe(false);
             });
-        });
-
-        // Skip these other tests to avoid signal testing complexities
-        xit('should compute isCharacterLocked from characterBuilderService', () => {
-            // Test skipped due to difficulties with testing computed signals
-        });
-
-        xit('should compute isCharacterValid from characterBuilderService', () => {
-            // Test skipped due to difficulties with testing computed signals
         });
     });
 

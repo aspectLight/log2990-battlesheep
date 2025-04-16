@@ -20,7 +20,7 @@ const DEFAULT_TIMER_VALUE = 10;
 const TRANSITION_THRESHOLD = 2;
 const NON_TRANSITION_TIMER_VALUE = 3;
 
-fdescribe('GameCanvasControllerService', () => {
+describe('GameCanvasControllerService', () => {
     let service: GameCanvasControllerService;
     let playerSocketMock: jasmine.SpyObj<PlayerSocketService>;
     let gameInitSocketMock: jasmine.SpyObj<GameInitializationSocketService>;

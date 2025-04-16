@@ -25,7 +25,7 @@ import { TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
 import { HoverPathService } from './hover-path.service';
 
-fdescribe('HoverPathService', () => {
+describe('HoverPathService', () => {
     let service: HoverPathService;
 
     const mockPosition: Position = { row: 1, col: 2 };

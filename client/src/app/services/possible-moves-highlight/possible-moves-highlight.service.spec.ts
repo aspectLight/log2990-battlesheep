@@ -84,7 +84,7 @@ function setupTestService(serviceInstance: PossibleMovesHighlightService): void 
     service.setupBoardUpdatesListener = originalSetupBoardUpdatesListener;
 }
 
-fdescribe('PossibleMovesHighlightService', () => {
+describe('PossibleMovesHighlightService', () => {
     let serviceInstance: PossibleMovesHighlightService;
 
     let destroyRefMock: jasmine.SpyObj<DestroyRef>;

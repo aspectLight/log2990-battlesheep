@@ -7,7 +7,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { CharacterBuilderService } from './character-builder.service';
 
-fdescribe('CharacterBuilderService', () => {
+describe('CharacterBuilderService', () => {
     let service: CharacterBuilderService;
     let avatarAvailabilityServiceSpy: jasmine.SpyObj<AvatarAvailabilityService>;
 

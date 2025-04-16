@@ -12,7 +12,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { Observable, of, Subject } from 'rxjs';
 import { LobbyFacadeService } from './lobby-facade.service';
 
-fdescribe('LobbyFacadeService', () => {
+describe('LobbyFacadeService', () => {
     let service: LobbyFacadeService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockLobbyOperationsService: jasmine.SpyObj<LobbyOperationsService>;

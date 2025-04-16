@@ -10,7 +10,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { Subject, of } from 'rxjs';
 
-fdescribe('AvatarAvailabilityService', () => {
+describe('AvatarAvailabilityService', () => {
     let service: AvatarAvailabilityService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockSocketService: jasmine.SpyObj<WaitingRoomSocketService>;

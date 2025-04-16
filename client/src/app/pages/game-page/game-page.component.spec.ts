@@ -20,7 +20,7 @@ import { GameEndReason } from '@common/dtos/game-event.dto';
 import { Subject } from 'rxjs';
 import { GamePageComponent } from './game-page.component';
 
-fdescribe('GamePageComponent', () => {
+describe('GamePageComponent', () => {
     let component: GamePageComponent;
     let fixture: ComponentFixture<GamePageComponent>;
 

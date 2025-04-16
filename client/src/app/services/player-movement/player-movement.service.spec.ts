@@ -6,7 +6,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { PlayerMovementService } from './player-movement.service';
 
-fdescribe('PlayerMovementService', () => {
+describe('PlayerMovementService', () => {
     let service: PlayerMovementService;
     let movementCalculatorMock: jasmine.SpyObj<MovementCalculatorService>;
 

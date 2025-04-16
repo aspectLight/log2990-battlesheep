@@ -7,7 +7,7 @@ import { AdminGamesPageComponent } from './admin-games-page.component';
 // We don't mock imports for standalone components
 // Angular will handle them correctly during testing
 
-fdescribe('AdminGamesPageComponent', () => {
+describe('AdminGamesPageComponent', () => {
     let component: AdminGamesPageComponent;
     let fixture: ComponentFixture<AdminGamesPageComponent>;
     let routerSpy: jasmine.SpyObj<Router>;

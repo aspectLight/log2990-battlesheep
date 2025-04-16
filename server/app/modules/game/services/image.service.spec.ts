@@ -35,7 +35,7 @@ class TestImageService extends ImageService {
     }
 }
 
-fdescribe('ImageService', () => {
+describe('ImageService', () => {
     let service: TestImageService;
     let configService: ConfigService;
 
