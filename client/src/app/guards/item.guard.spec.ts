@@ -1,7 +1,7 @@
 import { ItemType } from '@common/enums/item.enum';
 import { isValidItemType } from './item.guard';
 
-fdescribe('Item Guards', () => {
+describe('Item Guards', () => {
     describe('isValidItemType', () => {
         it('should return true for valid ItemType values', () => {
             // Arrange

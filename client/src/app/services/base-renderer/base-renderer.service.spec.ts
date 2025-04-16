@@ -9,7 +9,7 @@ import { BoardStateService } from '@app/services/board-state/board-state.service
 import { GameSize } from '@common/enums/game-size.enum';
 import { BaseRenderer } from './base-renderer.service';
 
-fdescribe('BaseRenderer', () => {
+describe('BaseRenderer', () => {
     let renderer: BaseRenderer;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let mockCanvas: HTMLCanvasElement;

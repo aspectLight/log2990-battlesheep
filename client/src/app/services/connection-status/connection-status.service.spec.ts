@@ -8,7 +8,7 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
 import { firstValueFrom } from 'rxjs';
 import { ConnectionStatusService } from './connection-status.service';
 
-fdescribe('ConnectionStatusService', () => {
+describe('ConnectionStatusService', () => {
     let service: ConnectionStatusService;
     let socketClientSpy: jasmine.SpyObj<SocketClientService>;
 

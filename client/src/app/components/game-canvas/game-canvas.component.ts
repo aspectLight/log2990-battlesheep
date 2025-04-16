@@ -31,11 +31,11 @@ export class GameCanvasComponent implements AfterViewInit {
     readonly canvasDimension = GAME_CANVAS_DIMENSION_PX;
     readonly isLoading = computed(() => !this.gameRenderer.isReady());
     readonly isInTransitionState = computed(() => this.gameStateService.timer() <= 2 && this.gameStateService.isMyTurn());
-    readonly gameStateService = inject(GameStateService);
 
     private readonly isInitialized = computed(() => this.isInitializedSignal());
     private readonly destroyRef = inject(DestroyRef);
     private readonly injector = inject(Injector);
+    private readonly gameStateService = inject(GameStateService);
     private readonly gameRenderer = inject(GameCanvasRendererService);
     private readonly gameCanvasController = inject(GameCanvasControllerService);
     private readonly highlightMediator = inject(PossibleMovesHighlightService);

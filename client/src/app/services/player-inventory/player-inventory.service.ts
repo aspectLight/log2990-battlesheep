@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, OnDestroy, WritableSignal, inject, signal } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AUTO_SELECTION_NOTIFICATION_TIMEOUT } from '@app/constants/inventory.constants';
 import { InventoryItem } from '@app/interfaces/game/item.interface';
+import { CombatSocketService } from '@app/services/combat-socket/combat-socket.service';
 import { GameStateSocketService } from '@app/services/game-state-socket/game-state-socket.service';
 import { GameStateService } from '@app/services/game-state/game-state.service';
 import { PlayerSocketService } from '@app/services/player-socket/player-socket.service';
@@ -27,6 +28,7 @@ export class PlayerInventoryService implements OnDestroy {
     private readonly gameStateService = inject(GameStateService);
     private readonly socketClientService = inject(SocketClientService);
     private readonly gameStateSocketService = inject(GameStateSocketService);
+    private readonly combatSocketService = inject(CombatSocketService);
 
     constructor() {
         this.setupSocketListeners();
@@ -139,6 +141,7 @@ export class PlayerInventoryService implements OnDestroy {
         this.setupPlayerIdSubscription();
         this.setupItemPickupSubscription();
         this.setupInventoryFullSubscription();
+        this.setupCombatCompletedListener();
     }
 
     private setupTurnChangeListener(): void {
@@ -188,6 +191,20 @@ export class PlayerInventoryService implements OnDestroy {
             .subscribe((event) => {
                 if (event && event.playerId === this.gameStateService.myPlayerId()) {
                     this.showChoiceModal(event.newItemType, event.position);
+                }
+            });
+    }
+
+    private setupCombatCompletedListener(): void {
+        this.combatSocketService
+            .onCombatCompleted()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event) => {
+                if (!event) return;
+
+                const myPlayerId = this.gameStateService.myPlayerId();
+                if (event.loserId === myPlayerId) {
+                    this.clear();
                 }
             });
     }

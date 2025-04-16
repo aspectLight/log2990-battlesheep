@@ -5,7 +5,7 @@ import { DisplayChatMessage } from '@app/interfaces/communication/chat.interface
 import { ChatPlayerContextService } from '@app/services/chat-player-context/chat-player-context.service';
 import { ChatMessageComponent } from './chat-message.component';
 
-fdescribe('ChatMessageComponent', () => {
+describe('ChatMessageComponent', () => {
     let component: ChatMessageComponent;
     let fixture: ComponentFixture<ChatMessageComponent>;
     let chatPlayerContextSpy: jasmine.SpyObj<ChatPlayerContextService>;

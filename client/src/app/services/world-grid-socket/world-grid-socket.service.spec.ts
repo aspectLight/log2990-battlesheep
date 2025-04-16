@@ -6,7 +6,7 @@ import { TileType } from '@common/enums/tile.enum';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { WorldGridSocketService } from './world-grid-socket.service';
 
-fdescribe('WorldGridSocketService', () => {
+describe('WorldGridSocketService', () => {
     let service: WorldGridSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 

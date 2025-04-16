@@ -175,6 +175,8 @@ export class MovementCalculatorService {
     }
 
     private isPositionInvalid(position: GridCoordinate, terrain: TerrainTile[][], player?: SessionParticipant): boolean {
+        // we don't want to use nullish coalescing here because we want to return true if the player is undefined
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         return this.gridPosition.isOutOfBounds(position, terrain) || this.gridPosition.isPositionBlocked(position, terrain, player);
     }
 

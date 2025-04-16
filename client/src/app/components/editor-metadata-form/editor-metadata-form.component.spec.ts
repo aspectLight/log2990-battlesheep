@@ -8,10 +8,10 @@ import { GameMetadataService } from '@app/services/game-metadata/game-metadata.s
 import { of, Subject } from 'rxjs';
 import { EditorMetadataFormComponent } from './editor-metadata-form.component';
 
-const MAX_NAME_LENGTH_PLUS_ONE = 51;
-const MAX_DESCRIPTION_LENGTH_PLUS_ONE = 201;
+const MAX_NAME_LENGTH_PLUS_ONE = 16;
+const MAX_DESCRIPTION_LENGTH_PLUS_ONE = 23;
 
-fdescribe('EditorMetadataFormComponent', () => {
+describe('EditorMetadataFormComponent', () => {
     let component: EditorMetadataFormComponent;
     let fixture: ComponentFixture<EditorMetadataFormComponent>;
     let metadataServiceMock: jasmine.SpyObj<GameMetadataService>;

@@ -18,6 +18,9 @@ export interface SessionParticipant extends AttributeParticipant, PositionPartic
     inventory?: ItemType[];
 }
 
+/**
+ * Navigation request interface primarily used for testing purposes
+ */
 export interface NavigationRequest {
     route: string;
     error?: {

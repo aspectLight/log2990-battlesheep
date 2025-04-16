@@ -34,7 +34,7 @@ const TEST_TIMEOUT_ID = MockTimeoutId.Default as unknown as ReturnType<typeof se
 const OTHER_TIMEOUT_ID = MockTimeoutId.Other as unknown as ReturnType<typeof setTimeout>;
 
 /* eslint-disable max-lines */
-fdescribe('TileInfoComponent', () => {
+describe('TileInfoComponent', () => {
     let component: TileInfoComponent;
     let fixture: ComponentFixture<TileInfoComponent>;
     let selectedTileServiceSpy: jasmine.SpyObj<SelectedTileService>;

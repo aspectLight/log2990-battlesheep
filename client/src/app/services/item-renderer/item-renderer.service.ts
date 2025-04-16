@@ -31,11 +31,6 @@ export class ItemRendererService {
         this.baseRenderer.initializeCanvas(canvas, zIndex, pointerEvents);
     }
 
-    /**
-     * Force le vidage immédiat du buffer de rendu des items
-     * Cette méthode est utile pour résoudre les problèmes de rendu
-     * lors des opérations rapides comme l'échange d'objets
-     */
     async forceBufferFlush(): Promise<void> {
         if (this.bufferFlushTimeout !== null) {
             window.clearTimeout(this.bufferFlushTimeout);
@@ -186,6 +181,14 @@ export class ItemRendererService {
             this.renderItemBatch(renderResult.imageReferences, renderResult.emptyPositions, itemImageMap);
         } catch {
             // silent catch to not perturb the game loop
+            // During avatar transitions and game state updates, temporary rendering errors may occur
+            // due to race conditions between state changes and canvas updates. These errors are expected
+            // and non-critical since:
+            // 1. The next render cycle will correct any visual inconsistencies
+            // 2. Game logic and state remain unaffected
+            // 3. Prevents error logging spam in the console
+            // 4. Improves user experience by avoiding error popups for transient visual issues
+            // Silently handling rendering errors during transitionss
         }
     }
 

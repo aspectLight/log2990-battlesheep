@@ -13,7 +13,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { GamePlayerPanelComponent } from './game-player-panel.component';
 /* eslint-disable max-lines */
 const PATH_COST = 5;
-fdescribe('GamePlayerPanelComponent', () => {
+describe('GamePlayerPanelComponent', () => {
     let component: GamePlayerPanelComponent;
     let fixture: ComponentFixture<GamePlayerPanelComponent>;
     let gameStateServiceSpy: jasmine.SpyObj<GameStateService>;

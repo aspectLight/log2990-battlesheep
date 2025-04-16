@@ -36,7 +36,7 @@ class MockNotificationDialogComponent {}
 @Component({ selector: 'app-chat-room', template: '' })
 class MockChatRoomComponent {}
 
-fdescribe('WaitingRoomPageComponent', () => {
+describe('WaitingRoomPageComponent', () => {
     let component: WaitingRoomPageComponent;
     let fixture: ComponentFixture<WaitingRoomPageComponent>;
 

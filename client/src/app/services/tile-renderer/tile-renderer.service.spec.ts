@@ -12,7 +12,7 @@ import { TileRenderOptions } from '@app/types/canvas.type';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { TileRendererService } from './tile-renderer.service';
 
-fdescribe('TileRendererService', () => {
+describe('TileRendererService', () => {
     let service: TileRendererService;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let ngZoneMock: jasmine.SpyObj<NgZone>;

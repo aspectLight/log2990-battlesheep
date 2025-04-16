@@ -3,7 +3,7 @@ import { SocketClientService } from '@app/services/socket-client/socket-client.s
 import { TimerEvent, TimerPausedEventDto, TimerResumedEventDto, TimerUpdateEventDto } from '@common/dtos/time-event.dto';
 import { TimerSocketService } from './timer-socket.service';
 
-fdescribe('TimerSocketService', () => {
+describe('TimerSocketService', () => {
     let service: TimerSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 

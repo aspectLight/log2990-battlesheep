@@ -20,7 +20,7 @@ import { GameplayActionsComponent } from './gameplay-actions.component';
 
 const DEFAULT_TIMER_VALUE = 10;
 
-fdescribe('GameplayActionsComponent', () => {
+describe('GameplayActionsComponent', () => {
     let component: GameplayActionsComponent;
     let fixture: ComponentFixture<GameplayActionsComponent>;
     let mockGameplayActionService: jasmine.SpyObj<GameplayActionService>;

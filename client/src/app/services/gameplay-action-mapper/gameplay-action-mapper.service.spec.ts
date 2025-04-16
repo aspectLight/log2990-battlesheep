@@ -5,7 +5,7 @@ import { GridCoordinateDto } from '@common/dtos/board-event.dto';
 import { AvailableActionsResponseDto, GameplayActionType, GameplayRequestActionDto } from '@common/dtos/gameplay-action.dto';
 import { GameplayActionMapperService } from './gameplay-action-mapper.service';
 
-fdescribe('GameplayActionMapperService', () => {
+describe('GameplayActionMapperService', () => {
     let service: GameplayActionMapperService;
 
     beforeEach(() => {

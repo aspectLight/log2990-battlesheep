@@ -23,7 +23,7 @@ enum UserRole {
 }
 
 /* eslint-disable max-lines */
-fdescribe('CharacterCreationService', () => {
+describe('CharacterCreationService', () => {
     let service: CharacterCreationService;
     let characterBuilderMock: jasmine.SpyObj<CharacterBuilderService>;
     let characterConfirmationMock: jasmine.SpyObj<CharacterConfirmationService>;

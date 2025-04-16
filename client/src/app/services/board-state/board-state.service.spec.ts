@@ -17,7 +17,7 @@ const TEST_ROW = 3;
 const TEST_COL = 4;
 const OUT_OF_BOUNDS_OFFSET = 5;
 
-fdescribe('BoardStateService', () => {
+describe('BoardStateService', () => {
     let service: BoardStateService;
 
     beforeEach(() => {

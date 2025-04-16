@@ -1,3 +1,16 @@
+/**
+ * This file defines various coordinate-related interfaces that appear similar but serve distinct purposes:
+ *
+ * The separation of these interfaces provides several benefits:
+ * 1. Type safety - Prevents accidentally using one coordinate type where another is expected
+ * 2. Semantic clarity - Makes the code more readable by explicitly showing the coordinate system in use
+ * 3. Flexibility - Allows different coordinate systems to evolve independently
+ * 4. Domain modeling - Represents the different coordinate spaces used in the application (grid/logical vs. canvas/pixel)
+ *
+ * For example, mixing up grid coordinates (row/col) with canvas coordinates (x/y) would cause
+ * calculation errors, but TypeScript will prevent this if we use separate interfaces.
+ */
+
 export interface BaseXYCoordinate {
     x: number;
     y: number;

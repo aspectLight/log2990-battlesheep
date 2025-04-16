@@ -16,7 +16,7 @@ class MockSocket {
 
 const mockSocket = new MockSocket();
 
-fdescribe('SocketClientService', () => {
+describe('SocketClientService', () => {
     let service: SocketClientService;
 
     beforeEach(() => {

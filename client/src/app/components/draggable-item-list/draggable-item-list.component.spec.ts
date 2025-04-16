@@ -9,7 +9,7 @@ import { ContainerService } from '@app/services/container/container.service';
 import { ItemType } from '@common/enums/item.enum';
 import { DraggableItemListComponent } from './draggable-item-list.component';
 
-fdescribe('DraggableItemListComponent', () => {
+describe('DraggableItemListComponent', () => {
     let component: DraggableItemListComponent;
     let fixture: ComponentFixture<DraggableItemListComponent>;
     let mockItems: ContainerItem[];

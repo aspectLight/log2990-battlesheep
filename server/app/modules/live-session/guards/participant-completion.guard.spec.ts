@@ -3,7 +3,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { countCompletedParticipants, countPendingParticipants, isCompleteParticipant } from './participant-completion.guard';
 
-fdescribe('Participant Completion Guards', () => {
+describe('Participant Completion Guards', () => {
     // Mock data
     const completeParticipant: CompleteLobbyParticipant = {
         id: 'complete-participant-id',

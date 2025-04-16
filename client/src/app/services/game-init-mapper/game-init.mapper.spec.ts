@@ -13,7 +13,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { GameInitMapper } from './game-init.mapper';
 
-fdescribe('GameInitMapper', () => {
+describe('GameInitMapper', () => {
     let service: GameInitMapper;
 
     const TEST_ROW_0 = 0;

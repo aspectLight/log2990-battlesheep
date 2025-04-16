@@ -32,7 +32,7 @@ const DEFAULT_TIMER_VALUE = 10;
 const TRANSITION_THRESHOLD = 2;
 const NON_TRANSITION_TIMER_VALUE = 3;
 
-fdescribe('GameCanvasComponent', () => {
+describe('GameCanvasComponent', () => {
     let component: GameCanvasComponent;
     let fixture: ComponentFixture<GameCanvasComponent>;
     let gameRendererSpy: jasmine.SpyObj<GameCanvasRendererService>;

@@ -17,7 +17,7 @@ import { TileType } from '@common/enums/tile.enum';
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 
-fdescribe('GameStateService', () => {
+describe('GameStateService', () => {
     let service: GameStateService;
     let gameStateSocketMock: jasmine.SpyObj<GameStateSocketService>;
     let timerSocketMock: jasmine.SpyObj<TimerSocketService>;

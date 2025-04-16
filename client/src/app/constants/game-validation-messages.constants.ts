@@ -29,11 +29,11 @@ export const METADATA_VALIDATION_MESSAGES = {
 
 export const GAME_METADATA_LIMITS = {
     name: {
-        maxLength: 10,
+        maxLength: 15,
         minLength: 3,
     },
     description: {
-        maxLength: 15,
+        maxLength: 22,
         minLength: 6,
     },
 } as const;

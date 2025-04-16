@@ -10,7 +10,7 @@ import {
 } from '@common/dtos/game-event.dto';
 import { GameStateSocketService } from './game-state-socket.service';
 
-fdescribe('GameStateSocketService', () => {
+describe('GameStateSocketService', () => {
     let service: GameStateSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 

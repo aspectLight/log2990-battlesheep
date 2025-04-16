@@ -8,7 +8,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { CharacterSessionMapperService } from './character-session-mapper.service';
 
-fdescribe('CharacterSessionMapperService', () => {
+describe('CharacterSessionMapperService', () => {
     let service: CharacterSessionMapperService;
     let mockCharacterSessionBuilder: CharacterSessionBuilder;
     let mockAttributes: Record<Attribute, number>;

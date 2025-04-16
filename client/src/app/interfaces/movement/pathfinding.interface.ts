@@ -2,7 +2,6 @@ import { GridCoordinate } from '@app/interfaces/core/coordinate.interface';
 import { WorldObject } from '@app/interfaces/game/game-state.interface';
 import { TerrainContext, TerrainTile } from '@app/interfaces/game/terrain.interface';
 import { SessionParticipant } from '@app/interfaces/player/player-state.interface';
-import { TileType } from '@common/enums/tile.enum';
 
 export interface BfsData {
     visitedPositions: Set<string>;
@@ -61,18 +60,6 @@ export interface MovementCalculatorPositionValidationParams {
 
 export interface PositionValidationParams {
     position: GridCoordinate;
-    terrainContext: TerrainContext;
-    otherPlayers?: SessionParticipant[];
-}
-
-export interface DoorCheckParams {
-    position: GridCoordinate;
-    tileType: TileType;
-    objects: WorldObject[];
-}
-
-export interface TeleportValidationParams {
-    destination: GridCoordinate;
     terrainContext: TerrainContext;
     otherPlayers?: SessionParticipant[];
 }

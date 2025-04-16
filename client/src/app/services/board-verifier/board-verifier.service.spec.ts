@@ -17,7 +17,7 @@ const SURFACE_TILES_4 = 4;
 const SURFACE_TILES_3 = 3;
 const SURFACE_TILES_6 = 6;
 
-fdescribe('BoardVerifierService', () => {
+describe('BoardVerifierService', () => {
     let service: BoardVerifierService;
 
     beforeEach(() => {

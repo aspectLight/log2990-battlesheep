@@ -4,7 +4,7 @@ import { NotificationType } from '@app/enums/notification.enum';
 import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { NotificationService } from './notification.service';
 
-fdescribe('NotificationService', () => {
+describe('NotificationService', () => {
     let service: NotificationService;
 
     beforeEach(() => {

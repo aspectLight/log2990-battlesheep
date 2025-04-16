@@ -13,7 +13,7 @@ class TestHostComponent {
     isActive = false;
 }
 
-fdescribe('ConfettiComponent', () => {
+describe('ConfettiComponent', () => {
     let component: ConfettiComponent;
     let fixture: ComponentFixture<ConfettiComponent>;
 
@@ -69,7 +69,7 @@ fdescribe('ConfettiComponent', () => {
     });
 });
 
-fdescribe('ConfettiComponent with TestHost', () => {
+describe('ConfettiComponent with TestHost', () => {
     let hostComponent: TestHostComponent;
     let hostFixture: ComponentFixture<TestHostComponent>;
     let confettiElement: HTMLElement;

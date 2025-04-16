@@ -11,7 +11,7 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { HighlightRendererService } from './highlight-renderer.service';
 
 // tests not working !
-fdescribe('HighlightRendererService', () => {
+describe('HighlightRendererService', () => {
     let service: HighlightRendererService;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let baseRendererMock: jasmine.SpyObj<BaseRenderer>;

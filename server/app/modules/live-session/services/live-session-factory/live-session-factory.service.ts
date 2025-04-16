@@ -173,6 +173,8 @@ export class LiveSessionFactory {
     private countItemTypeOccurrences(items: WorldObject[]): Map<ItemType, number> {
         const itemTypeCounts = new Map<ItemType, number>();
         items.forEach((item) => {
+            // we don't want to use nullish coalescing here because we want to return 0 if the item type is not in the map
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
             const count = itemTypeCounts.get(item.type) || 0;
             itemTypeCounts.set(item.type, count + 1);
         });

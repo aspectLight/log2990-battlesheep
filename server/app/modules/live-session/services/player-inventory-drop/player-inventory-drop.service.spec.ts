@@ -19,7 +19,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { PlayerInventoryDropService } from './player-inventory-drop.service';
 
-fdescribe('PlayerInventoryDropService', () => {
+describe('PlayerInventoryDropService', () => {
     let service: PlayerInventoryDropService;
     let eventBus: EventBusService;
     let playerManager: PlayerManager;

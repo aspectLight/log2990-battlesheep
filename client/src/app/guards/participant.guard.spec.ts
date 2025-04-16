@@ -4,7 +4,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { isCompleteParticipant } from './participant.guard';
 
-fdescribe('Participant Guards', () => {
+describe('Participant Guards', () => {
     describe('isCompleteParticipant', () => {
         it('should return true for a complete participant', () => {
             // Arrange

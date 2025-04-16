@@ -11,7 +11,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { AvatarSelectionComponent } from './avatar-selection.component';
 
-fdescribe('AvatarSelectionComponent', () => {
+describe('AvatarSelectionComponent', () => {
     let component: AvatarSelectionComponent;
     let fixture: ComponentFixture<AvatarSelectionComponent>;
     let characterBuilderServiceMock: jasmine.SpyObj<CharacterBuilderService>;

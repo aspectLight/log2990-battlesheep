@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { RoomStatusType } from '@app/enums/session.enum';
 import { RoomStatusService } from './room-status.service';
 
-fdescribe('RoomStatusService', () => {
+describe('RoomStatusService', () => {
     let service: RoomStatusService;
 
     beforeEach(() => {

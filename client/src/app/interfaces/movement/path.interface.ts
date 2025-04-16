@@ -8,14 +8,3 @@ export interface BasePath {
 export interface PathCost extends BasePath {}
 
 export interface PathResult extends BasePath {}
-
-export interface PathValidationParams {
-    path: GridCoordinate[];
-    availablePoints: number;
-    pathCost: number;
-}
-
-export interface DestinationValidationParams {
-    destination: GridCoordinate;
-    validDestinations: GridCoordinate[];
-}

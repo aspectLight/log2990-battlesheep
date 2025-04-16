@@ -14,7 +14,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { TileType } from '@common/enums/tile.enum';
 import { CanvasControllerService } from './canvas-controller.service';
 
-fdescribe('CanvasControllerService', () => {
+describe('CanvasControllerService', () => {
     let service: CanvasControllerService;
     let boardServiceSpy: jasmine.SpyObj<EditionBoardService>;
     let boardStateServiceSpy: jasmine.SpyObj<BoardStateService>;

@@ -31,7 +31,7 @@ type GameStateServiceMock = jasmine.SpyObj<GameStateService> & {
     currentPlayerName: Signal<string>;
 };
 
-fdescribe('GameInfoPanelComponent', () => {
+describe('GameInfoPanelComponent', () => {
     let component: GameInfoPanelComponent;
     let fixture: ComponentFixture<GameInfoPanelComponent>;
     let mockGameStateService: GameStateServiceMock;

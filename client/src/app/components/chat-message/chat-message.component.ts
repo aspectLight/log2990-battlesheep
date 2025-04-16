@@ -20,7 +20,6 @@ export class ChatMessageComponent {
     senderName = computed(() => {
         const message = this.message();
         if (!isRegularMessage(message)) return '';
-        // Use the static name if available, otherwise fall back to getting it from the context
         return message.senderName ?? this.chatPlayerContext.getPlayerName(message.senderId);
     });
 

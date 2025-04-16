@@ -32,7 +32,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { of, Subject, throwError } from 'rxjs';
 import { CharacterCreationPageComponent } from './character-creation-page.component';
 
-fdescribe('CharacterCreationPageComponent', () => {
+describe('CharacterCreationPageComponent', () => {
     let component: CharacterCreationPageComponent;
     let fixture: ComponentFixture<CharacterCreationPageComponent>;
 

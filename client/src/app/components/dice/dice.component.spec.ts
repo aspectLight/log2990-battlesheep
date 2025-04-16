@@ -7,7 +7,7 @@ import { DiceComponent } from './dice.component';
 // Constants
 const CIRCLE_COUNT_1 = 4;
 const CIRCLE_COUNT_2 = 6;
-fdescribe('DiceComponent', () => {
+describe('DiceComponent', () => {
     let component: DiceComponent;
     let fixture: ComponentFixture<DiceComponent>;
 

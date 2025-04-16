@@ -3,7 +3,7 @@ import { GAME_METADATA } from '@app/constants/game-validation-messages.constants
 import { GameMetadata, GameMetadataValidation } from '@app/interfaces/game/game-config.interface';
 import { GameMetadataService } from './game-metadata.service';
 
-fdescribe('GameMetadataService', () => {
+describe('GameMetadataService', () => {
     let service: GameMetadataService;
 
     beforeEach(() => {
@@ -63,7 +63,7 @@ fdescribe('GameMetadataService', () => {
 
     describe('updateName', () => {
         it('should update name and validate correctly for valid input', () => {
-            const validName = 'Test'; // 4 characters is valid (between 3 and 10)
+            const validName = 'Test'; // 4 characters is valid (between 3 and 15)
             service.updateName(validName);
 
             service.getValidation().subscribe((validation) => {
@@ -192,8 +192,8 @@ fdescribe('GameMetadataService', () => {
         });
 
         it('should return true when both name and description are valid', () => {
-            service.updateName('Valid'); // Valid name (5 chars, 3-10 allowed)
-            service.updateDescription('Valid desc'); // Valid description (10 chars, 6-15 allowed)
+            service.updateName('Valid'); // Valid name (5 chars, 3-15 allowed)
+            service.updateDescription('Valid desc'); // Valid description (10 chars, 6-22 allowed)
             service.isValid().subscribe((isValid) => {
                 expect(isValid).toBe(true);
             });

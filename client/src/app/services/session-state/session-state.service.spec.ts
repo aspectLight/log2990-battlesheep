@@ -12,7 +12,7 @@ import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Subject } from 'rxjs';
 import { SessionStateService } from './session-state.service';
 
-fdescribe('SessionStateService', () => {
+describe('SessionStateService', () => {
     let service: SessionStateService;
     let mockLobbyFacade: any;
     let mockUserRoleService: jasmine.SpyObj<UserRoleService>;

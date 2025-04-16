@@ -18,7 +18,7 @@ const FULL_HEALTH = 100;
 const DEFENDER_HEALTH = 80;
 const TURN_DURATION = 30;
 
-fdescribe('CombatStateService', () => {
+describe('CombatStateService', () => {
     let service: CombatStateService;
     let gamePlayerServiceMock: jasmine.SpyObj<GamePlayerService>;
 

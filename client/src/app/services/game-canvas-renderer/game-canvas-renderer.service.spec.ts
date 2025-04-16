@@ -28,7 +28,7 @@ const TEST_TIMEOUT_MS = 10;
 const TEST_COORDINATE = 50;
 const POSITION_SCALE_FACTOR = 10;
 
-fdescribe('GameCanvasRendererService', () => {
+describe('GameCanvasRendererService', () => {
     let service: GameCanvasRendererService;
     let tileRendererSpy: jasmine.SpyObj<TileRendererService>;
     let highlightRendererSpy: jasmine.SpyObj<HighlightRendererService>;

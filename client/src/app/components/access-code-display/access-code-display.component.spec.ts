@@ -7,7 +7,7 @@ import { AccessCodeDisplayComponent } from './access-code-display.component';
 
 const TIMEOUT_ID = 123;
 
-fdescribe('AccessCodeDisplayComponent', () => {
+describe('AccessCodeDisplayComponent', () => {
     let component: AccessCodeDisplayComponent;
     let fixture: ComponentFixture<AccessCodeDisplayComponent>;
     let destroyCallback: (() => void) | null = null;
@@ -524,7 +524,7 @@ fdescribe('AccessCodeDisplayComponent', () => {
     }));
 });
 
-fdescribe('AccessCodeDisplayComponent - Conditional behavior', () => {
+describe('AccessCodeDisplayComponent - Conditional behavior', () => {
     let notHostComponent: AccessCodeDisplayComponent;
     let nullCodeComponent: AccessCodeDisplayComponent;
     let notHostFixture: ComponentFixture<AccessCodeDisplayComponent>;

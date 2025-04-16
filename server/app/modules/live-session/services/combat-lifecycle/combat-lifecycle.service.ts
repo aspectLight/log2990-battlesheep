@@ -157,7 +157,6 @@ export class CombatLifecycleService {
     private updateWinnerStats(channelId: string, winnerId: string): void {
         this.playerManager.incrementCombatsWon(channelId, winnerId);
 
-        // Get the updated player object after incrementing combatsWon
         const updatedWinner = this.playerManager.getPlayer(channelId, winnerId);
 
         if (updatedWinner) {

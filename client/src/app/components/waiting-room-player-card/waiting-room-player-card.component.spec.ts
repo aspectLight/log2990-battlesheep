@@ -43,7 +43,7 @@ class TestHostComponent {
     onRemovePlayer(): void {}
 }
 
-fdescribe('WaitingRoomPlayerCardComponent', () => {
+describe('WaitingRoomPlayerCardComponent', () => {
     let hostComponent: TestHostComponent;
     let hostFixture: ComponentFixture<TestHostComponent>;
     let component: WaitingRoomPlayerCardComponent;

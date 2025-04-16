@@ -31,7 +31,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { SocketClientService } from '@app/services/socket-client/socket-client.service';
 import { WaitingRoomSocketService } from './waiting-room-socket.service';
 
-fdescribe('WaitingRoomSocketService', () => {
+describe('WaitingRoomSocketService', () => {
     let service: WaitingRoomSocketService;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;
 

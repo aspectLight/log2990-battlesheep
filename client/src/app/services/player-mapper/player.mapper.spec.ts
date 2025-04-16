@@ -9,7 +9,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { PlayerMapper } from './player.mapper';
 
-fdescribe('PlayerMapper', () => {
+describe('PlayerMapper', () => {
     let service: PlayerMapper;
 
     const TEST_ROW = 3;

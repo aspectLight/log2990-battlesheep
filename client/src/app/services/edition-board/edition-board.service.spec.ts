@@ -11,7 +11,7 @@ import { ItemType } from '@common/enums/item.enum';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { EditionBoardService } from './edition-board.service';
 
-fdescribe('EditionBoardService', () => {
+describe('EditionBoardService', () => {
     let service: EditionBoardService;
     // Use 'any' to avoid type errors with spies
     let boardStateMock: any;

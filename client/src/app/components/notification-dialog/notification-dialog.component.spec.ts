@@ -7,7 +7,7 @@ import { NotificationMessage } from '@app/interfaces/ui/notification.interface';
 import { NotificationService } from '@app/services/notification/notification.service';
 import { NotificationDialogComponent } from './notification-dialog.component';
 
-fdescribe('NotificationDialogComponent', () => {
+describe('NotificationDialogComponent', () => {
     let component: NotificationDialogComponent;
     let fixture: ComponentFixture<NotificationDialogComponent>;
     let mockNotificationService: jasmine.SpyObj<NotificationService>;

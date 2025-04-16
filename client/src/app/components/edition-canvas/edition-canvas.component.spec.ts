@@ -11,7 +11,7 @@ import { EditionCanvasRendererService } from '@app/services/edition-canvas-rende
 import { ItemType } from '@common/enums/item.enum';
 import { EditionCanvasComponent } from './edition-canvas.component';
 
-fdescribe('EditionCanvasComponent', () => {
+describe('EditionCanvasComponent', () => {
     let component: EditionCanvasComponent;
     let fixture: ComponentFixture<EditionCanvasComponent>;
     let canvasControllerServiceSpy: jasmine.SpyObj<CanvasControllerService>;

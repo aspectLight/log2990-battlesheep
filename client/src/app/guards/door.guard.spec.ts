@@ -2,7 +2,7 @@ import { CanvasTile } from '@app/interfaces/game/terrain.interface';
 import { DoorState, TileType } from '@common/enums/tile.enum';
 import { isDoor, isDoorWithState, isOpenDoor } from './door.guard';
 
-fdescribe('Door Guards', () => {
+describe('Door Guards', () => {
     const createTile = (type: TileType, doorState?: DoorState): CanvasTile => ({
         position: { row: 0, col: 0 },
         type,

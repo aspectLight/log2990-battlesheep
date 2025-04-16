@@ -51,7 +51,7 @@ class ErrorMessageMockComponent {
     @Input() message: any;
 }
 
-fdescribe('GameCommunicationComponent', () => {
+describe('GameCommunicationComponent', () => {
     let component: GameCommunicationComponent;
     let fixture: ComponentFixture<GameCommunicationComponent>;
     let chatServiceSpy: jasmine.SpyObj<ChatRoomService>;
@@ -97,7 +97,7 @@ fdescribe('GameCommunicationComponent', () => {
 
         // Create spies
         entriesSubject = new Subject<JournalEntry[]>();
-        journalServiceSpy = jasmine.createSpyObj('GameJournalService', ['getEntries']);
+        journalServiceSpy = jasmine.createSpyObj('GameJournalService', ['getEntries', 'clear']);
         journalServiceSpy.getEntries.and.returnValue(entriesSubject.asObservable());
 
         // Create ChatRoomService spy with messages as a function
@@ -141,6 +141,17 @@ fdescribe('GameCommunicationComponent', () => {
 
         expect(chatTab.classes['active']).toBeTrue();
         expect(journalTab.classes['active']).toBeFalsy();
+    });
+
+    it('should clear journal entries in ngAfterViewInit', () => {
+        // Arrange
+        journalServiceSpy.clear.calls.reset();
+
+        // Act
+        component.ngAfterViewInit();
+
+        // Assert
+        expect(journalServiceSpy.clear).toHaveBeenCalledTimes(1);
     });
 
     it('should set active tab and reset unread count on tab change', () => {

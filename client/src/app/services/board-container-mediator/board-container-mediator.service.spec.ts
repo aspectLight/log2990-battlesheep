@@ -17,7 +17,7 @@ const DEFAULT_STOCK = 1;
 const MOCK_ROW = 1;
 const MOCK_COL = 1;
 
-fdescribe('BoardContainerMediator', () => {
+describe('BoardContainerMediator', () => {
     let mediator: BoardContainerMediator;
     let boardServiceSpy: jasmine.SpyObj<EditionBoardService>;
     let containerServiceSpy: jasmine.SpyObj<ContainerService>;

@@ -18,7 +18,7 @@ import {
 import { Subject } from 'rxjs';
 import { CombatActionService } from './combat-action.service';
 
-fdescribe('CombatActionService', () => {
+describe('CombatActionService', () => {
     let service: CombatActionService;
     let combatSocketMock: jasmine.SpyObj<CombatSocketService>;
     let combatStateMock: jasmine.SpyObj<CombatStateService>;

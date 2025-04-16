@@ -4,7 +4,7 @@ import { Position } from '@app/interfaces/core/coordinate.interface';
 import { calculateGridIndex } from '@app/utils/grid-utils';
 import { GameSize } from '@common/enums/game-size.enum';
 
-fdescribe('GridUtils', () => {
+describe('GridUtils', () => {
     let mockCanvas: HTMLCanvasElement;
     let mockCanvasBoundingRect: DOMRect;
 

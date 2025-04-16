@@ -14,7 +14,7 @@ const TEST_VALUES = {
     smallSingleDigitSeconds: 9,
 } as const;
 
-fdescribe('GameTimerComponent', () => {
+describe('GameTimerComponent', () => {
     let component: GameTimerComponent;
     let fixture: ComponentFixture<GameTimerComponent>;
     let mockGameStateService: jasmine.SpyObj<GameStateService>;

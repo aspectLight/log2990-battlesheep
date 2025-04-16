@@ -5,7 +5,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { RoomLockValidator } from './room-lock.validator';
 
-fdescribe('RoomLockValidator', () => {
+describe('RoomLockValidator', () => {
     let mockLobby: GameLobby;
     const hostId = 'host123';
     const nonHostId = 'nonHost123';

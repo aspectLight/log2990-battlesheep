@@ -12,7 +12,7 @@ import { WaitingRoomSocketService } from '@app/services/waiting-room-socket/wait
 import { LobbyPlayersChangedEventDto, RoomFullEventDto, RoomLockStatusChangedDto } from '@common/dtos/room-event.dto';
 import { RoomStatusNotificationComponent } from './room-status-notification.component';
 
-fdescribe('RoomStatusNotificationComponent', () => {
+describe('RoomStatusNotificationComponent', () => {
     let component: RoomStatusNotificationComponent;
     let fixture: ComponentFixture<RoomStatusNotificationComponent>;
     let mockWaitingRoomSocket: jasmine.SpyObj<WaitingRoomSocketService>;

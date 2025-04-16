@@ -9,7 +9,7 @@ import { Attribute } from '@common/enums/attribute.enum';
 import { Avatar } from '@common/enums/avatar.enum';
 import { NextPlayerNotificationComponent } from './next-player-notification.component';
 
-fdescribe('NextPlayerNotificationComponent', () => {
+describe('NextPlayerNotificationComponent', () => {
     let component: NextPlayerNotificationComponent;
     let fixture: ComponentFixture<NextPlayerNotificationComponent>;
     let mockGameStateService: jasmine.SpyObj<GameStateService>;

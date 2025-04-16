@@ -19,7 +19,7 @@ import { Avatar } from '@common/enums/avatar.enum';
 import { Subject, of, throwError } from 'rxjs';
 import { RoomLockService } from './room-lock.service';
 
-fdescribe('RoomLockService', () => {
+describe('RoomLockService', () => {
     let service: RoomLockService;
     let mockLobbyFacade: jasmine.SpyObj<LobbyFacadeService>;
     let mockWaitingRoomSocket: jasmine.SpyObj<WaitingRoomSocketService>;

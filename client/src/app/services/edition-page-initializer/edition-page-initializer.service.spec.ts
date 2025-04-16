@@ -8,7 +8,7 @@ import { GameSize } from '@common/enums/game-size.enum';
 import { of } from 'rxjs';
 import { EditionPageInitializerService } from './edition-page-initializer.service';
 
-fdescribe('EditionPageInitializerService', () => {
+describe('EditionPageInitializerService', () => {
     let service: EditionPageInitializerService;
     let gameManagerMock: jasmine.SpyObj<GameManagerService>;
     let boardContainerMediatorMock: jasmine.SpyObj<BoardContainerMediator>;

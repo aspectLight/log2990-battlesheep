@@ -10,7 +10,7 @@ import { GameMetadataService } from '@app/services/game-metadata/game-metadata.s
 import { of } from 'rxjs';
 import { GameValidationService } from './game-validation.service';
 
-fdescribe('GameValidationService', () => {
+describe('GameValidationService', () => {
     let service: GameValidationService;
     let boardServiceSpy: jasmine.SpyObj<EditionBoardService>;
     let metadataServiceSpy: jasmine.SpyObj<GameMetadataService>;

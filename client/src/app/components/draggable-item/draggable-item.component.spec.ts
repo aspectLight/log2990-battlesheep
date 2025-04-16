@@ -8,7 +8,7 @@ import { ContainerItem } from '@app/interfaces/game/item.interface';
 import { ItemType } from '@common/enums/item.enum';
 import { DraggableItemComponent } from './draggable-item.component';
 
-fdescribe('DraggableItemComponent', () => {
+describe('DraggableItemComponent', () => {
     let component: DraggableItemComponent;
     let fixture: ComponentFixture<DraggableItemComponent>;
     let mockItem: ContainerItem;

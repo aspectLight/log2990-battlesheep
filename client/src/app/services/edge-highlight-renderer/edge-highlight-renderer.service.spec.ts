@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { HIDDEN_STYLE_VALUE } from '@app/constants/canvas-core.constants';
 import { EDGE_HIGHLIGHT_COLOR, EDGE_HIGHLIGHT_WIDTH } from '@app/constants/canvas-renderers.constants';
 import { Position } from '@app/interfaces/core/coordinate.interface';
+import { CanvasCellDimensions } from '@app/interfaces/ui/canvas.interface';
 import { BaseRenderer } from '@app/services/base-renderer/base-renderer.service';
 import { BoardStateService } from '@app/services/board-state/board-state.service';
 import { Subject } from 'rxjs';
@@ -17,7 +18,18 @@ const TEST_MOCK_TIME = 1000;
 const TEST_ROW = 2;
 const TEST_COL = 3;
 
-fdescribe('EdgeHighlightRendererService', () => {
+// Test Position constant
+const TEST_POSITION: Position = { row: TEST_ROW, col: TEST_COL };
+const TEST_DEFAULT_POSITION: Position = { row: 1, col: 1 };
+
+// Test Canvas Dimensions
+const TEST_DIMENSIONS: CanvasCellDimensions = {
+    x: TEST_X_POSITION,
+    y: TEST_Y_POSITION,
+    cellSize: TEST_CELL_SIZE,
+};
+
+describe('EdgeHighlightRendererService', () => {
     let service: EdgeHighlightRendererService;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let baseRendererMock: jasmine.SpyObj<BaseRenderer>;
@@ -186,7 +198,7 @@ fdescribe('EdgeHighlightRendererService', () => {
     describe('clear', () => {
         it('should clear the highlighted position and canvas', () => {
             // Arrange
-            (service as any).highlightedPosition = { row: 1, col: 1 };
+            (service as any).highlightedPosition = TEST_DEFAULT_POSITION;
 
             // Act
             service.clear();
@@ -212,10 +224,9 @@ fdescribe('EdgeHighlightRendererService', () => {
         it('should return early if board is not initialized', async () => {
             // Arrange
             boardServiceMock.isInitialized.and.returnValue(false);
-            const position: Position = { row: 1, col: 1 };
 
             // Act
-            await service.highlightPosition(position);
+            await service.highlightPosition(TEST_DEFAULT_POSITION);
 
             // Assert
             expect(baseRendererMock.clearCanvas).not.toHaveBeenCalled();
@@ -224,10 +235,9 @@ fdescribe('EdgeHighlightRendererService', () => {
         it('should return early if baseRenderer initialization validation fails', async () => {
             // Arrange
             baseRendererMock.validateInitialization.and.throwError('Not initialized');
-            const position: Position = { row: 1, col: 1 };
 
             // Act
-            await service.highlightPosition(position);
+            await service.highlightPosition(TEST_DEFAULT_POSITION);
 
             // Assert
             expect(baseRendererMock.clearCanvas).not.toHaveBeenCalled();
@@ -236,10 +246,9 @@ fdescribe('EdgeHighlightRendererService', () => {
         it('should return early if position validation fails', async () => {
             // Arrange
             baseRendererMock.validatePosition.and.throwError('Invalid position');
-            const position: Position = { row: 1, col: 1 };
 
             // Act
-            await service.highlightPosition(position);
+            await service.highlightPosition(TEST_DEFAULT_POSITION);
 
             // Assert
             expect((service as any).highlightedPosition).toBeNull();
@@ -248,24 +257,22 @@ fdescribe('EdgeHighlightRendererService', () => {
 
         it('should set highlightedPosition and start animation for valid position', async () => {
             // Arrange
-            const position: Position = { row: 1, col: 1 };
             spyOn(service as any, 'startHighlightAnimation').and.resolveTo();
 
             // Act
-            await service.highlightPosition(position);
+            await service.highlightPosition(TEST_DEFAULT_POSITION);
 
             // Assert
-            expect((service as any).highlightedPosition).toEqual(position);
+            expect((service as any).highlightedPosition).toEqual(TEST_DEFAULT_POSITION);
             expect((service as any).startHighlightAnimation).toHaveBeenCalled();
         });
 
         it('should handle errors during highlighting', async () => {
             // Arrange
-            const position: Position = { row: 1, col: 1 };
             baseRendererMock.clearCanvas.and.throwError('Canvas error');
 
             // Act
-            const result = await service.highlightPosition(position);
+            const result = await service.highlightPosition(TEST_DEFAULT_POSITION);
 
             // Assert
             expect(result).toBeUndefined();
@@ -273,11 +280,10 @@ fdescribe('EdgeHighlightRendererService', () => {
 
         it('should cancel previous operation when highlighting a new position', async () => {
             // Arrange
-            const position: Position = { row: 1, col: 1 };
             spyOn((service as any).cancelOperation$, 'next');
 
             // Act
-            await service.highlightPosition(position);
+            await service.highlightPosition(TEST_DEFAULT_POSITION);
 
             // Assert
             expect((service as any).cancelOperation$.next).toHaveBeenCalled();
@@ -331,11 +337,10 @@ fdescribe('EdgeHighlightRendererService', () => {
 
             it('should return false if position validation fails', () => {
                 // Arrange
-                const position: Position = { row: 1, col: 1 };
                 baseRendererMock.validatePosition.and.throwError('Invalid position');
 
                 // Act
-                const result = (service as any).validateAndSetPosition(position);
+                const result = (service as any).validateAndSetPosition(TEST_DEFAULT_POSITION);
 
                 // Assert
                 expect(result).toBeFalse();
@@ -343,15 +348,12 @@ fdescribe('EdgeHighlightRendererService', () => {
             });
 
             it('should set highlightedPosition and return true for valid position', () => {
-                // Arrange
-                const position: Position = { row: 1, col: 1 };
-
-                // Act
-                const result = (service as any).validateAndSetPosition(position);
+                // Arrange & Act
+                const result = (service as any).validateAndSetPosition(TEST_DEFAULT_POSITION);
 
                 // Assert
                 expect(result).toBeTrue();
-                expect((service as any).highlightedPosition).toEqual(position);
+                expect((service as any).highlightedPosition).toEqual(TEST_DEFAULT_POSITION);
             });
         });
 
@@ -411,7 +413,7 @@ fdescribe('EdgeHighlightRendererService', () => {
         describe('createUpdateObservable', () => {
             it('should clear canvas and draw highlight if position is set', () => {
                 // Arrange
-                (service as any).highlightedPosition = { row: 1, col: 1 };
+                (service as any).highlightedPosition = TEST_DEFAULT_POSITION;
                 spyOn(service as any, 'drawEdgeHighlight');
 
                 // Act
@@ -427,7 +429,7 @@ fdescribe('EdgeHighlightRendererService', () => {
 
                 // Assert
                 expect(baseRendererMock.clearCanvas).toHaveBeenCalled();
-                expect((service as any).drawEdgeHighlight).toHaveBeenCalledWith({ row: 1, col: 1 });
+                expect((service as any).drawEdgeHighlight).toHaveBeenCalledWith(TEST_DEFAULT_POSITION);
                 expect(completed).toBeTrue();
             });
 
@@ -455,7 +457,7 @@ fdescribe('EdgeHighlightRendererService', () => {
 
             it('should handle errors during execution', () => {
                 // Arrange
-                (service as any).highlightedPosition = { row: 1, col: 1 };
+                (service as any).highlightedPosition = TEST_DEFAULT_POSITION;
                 baseRendererMock.clearCanvas.and.throwError('Canvas error');
 
                 // Act
@@ -481,7 +483,7 @@ fdescribe('EdgeHighlightRendererService', () => {
                 spyOn(service as any, 'calculateHighlightDimensions');
 
                 // Act
-                (service as any).drawEdgeHighlight({ row: 1, col: 1 });
+                (service as any).drawEdgeHighlight(TEST_DEFAULT_POSITION);
 
                 // Assert
                 expect((service as any).calculateHighlightDimensions).not.toHaveBeenCalled();
@@ -489,66 +491,66 @@ fdescribe('EdgeHighlightRendererService', () => {
 
             it('should draw highlight and start animation for valid position', () => {
                 // Arrange
-                const position: Position = { row: 1, col: 1 };
-                const dimensions = { x: TEST_X_POSITION, y: TEST_Y_POSITION, cellSize: TEST_CELL_SIZE };
-                spyOn(service as any, 'calculateHighlightDimensions').and.returnValue(dimensions);
+                spyOn(service as any, 'calculateHighlightDimensions').and.returnValue(TEST_DIMENSIONS);
                 spyOn(service as any, 'drawInitialHighlight');
                 spyOn(service as any, 'startHighlightPulseAnimation');
 
                 // Act
-                (service as any).drawEdgeHighlight(position);
+                (service as any).drawEdgeHighlight(TEST_DEFAULT_POSITION);
 
                 // Assert
-                expect((service as any).calculateHighlightDimensions).toHaveBeenCalledWith(position);
-                expect((service as any).drawInitialHighlight).toHaveBeenCalledWith(mockContext, TEST_X_POSITION, TEST_Y_POSITION, TEST_CELL_SIZE);
-                expect((service as any).startHighlightPulseAnimation).toHaveBeenCalledWith(
-                    position,
-                    TEST_X_POSITION,
-                    TEST_Y_POSITION,
-                    TEST_CELL_SIZE,
-                );
+                expect((service as any).calculateHighlightDimensions).toHaveBeenCalledWith(TEST_DEFAULT_POSITION);
+                expect((service as any).drawInitialHighlight).toHaveBeenCalledWith(mockContext, TEST_DIMENSIONS);
+                expect((service as any).startHighlightPulseAnimation).toHaveBeenCalledWith(TEST_DEFAULT_POSITION, TEST_DIMENSIONS);
             });
 
             it('should throw error if drawing fails', () => {
                 // Arrange
-                const position: Position = { row: 1, col: 1 };
                 spyOn(service as any, 'calculateHighlightDimensions').and.throwError('Calculation error');
 
                 // Act & Assert
-                expect(() => (service as any).drawEdgeHighlight(position)).toThrowError('Failed to draw edge highlight: Calculation error');
+                expect(() => (service as any).drawEdgeHighlight(TEST_DEFAULT_POSITION)).toThrowError(
+                    'Failed to draw edge highlight: Calculation error',
+                );
             });
         });
 
         describe('calculateHighlightDimensions', () => {
             it('should calculate correct dimensions based on position', () => {
                 // Arrange
-                const position: Position = { row: TEST_ROW, col: TEST_COL };
                 const expectedX = TEST_COL * TEST_CELL_SIZE;
                 const expectedY = TEST_ROW * TEST_CELL_SIZE;
+                const expectedDimensions: CanvasCellDimensions = {
+                    x: expectedX,
+                    y: expectedY,
+                    cellSize: TEST_CELL_SIZE,
+                };
 
                 // Act
-                const result = (service as any).calculateHighlightDimensions(position);
+                const result = (service as any).calculateHighlightDimensions(TEST_POSITION);
 
                 // Assert
-                expect(result).toEqual({ x: expectedX, y: expectedY, cellSize: TEST_CELL_SIZE });
+                expect(result).toEqual(expectedDimensions);
             });
         });
 
         describe('drawInitialHighlight', () => {
             it('should set up canvas context and draw rectangle', () => {
                 // Arrange
-                const x = TEST_X_POSITION;
-                const y = TEST_Y_POSITION;
-                const cellSize = TEST_CELL_SIZE;
+                const dimensions: CanvasCellDimensions = {
+                    x: TEST_X_POSITION,
+                    y: TEST_Y_POSITION,
+                    cellSize: TEST_CELL_SIZE,
+                };
 
                 // Act
-                (service as any).drawInitialHighlight(mockContext, x, y, cellSize);
+                (service as any).drawInitialHighlight(mockContext, dimensions);
 
                 // Assert
                 expect(mockContext.strokeStyle).toEqual(EDGE_HIGHLIGHT_COLOR);
                 expect(mockContext.lineWidth).toEqual(EDGE_HIGHLIGHT_WIDTH);
                 expect(mockContext.beginPath).toHaveBeenCalled();
-                expect(mockContext.rect).toHaveBeenCalledWith(x, y, cellSize, cellSize);
+                expect(mockContext.rect).toHaveBeenCalledWith(dimensions.x, dimensions.y, dimensions.cellSize, dimensions.cellSize);
                 expect(mockContext.stroke).toHaveBeenCalled();
             });
         });
@@ -556,14 +558,15 @@ fdescribe('EdgeHighlightRendererService', () => {
         describe('startHighlightPulseAnimation', () => {
             it('should start animation loop with requestAnimationFrame', () => {
                 // Arrange
-                const position: Position = { row: 1, col: 1 };
-                const x = TEST_X_POSITION;
-                const y = TEST_Y_POSITION;
-                const cellSize = TEST_CELL_SIZE;
-                (service as any).highlightedPosition = position;
+                const dimensions: CanvasCellDimensions = {
+                    x: TEST_X_POSITION,
+                    y: TEST_Y_POSITION,
+                    cellSize: TEST_CELL_SIZE,
+                };
+                (service as any).highlightedPosition = TEST_DEFAULT_POSITION;
 
                 // Act
-                (service as any).startHighlightPulseAnimation(position, x, y, cellSize);
+                (service as any).startHighlightPulseAnimation(TEST_DEFAULT_POSITION, dimensions);
                 expect(requestAnimationFrameCallback).not.toBeNull();
 
                 // Execute animation frame
@@ -572,21 +575,23 @@ fdescribe('EdgeHighlightRendererService', () => {
                     requestAnimationFrameCallback(0);
 
                     // Assert
-                    expect((service as any).drawPulsingHighlight).toHaveBeenCalledWith(mockContext, x, y, cellSize);
+                    expect((service as any).drawPulsingHighlight).toHaveBeenCalledWith(mockContext, dimensions);
                     expect(baseRendererMock.clearCanvas).toHaveBeenCalled();
                 }
             });
 
             it('should stop animation if highlighted position changes', () => {
                 // Arrange
-                const position: Position = { row: 1, col: 1 };
-                const x = TEST_X_POSITION;
-                const y = TEST_Y_POSITION;
-                const cellSize = TEST_CELL_SIZE;
-                (service as any).highlightedPosition = { row: 2, col: 2 }; // Different position
+                const dimensions: CanvasCellDimensions = {
+                    x: TEST_X_POSITION,
+                    y: TEST_Y_POSITION,
+                    cellSize: TEST_CELL_SIZE,
+                };
+                const differentPosition: Position = { row: 2, col: 2 };
+                (service as any).highlightedPosition = differentPosition;
 
                 // Act
-                (service as any).startHighlightPulseAnimation(position, x, y, cellSize);
+                (service as any).startHighlightPulseAnimation(TEST_DEFAULT_POSITION, dimensions);
 
                 // Execute animation frame
                 if (requestAnimationFrameCallback) {
@@ -602,15 +607,16 @@ fdescribe('EdgeHighlightRendererService', () => {
 
             it('should do nothing if context is null', () => {
                 // Arrange
-                const position: Position = { row: 1, col: 1 };
-                const x = TEST_X_POSITION;
-                const y = TEST_Y_POSITION;
-                const cellSize = TEST_CELL_SIZE;
-                (service as any).highlightedPosition = position;
+                const dimensions: CanvasCellDimensions = {
+                    x: TEST_X_POSITION,
+                    y: TEST_Y_POSITION,
+                    cellSize: TEST_CELL_SIZE,
+                };
+                (service as any).highlightedPosition = TEST_DEFAULT_POSITION;
                 baseRendererMock.getContext.and.returnValue(null);
 
                 // Act
-                (service as any).startHighlightPulseAnimation(position, x, y, cellSize);
+                (service as any).startHighlightPulseAnimation(TEST_DEFAULT_POSITION, dimensions);
 
                 // Execute animation frame
                 if (requestAnimationFrameCallback) {
@@ -626,20 +632,22 @@ fdescribe('EdgeHighlightRendererService', () => {
         describe('drawPulsingHighlight', () => {
             it('should draw pulsing highlight with correct shadow properties', () => {
                 // Arrange
-                const x = TEST_X_POSITION;
-                const y = TEST_Y_POSITION;
-                const cellSize = TEST_CELL_SIZE;
+                const dimensions: CanvasCellDimensions = {
+                    x: TEST_X_POSITION,
+                    y: TEST_Y_POSITION,
+                    cellSize: TEST_CELL_SIZE,
+                };
 
                 // Mock Date.now to return a consistent value for testing
                 const originalDateNow = Date.now;
                 spyOn(Date, 'now').and.returnValue(TEST_MOCK_TIME);
 
                 // Act
-                (service as any).drawPulsingHighlight(mockContext, x, y, cellSize);
+                (service as any).drawPulsingHighlight(mockContext, dimensions);
 
                 // Assert
                 expect(mockContext.beginPath).toHaveBeenCalled();
-                expect(mockContext.rect).toHaveBeenCalledWith(x, y, cellSize, cellSize);
+                expect(mockContext.rect).toHaveBeenCalledWith(dimensions.x, dimensions.y, dimensions.cellSize, dimensions.cellSize);
                 expect(mockContext.stroke).toHaveBeenCalled();
 
                 // Restore original Date.now

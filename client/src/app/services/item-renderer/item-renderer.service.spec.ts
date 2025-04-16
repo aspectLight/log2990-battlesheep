@@ -10,7 +10,7 @@ import { BoardStateService } from '@app/services/board-state/board-state.service
 import { ItemType } from '@common/enums/item.enum';
 import { ItemRendererService } from './item-renderer.service';
 
-fdescribe('ItemRendererService', () => {
+describe('ItemRendererService', () => {
     let service: ItemRendererService;
     let boardServiceMock: jasmine.SpyObj<BoardStateService>;
     let baseRendererMock: jasmine.SpyObj<BaseRenderer>;

@@ -5,7 +5,7 @@ import { RoomFailureReason } from '@common/dtos/room-event.dto';
 import { Observable } from 'rxjs';
 import { LobbyErrorHandlerService } from './lobby-error-handler.service';
 
-fdescribe('LobbyErrorHandlerService', () => {
+describe('LobbyErrorHandlerService', () => {
     let service: LobbyErrorHandlerService;
     let mockLobbyStateService: jasmine.SpyObj<LobbyStateService>;
     let mockSocketClientService: jasmine.SpyObj<SocketClientService>;

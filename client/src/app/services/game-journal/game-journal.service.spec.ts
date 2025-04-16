@@ -35,7 +35,7 @@ import { GameJournalService } from './game-journal.service';
 // Small buffer for timers in tests
 const TIMER_BUFFER = 10;
 
-fdescribe('GameJournalService', () => {
+describe('GameJournalService', () => {
     let service: GameJournalService;
     let socketClientMock: jasmine.SpyObj<SocketClientService>;
     let debugModeSocketMock: jasmine.SpyObj<DebugModeSocketService>;

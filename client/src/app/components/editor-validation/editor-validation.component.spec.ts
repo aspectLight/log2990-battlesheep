@@ -7,7 +7,7 @@ import { ValidationItem, ValidationResult } from '@app/interfaces/core/validatio
 import { GameValidationService } from '@app/services/game-validation/game-validation.service';
 import { EditorValidationComponent } from './editor-validation.component';
 
-fdescribe('EditorValidationComponent', () => {
+describe('EditorValidationComponent', () => {
     let component: EditorValidationComponent;
     let fixture: ComponentFixture<EditorValidationComponent>;
     let validationServiceMock: jasmine.SpyObj<GameValidationService>;

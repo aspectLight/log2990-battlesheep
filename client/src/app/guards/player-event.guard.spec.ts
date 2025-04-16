@@ -1,7 +1,7 @@
 import { AdminLeftNotificationDto, PlayerKickedNotificationDto, WaitingRoomPlayerDto } from '@common/dtos/room-event.dto';
 import { hasPlayerId, hasPlayersList } from './player-event.guard';
 
-fdescribe('Player Event Guards', () => {
+describe('Player Event Guards', () => {
     describe('hasPlayerId', () => {
         it('should return true when event has playerId property', () => {
             // Arrange

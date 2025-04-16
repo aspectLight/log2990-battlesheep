@@ -5,7 +5,7 @@ import { isRegularMessage } from './chat.guard';
 // Define a type alias for system messages
 type SystemMessageType = DisplayChatMessage & { isSystem: true };
 
-fdescribe('Chat Guards', () => {
+describe('Chat Guards', () => {
     describe('isRegularMessage', () => {
         it('should return true for a valid DisplayChatMessage', () => {
             // Arrange

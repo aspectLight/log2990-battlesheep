@@ -106,7 +106,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
     async toggleRoomLock(): Promise<void> {
         try {
             await this.roomLockService.toggleRoomLock();
-        } catch (error) {
+        } catch {
             this.handleError(WaitingRoomError.RoomNotFound);
         }
     }
@@ -123,7 +123,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
         try {
             await firstValueFrom(this.lobbyFacade.leaveRoom(roomId));
             this.router.navigate([ROUTES.home]);
-        } catch (error) {
+        } catch {
             this.notificationService.showErrorAndNavigate(
                 WAITING_ROOM_NOTIFICATIONS.leaveError.title,
                 WAITING_ROOM_NOTIFICATIONS.leaveError.message,
@@ -154,7 +154,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
 
         try {
             await firstValueFrom(this.lobbyFacade.startLiveSession(roomId));
-        } catch (error) {
+        } catch {
             this.pageState.update((state) => ({ ...state, isStartingGame: false }));
             this.handleError(WaitingRoomError.StartGameFailed);
         }
@@ -262,7 +262,7 @@ export class WaitingRoomPageComponent implements OnInit, OnDestroy {
                         this.chatService.markTransitioningToGame();
 
                         this.router.navigate([ROUTES.game]);
-                    } catch (error) {
+                    } catch {
                         this.handleError(WaitingRoomError.StartGameFailed);
                     }
                 },

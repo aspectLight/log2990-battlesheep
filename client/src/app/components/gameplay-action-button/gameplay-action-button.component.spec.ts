@@ -15,7 +15,7 @@ import { DoorState, TileType } from '@common/enums/tile.enum';
 import { GameplayActionButtonComponent } from './gameplay-action-button.component';
 
 /* eslint-disable max-lines */
-fdescribe('GameplayActionButtonComponent', () => {
+describe('GameplayActionButtonComponent', () => {
     let component: GameplayActionButtonComponent;
     let fixture: ComponentFixture<GameplayActionButtonComponent>;
     let boardServiceSpy: jasmine.SpyObj<BoardStateService>;
